@@ -1,0 +1,17 @@
+# 비밀정보
+.env
+.env.*
+!.env.example
+
+# Mac
+.DS_Store
+
+# Windows
+Thumbs.db
+desktop.ini
+~$*
+
+# 실행 찌꺼기
+__pycache__/
+.venv/
+node_modules/
