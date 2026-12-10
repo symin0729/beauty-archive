@@ -82,22 +82,68 @@ pytest
 
 ---
 
-## 폴더 구조 (요약)
+## 폴더 구조
 
 ```
-main.py              서버 시작점 (라우터 등록만)
-backend/
-  config.py          설정 (DB 주소, 데이터·규칙 버전)
-  common/            여러 기능이 같이 쓰는 코드 (db, errors, auth, templates)
-  features/<기능>/    기능별 API·화면 주소·로직 (M)
-frontend/
-  base.html          모든 화면의 기본 틀 (H)
-  common/            공통 부품 (H)
-  features/<기능>/    기능별 화면 템플릿 (H)
-  assets/            CSS·이미지 (/static 주소)
-data/seed/           DB에 들어가는 CSV (J)
-tests/               테스트
-docs/                문서
+beauty-archive/
+├─ README.md               설치·서버 켜기·테스트 방법 (이 파일)
+├─ CLAUDE.md / AGENTS.md   AI 작업 규칙 ("시작" 안내)
+├─ requirements.txt        패키지 목록 (Python 3.11, 버전 전부 고정)
+├─ pytest.ini              테스트 설정
+├─ .gitignore              .env, .venv, *.db 제외
+├─ .env.example            환경변수 이름만 (실제 값은 .env에)
+├─ main.py                 서버 시작점: 라우터 등록, /static 연결, 오류 처리 등록 (CORS 없음)
+│
+├─ backend/                ── M 담당 ──
+│  ├─ config.py            DB 주소, 데이터·규칙 버전
+│  ├─ common/              ── 여러 기능이 같이 씀 ──
+│  │  ├─ db.py             DB 연결 (SQLite ↔ Cloud SQL)
+│  │  ├─ errors.py         오류 코드와 오류 응답 모양
+│  │  ├─ auth.py           지금 요청한 사람 찾기
+│  │  ├─ templates.py      화면 템플릿 설정
+│  │  └─ schema.sql        전체 표 정의
+│  └─ features/<기능>/      기능마다 아래 파일
+│     ├─ routes.py         JSON API (/api/...)
+│     ├─ pages.py          화면 주소 (/vanity 등) → 템플릿을 채워 보냄
+│     ├─ schemas.py        주고받는 데이터 모양
+│     ├─ service.py        핵심 로직 (routes·pages가 같이 씀)
+│     └─ repository.py     DB 읽기·쓰기
+│
+├─ frontend/               ── H 담당 ──
+│  ├─ base.html            모든 화면의 기본 틀 (하단 탭 포함)
+│  ├─ common/
+│  │  ├─ _macros.html      제품 카드, 판정 배지
+│  │  └─ components/       confirm.html(확인 화면), error.html(오류 안내), 근거 상세 시트
+│  ├─ features/<기능>/      화면 템플릿 .html (예: profile/start.html, vanity/vanity.html)
+│  └─ assets/              /static 주소로 연결
+│     ├─ css/app.css       공통 스타일
+│     └─ img/              placeholder.png 등
+│
+├─ data/                   ── J 담당 (scripts는 M) ──
+│  ├─ raw/                 (선택) 남기고 싶은 원본만. 수정 금지, DB에 안 넣음
+│  ├─ seed/                엑셀에서 만든 CSV (CSV UTF-8). DB에 들어가는 데이터
+│  └─ scripts/             build_db.py (seed 검사 + DB 만들기), 알레르기 대조
+│
+├─ tests/
+│  ├─ test_skeleton.py     뼈대 테스트
+│  └─ features/<기능>/      기능별 테스트
+│
+└─ docs/                   문서 (목차는 docs/README.md)
+   ├─ 00_팀작업방식.md, 01_공통규칙.md, 02_api-spec.md, 03_data-contract.md
+   ├─ planning/            MVP 범위, 화면 인벤토리, 결정표
+   └─ team/                H·J·M 할 일 카드, 요청함, 작업 기록
 ```
 
-자세한 규칙은 [`docs/01_공통규칙.md`](docs/01_공통규칙.md)에 있습니다.
+### 기능 폴더 (`<기능>` 자리)
+
+| 기능 | 하는 일 | 화면 | 백엔드 | 프론트 |
+|---|---|---|---|---|
+| `profile` | 시작·정책 동의, 프로필, 개인정보 처리방침, 내 정보 전체 지우기 | S-00, S-00-1, S-00-2 | ✔ | ✔ |
+| `products` | 제품 검색·정보 | S-01-1, S-03 | ✔ | ✔ |
+| `vanity` | 내 화장대 (메인 화면), 루틴 | S-01 | ✔ | ✔ |
+| `analysis` | 분석 엔진, 제품 비교, 기록 | S-02, S-02-1, S-03-1, S-04 | ✔ | ✔ |
+| `evidence` | 근거·출처 | 근거 상세 | ✔ | ✔ |
+| `functional` | 기능성화장품 정보 | 화면 없음 | ✔ | — |
+| `auth` | 소셜 로그인 (Should, 나중에) | S-00 "로그인" | ✔ | — |
+
+- 폴더를 나누는 규칙과 각 파일에 넣지 말아야 할 것은 [`docs/01_공통규칙.md`](docs/01_공통규칙.md) 2.1·3.1·3.2·4.1에 있습니다. 구조를 바꾸면 공통규칙을 먼저 고치고 이 README를 맞춥니다.
