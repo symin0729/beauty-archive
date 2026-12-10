@@ -1,0 +1,21 @@
+"""Beauty Archive 서버 시작점.
+
+여기에는 라우터 등록, `/static` 연결, 오류 처리 등록만 둔다 (공통규칙 3.1).
+실행: uvicorn main:app --reload  →  http://127.0.0.1:8000/docs
+"""
+
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+
+from backend.common.errors import register_error_handlers
+from backend.config import STATIC_DIR
+
+app = FastAPI(title="Beauty Archive")
+
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+register_error_handlers(app)
+
+# 기능 라우터는 기능을 만들 때 여기에 추가한다. 예:
+# from backend.features.vanity import pages as vanity_pages, routes as vanity_routes
+# app.include_router(vanity_routes.router)
+# app.include_router(vanity_pages.router)
