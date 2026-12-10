@@ -1,0 +1,30 @@
+/* 공통 화면 스타일 (공통규칙 4.2). 관리: H */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Pretendard", system-ui, sans-serif;
+  background: #f2f2f2; /* PC에서 모바일 화면 양옆 배경 */
+  color: #222;
+}
+
+/* 휴대폰 화면 기준. PC에서는 가운데 고정, 최대 너비 480px */
+.page {
+  max-width: 480px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 16px;
+  background: #fff;
+}
+
+/* 누르는 영역은 44px 이상 */
+button,
+.button,
+a.button,
+input[type="submit"] {
+  min-height: 44px;
+  min-width: 44px;
+}

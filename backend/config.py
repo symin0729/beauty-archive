@@ -1,0 +1,26 @@
+"""설정 한곳 모음 (공통규칙 1.6, 1.7).
+
+- 비밀 값(DB 주소, API 키)은 코드에 적지 않고 `.env`에서 읽는다.
+- 데이터 버전·규칙 버전은 여기서만 바꾼다. 분석 결과에 그대로 저장·반환한다 (AC-10).
+"""
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+# 저장소 맨 위 폴더 (어디서 서버를 켜도 경로가 같도록)
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+load_dotenv(BASE_DIR / ".env")
+
+# DB 주소. `.env`에 없으면 저장소 폴더의 개발용 SQLite 파일을 쓴다 (Git에 올리지 않음).
+DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'beauty_archive.db'}"
+
+# 분석 결과에 붙는 버전 (API 명세서 4-8, 4-11 예시와 같은 형식)
+DATA_VERSION = "2026-12-10.1"
+RULE_VERSION = "0.1.0"
+
+# 화면 템플릿과 정적 파일 위치 (공통규칙 4.1)
+FRONTEND_DIR = BASE_DIR / "frontend"
+STATIC_DIR = FRONTEND_DIR / "assets"
