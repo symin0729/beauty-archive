@@ -13,5 +13,10 @@ desktop.ini
 
 # 실행 찌꺼기
 __pycache__/
+.pytest_cache/
 .venv/
 node_modules/
+
+# 개발용 DB (각자 data/scripts/build_db.py로 만듦)
+*.db
+*.sqlite3
