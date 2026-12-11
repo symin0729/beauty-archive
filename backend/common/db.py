@@ -5,7 +5,7 @@
 
 from collections.abc import Iterator
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.config import DATABASE_URL
@@ -14,6 +14,12 @@ from backend.config import DATABASE_URL
 _connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 
 engine = create_engine(DATABASE_URL, connect_args=_connect_args)
+
+if DATABASE_URL.startswith("sqlite"):
+    # SQLite는 연결할 때마다 켜야 표 연결 규칙(사용자 지우면 그 데이터도 지우기 등)이 동작한다 (schema.sql 2장).
+    @event.listens_for(engine, "connect")
+    def _enable_foreign_keys(dbapi_connection, _record):
+        dbapi_connection.execute("PRAGMA foreign_keys = ON")
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 

@@ -54,9 +54,17 @@ cp .env.example .env
 
 ## 개발용 DB 만들기
 
-> ⏳ 준비 중: `data/scripts/build_db.py`는 M이 만들고 있습니다. 완성되면 여기에 실행 방법을 적고 공지합니다.
+가상환경을 켠 상태에서:
 
-- DB 파일(`*.db`)은 Git에 올리지 않습니다. seed CSV(`data/seed/`)가 바뀌었다는 공지가 오면 DB를 다시 만듭니다.
+```bash
+python data/scripts/build_db.py
+```
+
+- `✅ 개발용 DB를 만들었어요`가 보이면 성공입니다. 저장소 폴더에 `beauty_archive.db`가 생깁니다.
+- 아직 없는 seed 파일은 "아직 없음 (건너뜀)"으로 나옵니다. 데이터 담당(J)의 CSV가 들어오면 채워집니다.
+- `❌`가 나오면 어느 파일 몇 번째 줄이 틀렸는지 알려 줍니다. 캡처해서 M에게 보내 주세요.
+- **다시 실행하면 DB를 새로 만듭니다.** 내가 테스트로 넣은 화장대·기록은 지워집니다 (개발용이라 괜찮음).
+- DB 파일(`*.db`)은 Git에 올리지 않습니다. seed CSV나 `schema.sql`이 바뀌었다는 공지("모두: DB 다시 만들기")가 오면 다시 실행합니다.
 
 ---
 
@@ -71,6 +79,20 @@ uvicorn main:app --reload
 - 브라우저에서 `http://127.0.0.1:8000/docs` → API 목록이 보이면 성공입니다.
 - 끄려면 터미널에서 `Ctrl + C`.
 - `--reload`: 코드를 저장하면 서버가 알아서 다시 켜집니다.
+
+## 화면 미리보기 (개발용)
+
+API가 아직 없어도 만든 화면 템플릿을 **가짜 데이터**로 볼 수 있습니다. 서버를 켠 뒤:
+
+- `http://127.0.0.1:8000/dev/preview` → 화면 목록 (템플릿이 있는지, 가짜 데이터 종류)
+- `http://127.0.0.1:8000/dev/preview/vanity` → S-01 내 화장대
+- `http://127.0.0.1:8000/dev/preview/vanity?sample=empty` → 화장대가 비어 있을 때
+- `http://127.0.0.1:8000/dev/preview/privacy` → S-00-2 개인정보 처리방침 (`?sample=contact` 문의처가 정해진 뒤)
+- `http://127.0.0.1:8000/dev/preview/search` → 제품 검색 (`?sample=empty` 결과 없음, `?sample=compare` 비교 담기)
+- `http://127.0.0.1:8000/dev/preview/confirm` → 공통 확인 화면 (내 정보 전체 지우기, `?sample=vanity_delete` 화장대 삭제)
+
+템플릿이 아직 없으면 "아직 템플릿이 없어요"와 템플릿에 넘어갈 값을 보여 줍니다. 템플릿을 저장하고 새로고침하면 바로 바뀝니다.
+가짜 데이터는 `backend/dev/samples/`에 있고(M 관리), 값 이름은 API 명세서 5-2와 같습니다. 다른 상태가 필요하면 M에게 요청해 주세요.
 
 ## 테스트
 
@@ -102,6 +124,9 @@ beauty-archive/
 │  │  ├─ auth.py           지금 요청한 사람 찾기
 │  │  ├─ templates.py      화면 템플릿 설정
 │  │  └─ schema.sql        전체 표 정의
+│  ├─ dev/                 ── 개발할 때만 (배포에서 꺼짐) ──
+│  │  ├─ preview.py        화면 미리보기 /dev/preview
+│  │  └─ samples/          미리보기용 가짜 데이터 (API 모양 그대로)
 │  └─ features/<기능>/      기능마다 아래 파일
 │     ├─ routes.py         JSON API (/api/...)
 │     ├─ pages.py          화면 주소 (/vanity 등) → 템플릿을 채워 보냄
@@ -118,6 +143,7 @@ beauty-archive/
 │  └─ assets/              /static 주소로 연결
 │     ├─ css/app.css       공통 스타일
 │     └─ img/              placeholder.png 등
+│        └─ brand/         로고(logo/)·심볼(symbol/) SVG
 │
 ├─ data/                   ── J 담당 (scripts는 M) ──
 │  ├─ raw/                 (선택) 남기고 싶은 원본만. 수정 금지, DB에 안 넣음
@@ -130,7 +156,7 @@ beauty-archive/
 │
 └─ docs/                   문서 (목차는 docs/README.md)
    ├─ 00_팀작업방식.md, 01_공통규칙.md, 02_api-spec.md, 03_data-contract.md
-   ├─ planning/            MVP 범위, 화면 인벤토리, 결정표
+   ├─ planning/            MVP 범위, 화면설계서, 결정표
    └─ team/                H·J·M 할 일 카드, 요청함, 작업 기록
 ```
 

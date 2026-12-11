@@ -20,6 +20,18 @@ DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'beauty_arch
 # 분석 결과에 붙는 버전 (API 명세서 4-8, 4-11 예시와 같은 형식)
 DATA_VERSION = "2026-12-10.1"
 RULE_VERSION = "0.1.0"
+# 태그 체계 버전 (FT01~FT05). 태그가 바뀌면 올리고, data/seed/functions.csv·functional_claims.csv와 같게 맞춘다.
+# 🔶 첫 값 "1.0"은 M 제안 (공통규칙 1.6)
+TAXONOMY_VERSION = "1.0"
+# 정책 동의 문구 버전 (화면설계서 2-6-1). 문구를 바꾸면 새 날짜로 올리고 다시 동의를 받는다.
+TERMS_VERSION = "2026-12-10"
+# 개인정보 처리방침 문의처 (화면설계서 8-2). ❓ 팀이 정하면 여기 한 줄만 바꾼다 (공통규칙 7장). 정하기 전에는 None
+PRIVACY_CONTACT: str | None = None
+
+# 실행 환경. 배포 서버의 .env에는 APP_ENV=production 을 적는다.
+APP_ENV = os.getenv("APP_ENV", "dev")
+# 개발용 화면 미리보기(/dev/preview)는 배포가 아닐 때만 켠다 (backend/dev/preview.py)
+DEV_PREVIEW_ENABLED = APP_ENV != "production"
 
 # 화면 템플릿과 정적 파일 위치 (공통규칙 4.1)
 FRONTEND_DIR = BASE_DIR / "frontend"
