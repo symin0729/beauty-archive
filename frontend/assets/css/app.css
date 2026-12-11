@@ -173,7 +173,7 @@ button:active, .btn:active {
 }
 
 .badge-overlap {
-  background-color: #92A8D1;
+  background-color: var(--brand-blue);
 }
 
 .badge-no-overlap {
@@ -182,7 +182,7 @@ button:active, .btn:active {
 
 .badge-partial {
   background-color: #E6ECF6;
-  border: 1px solid #92A8D1;
+  border: 1px solid var(--brand-blue);
 }
 
 .badge-pending {
@@ -213,8 +213,8 @@ button:active, .btn:active {
 }
 
 .form-input:focus {
-  outline: 2px solid #4F46E5;
-  border-color: #4F46E5;
+  outline: 2px solid var(--color-action);
+  border-color: var(--color-action);
   outline-offset: 2px;
 }
 
@@ -371,14 +371,14 @@ details.disclosure[open] summary {
 }
 
 :root {
-  --brand-pink: #F7CAC9;
-  --brand-blue: #92A8D1;
+  --brand-pink: #FFA3A1;
+  --brand-blue: #769FE5;
   --brand-purple: #8D85A5;
   --brand-charcoal: #1F2937;
   --color-text: #1F2120;
-  --brand-primary: #4F46E5;
+  --brand-primary: #356AE6;
   --color-action: var(--brand-primary);
-  --color-action-hover: #4338CA;
+  --color-action-hover: #2854BF;
   --color-action-text: #FFFFFF;
   --color-info: var(--brand-blue);
   --color-bg-page: #FAFAF9;
@@ -415,7 +415,7 @@ a, button, input, summary {
 }
 
 :focus-visible {
-  outline: 3px solid #92A8D1;
+  outline: 3px solid var(--brand-blue);
   outline-offset: 4px;
 }
 
@@ -585,7 +585,7 @@ a, button, input, summary {
 }
 
 .btn-primary:hover {
-  background: #4338CA;
+  background: var(--color-action-hover);
 }
 
 .btn-secondary {
@@ -827,7 +827,7 @@ a, button, input, summary {
 .routine-choice input {
   width: 22px;
   height: 22px;
-  accent-color: #92A8D1;
+  accent-color: var(--brand-blue);
   flex-shrink: 0;
 }
 
@@ -1045,7 +1045,7 @@ a, button, input, summary {
 }
 
 .select-card > input {
-  accent-color: #92A8D1;
+  accent-color: var(--brand-blue);
   width: 22px;
   height: 22px;
   flex-shrink: 0;
@@ -1084,14 +1084,14 @@ a, button, input, summary {
 
 .chip-input:checked + .chip-label {
   background-color: var(--color-action);
-  border-color: #92A8D1;
-  color: #49628F;
+  border-color: var(--brand-blue);
+  color: #2C539A;
   font-weight: 600;
   background: #EAF0FB;
 }
 
 .chip-input:focus-visible + .chip-label {
-  outline: 3px solid #92A8D1;
+  outline: 3px solid var(--brand-blue);
   outline-offset: 3px;
 }
 

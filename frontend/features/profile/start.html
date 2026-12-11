@@ -1104,11 +1104,11 @@
     }
 
     // 서버 오류(422) 발생 시 약관 동의 화면 즉시 노출
-    {% if errors %}
-    if (introTermsScreen) {
+    var hasServerErrors = document.querySelector('.form-errors-banner') !== null;
+    if (hasServerErrors && introTermsScreen) {
       introTermsScreen.classList.add('is-active');
+      checkAllTermRequirements();
     }
-    {% endif %}
 
     // 소셜 로그인 클릭 시 MVP 정책 안내
     window.handleSocialLogin = function(provider) {
