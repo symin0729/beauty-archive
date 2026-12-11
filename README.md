@@ -88,6 +88,7 @@ API가 아직 없어도 만든 화면 템플릿을 **가짜 데이터**로 볼 �
 - `http://127.0.0.1:8000/dev/preview/vanity` → S-01 내 화장대
 - `http://127.0.0.1:8000/dev/preview/vanity?sample=empty` → 화장대가 비어 있을 때
 - `http://127.0.0.1:8000/dev/preview/privacy` → S-00-2 개인정보 처리방침 (`?sample=contact` 문의처가 정해진 뒤)
+- `http://127.0.0.1:8000/dev/preview/search` → 제품 검색 (`?sample=empty` 결과 없음, `?sample=compare` 비교 담기)
 - `http://127.0.0.1:8000/dev/preview/confirm` → 공통 확인 화면 (내 정보 전체 지우기, `?sample=vanity_delete` 화장대 삭제)
 
 템플릿이 아직 없으면 "아직 템플릿이 없어요"와 템플릿에 넘어갈 값을 보여 줍니다. 템플릿을 저장하고 새로고침하면 바로 바뀝니다.

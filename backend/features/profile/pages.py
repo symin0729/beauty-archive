@@ -9,15 +9,13 @@
 - `POST /me/delete`     내 정보 전체 지우기. 먼저 확인 화면, `confirmed=yes`면 지우고 `/`로 이동.
 """
 
-import json
-
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
 from backend.common.auth import GUEST_COOKIE, GUEST_COOKIE_MAX_AGE, get_current_user_id, require_user_id
 from backend.common.db import get_db
-from backend.common.templates import templates
+from backend.common.templates import render
 from backend.config import APP_ENV, FRONTEND_DIR, PRIVACY_CONTACT, TERMS_VERSION
 from backend.features.profile import service
 
@@ -30,18 +28,7 @@ PRIVACY_TEMPLATE = "features/profile/privacy.html"
 
 
 def _render(request: Request, template: str, context: dict, status_code: int = 200) -> Response:
-    """템플릿 그리기. H의 템플릿이 아직 없으면 넘길 값을 그대로 보여 주는 임시 화면."""
-    if (FRONTEND_DIR / template).exists():
-        return templates.TemplateResponse(request, template, context, status_code=status_code)
-    body = json.dumps(context, ensure_ascii=False, indent=2)
-    return HTMLResponse(
-        f"<p>{template} 은 아직 만들어지지 않았어요. 템플릿에 넘길 값:</p><pre>{_escape(body)}</pre>",
-        status_code=status_code,
-    )
-
-
-def _escape(text: str) -> str:
-    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return render(request, template, context, status_code)
 
 
 # ── S-00 시작 ──────────────────────────────────────────────

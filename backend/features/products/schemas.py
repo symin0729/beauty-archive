@@ -1,0 +1,73 @@
+"""products 기능의 응답 모양 (공통규칙 3.2, API 명세서 3-1·3-3·4-1). `/docs`에 그대로 나온다."""
+
+from pydantic import BaseModel
+
+
+class ProductSummary(BaseModel):
+    """3-1 제품 카드용"""
+
+    product_id: int
+    product_name: str
+    brand: str
+    category: str
+    volume: str | None
+    image_url: str | None
+    verification_status: str | None
+
+
+class ProductSearch(BaseModel):
+    """4-1 제품 검색 결과"""
+
+    items: list[ProductSummary]
+    total: int
+    page: int
+    size: int
+
+
+class IngredientItem(BaseModel):
+    ingredient_order: int
+    raw_ingredient_name: str
+    ingredient_id: int | None
+    standard_name: str | None
+    mapping_status: str
+
+
+class FunctionalTag(BaseModel):
+    function_id: str
+    function_name: str
+    ingredient_names: list[str]
+    is_estimated: bool
+    source_id: int | None
+
+
+class AllergenItem(BaseModel):
+    allergen_id: int
+    allergen_name: str
+    raw_ingredient_name: str
+
+
+class SourceInfo(BaseModel):
+    source_url: str | None
+    accessed_at: str | None
+
+
+class ProductFacts(BaseModel):
+    """3-3 제품 한 개의 사실 정보 (판정 없음)"""
+
+    product: ProductSummary
+    product_version: str | None
+    ingredients_raw: str | None
+    ingredients: list[IngredientItem]
+    functional_check_status: str
+    functional_checked_at: str | None
+    functional_tags: list[FunctionalTag]
+    allergens: list[AllergenItem]
+    fragrance_status: str
+    general_tags: None = None
+    source: SourceInfo | None
+
+
+class ProductDetail(ProductFacts):
+    """4-2 = ProductFacts + 지금 사용자의 화장대에 있는지"""
+
+    in_vanity: bool

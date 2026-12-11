@@ -8,3 +8,10 @@ from backend.features.vanity import repository
 def count_products(db: Session, user_id: int) -> int:
     """내 화장대 제품 수 (4-3 `vanity_count`와 같은 값)."""
     return repository.count_products(db, user_id)
+
+
+def product_ids(db: Session, user_id: int | None) -> list[int]:
+    """내 화장대 제품 번호. 사용자가 없으면 []."""
+    if user_id is None:
+        return []
+    return repository.select_product_ids(db, user_id)
