@@ -258,11 +258,15 @@
     transform: translateX(0) scale(1) !important;
   }
 
-  /* 펼쳐지기 (Unfold) 키프레임 */
+  /* 펼쳐지기 (Unfold) 키프레임: 1.1초 cubic-bezier(0.16, 1, 0.3, 1) + 85% 지점 오버슈트 scale(1.01) 안착 */
   @keyframes unfoldLeft {
     0% {
       opacity: 0;
       transform: translateX(10px) scale(0.92);
+    }
+    85% {
+      opacity: 1;
+      transform: translateX(0) scale(1.01);
     }
     100% {
       opacity: 1;
@@ -275,19 +279,23 @@
       opacity: 0;
       transform: translateX(-10px) scale(0.92);
     }
+    85% {
+      opacity: 1;
+      transform: translateX(0) scale(1.01);
+    }
     100% {
       opacity: 1;
       transform: translateX(0) scale(1);
     }
   }
 
-  /* 브랜드 워드마크 타이틀 */
+  /* 브랜드 워드마크 타이틀 (28px, Bold 800, 자간 -1.2px, 심볼 아래 10px 간격, 차콜 #1F2937) */
   .brand-wordmark {
-    margin: 14px 0 0;
-    font-size: 26px;
+    margin: 10px 0 0;
+    font-size: 28px;
     font-weight: 800;
-    letter-spacing: -0.6px;
-    color: #1F2120;
+    letter-spacing: -1.2px;
+    color: #1F2937;
     line-height: 1.2;
   }
 
@@ -299,17 +307,17 @@
     color: #92A8D1;
   }
 
-  /* 로딩 하단 카피라이트 */
+  /* 로딩 하단 카피라이트 (하단 고정 26px, 11~12px, 회색 #9CA3AF) */
   .loading-footer {
     position: absolute;
-    bottom: 28px;
+    bottom: 26px;
     left: 0;
     width: 100%;
     text-align: center;
-    font-size: 11px;
-    font-weight: 700;
-    color: #8E8E93;
-    letter-spacing: 0.8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #9CA3AF;
+    letter-spacing: 0.6px;
     text-transform: uppercase;
   }
 

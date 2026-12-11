@@ -4,7 +4,8 @@
   /* 브랜드 핵심 색상 */
   --brand-pink: #F7CAC9;
   --brand-blue: #92A8D1;
-  --brand-purple: #8D85A5;
+  --brand-purple: #8D85A5; /* 참고: 심볼의 겹친 부분은 mix-blend-mode: multiply 혼색 효과 사용 (단색 참고값) */
+  --brand-charcoal: #1F2937; /* 워드마크 및 차콜 텍스트 */
   --color-text: #1F2120;
 
   /* 역할별 색상 매핑 (9-2 준수) */
