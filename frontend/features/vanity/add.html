@@ -1,0 +1,10 @@
+{# 이전 GET 주소로 방문한 경우에만 표시하는 추가 확인. 루틴 배치는 화장대에서 관리한다. #}
+{% extends "base.html" %}{% import "common/_macros.html" as ui %}
+{% set show_header = true %}{% set back_url = return_to|default('/search?purpose=vanity', true) %}{% set has_bottom_action = not already_in_vanity %}
+{% block title %}화장대에 추가 — Beauty Archive{% endblock %}
+{% block page_title %}화장대에 추가{% endblock %}
+{% block content %}
+<div class="card">{{ ui.product_card(product) }}</div>
+{% if already_in_vanity %}<p class="notice-box">이미 내 화장대에 있는 제품이에요.</p><a class="btn btn-secondary" href="/vanity">내 화장대로</a>
+{% else %}<form action="/vanity/add" method="post"><input type="hidden" name="product_id" value="{{ product.product_id }}"><div class="bottom-action-bar"><button class="btn btn-primary">화장대에 추가</button></div></form>{% endif %}
+{% endblock %}

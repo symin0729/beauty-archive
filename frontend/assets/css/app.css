@@ -1,47 +1,5 @@
-/* Beauty Archive 공통 화면 스타일 (화면설계서 9장 준수). 관리: H */
+/* 공통 화면 스타일. 각 선택자의 기준은 한곳에서 관리한다. */
 
-:root {
-  /* 브랜드 핵심 색상 */
-  --brand-pink: #F7CAC9;
-  --brand-blue: #92A8D1;
-  --brand-purple: #8D85A5; /* 참고: 심볼의 겹친 부분은 mix-blend-mode: multiply 혼색 효과 사용 (단색 참고값) */
-  --brand-charcoal: #1F2937; /* 워드마크 및 차콜 텍스트 */
-  --color-text: #1F2120;
-
-  /* 역할별 색상 매핑 (9-2 준수, 피그마 기준) */
-  --brand-primary: #4F46E5;           /* 피그마 기준 핵심 액션 색상 (#4F46E5) */
-  --color-action: var(--brand-primary); /* 누르는 것 (주 버튼, 선택 탭, 체크박스) */
-  --color-action-hover: #4338CA;       /* 호버/클릭 시 */
-  --color-action-text: #FFFFFF;        /* 주 액션 버튼 및 선택 요소 위 글자색 */
-  --color-info: var(--brand-blue);    /* 보는 것 (판정 배지, 루틴 탭, 공통 성분, 링크) */
-
-  /* 배경 및 카드 색상 */
-  --color-bg-page: #FAF8F5;          /* 모바일 페이지 따뜻한 흰색 */
-  --color-bg-body: #EDEBE7;          /* PC 양옆 배경 */
-  --color-card: #FFFFFF;             /* 카드 흰색 */
-
-  /* 기능/상태 색상 (빨강/초록 금지 원칙) */
-  --color-danger: #B3261E;           /* '내 정보 전체 지우기' 전용 빨간 글자 */
-  --color-disabled-btn: #CBD2DE;     /* 꺼진 버튼 배경 */
-  --color-disabled-check: #D8D6D1;   /* 꺼진 체크박스 */
-  --color-box-info: #EEF2FA;         /* 소개 카드 번호 상자 배경 */
-  --color-box-notice: #F5F3EF;       /* 정책 및 안내 상자 배경 */
-  --color-border: #EFECE6;           /* 연한 구분선 */
-
-  /* 폰트 및 여백 */
-  --font-family: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
-  --font-size-title: 20px;
-  --font-size-body: 16px;
-  --font-size-small: 13px;
-  --font-size-caption: 12px;
-
-  --btn-height: 48px;
-  --radius-card: 12px;
-  --radius-btn: 12px;
-  --radius-badge: 6px;
-}
-
-/* 기본 초기화 */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -57,39 +15,38 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* 모바일 480px 1열 고정 레이아웃 */
 .page-container {
   max-width: 480px;
-  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0 auto;
   background-color: var(--color-bg-page);
   display: flex;
   flex-direction: column;
   position: relative;
-  box-shadow: 0 0 16px rgba(0, 0, 0, 0.04);
+  box-shadow: none;
+  border-inline: 1px solid var(--color-border);
 }
 
 .page, .page-content {
   flex: 1;
   padding: 16px;
-  padding-bottom: 96px; /* 하단 버튼 및 탭 바 여백 */
+  padding-bottom: 96px;
 }
 
-/* 하단 탭이나 고정 버튼이 없는 화면 */
 .page.no-bottom-space, .page-content.no-bottom-space, .no-bottom-space .page {
   padding-bottom: 32px;
 }
 
-/* 제목줄 (헤더) */
 .page-header {
-  height: 52px;
+  min-height: 56px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 16px;
-  background-color: var(--color-bg-page);
-  position: sticky;
-  top: 0;
+  background: #FFFFFF;
+  border-bottom: 1px solid var(--color-border);
+  position: relative;
+  top: auto;
   z-index: 50;
 }
 
@@ -120,7 +77,6 @@ body {
   width: 44px;
 }
 
-/* 타이포그래피 */
 h1, h2, h3, h4 {
   color: var(--color-text);
   font-weight: 700;
@@ -141,7 +97,6 @@ h1, h2, h3, h4 {
   color: #555555;
 }
 
-/* 버튼 스타일 (높이 48px, 모서리 12px) */
 button, .btn {
   font-family: var(--font-family);
   height: var(--btn-height);
@@ -163,19 +118,6 @@ button:active, .btn:active {
   opacity: 0.85;
 }
 
-.btn-primary {
-  width: 100%;
-  background-color: var(--color-action);
-  color: var(--color-action-text, #FFFFFF);
-}
-
-.btn-secondary {
-  width: 100%;
-  background-color: var(--color-card);
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-}
-
 .btn-outline-blue {
   background-color: transparent;
   color: var(--color-text);
@@ -191,26 +133,6 @@ button:active, .btn:active {
   cursor: not-allowed !important;
 }
 
-/* 카드 기본 스타일 (흰색, 모서리 12px, 테두리 없음) */
-.card {
-  background-color: var(--color-card);
-  border-radius: var(--radius-card);
-  padding: 16px;
-  margin-bottom: 12px;
-}
-
-/* 안내 상자 */
-.notice-box {
-  background-color: var(--color-box-notice);
-  border-radius: var(--radius-card);
-  padding: 14px 16px;
-  font-size: var(--font-size-small);
-  color: var(--color-text);
-  line-height: 1.5;
-  margin-bottom: 16px;
-}
-
-/* 소개 카드 3개 스타일 (S-00) */
 .intro-card {
   background-color: var(--color-card);
   border-radius: var(--radius-card);
@@ -246,67 +168,8 @@ button:active, .btn:active {
   line-height: 1.4;
 }
 
-/* 제품 카드 매크로 스타일 */
-.product-card {
-  background-color: var(--color-card);
-  border-radius: var(--radius-card);
-  padding: 12px 14px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-
-.product-img {
-  width: 64px;
-  height: 64px;
-  border-radius: 8px;
-  object-fit: cover;
-  background-color: #F0ECE6;
-  flex-shrink: 0;
-}
-
-.product-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.product-brand {
-  font-size: 12px;
-  color: #777777;
-  margin-bottom: 2px;
-}
-
-.product-name {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-text);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  line-height: 1.35;
-  margin-bottom: 4px;
-}
-
-.product-meta {
-  font-size: 12px;
-  color: #888888;
-}
-
 .product-action {
   flex-shrink: 0;
-}
-
-/* 판정 배지 스타일 (7-3, 9-2 A안) */
-.badge {
-  display: inline-block;
-  padding: 4px 8px;
-  border-radius: var(--radius-badge);
-  font-size: var(--font-size-caption);
-  font-weight: 600;
-  color: var(--color-text);
-  line-height: 1.2;
 }
 
 .badge-overlap {
@@ -326,7 +189,6 @@ button:active, .btn:active {
   background-color: #ECECEC;
 }
 
-/* 폼 요소 */
 .form-group {
   margin-bottom: 20px;
 }
@@ -341,7 +203,7 @@ button:active, .btn:active {
 .form-input {
   width: 100%;
   height: 48px;
-  border: 1px solid var(--color-border);
+  border: 1px solid #CDCED6;
   border-radius: 10px;
   padding: 0 14px;
   font-size: var(--font-size-body);
@@ -351,8 +213,9 @@ button:active, .btn:active {
 }
 
 .form-input:focus {
-  outline: none;
-  border-color: var(--color-info);
+  outline: 2px solid #4F46E5;
+  border-color: #4F46E5;
+  outline-offset: 2px;
 }
 
 .form-error {
@@ -361,26 +224,10 @@ button:active, .btn:active {
   margin-top: 6px;
 }
 
-/* 라디오 & 체크 칩 (선택 버튼 그룹) */
 .chip-group {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.chip-label {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 14px;
-  background-color: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-radius: 20px;
-  font-size: 14px;
-  color: var(--color-text);
-  cursor: pointer;
-  transition: all 0.15s ease;
-  user-select: none;
 }
 
 .chip-input {
@@ -389,14 +236,6 @@ button:active, .btn:active {
   pointer-events: none;
 }
 
-.chip-input:checked + .chip-label {
-  background-color: var(--color-action);
-  border-color: var(--color-action);
-  color: var(--color-action-text, #FFFFFF);
-  font-weight: 600;
-}
-
-/* 체크박스 커스텀 */
 .checkbox-row {
   display: flex;
   align-items: flex-start;
@@ -434,93 +273,6 @@ button:active, .btn:active {
   transform: rotate(-45deg) translate(1px, -1px);
 }
 
-/* 하단 탭 메뉴 */
-.bottom-tab {
-  position: fixed;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  max-width: 480px;
-  height: 60px;
-  background-color: #FFFFFF;
-  border-top: 1px solid var(--color-border);
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  z-index: 100;
-}
-
-.tab-item {
-  flex: 1;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  color: #777777;
-  font-size: 12px;
-  transition: color 0.15s ease;
-}
-
-.tab-item.active {
-  color: var(--color-text);
-  font-weight: 700;
-}
-
-.tab-item.active .tab-label {
-  border-bottom: 2px solid var(--color-action);
-  padding-bottom: 2px;
-}
-
-/* 루틴 탭 (S-01 상단 [메인] [서브1] [서브2]) */
-.routine-tabs {
-  display: flex;
-  gap: 8px;
-  margin: 16px 0;
-}
-
-.routine-tab {
-  flex: 1;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  background-color: var(--color-card);
-  border: 1px solid var(--color-border);
-  color: var(--color-text);
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.routine-tab.active {
-  background-color: var(--color-info);
-  border-color: var(--color-info);
-  font-weight: 700;
-}
-
-/* 화면 하단 고정 액션 바 */
-.bottom-action-bar {
-  position: fixed;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  max-width: 480px;
-  padding: 12px 16px;
-  background: linear-gradient(to top, rgba(250, 248, 245, 1) 80%, rgba(250, 248, 245, 0));
-  z-index: 90;
-}
-
-/* 하단 탭이 있을 때 고정 버튼 위치 */
-.bottom-action-bar.with-tab {
-  bottom: 60px;
-}
-
-/* 세부 아코디언 */
 details.disclosure {
   background-color: var(--color-card);
   border-radius: var(--radius-card);
@@ -540,11 +292,10 @@ details.disclosure[open] summary {
   margin-bottom: 10px;
 }
 
-/* 빈 상태 표시 */
 .empty-state {
   text-align: center;
-  padding: 48px 16px;
-  color: #777777;
+  padding: 36px 20px;
+  color: #626773;
 }
 
 .empty-state-symbol {
@@ -555,12 +306,12 @@ details.disclosure[open] summary {
 }
 
 .empty-state p {
-  font-size: 15px;
-  margin-bottom: 20px;
+  font-size: 19px;
+  margin-bottom: 10px;
   color: var(--color-text);
+  font-weight: 650;
 }
 
-/* 확인 화면 (S-07) */
 .confirm-container {
   padding: 32px 0;
 }
@@ -585,7 +336,6 @@ details.disclosure[open] summary {
   gap: 10px;
 }
 
-/* 오류 및 알림 화면 (S-07) */
 .error-container {
   padding: 48px 0;
 }
@@ -620,3 +370,936 @@ details.disclosure[open] summary {
   gap: 10px;
 }
 
+:root {
+  --brand-pink: #F7CAC9;
+  --brand-blue: #92A8D1;
+  --brand-purple: #8D85A5;
+  --brand-charcoal: #1F2937;
+  --color-text: #1F2120;
+  --brand-primary: #4F46E5;
+  --color-action: var(--brand-primary);
+  --color-action-hover: #4338CA;
+  --color-action-text: #FFFFFF;
+  --color-info: var(--brand-blue);
+  --color-bg-page: #FAFAF9;
+  --color-bg-body: #F0EFED;
+  --color-card: #FFFFFF;
+  --color-danger: #B3261E;
+  --color-disabled-btn: #CBD2DE;
+  --color-disabled-check: #D8D6D1;
+  --color-box-info: #EEF2FA;
+  --color-box-notice: #F3F3F5;
+  --color-border: #E5E5E9;
+  --font-family: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+  --font-size-title: 20px;
+  --font-size-body: 16px;
+  --font-size-small: 13px;
+  --font-size-caption: 12px;
+  --btn-height: 48px;
+  --radius-card: 16px;
+  --radius-btn: 12px;
+  --radius-badge: 6px;
+  --tab-height: calc(68px + env(safe-area-inset-bottom, 0px));
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+button, input, a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a, button, input, summary {
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 3px solid #92A8D1;
+  outline-offset: 4px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.page {
+  padding: 20px 24px calc(92px + env(safe-area-inset-bottom, 0px));
+}
+
+.page-container:has(.bottom-action-bar.with-tab) .page {
+  padding-bottom: calc(178px + env(safe-area-inset-bottom, 0px));
+}
+
+.page-container:has(.bottom-action-bar:not(.with-tab)) .page {
+  padding-bottom: 112px;
+}
+
+.brand-strip {
+  display: flex;
+  align-items: center;
+  height: 64px;
+  min-height: 64px;
+  padding: 0 24px;
+  background: #FFFFFF;
+  border-bottom: 1px solid var(--color-border);
+  position: relative;
+  top: 0;
+  z-index: 60;
+}
+
+.brand-strip a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.brand-strip .brand-symbol {
+  width: 32px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.brand-strip .brand-wordmark-image {
+  width: 144px;
+  height: auto;
+  display: block;
+}
+
+.page-header-root {
+  position: static;
+  min-height: 0;
+  padding: 26px 24px 0;
+  background: var(--color-bg-page);
+  border: 0;
+  justify-content: flex-start;
+}
+
+.page-header-root .header-spacer {
+  display: none;
+}
+
+.page-header-root .header-title {
+  flex: initial;
+  text-align: left;
+  font-size: 28px;
+  font-weight: 750;
+  line-height: 1.3;
+  letter-spacing: -1.1px;
+}
+
+.page-description {
+  font-size: 14px;
+  color: #606572;
+  line-height: 1.65;
+  margin: 0 0 28px;
+}
+
+.page-container:has(.page-header-root) > .page {
+  padding-top: 10px;
+}
+
+.page-intro {
+  padding: 16px 0 25px;
+}
+
+.eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  color: #7F91B7;
+}
+
+.page-intro h2 {
+  font-size: 24px;
+  line-height: 1.4;
+  letter-spacing: -1px;
+  margin: 7px 0 9px;
+}
+
+.page-intro p {
+  color: #747B8C;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.card {
+  background-color: var(--color-card);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  margin-bottom: 12px;
+  background: #fff;
+  border: 1px solid var(--color-border);
+  box-shadow: none;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 26px 0 13px;
+}
+
+.section-heading h3, .section-heading h2 {
+  font-size: 16px;
+  letter-spacing: -.5px;
+}
+
+.muted {
+  font-size: 13px;
+  color: #656B77;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: #F0EEF9;
+  color: #594D8E;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pill.pink {
+  background: #FCECEB;
+  color: #956764;
+}
+
+.btn-primary {
+  width: 100%;
+  background-color: var(--color-action);
+  color: #fff;
+  background: var(--color-action);
+  box-shadow: none;
+  border: 0;
+}
+
+.btn-primary:hover {
+  background: #4338CA;
+}
+
+.btn-secondary {
+  width: 100%;
+  background-color: var(--color-card);
+  color: #363346;
+  border: 1px solid #D8D7E0;
+  background: #FFFFFF;
+}
+
+.btn:disabled, button:disabled {
+  background: #E2E4EB;
+  color: #7C8290;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.btn {
+  font-size: 15px;
+  min-height: 48px;
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #5145B8;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.notice-box {
+  background-color: var(--color-box-notice);
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 13px;
+  color: #555B68;
+  line-height: 1.65;
+  margin-bottom: 16px;
+  background: #F1F1F3;
+  border: 0;
+  margin: 16px 0;
+}
+
+.bottom-tab {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  height: var(--tab-height);
+  background-color: #FFFFFF;
+  border-top: 1px solid #ECEBF0;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: #FFFFFF;
+}
+
+.tab-item {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: #626773;
+  font-size: 11px;
+  transition: color 0.15s ease;
+  gap: 5px;
+}
+
+.tab-item svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tab-item.active {
+  color: var(--color-action);
+  font-weight: 700;
+}
+
+.tab-item.active .tab-label {
+  border-bottom: 2px solid var(--color-action);
+  padding-bottom: 2px;
+  border: 0;
+  padding: 0;
+}
+
+.bottom-action-bar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  padding: 12px 24px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--color-bg-page);
+  z-index: 90;
+  border-top: 1px solid var(--color-border);
+}
+
+.bottom-action-bar.with-tab {
+  bottom: var(--tab-height);
+  padding-bottom: 12px;
+}
+
+.product-card {
+  background-color: var(--color-card);
+  border-radius: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 0;
+  background: transparent;
+}
+
+.product-img {
+  width: 60px;
+  height: 68px;
+  border-radius: 10px;
+  object-fit: contain;
+  background-color: #F0ECE6;
+  flex-shrink: 0;
+  padding: 5px;
+  background: #F2F1EF;
+}
+
+.product-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.product-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.5;
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+
+.product-brand {
+  font-size: 12px;
+  color: #616674;
+  margin-bottom: 4px;
+}
+
+.product-meta {
+  font-size: 12px;
+  color: #686D78;
+  margin-top: 5px;
+}
+
+.search-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.search-form input {
+  min-width: 0;
+  flex: 1;
+  font-size: 16px;
+}
+
+.search-form button {
+  width: 64px;
+  flex: 0 0 64px;
+}
+
+.product-list {
+  display: grid;
+  gap: 12px;
+}
+
+.card-footer {
+  border-top: 1px solid #F2F1F4;
+  margin-top: 16px;
+  padding-top: 12px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.card-footer .btn {
+  width: auto;
+  padding: 0 16px;
+  font-size: 12px;
+}
+
+.next-page {
+  margin: 20px 0;
+  width: 100%;
+}
+
+.compare-basket .section-heading {
+  margin-top: 0;
+}
+
+.basket-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-top: 1px solid #F1F0F4;
+  font-size: 12px;
+  padding-top: 5px;
+}
+
+.basket-item > span:nth-child(2) {
+  flex: 1;
+}
+
+.basket-item .pill {
+  flex-shrink: 0;
+}
+
+.routine-choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 0;
+  cursor: pointer;
+}
+
+.routine-choice input {
+  width: 22px;
+  height: 22px;
+  accent-color: #92A8D1;
+  flex-shrink: 0;
+}
+
+.routine-choice:has(input:checked) {
+  border-color: #A8B9DB;
+  background: #F7F9FE;
+}
+
+.routine-choice small, .menu-card small {
+  display: block;
+  font-size: 13px;
+  color: #646A76;
+  line-height: 1.7;
+  margin-top: 5px;
+}
+
+.routine-choice strong {
+  font-size: 15px;
+}
+
+.menu-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-decoration: none;
+  color: #1F2937;
+  margin-bottom: 12px;
+  width: 100%;
+  height: auto;
+  text-align: left;
+  min-height: 84px;
+}
+
+.menu-card strong {
+  font-size: 16px;
+  letter-spacing: -.5px;
+}
+
+.menu-card > span:nth-last-child(2) {
+  flex: 1;
+}
+
+.menu-icon {
+  background: #F1EFFA;
+  border-radius: 12px;
+  color: var(--color-action);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.menu-arrow {
+  margin-left: auto;
+  color: #A4ABBB;
+  font-size: 23px;
+}
+
+.danger-menu {
+  cursor: pointer;
+}
+
+.danger-menu strong {
+  color: #B3261E;
+  font-size: 14px;
+}
+
+.archive-footer {
+  text-align: center;
+  padding: 30px 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #A0A7B5;
+}
+
+.archive-footer span {
+  display: block;
+  margin-top: 5px;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 1px;
+}
+
+.routine-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0;
+  background: #EDECEF;
+  padding: 5px;
+  border-radius: 12px;
+}
+
+.routine-tab {
+  flex: 1;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background-color: var(--color-card);
+  border: 0;
+  color: var(--color-text);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  background: transparent;
+}
+
+.routine-tab.active {
+  background-color: var(--color-info);
+  border-color: var(--color-info);
+  font-weight: 700;
+  background: #fff;
+  color: var(--color-action);
+  box-shadow: 0 1px 3px #19132B12;
+}
+
+.routine-step {
+  padding: 17px 0;
+  border-bottom: 1px solid #F0EFF3;
+}
+
+.routine-step:last-child {
+  border: 0;
+}
+
+.step-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #595F6C;
+}
+
+.step-number {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: #EDF2FB;
+  display: none;
+  place-items: center;
+  font-size: 10px;
+  color: #6A80AA;
+}
+
+.step-heading form, .step-heading > a {
+  margin-left: auto;
+}
+
+.step-heading button {
+  border: 0;
+  background: transparent;
+  color: #626773;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.empty-slot {
+  border: 1px dashed #E0E4EC;
+  border-radius: 12px;
+  padding: 4px 12px;
+  color: #717580;
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.empty-slot a {
+  color: #788BB0;
+  text-decoration: none;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.owned-card {
+  margin-bottom: 12px;
+}
+
+.routine-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 14px;
+}
+
+.routine-actions form {
+  flex: 1;
+}
+
+.routine-actions button {
+  width: 100%;
+  padding: 0 8px;
+  font-size: 12px;
+  border: 0;
+  background: #F2F0F8;
+  color: #514879;
+}
+
+.select-card {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.select-card .product-card {
+  flex: 1;
+}
+
+.select-card > input {
+  accent-color: #92A8D1;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.profile-form .form-group {
+  background: #fff;
+  border: 1px solid #EFEEF1;
+  border-radius: 20px;
+  padding: 20px;
+  margin-bottom: 14px;
+}
+
+.profile-form .form-label {
+  font-size: 15px;
+  margin-bottom: 13px;
+}
+
+.chip-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 13px;
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  font-size: 13px;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+  min-height: 44px;
+  background: #F8F9FC;
+  border-color: #ECEFF5;
+}
+
+.chip-input:checked + .chip-label {
+  background-color: var(--color-action);
+  border-color: #92A8D1;
+  color: #49628F;
+  font-weight: 600;
+  background: #EAF0FB;
+}
+
+.chip-input:focus-visible + .chip-label {
+  outline: 3px solid #92A8D1;
+  outline-offset: 3px;
+}
+
+.result-hero {
+  background: #F2EFFA;
+  padding: 25px;
+  margin: 8px 0 22px;
+}
+
+.result-hero h2 {
+  font-size: 21px;
+  line-height: 1.5;
+  margin: 14px 0 8px;
+}
+
+.result-hero p {
+  font-size: 13px;
+  line-height: 1.8;
+  color: #70798C;
+}
+
+.result-list {
+  list-style: none;
+}
+
+.result-list li {
+  padding: 14px 0;
+  border-bottom: 1px solid #F0EFF3;
+  font-size: 14px;
+}
+
+.result-list li:last-child {
+  border: 0;
+}
+
+.result-list small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #8A91A0;
+  margin-top: 5px;
+}
+
+.excluded {
+  opacity: 1;
+}
+
+.version-note {
+  font-size: 12px;
+  color: #626773;
+  margin: 25px 0 18px;
+  line-height: 1.8;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid #E8E9EF;
+  border-radius: 18px;
+  background: #fff;
+}
+
+.facts-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.facts-table th, .facts-table td {
+  padding: 16px;
+  border-right: 1px solid #EEEFF4;
+  border-bottom: 1px solid #EEEFF4;
+  vertical-align: top;
+  min-width: 190px;
+  max-width: 240px;
+  overflow-wrap: anywhere;
+}
+
+.facts-table th {
+  background: #F7F8FC;
+  text-align: left;
+  color: #657694;
+}
+
+.facts-table .row-label {
+  min-width: 80px;
+  width: 80px;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  font-size: 11px;
+}
+
+.facts-table .product-card {
+  display: block;
+}
+
+.facts-table .product-img {
+  margin: 8px 0;
+}
+
+.facts-table details {
+  margin-top: 8px;
+}
+
+.facts-table summary {
+  cursor: pointer;
+  min-height: 44px;
+  color: #687FA9;
+}
+
+.facts-table ol {
+  padding-left: 18px;
+}
+
+.badge {
+  display: inline-flex;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text);
+  line-height: 1.2;
+  align-items: center;
+  gap: 5px;
+}
+
+.badge-overlap::before {
+  content: '◈';
+}
+
+.badge-no-overlap::before {
+  content: '○';
+}
+
+.badge-partial::before {
+  content: '◐';
+}
+
+.badge-pending::before {
+  content: '◷';
+}
+
+@media(max-width:360px) {
+.page {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .page-intro h2 {
+    font-size: 22px;
+  }
+  .product-img {
+    width: 48px;
+    height: 58px;
+  }
+  .menu-card {
+    padding: 16px;
+    gap: 10px;
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+*, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+@media (max-width: 360px) {
+.brand-strip { padding-inline: 16px; }
+  .page-header-root { padding-inline: 16px; }
+}
+
+/* 분석 진입: 처음 사용하는 사람에게 한 가지 행동을 먼저 안내한다. */
+.analysis-welcome { padding: 28px 22px; background: #F1EEF9; border-color: #E5DEF3; }
+.analysis-mark { width: 58px; height: 58px; margin-bottom: 22px; padding: 10px; background: #FFFFFF; border-radius: 16px; display: grid; place-items: center; }
+.analysis-mark svg { width: 36px; height: 36px; fill: none; stroke: #6253A1; stroke-width: 1.6; stroke-linecap: round; }
+.analysis-welcome h2 { font-size: 23px; line-height: 1.4; letter-spacing: -.8px; margin-bottom: 12px; }
+.analysis-welcome p { font-size: 14px; color: #5D566F; line-height: 1.75; margin-bottom: 24px; }
+.analysis-welcome .btn { width: 100%; }
+.analysis-note { color: #656B77; font-size: 13px; line-height: 1.7; padding: 12px 0; }
+.routine-overview { margin-bottom: 12px; }
+.routine-overview .section-heading { margin: 0 0 12px; }
+.routine-overview h2 { font-size: 16px; }
+.routine-preview-product { border-top: 1px solid var(--color-border); padding: 14px 0; }
+.routine-preview-product > p { margin-bottom: 8px; }
+.routine-overview form { margin-top: 16px; }
+.routine-empty { color: #656B77; font-size: 14px; margin-bottom: 16px; }
+.routine-summary { border-top: 1px solid var(--color-border); padding: 16px 0; display: flex; align-items: center; gap: 12px; }
+.routine-summary h3 { font-size: 15px; margin-bottom: 4px; }
+.routine-summary p { font-size: 13px; color: #656B77; }
+.routine-summary > a { margin-left: auto; flex-shrink: 0; }
+.analysis-guide { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--color-border); }
+.analysis-guide h2 { font-size: 15px; margin-bottom: 8px; }
+.analysis-guide p { font-size: 13px; line-height: 1.75; color: #656B77; }
+.inline-comparison-link { display: flex; align-items: center; justify-content: space-between; gap: 16px; text-decoration: none; color: var(--color-text); padding: 18px 0; border-top: 1px solid var(--color-border); margin-top: 16px; }
+.inline-comparison-link strong { font-size: 14px; }
+.inline-comparison-link small { display: block; color: #656B77; font-size: 13px; margin-top: 4px; }
+.inline-comparison-link > span:last-child { color: #6253A1; font-size: 24px; }
+.menu-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.skip-link { position: absolute; top: -80px; left: 16px; z-index: 200; padding: 12px 16px; background: white; color: var(--color-action); }
+.skip-link:focus { top: 12px; }
+@media (hover: hover) {
+  .btn-secondary:hover { background: #F3F1FA; border-color: #B4A9D1; }
+  .menu-card:hover { border-color: #B4A9D1; }
+}
+@media (max-width: 360px) {
+  .analysis-welcome { padding: 24px 18px; }
+  .analysis-welcome h2 { font-size: 21px; }
+}

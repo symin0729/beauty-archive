@@ -17,6 +17,15 @@ def _write(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8-sig")
 
 
+# 데이터 약속 3-1 열 그대로 (검사 기능이 열 이름·순서를 보므로 테스트 CSV도 약속 모양으로)
+PRODUCTS_HEADER = ("product_id,goods_no,product_name,brand,category,volume,image_url,ingredients_raw,"
+                   "functional_check_status,functional_checked_at,verification_status,source_id,product_version\n")
+
+
+def _product(pid, goods, name, status="unconfirmed", verification="verified", raw="정제수"):
+    return f"{pid},{goods},{name},브랜드A,toner,200ml,,{raw},{status},,{verification},,\n"
+
+
 def test_builds_with_real_seed_folder(tmp_path):
     """저장소의 data/seed 그대로 만들 수 있어야 한다 (J의 CSV가 아직 없어도)."""
     db = tmp_path / "t.db"
@@ -31,10 +40,7 @@ def test_builds_with_real_seed_folder(tmp_path):
 def test_loads_sample_csv_and_skips_extra_columns(tmp_path):
     seed = tmp_path / "seed"
     seed.mkdir()
-    _write(seed / "products.csv",
-           "product_id,goods_no,product_name,brand,category,volume,image_url,ingredients_raw,"
-           "functional_check_status,functional_checked_at,verification_status,source_id,product_version\n"
-           "1,G1,토너 X,브랜드A,toner,200ml,,정제수,unconfirmed,,,,\n")
+    _write(seed / "products.csv", PRODUCTS_HEADER + _product(1, "G1", "토너 X"))
     _write(seed / "ingredients.csv", "ingredient_id,standard_name,english_name,aliases,cas_no\n10,정제수,Water,,\n")
     _write(seed / "product_ingredients.csv",
            "product_id,goods_no,ingredient_order,raw_ingredient_name,ingredient_id,mapping_status\n"
@@ -49,11 +55,9 @@ def test_reports_bad_code_with_line_number(tmp_path):
     seed = tmp_path / "seed"
     seed.mkdir()
     _write(seed / "products.csv",
-           "product_id,goods_no,product_name,brand,category,functional_check_status\n"
-           "1,G1,토너 X,브랜드A,toner,unconfirmed\n"
-           "2,G2,토너 Y,브랜드A,toner,N\n")
+           PRODUCTS_HEADER + _product(1, "G1", "토너 X") + _product(2, "G2", "토너 Y", status="N"))
     db = tmp_path / "t.db"
-    with pytest.raises(build_db.SeedError, match="products.csv 3번째 줄"):
+    with pytest.raises(build_db.SeedError, match=r"(?s)functional_check_status.*3번째 줄 'N'"):
         build_db.build(db, seed_dir=seed)
     assert not db.exists()  # 실패하면 반쯤 만든 DB를 남기지 않음
 
@@ -64,9 +68,7 @@ def test_loads_data_contract_v06_shape(tmp_path):
     seed.mkdir()
     _write(seed / "sources.csv", "source_id,source_name,source_url,source_type,publication_date,accessed_at,notes\n"
            "1,식약처 API,,mfds_api,,,\n3,식약처 고시 알레르기,,mfds_notice,,,\n")
-    _write(seed / "products.csv",
-           "product_id,goods_no,product_name,brand,category,functional_check_status,verification_status\n"
-           "8,G8,토너 X,브랜드A,toner,registered,verified\n")
+    _write(seed / "products.csv", PRODUCTS_HEADER + _product(8, "G8", "토너 X", status="registered"))
     _write(seed / "functions.csv", "function_id,function_name,definition,taxonomy_version\nFT01,미백,,1.0\n")
     _write(seed / "functional_claims.csv",
            "product_id,functional_category_id,api_efficacy_text,registration_status,active_ingredient,is_estimated,"
