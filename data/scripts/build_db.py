@@ -7,10 +7,11 @@
 1. 기존 개발용 DB 파일을 지우고 새로 만든다 (테스트로 넣은 화장대·기록도 지워짐).
 2. backend/common/schema.sql 대로 표를 만든다.
 3. products.csv·allergens.csv가 있으면 product_allergens.csv를 새로 만든다 (make_product_allergens.py, 카드 2-1).
-4. data/seed/ 에 있는 CSV를 순서대로 넣는다. 아직 없는 파일은 건너뛴다.
+4. seed CSV를 검사한다 (check_seed.py, 카드 2-2). ❌ 오류가 있으면 DB를 만들지 않고 틀린 곳을 알려 준다.
+   ⚠️ 확인 필요는 알려만 주고 DB는 만든다.
+5. data/seed/ 에 있는 CSV를 순서대로 넣는다. 아직 없는 파일은 건너뛴다.
 
-지금은 **최소판**이다. 틀린 줄이 있으면 그 줄을 알려 주고 멈추는 정도만 한다.
-열 이름·필수 값·코드값을 미리 꼼꼼히 검사하는 기능은 J의 CSV가 들어온 뒤에 붙인다 (M 할 일 카드 2-2).
+검사만 하고 싶으면: python data/scripts/check_seed.py
 개발용 SQLite만 지원한다. 배포 DB(Cloud SQL)는 배포할 때 따로 정한다.
 """
 
@@ -26,6 +27,7 @@ sys.path.insert(0, str(BASE_DIR))
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import check_seed  # noqa: E402
 import make_product_allergens  # noqa: E402
 from backend.config import DATABASE_URL  # noqa: E402
 
@@ -112,12 +114,28 @@ def load_csv(conn: sqlite3.Connection, csv_path: Path, table: str) -> int:
     return count
 
 
-def build(db_path: Path, seed_dir: Path = SEED_DIR, schema_path: Path = SCHEMA_PATH) -> dict[str, int]:
-    """DB를 새로 만들고 {CSV 파일: 넣은 줄 수}를 돌려준다. 없는 파일은 -1."""
+def build(
+    db_path: Path,
+    seed_dir: Path = SEED_DIR,
+    schema_path: Path = SCHEMA_PATH,
+    warnings: list[str] | None = None,
+) -> dict[str, int]:
+    """DB를 새로 만들고 {CSV 파일: 넣은 줄 수}를 돌려준다. 없는 파일은 -1.
+
+    seed 검사(check_seed.py)에서 ❌ 오류가 나오면 SeedError로 멈춘다 (기존 DB는 그대로 둠).
+    ⚠️ 확인 필요가 있으면 warnings 목록에 그 글을 넣어 준다.
+    """
     try:
         make_product_allergens.make(seed_dir)  # 제품이 바뀌어도 알레르기 목록이 옛것으로 남지 않게
     except (ValueError, KeyError) as e:
         raise SeedError(f"product_allergens.csv를 만들지 못했어요: {e}") from e
+    report = check_seed.check(seed_dir)
+    if not report.ok:
+        raise SeedError(
+            f"seed CSV 검사에서 오류 {report.error_count()}곳을 찾았어요 (데이터 약속 3장).\n{report.text()}"
+        )
+    if warnings is not None and report.warnings:
+        warnings.append(report.text())
     if db_path.exists():
         db_path.unlink()
     conn = sqlite3.connect(db_path)
@@ -141,13 +159,16 @@ def build(db_path: Path, seed_dir: Path = SEED_DIR, schema_path: Path = SCHEMA_P
 def main() -> int:
     try:
         db_path = sqlite_path_from_url(DATABASE_URL)
-        result = build(db_path)
+        warnings: list[str] = []
+        result = build(db_path, warnings=warnings)
     except SeedError as e:
         print(f"❌ DB를 만들지 못했어요.\n{e}")
         return 1
     print(f"✅ 개발용 DB를 만들었어요: {db_path.name}")
     for file_name, count in result.items():
         print(f"  - {file_name}: " + ("아직 없음 (건너뜀)" if count < 0 else f"{count}줄"))
+    for text in warnings:
+        print(text)
     return 0
 
 
