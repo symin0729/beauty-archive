@@ -1,11 +1,14 @@
 """여러 테스트가 같이 쓰는 준비물.
 
-- `db_session`: 테스트마다 build_db.py로 빈 DB를 새로 만든다 (data/seed 포함). 개발용 DB는 건드리지 않는다.
+- `db_session`: 테스트마다 build_db.py로 빈 DB를 새로 만든다. 개발용 DB는 건드리지 않는다.
+  seed는 M이 만드는 기본 파일(태그 사전·프로필 선택지)만 넣는다. J의 진짜 데이터가 바뀌어도 테스트 결과가 바뀌지 않게,
+  제품은 테스트마다 가짜 데이터를 직접 넣는다.
 - `client`: 그 DB를 쓰는 테스트용 브라우저.
 - `guest_client`: 시작 화면에서 동의까지 마친(쿠키가 있는) 브라우저.
 """
 
 import importlib.util
+import shutil
 from pathlib import Path
 
 import pytest
@@ -21,11 +24,18 @@ _spec = importlib.util.spec_from_file_location("build_db_for_tests", ROOT / "dat
 build_db = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(build_db)
 
+# 테스트 DB에 넣는 seed (데이터 약속 3-8, M이 만드는 파일)
+BASE_SEED_FILES = ("functions.csv", "profile_options.csv")
+
 
 @pytest.fixture
 def db_session(tmp_path):
     db_path = tmp_path / "test.db"
-    build_db.build(db_path)
+    seed = tmp_path / "seed"
+    seed.mkdir()
+    for name in BASE_SEED_FILES:
+        shutil.copy(ROOT / "data" / "seed" / name, seed / name)
+    build_db.build(db_path, seed_dir=seed)
     engine = create_engine(f"sqlite:///{db_path}", connect_args={"check_same_thread": False})
     event.listen(engine, "connect", lambda conn, _r: conn.execute("PRAGMA foreign_keys = ON"))
     Session = sessionmaker(bind=engine)
