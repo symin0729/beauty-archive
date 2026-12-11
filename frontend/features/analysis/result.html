@@ -1,0 +1,17 @@
+{# S-02 루틴 분석 결과 #}
+{% extends 'base.html' %}{% import 'common/_macros.html' as ui %}
+{% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'analysis' %}{% set back_url = '/analysis' %}
+{% set report = result.routine_report %}
+{% block title %}루틴 분석 — Beauty Archive{% endblock %}
+{% block page_title %}{{ ROUTINE_LABELS[result.routine_type] }} 분석{% endblock %}
+{% block content %}
+
+<section class="card result-hero">{{ ui.verdict_badge(report.result_status) }}<h2>{{ {'overlap_found':'루틴 제품끼리 겹치는 성분이 있어요.','no_overlap':'보유 데이터 기준으로 겹치는 성분이 확인되지 않았어요.','partial':'확인할 수 있는 범위만 살펴봤어요.','pending':'정보가 부족해 판단을 보류했어요.'}[report.result_status] }}</h2><p>{{ '일부 제품·성분은 정보가 부족해 확인하지 못했어요. 확인한 범위의 결과예요.' if report.result_status == 'partial' else '성분의 존재와 중복을 보여 주는 정보이며, 제품의 효능이나 적합도를 뜻하지 않아요.' }}</p></section>
+<div class="section-heading"><h3>공통 성분</h3>{{ ui.verdict_badge(report.common_ingredients.status) }}</div>
+<div class="card"><ul class="result-list">{% for item in report.common_ingredients['items'] %}<li><strong>{{ item.standard_name }}</strong><small>{% for record in report.products %}{% if record.product.product_id in item.product_ids %}{{ record.product.product_name }}{% if not loop.last %} · {% endif %}{% endif %}{% endfor %}</small></li>{% else %}<li>{{ '정보가 부족해 공통 성분을 확인하지 못했어요.' if report.result_status == 'pending' else '확인한 범위에서 겹치는 성분이 확인되지 않았어요.' }}<small>보유 데이터 기준이며 모든 성분이 검증됐다는 뜻은 아니에요.</small></li>{% endfor %}</ul></div>
+{% if report.missing %}<div class="section-heading"><h3>확인하지 못한 것</h3><span class="pill">{{ report.missing|length }}건</span></div><div class="card"><ul class="result-list">{% for missing in report.missing %}<li>{% for record in report.products %}{% if record.product.product_id == missing.product_id %}<strong>{{ record.product.product_name }}</strong>{% endif %}{% endfor %}<small>{{ missing.detail }}</small></li>{% endfor %}</ul></div>{% endif %}
+<div class="section-heading"><h3>분석한 제품</h3><span class="muted">{{ report.products|length }}개</span></div>
+{% for record in report.products %}<div class="card {{ 'excluded' if not record.included else '' }}" style="margin-bottom:10px">{{ ui.product_card(record.product) }}{% if not record.included %}<p class="muted" style="margin-top:8px">정보 부족으로 분석에서 제외됐어요.</p>{% endif %}</div>{% endfor %}
+<div class="section-heading card"><h3>기능성 중복</h3><span class="pill">준비 중</span></div><p class="notice-box">원료적 효능 정보는 준비 중이에요.</p>
+<p class="version-note">분석 시각 {{ result.created_at }}<br>데이터 {{ result.data_version }} / 규칙 {{ result.rule_version }}</p><a class="btn btn-primary" href="/vanity?routine={{ result.routine_type }}">내 화장대로</a>
+{% endblock %}

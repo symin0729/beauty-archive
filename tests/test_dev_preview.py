@@ -31,8 +31,9 @@ def test_vanity_sample_matches_api_shape():
         assert "_설명" not in data
 
 
-def test_missing_template_shows_guide_not_error():
+def test_missing_template_shows_guide_not_error(monkeypatch):
     # 템플릿이 아직 없으면 오류 대신 안내와 넘어갈 값을 보여 준다
+    monkeypatch.setitem(preview.SCREENS, "vanity", ("S-01 내 화장대", "features/vanity/not_created.html", "8-4"))
     response = client.get("/dev/preview/vanity?sample=empty")
     assert response.status_code == 200
     assert "vanity_count" in response.text
@@ -48,4 +49,4 @@ def test_existing_template_is_rendered(monkeypatch):
     monkeypatch.setitem(preview.SCREENS, "vanity", ("S-01 내 화장대", "base.html", "8-4"))
     response = client.get("/dev/preview/vanity")
     assert response.status_code == 200
-    assert "<main class=\"page\">" in response.text
+    assert '<main class="page"' in response.text

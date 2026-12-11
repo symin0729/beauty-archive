@@ -1,16 +1,18 @@
 {# S-00-1 프로필 (화면설계서 8-3). 관리: H #}
 {% extends "base.html" %}
 
-{% block title %}내 정보 — Beauty Archive{% endblock %}
+{% block title %}내 프로필 — Beauty Archive{% endblock %}
 
 {% set show_header = true %}
 {% set show_back = true %}
+{% set back_url = '/me' %}
 {% set show_bottom_tab = true %}
 {% set active_tab = 'profile' %}
 {% set has_bottom_action = true %}
-{% block page_title %}내 정보{% endblock %}
+{% block page_title %}내 프로필{% endblock %}
 
 {% block content %}
+<p class="page-description">프로필은 선택이며, 분석에 사용하지 않아요.</p>
 <form method="post" action="/profile" id="profile-form" class="profile-form">
   {# 1. 상단 안내 문구 (자기보고 정보 안내) #}
   <div class="notice-box">
@@ -20,13 +22,13 @@
   {# 2. 닉네임 (선택) #}
   <div class="form-group">
     <label class="form-label" for="nickname">닉네임 (선택)</label>
-    <input 
-      type="text" 
-      id="nickname" 
-      name="nickname" 
-      value="{{ nickname if nickname is not none else '' }}" 
-      maxlength="20" 
-      placeholder="닉네임을 입력해 주세요 (최대 20자)" 
+    <input
+      type="text"
+      id="nickname"
+      name="nickname"
+      value="{{ nickname if nickname is not none else '' }}"
+      maxlength="20"
+      placeholder="닉네임을 입력해 주세요 (최대 20자)"
       class="form-input"
     >
     {% if errors and errors.nickname %}
@@ -39,11 +41,11 @@
     <label class="form-label">피부 타입 (필수)</label>
     <div class="chip-group">
       {% for opt in options.skin_type %}
-        <input 
-          type="radio" 
-          id="st_{{ opt.code }}" 
-          name="skin_type" 
-          value="{{ opt.code }}" 
+        <input
+          type="radio"
+          id="st_{{ opt.code }}"
+          name="skin_type"
+          value="{{ opt.code }}"
           class="chip-input"
           {% if skin_type == opt.code %}checked{% endif %}
         >
@@ -60,11 +62,11 @@
     <label class="form-label">민감도 (필수)</label>
     <div class="chip-group">
       {% for opt in options.sensitivity %}
-        <input 
-          type="radio" 
-          id="sens_{{ opt.code }}" 
-          name="sensitivity" 
-          value="{{ opt.code }}" 
+        <input
+          type="radio"
+          id="sens_{{ opt.code }}"
+          name="sensitivity"
+          value="{{ opt.code }}"
           class="chip-input"
           {% if sensitivity == opt.code %}checked{% endif %}
         >
@@ -80,16 +82,16 @@
     </p>
   </div>
 
-  <hr style="border: none; border-top: 1px solid var(--color-border); margin: 24px 0;">
+
 
   {# 6. 피부 고민 동의 (선택) #}
   <div class="form-group">
     <label class="form-label">피부 고민 (선택)</label>
     <label class="checkbox-row" for="skin_concerns_agreed">
-      <input 
-        type="checkbox" 
-        id="skin_concerns_agreed" 
-        name="skin_concerns_agreed" 
+      <input
+        type="checkbox"
+        id="skin_concerns_agreed"
+        name="skin_concerns_agreed"
         value="on"
         {% if skin_concerns_agreed %}checked{% endif %}
       >
@@ -106,11 +108,11 @@
     {# 7. 피부 고민 칩 목록 (여러 개) #}
     <div class="chip-group" style="margin-top: 12px;">
       {% for opt in options.skin_concerns %}
-        <input 
-          type="checkbox" 
-          id="sc_{{ opt.code }}" 
-          name="skin_concerns" 
-          value="{{ opt.code }}" 
+        <input
+          type="checkbox"
+          id="sc_{{ opt.code }}"
+          name="skin_concerns"
+          value="{{ opt.code }}"
           class="chip-input"
           {% if skin_concerns and opt.code in skin_concerns %}checked{% endif %}
         >
@@ -122,14 +124,14 @@
     {% endif %}
 
     {# 8. 기타 직접 입력 #}
-    <input 
-      type="text" 
-      id="skin_concerns_other" 
-      name="skin_concerns_other" 
-      value="{{ skin_concerns_other if skin_concerns_other is not none else '' }}" 
-      maxlength="50" 
-      placeholder="기타 고민 직접 입력 (최대 50자)" 
-      class="form-input" 
+    <input
+      type="text"
+      id="skin_concerns_other"
+      name="skin_concerns_other"
+      value="{{ skin_concerns_other if skin_concerns_other is not none else '' }}"
+      maxlength="50"
+      placeholder="기타 고민 직접 입력 (최대 50자)"
+      class="form-input"
       style="margin-top: 10px;"
     >
     {% if errors and errors.skin_concerns_other %}
@@ -137,10 +139,10 @@
     {% endif %}
   </div>
 
-  <hr style="border: none; border-top: 1px solid var(--color-border); margin: 24px 0;">
+
 
   {# 9. 초기화 / 10. 개인정보 처리방침 / 11. 내 정보 전체 지우기 #}
-  <div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 32px;">
+  <div class="profile-management">
     <div>
       <button type="submit" formaction="/profile/reset" class="btn btn-secondary" style="height: 40px; font-size: 14px; width: auto; padding: 0 16px;">
         프로필 초기화
