@@ -1,0 +1,224 @@
+{# S-01 내 화장대 (화면설계서 8-4, 8-5). 관리: H #}
+<!-- vanity_count: {{ vanity_count }} -->
+{% extends "base.html" %}
+{% import "common/_macros.html" as macros %}
+
+{% block title %}내 화장대 — Beauty Archive{% endblock %}
+
+{% set is_select_mode = (request.query_params.get('mode') == 'select') if request is defined and request.query_params is defined else false %}
+{% set current_routine_type = (request.query_params.get('routine') or 'main') if request is defined and request.query_params is defined else 'main' %}
+
+{% set show_header = true %}
+{% if is_select_mode %}
+  {% set show_back = false %}
+  {% set back_url = '/vanity' %}
+  {% set show_bottom_tab = false %}
+  {% set has_bottom_action = true %}
+{% else %}
+  {% set show_back = false %}
+  {% set show_bottom_tab = true %}
+  {% set active_tab = 'vanity' %}
+  {% set has_bottom_action = (vanity_count > 0) %}
+{% endif %}
+
+{% block page_title %}{% if is_select_mode %}선택 삭제{% else %}내 화장대{% endif %}{% endblock %}
+
+{% block content %}
+{% if is_select_mode %}
+  {# ── 8-5 선택 삭제 모드 ────────────────────────── #}
+  <form method="post" action="/vanity/delete" id="select-delete-form">
+    <div style="margin-bottom: 16px;">
+      <p class="text-small" style="color: #666; margin-bottom: 12px;">삭제할 제품을 골라 주세요.</p>
+      
+      {# 전체 루틴 제품 및 그 외 제품을 고유하게 모아 카테고리별로 보여줌 #}
+      {% set all_items = [] %}
+      {% if routines %}
+        {% for r in routines %}
+          {% for s in r.steps %}
+            {% if s.product %}
+              {% set _ = all_items.append({'product': s.product, 'category': s.category, 'routine_name': ('메인' if r.routine_type == 'main' else ('서브1' if r.routine_type == 'sub1' else '서브2'))}) %}
+            {% endif %}
+          {% endfor %}
+        {% endfor %}
+      {% endif %}
+      {% if other_products %}
+        {% for grp in other_products %}
+          {% for itm in grp['items'] %}
+            {% set _ = all_items.append({'product': itm.product, 'category': grp.category, 'routine_name': ''}) %}
+          {% endfor %}
+        {% endfor %}
+      {% endif %}
+
+      {% set seen_ids = [] %}
+      {% for item in all_items %}
+        {% if item.product.product_id not in seen_ids %}
+          {% set _ = seen_ids.append(item.product.product_id) %}
+          <div class="card" style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+            <label class="checkbox-row" style="margin-bottom: 0;">
+              <input type="checkbox" name="product_ids" value="{{ item.product.product_id }}" class="delete-checkbox">
+            </label>
+            <div style="flex: 1;">
+              {{ macros.product_card(item.product, extra_badge=('(' ~ item.routine_name ~ '에 있음)' if item.routine_name else '')) }}
+            </div>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <div class="bottom-action-bar with-tab">
+      <button type="submit" id="delete-submit-btn" class="btn btn-primary" style="background-color: var(--color-danger); color: #FFFFFF;">
+        선택한 제품 삭제
+      </button>
+    </div>
+  </form>
+
+{% else %}
+  {# ── 8-4 일반 내 화장대 메인 화면 ──────────────── #}
+  {% if nickname %}
+    <div style="font-size: 18px; font-weight: 700; margin-bottom: 4px;">{{ nickname }}님, 안녕하세요</div>
+  {% endif %}
+
+  <div style="font-size: 14px; color: #666; margin-bottom: 12px;">
+    보유 제품 {{ vanity_count or 0 }}개
+  </div>
+
+  {# 화장대가 완전히 비어 있을 때 (vanity_count == 0) #}
+  {% if not vanity_count or vanity_count == 0 %}
+    <div class="empty-state">
+      <img src="{{ url_for('static', path='img/brand/symbol/beauty-archive_symbol.svg') }}" alt="" class="empty-state-symbol">
+      <p>아직 등록한 화장품이 없어요</p>
+      <a href="/search?purpose=vanity" class="btn btn-primary" style="display: inline-flex; width: auto; padding: 0 24px;">
+        첫 제품 추가하기
+      </a>
+    </div>
+
+  {% else %}
+    {# 루틴 탭 [메인] [서브1] [서브2] (블루 역할) #}
+    <div class="routine-tabs">
+      <a href="/vanity?routine=main" class="routine-tab {% if current_routine_type == 'main' %}active{% endif %}">메인</a>
+      <a href="/vanity?routine=sub1" class="routine-tab {% if current_routine_type == 'sub1' %}active{% endif %}">서브1</a>
+      <a href="/vanity?routine=sub2" class="routine-tab {% if current_routine_type == 'sub2' %}active{% endif %}">서브2</a>
+    </div>
+
+    {# 현재 선택된 루틴 찾기 #}
+    {% set active_routine = none %}
+    {% for r in routines %}
+      {% if r.routine_type == current_routine_type %}
+        {% set active_routine = r %}
+      {% endif %}
+    {% endfor %}
+
+    {# 5단계 칸 (클렌저, 토너, 앰플, 로션/크림, 선케어) #}
+    <div class="routine-steps-card card" style="padding: 12px 14px;">
+      {% if active_routine %}
+        {% for step in active_routine.steps %}
+          <div style="padding: 10px 0; border-bottom: 1px solid var(--color-border); display: flex; align-items: center; justify-content: space-between;">
+            <div style="width: 70px; font-weight: 600; font-size: 14px;">
+              {{ macros.category_name(step.category) }}
+            </div>
+            <div style="flex: 1; padding: 0 8px;">
+              {% if step.product %}
+                {{ macros.product_card(step.product) }}
+              {% else %}
+                <span style="font-size: 13px; color: #999;">비어 있음</span>
+              {% endif %}
+            </div>
+            <div style="flex-shrink: 0;">
+              {% if step.product %}
+                <form method="post" action="/routines/{{ current_routine_type }}/{{ step.product.product_id }}/remove" style="display: inline;">
+                  <button type="submit" class="btn btn-outline-blue" style="height: 32px; padding: 0 10px; font-size: 12px;">
+                    빼기
+                  </button>
+                </form>
+              {% else %}
+                <a href="/search?purpose=vanity" class="btn btn-secondary" style="height: 32px; padding: 0 10px; font-size: 12px; display: inline-flex;">
+                  + 추가
+                </a>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+
+    {# 이 루틴 분석하기 버튼 (루틴 제품 2개 이상일 때만 가능) #}
+    {% set routine_prod_count = active_routine.count if active_routine else 0 %}
+    <div style="margin: 16px 0;">
+      {% if routine_prod_count >= 2 %}
+        <form method="post" action="/analysis/routine">
+          <input type="hidden" name="routine_type" value="{{ current_routine_type }}">
+          <button type="submit" class="btn btn-primary">
+            이 루틴 분석하기
+          </button>
+        </form>
+      {% else %}
+        <div class="notice-box" style="text-align: center; color: #777;">
+          2개 이상 있어야 분석할 수 있어요
+        </div>
+      {% endif %}
+    </div>
+
+    {# 그 외 보유 제품 영역 #}
+    <div style="margin-top: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h2 style="font-size: 16px;">그 외 보유 제품</h2>
+        {% if other_products and other_products|length > 0 %}
+          <a href="/vanity?mode=select" class="btn btn-secondary" style="height: 32px; font-size: 12px; width: auto; padding: 0 10px;">
+            선택 삭제
+          </a>
+        {% endif %}
+      </div>
+
+      {% if not other_products or other_products|length == 0 %}
+        <div class="notice-box" style="text-align: center; color: #888;">
+          루틴 밖 제품이 없어요
+        </div>
+      {% else %}
+        {% for grp in other_products %}
+          <div style="margin-bottom: 12px;">
+            <div style="font-size: 13px; font-weight: 600; color: #666; margin-bottom: 6px;">
+              {{ macros.category_name(grp.category) }}
+            </div>
+            {% for item in grp['items'] %}
+              <div class="card" style="padding: 10px 12px; margin-bottom: 8px;">
+                {{ macros.product_card(item.product) }}
+                <div style="display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; border-top: 1px solid var(--color-border); padding-top: 8px;">
+                  <form method="post" action="/routines/main/add" style="display: inline;">
+                    <input type="hidden" name="product_id" value="{{ item.product.product_id }}">
+                    <button type="submit" class="btn btn-outline-blue" style="height: 28px; padding: 0 8px; font-size: 11px;">메인에 넣기</button>
+                  </form>
+                  <form method="post" action="/routines/sub1/add" style="display: inline;">
+                    <input type="hidden" name="product_id" value="{{ item.product.product_id }}">
+                    <button type="submit" class="btn btn-outline-blue" style="height: 28px; padding: 0 8px; font-size: 11px;">서브1에 넣기</button>
+                  </form>
+                  <form method="post" action="/routines/sub2/add" style="display: inline;">
+                    <input type="hidden" name="product_id" value="{{ item.product.product_id }}">
+                    <button type="submit" class="btn btn-outline-blue" style="height: 28px; padding: 0 8px; font-size: 11px;">서브2에 넣기</button>
+                  </form>
+                  <form method="post" action="/vanity/delete" style="display: inline;">
+                    <input type="hidden" name="product_ids" value="{{ item.product.product_id }}">
+                    <button type="submit" class="btn btn-secondary" style="height: 28px; padding: 0 8px; font-size: 11px;">삭제</button>
+                  </form>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+
+    {# 회피 성분 칸 (준비 중) #}
+    <div class="card" style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px;">
+      <span style="font-weight: 600; font-size: 14px;">회피 성분</span>
+      <span class="text-small" style="color: #888;">준비 중</span>
+    </div>
+
+    {# 하단 고정 "+ 제품 추가" 주 버튼 #}
+    <div class="bottom-action-bar with-tab">
+      <a href="/search?purpose=vanity" class="btn btn-primary" style="display: flex; text-decoration: none;">
+        + 제품 추가
+      </a>
+    </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

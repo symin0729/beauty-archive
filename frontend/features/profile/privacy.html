@@ -1,0 +1,65 @@
+{# S-00-2 개인정보 처리방침 (화면설계서 8-2). 관리: H #}
+{% extends "base.html" %}
+
+{% block title %}개인정보 처리방침 — Beauty Archive{% endblock %}
+
+{% set show_header = true %}
+{% set show_back = true %}
+{% block page_title %}개인정보 처리방침{% endblock %}
+
+{% block content %}
+<div class="privacy-container">
+  <div class="card" style="line-height: 1.6; font-size: 14px;">
+    <p style="font-size: 15px; font-weight: 700; margin-bottom: 12px;">
+      뷰티아카이브는 내 화장대를 정리하고 성분을 비교해 보여 주기 위해 아래 정보만 받아요.
+    </p>
+
+    <section style="margin-bottom: 16px;">
+      <h3 style="font-size: 15px; margin-bottom: 6px;">① 받는 정보</h3>
+      <ul style="padding-left: 20px; color: #444;">
+        <li>기기 구분값: 로그인 없이 쓸 때 내 화장대를 찾기 위한 무작위 번호 (쿠키에 저장)</li>
+        <li>내가 입력한 프로필: 닉네임(선택), 피부 타입, 민감도</li>
+        <li>피부 고민은 프로필 화면에서 <strong>따로 동의한 경우에만</strong> 받아요</li>
+        <li>내가 등록한 것: 화장대 제품, 루틴, 분석·비교 기록</li>
+        <li>동의한 날짜와 동의한 문구의 버전</li>
+        <li>카카오로 로그인하면: 카카오 회원 번호만 (이름·이메일·전화번호는 받지 않아요)</li>
+      </ul>
+    </section>
+
+    <section style="margin-bottom: 16px;">
+      <h3 style="font-size: 15px; margin-bottom: 6px;">② 쓰는 곳</h3>
+      <ul style="padding-left: 20px; color: #444;">
+        <li>내 화장대·루틴·분석 결과·비교 기록을 다시 보여 주기</li>
+        <li>프로필은 <strong>화면에 보여 주는 데만</strong> 쓰고, 분석·판정에는 쓰지 않아요</li>
+        <li>광고에 쓰거나 다른 회사에 주지 않아요</li>
+      </ul>
+    </section>
+
+    <section style="margin-bottom: 16px;">
+      <h3 style="font-size: 15px; margin-bottom: 6px;">③ 보관 기간</h3>
+      <ul style="padding-left: 20px; color: #444;">
+        <li>내가 "내 정보 전체 지우기"를 누를 때까지 보관하고, 누르면 바로 모두 지워요</li>
+        <li>프로필·화장대 제품·기록은 각각 따로 지울 수도 있어요</li>
+      </ul>
+    </section>
+
+    <section style="margin-bottom: 16px;">
+      <h3 style="font-size: 15px; margin-bottom: 6px;">④ 동의하지 않을 수 있어요</h3>
+      <ul style="padding-left: 20px; color: #444;">
+        <li>동의하지 않아도 돼요. 다만 이 서비스는 내 화장대를 저장해야 쓸 수 있어서, 동의하지 않으면 시작할 수 없어요.</li>
+      </ul>
+    </section>
+
+    <section style="margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--color-border); font-size: 13px; color: #666;">
+      <p><strong>시행 버전:</strong> {{ terms_version }}</p>
+      <p><strong>문의처:</strong> {{ contact if contact else '준비 중' }}</p>
+    </section>
+  </div>
+
+  <div style="margin-top: 24px;">
+    <button type="button" class="btn btn-secondary" onclick="if (history.length > 1) { history.back(); } else { location.href = '/'; }">
+      돌아가기
+    </button>
+  </div>
+</div>
+{% endblock %}
