@@ -910,6 +910,24 @@
 
 - 폼으로 받은 값이 틀렸을 때(`INVALID_REQUEST` 등) 화면 주소는 JSON이 아니라 **같은 화면에 안내 문구**를 보여줍니다.
 
+### 5-2. 템플릿에 넘기는 값 (✅ 2026-12-11)
+
+`pages.py`가 템플릿에 넘기는 값의 이름입니다. H는 템플릿에서 이 이름을 그대로 씁니다 (공통규칙 1장 "템플릿에 넘기는 값의 이름은 API 명세서의 응답 모양을 그대로").
+
+**규칙**
+1. 그 화면의 **주 API 응답은 맨 위 이름을 그대로 펼쳐서** 넘깁니다. 예: S-01은 4-3 응답이라 템플릿에서 `vanity_count`, `routines`, `other_products`를 바로 씁니다.
+2. 다른 API에서 오는 값은 **이름을 붙여서** 넘깁니다. 예: S-00-1의 선택지(4-15)는 `options`.
+3. 입력 안내 문구는 `errors`로 넘깁니다. 입력칸 `name`(5-1) → 문구. 문제가 없으면 `{}`. 예: `errors.skin_type` = "피부 타입을 골라 주세요"
+
+| 화면 | 템플릿 | 넘기는 값 |
+|---|---|---|
+| S-00 시작 | `features/profile/start.html` | `errors` |
+| S-00-1 프로필 | `features/profile/profile.html` | 4-12 응답 펼침(`nickname`, `skin_type`, `sensitivity`, `skin_concerns_agreed`, `skin_concerns`, `skin_concerns_other`, `updated_at`), `options`(4-15), `errors` |
+| S-01 내 화장대 | `features/vanity/vanity.html` | 4-3 응답 펼침(`routines`, `other_products`, `vanity_count`), `nickname`(4-12) |
+
+- 나머지 화면은 그 화면의 `pages.py`를 만들 때 이 표에 줄을 더합니다.
+- **개발용 미리보기:** `pages.py`가 아직 없어도 `/dev/preview/<화면>`에서 이 값과 같은 가짜 데이터로 템플릿을 볼 수 있습니다 (`backend/dev/samples/`, README "화면 미리보기"). 진짜 `pages.py`도 같은 이름으로 넘기므로 템플릿을 고칠 필요가 없습니다.
+
 ---
 
 ## 6. 화면별 상세 동작
@@ -983,6 +1001,7 @@
 
 | 버전 | 날짜 | 내용 | 작성 |
 |---|---|---|---|
+| v1.1 | 2026-12-11 | 5-2 템플릿에 넘기는 값 추가 (주 API 응답은 펼침, 다른 API는 이름 붙임, `errors`), 개발용 미리보기 연결 | M |
 | v1.1 | 2026-12-11 | 6장 화면별 상세 동작을 화면설계서 8장으로 옮기고 안내만 남김 (결과 문구 표는 그대로). 화면 인벤토리 → 화면설계서로 이름 바꿈 | M |
 | **v1.1** | 2026-12-10 | **정책 동의 문구 확정 반영 (화면 인벤토리 v1.3):** `POST /start`에 `age_confirmed`(만 14세 이상) 추가, 4-13 피부 고민 따로 동의(`skin_concerns_agreed`), 4-22 `DELETE /api/me` 내 정보 전체 지우기와 화면 주소 `POST /me/delete`, S-00-2 `GET /privacy` 처리방침, 보관 기간은 "지울 때까지"(자동 삭제 없음). 7-2 정책 동의 문구 행을 문의처 행으로 바꿈 | M |
 | v1.0 | 2026-12-10 | **확정.** 결정표 A·B·C·F·G·H를 모두 반영하고 남은 🔶 제안 표시를 모두 지움 (H1 비회원 쿠키 삭제, H2 "기타" 입력 저장 조건, H3 공통 오류 화면). 이후 바꿀 때는 결정표에 올리고 버전을 올림 | M |

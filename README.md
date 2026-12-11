@@ -80,6 +80,17 @@ uvicorn main:app --reload
 - 끄려면 터미널에서 `Ctrl + C`.
 - `--reload`: 코드를 저장하면 서버가 알아서 다시 켜집니다.
 
+## 화면 미리보기 (개발용)
+
+API가 아직 없어도 만든 화면 템플릿을 **가짜 데이터**로 볼 수 있습니다. 서버를 켠 뒤:
+
+- `http://127.0.0.1:8000/dev/preview` → 화면 목록 (템플릿이 있는지, 가짜 데이터 종류)
+- `http://127.0.0.1:8000/dev/preview/vanity` → S-01 내 화장대
+- `http://127.0.0.1:8000/dev/preview/vanity?sample=empty` → 화장대가 비어 있을 때
+
+템플릿이 아직 없으면 "아직 템플릿이 없어요"와 템플릿에 넘어갈 값을 보여 줍니다. 템플릿을 저장하고 새로고침하면 바로 바뀝니다.
+가짜 데이터는 `backend/dev/samples/`에 있고(M 관리), 값 이름은 API 명세서 5-2와 같습니다. 다른 상태가 필요하면 M에게 요청해 주세요.
+
 ## 테스트
 
 ```bash
@@ -110,6 +121,9 @@ beauty-archive/
 │  │  ├─ auth.py           지금 요청한 사람 찾기
 │  │  ├─ templates.py      화면 템플릿 설정
 │  │  └─ schema.sql        전체 표 정의
+│  ├─ dev/                 ── 개발할 때만 (배포에서 꺼짐) ──
+│  │  ├─ preview.py        화면 미리보기 /dev/preview
+│  │  └─ samples/          미리보기용 가짜 데이터 (API 모양 그대로)
 │  └─ features/<기능>/      기능마다 아래 파일
 │     ├─ routes.py         JSON API (/api/...)
 │     ├─ pages.py          화면 주소 (/vanity 등) → 템플릿을 채워 보냄

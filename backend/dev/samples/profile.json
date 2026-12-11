@@ -1,0 +1,88 @@
+{
+  "_설명": "API 명세서 4-12 응답 그대로 펼침 + options(4-15) + errors. 화면설계서 8-3.",
+  "nickname": "민트",
+  "skin_type": "combination",
+  "sensitivity": "sensitive",
+  "skin_concerns_agreed": true,
+  "skin_concerns": [
+    "pore",
+    "acne",
+    "other"
+  ],
+  "skin_concerns_other": "홍조",
+  "updated_at": "2026-12-11T14:00:00+09:00",
+  "options": {
+    "skin_type": [
+      {
+        "code": "dry",
+        "label": "건성"
+      },
+      {
+        "code": "oily",
+        "label": "지성"
+      },
+      {
+        "code": "combination",
+        "label": "복합성"
+      },
+      {
+        "code": "normal",
+        "label": "중성"
+      }
+    ],
+    "sensitivity": [
+      {
+        "code": "sensitive",
+        "label": "민감성"
+      },
+      {
+        "code": "normal",
+        "label": "일반 피부"
+      },
+      {
+        "code": "unknown",
+        "label": "잘 모르겠음"
+      }
+    ],
+    "sensitivity_help": "새 화장품을 쓰면 따갑거나 화끈거린 적이 있나요? 세안 후나 날씨가 바뀔 때 쉽게 붉어지나요?",
+    "skin_concerns": [
+      {
+        "code": "acne",
+        "label": "여드름·트러블"
+      },
+      {
+        "code": "sebum",
+        "label": "피지·블랙헤드"
+      },
+      {
+        "code": "dehydration",
+        "label": "속건조"
+      },
+      {
+        "code": "pigmentation",
+        "label": "잡티·색소침착"
+      },
+      {
+        "code": "wrinkle",
+        "label": "주름·탄력"
+      },
+      {
+        "code": "pore",
+        "label": "모공"
+      },
+      {
+        "code": "skin_tone",
+        "label": "피부톤"
+      },
+      {
+        "code": "dead_skin",
+        "label": "각질"
+      },
+      {
+        "code": "other",
+        "label": "기타 (직접 입력)"
+      }
+    ]
+  },
+  "errors": {}
+}
