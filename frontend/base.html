@@ -1,20 +1,55 @@
-{# 모든 화면이 물려받는 기본 틀 (공통규칙 4.1, 4.2). 관리: H #}
-{# 화면 템플릿은 {% extends "base.html" %} 후 title·content 블록만 채운다. #}
+{# 모든 화면이 물려받는 기본 틀 (화면설계서 7-1). 관리: H #}
 <!DOCTYPE html>
 <html lang="ko">
+
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}뷰티 아카이브{% endblock %}</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>{% block title %}Beauty Archive{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml"
+    href="{{ url_for('static', path='img/brand/symbol/beauty-archive_symbol.svg') }}">
+  <link rel="stylesheet"
+    href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}">
   {% block head %}{% endblock %}
 </head>
+
 <body>
-  <main class="page">
-    {% block content %}{% endblock %}
-  </main>
-  {# 하단 탭은 H가 화면설계서에 맞춰 여기에 만든다. #}
-  {% block bottom_tab %}{% endblock %}
+  <div class="page-container{% if not show_bottom_tab and not has_bottom_action %} no-bottom-space{% endif %}">
+    {% if show_header %}
+    <header class="page-header">
+      {% if back_url %}
+      <a href="{{ back_url }}" class="header-back" aria-label="뒤로 가기">←</a>
+      {% elif show_back %}
+      <button type="button" class="header-back" onclick="history.back()" aria-label="뒤로 가기">←</button>
+      {% else %}
+      <span class="header-spacer"></span>
+      {% endif %}
+      <h1 class="header-title">{% block page_title %}{% endblock %}</h1>
+      <span class="header-spacer"></span>
+    </header>
+    {% endif %}
+
+    <main class="page">
+      {% block content %}{% endblock %}
+    </main>
+
+    {% if show_bottom_tab %}
+    <nav class="bottom-tab" aria-label="하단 탭 메뉴">
+      <a href="/vanity" class="tab-item {% if active_tab == 'vanity' %}active{% endif %}">
+        <span class="tab-label">화장대</span>
+      </a>
+      <a href="/search?purpose=compare" class="tab-item {% if active_tab == 'compare' %}active{% endif %}">
+        <span class="tab-label">비교</span>
+      </a>
+      {# 기록(Should)은 만들기 전 숨김 처리 (화면설계서 7-1) #}
+      <a href="/profile" class="tab-item {% if active_tab == 'profile' %}active{% endif %}">
+        <span class="tab-label">내 정보</span>
+      </a>
+    </nav>
+    {% endif %}
+  </div>
+  {% block scripts %}{% endblock %}
 </body>
+
 </html>
