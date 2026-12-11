@@ -56,3 +56,28 @@ def test_reports_bad_code_with_line_number(tmp_path):
     with pytest.raises(build_db.SeedError, match="products.csv 3번째 줄"):
         build_db.build(db, seed_dir=seed)
     assert not db.exists()  # 실패하면 반쯤 만든 DB를 남기지 않음
+
+
+def test_loads_data_contract_v06_shape(tmp_path):
+    """데이터 약속 v0.6: allergens.csv의 match_names가 들어가고, registration_status 빈칸이 허용된다."""
+    seed = tmp_path / "seed"
+    seed.mkdir()
+    _write(seed / "sources.csv", "source_id,source_name,source_url,source_type,publication_date,accessed_at,notes\n"
+           "1,식약처 API,,mfds_api,,,\n3,식약처 고시 알레르기,,mfds_notice,,,\n")
+    _write(seed / "products.csv",
+           "product_id,goods_no,product_name,brand,category,functional_check_status,verification_status\n"
+           "8,G8,토너 X,브랜드A,toner,registered,verified\n")
+    _write(seed / "functions.csv", "function_id,function_name,definition,taxonomy_version\nFT01,미백,,1.0\n")
+    _write(seed / "functional_claims.csv",
+           "product_id,functional_category_id,api_efficacy_text,registration_status,active_ingredient,is_estimated,"
+           "source_id,mapping_status,verification_status,reviewed_at,taxonomy_version\n"
+           "8,FT01,피부의 미백에 도움,,나이아신아마이드,false,1,mapped,not_reviewed,,1.0\n")
+    _write(seed / "allergens.csv", "allergen_id,allergen_name,match_names,source_id\n"
+           "1,시트로넬롤,시트로넬롤|시트로넬올,3\n")
+    db = tmp_path / "t.db"
+    result = build_db.build(db, seed_dir=seed)
+    assert result["functional_claims.csv"] == 1
+    assert result["allergens.csv"] == 1
+    conn = sqlite3.connect(db)
+    assert conn.execute("select match_names from allergen").fetchone() == ("시트로넬롤|시트로넬올",)
+    assert conn.execute("select registration_status from functional_cosmetics_claim").fetchone() == (None,)
