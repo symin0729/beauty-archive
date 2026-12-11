@@ -76,6 +76,7 @@ H와 J 문서의 요청함에서 나에게 온 요청 중 아직 처리 안 한 
 | M-1 | 12-11 | J | **데이터 샘플·질문 답·일정** (급함, 아래 "M-1 자세히"를 그대로 따라 하기) | 보냄 |
 | M-2 | 12-11 | H | **로고·심볼 파일 위치 확인** (아래 "M-2 자세히") | 보냄 |
 | M-3 | 12-11 | H | **화면설계서 확인 + 🔶 고르기 + 오늘 할 일 S-01** (아래 "M-3 자세히") | 보냄 |
+| M-4 | 12-11 | H | **시작·프로필·확인·처리방침 템플릿 4개** (서버 준비 끝남, 아래 "M-4 자세히") | 보냄 |
 
 ### M-1 자세히 (J의 AI가 이 순서대로 안내)
 
@@ -153,10 +154,37 @@ H와 J 문서의 요청함에서 나에게 온 요청 중 아직 처리 안 한 
 - S-01 화면 캡처를 M에게 보내기
 - H 작업 기록에 `M-3 처리: 화면설계서 확인, S-01 …` 한 줄
 
+### M-4 자세히 (H의 AI가 이 순서대로 안내)
+
+시작·프로필·내 정보 지우기·처리방침의 **서버 쪽은 다 만들었습니다** (PR #14). H가 템플릿만 만들면 진짜로 동작합니다. 템플릿이 없을 때는 임시 화면이 뜹니다.
+
+1. **미리보기로 넘어오는 값 보기**: 서버를 켜고 아래 주소를 엽니다 (README "화면 미리보기").
+   - `http://127.0.0.1:8000/dev/preview/start` (`?sample=error` 체크 안 했을 때)
+   - `http://127.0.0.1:8000/dev/preview/profile` (`?sample=new` 처음, `?sample=error` 빠진 값)
+   - `http://127.0.0.1:8000/dev/preview/confirm` (`?sample=vanity_delete` 화장대 삭제)
+   - `http://127.0.0.1:8000/dev/preview/privacy` (`?sample=contact` 문의처가 정해진 뒤)
+2. **템플릿 4개 만들기** (화면설계서 대로, 값 이름은 API 명세서 5-2, 폼 칸 이름은 5-1)
+
+| 템플릿 | 화면설계서 | 폼 |
+|---|---|---|
+| `frontend/features/profile/start.html` | 8-1 | `POST /start`, 체크박스 `agree_terms`·`age_confirmed` (값 `on`) |
+| `frontend/features/profile/profile.html` | 8-3 | `POST /profile`, 피부 고민은 같은 이름 `skin_concerns` 여러 개. 닉네임 `maxlength="20"`, 직접 입력 `maxlength="50"`. [초기화] `POST /profile/reset`, [내 정보 전체 지우기] `POST /me/delete` |
+| `frontend/common/components/confirm.html` | 7-4 | `action` 주소로 POST, `hidden` 목록을 숨김 칸으로, [취소]는 `cancel_url` 링크 |
+| `frontend/features/profile/privacy.html` | 8-2 | 없음. 본문은 2-6-1 문구 그대로, `contact`가 없으면 "준비 중" |
+
+   - 안내 문구는 `errors.<칸 이름>`을 그 칸 아래에 보여 주기 (예: `errors.agree_terms`)
+3. **진짜로 해 보기**: `http://127.0.0.1:8000/` → 체크 두 개 → 시작 → 프로필 저장 → `/profile`에서 [내 정보 전체 지우기] → 확인 → 다시 시작 화면
+   - 저장 후 가는 `/vanity`는 아직 서버가 없어서 "찾을 수 없음"이 떠도 정상
+4. **바꾸고 싶은 것**: API 명세서 5-2의 🔶(확인 화면·처리방침에 넘기는 값)이나 5-1 아래 🔶 문구가 불편하면 H 요청함에 적기
+
+**끝나면 (H가 할 일)**
+- H 작업 기록에 `M-4 처리: 템플릿 4개` 한 줄 (알 것: `M: 확인 부탁`) → PR
+
 ## 6. 작업 기록
 
 | 날짜 | 한 일 | 다른 사람이 알 것 |
 |---|---|---|
+| 12-11 | 진행 상황 공유 방법: 최신본을 받으면 다른 사람 작업 기록의 새 줄을 📢 새 소식으로 보여 줌(`.githooks/post-merge`), 팀 작업 방식 5장 "진행 상황 공유 = 작업 기록 한 줄"·"📢 새 소식이 뜨면", 부록 A "작업 기록 프롬프트", AI가 단계마다 기록할 줄을 먼저 제안 → 허용하면 적음(CLAUDE.md), 커밋할 때 기록이 없으면 📝 알림(`pre-commit`), CLAUDE.md. H에게 M-4 요청 | **모두: 단계가 끝나면 AI가 "📝 작업 기록에 이 줄을 남길까요?"라고 물어요 → 허용 누르기. 빠지면 "작업 기록 남겨줘". 그다음 PR. "알 것" 앞에 받는 사람 이니셜(예: `M: 확인 부탁`)**. H: M-4 확인해 주세요 |
 | 12-11 | `GET /privacy` 처리방침 화면 주소 (동의 전에도 열림). 넘기는 값 `terms_version`·`contact` 🔶, 문의처는 ❓라 `None`. 미리보기 `/dev/preview/privacy` + 가짜 데이터 2개. 테스트 2개 추가 (모두 46개 통과). **카드 3번 끝** | **H: `privacy.html` 본문은 화면설계서 2-6-1 그대로, `contact`가 없으면 "준비 중"**. 모두: 처리방침 문의처 정해 주세요 |
 | 12-11 | 4-22 내 정보 전체 지우기: `DELETE /api/me`, 화면 주소 `POST /me/delete`(확인 화면 → `confirmed=yes`면 사용자와 모든 데이터·쿠키 지우고 `/`). 확인 화면에 넘기는 값 🔶(API 명세서 5-2), 미리보기 `/dev/preview/confirm` + 가짜 데이터 2개. 화장대 제품 수는 `vanity/service.py`로 셈. 테스트 6개 추가 (모두 44개 통과) | **H: `confirm.html`은 5-2의 `message`·`action`·`confirm_label`·`hidden`·`cancel_url`로 만들기. 미리보기로 확인 가능** |
 | 12-11 | 프로필 만듦: JSON API 4-12~4-15(`/api/profile`, `/api/profile/options`), 화면 주소 `GET·POST /profile`, `POST /profile/reset`. 피부 고민은 동의했을 때만 저장, 동의를 풀면 지움. 시각은 한국 시간. 테스트 DB 준비를 `tests/conftest.py`로 모음, 테스트 17개 추가 (모두 38개 통과) | **H: `profile.html`은 5-2대로 값을 받음. 저장 폼은 `POST /profile`, 피부 고민은 같은 이름 `skin_concerns`로 여러 번. 닉네임 `maxlength=20`, 직접 입력 `maxlength=50`** |
