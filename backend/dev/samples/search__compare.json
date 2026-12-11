@@ -1,0 +1,61 @@
+{
+  "_설명": "제품 간 비교 담기 (화면설계서 8-9). base_product·compare_products로 담은 칸 3개, action_urls[product_id]가 카드 버튼 주소(기준이 없으면 '기준으로 지정', 있으면 '비교에 담기', 없으면 버튼 숨김), remove_urls[product_id]가 [빼기] 주소. compare_ready가 false면 [비교하기] 끄기",
+  "items": [
+    {
+      "product_id": 8,
+      "product_name": "9배 고농축 어성초 토너",
+      "brand": "라운드랩",
+      "category": "toner",
+      "volume": "300ml",
+      "image_url": "https://image.oliveyoung.co.kr/sample.jpg",
+      "verification_status": "verified"
+    },
+    {
+      "product_id": 15,
+      "product_name": "자작나무 수분 크림",
+      "brand": "라운드랩",
+      "category": "lotion/cream",
+      "volume": "80ml",
+      "image_url": null,
+      "verification_status": "verified"
+    },
+    {
+      "product_id": 310,
+      "product_name": "어성초 77% 수딩 토너",
+      "brand": "아누아",
+      "category": "toner",
+      "volume": "250ml",
+      "image_url": null,
+      "verification_status": "verified"
+    }
+  ],
+  "total": 3,
+  "page": 1,
+  "size": 20,
+  "q": "토너",
+  "purpose": "compare",
+  "has_more": false,
+  "next_page_url": "/search?purpose=compare&q=%ED%86%A0%EB%84%88&base_product_id=8&page=2",
+  "vanity_product_ids": [],
+  "category": null,
+  "routine_type": null,
+  "base_product": {
+    "product_id": 8,
+    "product_name": "9배 고농축 어성초 토너",
+    "brand": "라운드랩",
+    "category": "toner",
+    "volume": "300ml",
+    "image_url": "https://image.oliveyoung.co.kr/sample.jpg",
+    "verification_status": "verified"
+  },
+  "compare_products": [],
+  "can_add": true,
+  "compare_ready": false,
+  "action_urls": {
+    "15": "/search?purpose=compare&q=%ED%86%A0%EB%84%88&base_product_id=8&product_ids=15",
+    "310": "/search?purpose=compare&q=%ED%86%A0%EB%84%88&base_product_id=8&product_ids=310"
+  },
+  "remove_urls": {
+    "8": "/search?purpose=compare&q=%ED%86%A0%EB%84%88"
+  }
+}

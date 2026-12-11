@@ -86,7 +86,8 @@ CREATE TABLE functional_cosmetics_claim (
     product_id              INTEGER NOT NULL REFERENCES product(product_id),
     functional_category_id  TEXT NOT NULL REFERENCES function(function_id),
     api_efficacy_text       TEXT NOT NULL,
-    registration_status     TEXT NOT NULL CHECK (registration_status IN
+    -- 보고·심사 구분을 확인하지 못한 제품(원본 '심사/보고(판매처확인)')은 빈칸 (데이터 약속 v0.6 3-4)
+    registration_status     TEXT CHECK (registration_status IN
                               ('reported', 'reviewed', 'reported_and_reviewed')),
     active_ingredient       TEXT,
     is_estimated            BOOLEAN NOT NULL,
@@ -103,6 +104,8 @@ CREATE TABLE functional_cosmetics_claim (
 CREATE TABLE allergen (
     allergen_id    INTEGER PRIMARY KEY,
     allergen_name  TEXT NOT NULL UNIQUE,
+    -- 전성분과 대조할 이름들, | 로 구분 (예: 시트로넬롤|시트로넬올). 고시 이름과 전성분 표기가 달라서 (데이터 약속 v0.6 3-6)
+    match_names    TEXT NOT NULL,
     source_id      INTEGER NOT NULL REFERENCES evidence_source(source_id)
 );
 
