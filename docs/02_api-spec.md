@@ -927,7 +927,8 @@
 |---|---|---|
 | S-00 시작 | `features/profile/start.html` | `errors` |
 | S-00-1 프로필 | `features/profile/profile.html` | 4-12 응답 펼침(`nickname`, `skin_type`, `sensitivity`, `skin_concerns_agreed`, `skin_concerns`, `skin_concerns_other`, `updated_at`), `options`(4-15), `errors` |
-| S-01 내 화장대 | `features/vanity/vanity.html` | 4-3 응답 펼침(`routines`, `other_products`, `vanity_count`), `nickname`(4-12) |
+| S-01 내 화장대 | `features/vanity/vanity.html` | 4-3 응답 펼침(`routines`, `other_products`, `vanity_count`), `nickname`(4-12). 🔶 (12-11 M) `routine`(지금 루틴 탭 `main`/`sub1`/`sub2`, 주소 `?routine=`), `mode`(`select`면 선택 삭제 화면 8-5, 아니면 `null`), `select_groups`(select일 때만: `[{category, items: [{product, routine_types}]}]`), `errors`(`product_ids`: "삭제할 제품을 골라 주세요"). 카테고리·루틴 한글 이름은 모든 템플릿에서 `CATEGORY_LABELS[...]`, `ROUTINE_LABELS[...]` |
+| 넣을 루틴 고르기 | `features/vanity/add.html` | 🔶 (12-11 M) `product`(카드), `already_in_vanity`, `can_use_routine`(5단계 밖이면 `false`), `slots`(`[{routine_type, current_product}]`, 비어 있으면 `current_product: null`, 5단계 밖이면 `[]`) |
 | S-01-1·S-03 제품 검색 | `features/products/search.html` | 🔶 (12-11 M) 4-1 응답 펼침(`items`, `total`, `page`, `size`), `q`, `purpose`, `has_more`, `next_page_url`([더 보기] 주소), `vanity_product_ids`(vanity: 이미 화장대에 있는 번호), `category`·`routine_type`(replace). **compare일 때만** `base_product`(기준 카드 또는 `null`), `compare_products`(담은 카드), `can_add`, `compare_ready`, `action_urls`(제품 번호 → "기준으로 지정"/"비교에 담기" 주소, 없으면 버튼 숨김), `remove_urls`(제품 번호 → [빼기] 주소). 주소는 서버가 만들어 넘기므로 템플릿에서 조립하지 않음 |
 | S-00-2 개인정보 처리방침 | `features/profile/privacy.html` | 🔶 (12-11 M) `terms_version`(문구 버전), `contact`(문의처, ❓ 정하기 전에는 `null` → 화면에 "준비 중"처럼). 본문 ①~④는 화면설계서 2-6-1 문구를 템플릿에 그대로 씀 |
 | 공통 확인 화면 (화면설계서 7-4) | `common/components/confirm.html` | 🔶 (12-11 M) `message`(질문 문장), `action`(확인 버튼이 POST할 주소), `confirm_label`(확인 버튼 글자), `hidden`(확인 버튼과 같이 보낼 숨김 값 목록 `[{"name", "value"}]`, 같은 이름 여러 번 가능), `cancel_url`([취소] 링크) |
@@ -1008,6 +1009,7 @@
 
 | 버전 | 날짜 | 내용 | 작성 |
 |---|---|---|---|
+| v1.1 | 2026-12-11 | 4-3~4-7·4-20 화장대·루틴과 화면 주소 구현. 루틴 넣기·빼기·삭제 후 `/vanity?routine=<루틴>`으로 돌아감(메인이면 `/vanity`) 🔶, 5-2에 화장대·넣을 루틴 고르기 화면에 넘기는 값 🔶 | M |
 | v1.1 | 2026-12-11 | 4-1·4-2·`GET /search` 구현. 4-1 검색어는 띄어쓰기로 나눈 낱말이 모두 제품명·브랜드에 있어야 찾음, 정렬은 브랜드·제품명 순. 5-2에 검색 화면에 넘기는 값 🔶 | M |
 | v1.1 | 2026-12-11 | `GET /privacy` 구현 (동의 전에도 열림). 5-2에 처리방침에 넘기는 값 🔶, 문의처는 `config.py`의 `PRIVACY_CONTACT` 한 줄 (❓ 미정) | M |
 | v1.1 | 2026-12-11 | 4-22 `DELETE /api/me`와 `POST /me/delete` 구현 (확인 화면 → 지우고 쿠키 삭제 → `/`). 5-2에 확인 화면에 넘기는 값 🔶 추가 | M |

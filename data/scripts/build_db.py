@@ -6,7 +6,8 @@
 하는 일
 1. 기존 개발용 DB 파일을 지우고 새로 만든다 (테스트로 넣은 화장대·기록도 지워짐).
 2. backend/common/schema.sql 대로 표를 만든다.
-3. data/seed/ 에 있는 CSV를 순서대로 넣는다. 아직 없는 파일은 건너뛴다.
+3. products.csv·allergens.csv가 있으면 product_allergens.csv를 새로 만든다 (make_product_allergens.py, 카드 2-1).
+4. data/seed/ 에 있는 CSV를 순서대로 넣는다. 아직 없는 파일은 건너뛴다.
 
 지금은 **최소판**이다. 틀린 줄이 있으면 그 줄을 알려 주고 멈추는 정도만 한다.
 열 이름·필수 값·코드값을 미리 꼼꼼히 검사하는 기능은 J의 CSV가 들어온 뒤에 붙인다 (M 할 일 카드 2-2).
@@ -23,6 +24,9 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(BASE_DIR))
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import make_product_allergens  # noqa: E402
 from backend.config import DATABASE_URL  # noqa: E402
 
 SCHEMA_PATH = BASE_DIR / "backend" / "common" / "schema.sql"
@@ -110,6 +114,10 @@ def load_csv(conn: sqlite3.Connection, csv_path: Path, table: str) -> int:
 
 def build(db_path: Path, seed_dir: Path = SEED_DIR, schema_path: Path = SCHEMA_PATH) -> dict[str, int]:
     """DB를 새로 만들고 {CSV 파일: 넣은 줄 수}를 돌려준다. 없는 파일은 -1."""
+    try:
+        make_product_allergens.make(seed_dir)  # 제품이 바뀌어도 알레르기 목록이 옛것으로 남지 않게
+    except (ValueError, KeyError) as e:
+        raise SeedError(f"product_allergens.csv를 만들지 못했어요: {e}") from e
     if db_path.exists():
         db_path.unlink()
     conn = sqlite3.connect(db_path)

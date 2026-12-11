@@ -6,6 +6,14 @@
 import re
 
 _TRAILING_PAREN = re.compile(r"\s*[(\[][^()\[\]]*[)\]]\s*$")
+_OPTION_LABEL = re.compile(r"^\s*\[[^\]]*\]\s*")
+
+
+def first_option(raw: str) -> str:
+    """옵션마다 전성분이 다른 상품(`[타입1] … || [타입2] …`)은 첫 옵션만, 라벨은 뗀다 (데이터 약속 4-1)."""
+    if "||" not in raw:
+        return raw
+    return _OPTION_LABEL.sub("", raw.split("||", 1)[0], count=1)
 
 
 def split_ingredients(raw: str | None) -> list[str]:
@@ -13,9 +21,11 @@ def split_ingredients(raw: str | None) -> list[str]:
 
     - 쉼표로 나누되, 괄호 안의 쉼표(`5,000ppm`)와 숫자 사이의 쉼표(`1,2-헥산다이올`)는 나누지 않는다.
     - 원문 이름은 함량 표기까지 그대로 둔다 (예: `글라이콜릭애씨드(7%)`).
+    - 옵션이 여러 개면 첫 옵션만 쓴다 (first_option).
     """
     if not raw:
         return []
+    raw = first_option(raw)
     parts: list[str] = []
     buf = ""
     depth = 0
