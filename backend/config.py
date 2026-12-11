@@ -24,6 +24,11 @@ RULE_VERSION = "0.1.0"
 # 🔶 첫 값 "1.0"은 M 제안 (공통규칙 1.6)
 TAXONOMY_VERSION = "1.0"
 
+# 실행 환경. 배포 서버의 .env에는 APP_ENV=production 을 적는다.
+APP_ENV = os.getenv("APP_ENV", "dev")
+# 개발용 화면 미리보기(/dev/preview)는 배포가 아닐 때만 켠다 (backend/dev/preview.py)
+DEV_PREVIEW_ENABLED = APP_ENV != "production"
+
 # 화면 템플릿과 정적 파일 위치 (공통규칙 4.1)
 FRONTEND_DIR = BASE_DIR / "frontend"
 STATIC_DIR = FRONTEND_DIR / "assets"
