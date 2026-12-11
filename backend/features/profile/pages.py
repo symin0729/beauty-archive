@@ -99,6 +99,12 @@ def privacy_page(request: Request) -> Response:
 # ── S-00-1 프로필 ──────────────────────────────────────────
 
 
+@router.get("/me")
+def my_info_page(request: Request, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)) -> Response:
+    """내 정보 메뉴. 프로필 입력은 하위 화면 /profile에서 한다."""
+    return _render(request, "features/profile/me.html", {"profile": service.get_profile(db, user_id)})
+
+
 def _profile_page(
     request: Request, db: Session, profile: dict, errors: dict[str, str], status_code: int = 200
 ) -> Response:
@@ -154,6 +160,7 @@ def reset_profile(user_id: int = Depends(require_user_id), db: Session = Depends
 def delete_me(
     request: Request,
     confirmed: str | None = Form(None),
+    return_to: str = Form("/profile"),
     user_id: int = Depends(require_user_id),
     db: Session = Depends(get_db),
 ) -> Response:
@@ -164,7 +171,7 @@ def delete_me(
             "action": "/me/delete",
             "confirm_label": "모두 지우기",
             "hidden": [{"name": "confirmed", "value": "yes"}],
-            "cancel_url": "/profile",
+            "cancel_url": return_to if return_to in ("/me", "/profile") else "/profile",
         }
         return _render(request, CONFIRM_TEMPLATE, context)
     service.delete_me(db, user_id)

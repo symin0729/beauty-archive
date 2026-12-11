@@ -8,6 +8,8 @@
 - `POST /routines/{routine_type}/{product_id}/remove`  루틴에서 빼기
 """
 
+from urllib.parse import urlsplit
+
 from fastapi import APIRouter, Depends, Form, Query, Request
 from fastapi.responses import RedirectResponse, Response
 from sqlalchemy.orm import Session
@@ -48,8 +50,9 @@ def _vanity_page(
         "mode": "select" if mode == "select" else None,
         "errors": errors,
     }
+    context["owned_groups"] = _select_groups(db, user_id, data)
     if context["mode"] == "select":
-        context["select_groups"] = _select_groups(db, user_id, data)
+        context["select_groups"] = context["owned_groups"]
     return render(request, VANITY_TEMPLATE, context, status_code)
 
 
@@ -90,10 +93,14 @@ def vanity_page(
 def add_page(
     request: Request,
     product_id: int = Query(...),
+    return_to: str | None = None,
     user_id: int = Depends(require_user_id),
     db: Session = Depends(get_db),
 ) -> Response:
     """🔶 넘기는 값: product, already_in_vanity, can_use_routine, slots (API 명세서 5-2)."""
+    # 검색 화면으로만 돌아가게 제한한다. 외부 주소와 다른 화면은 허용하지 않는다.
+    target = urlsplit(return_to or '')
+    search_return = return_to if not target.scheme and not target.netloc and target.path == '/search' and '\\' not in (return_to or '') and not any(ord(c) < 32 for c in (return_to or '')) else '/search?purpose=vanity'
     found = products_service.get_summaries(db, [product_id])
     if not found:
         raise AppError("PRODUCT_NOT_FOUND")
@@ -101,6 +108,7 @@ def add_page(
     can_use_routine = product["category"] in ROUTINE_STEPS
     context = {
         "product": product,
+        "return_to": search_return,
         "already_in_vanity": product_id in service.product_ids(db, user_id),
         "can_use_routine": can_use_routine,
         # 루틴마다 그 단계의 지금 제품 (없으면 null). 5단계 밖 카테고리면 []
@@ -112,12 +120,11 @@ def add_page(
 @router.post("/vanity/add")
 def add_product(
     product_id: int = Form(...),
-    routine_types: list[str] = Form([]),
     user_id: int = Depends(require_user_id),
     db: Session = Depends(get_db),
 ) -> Response:
-    # 넣을 루틴 고르기 화면이 지금 제품을 미리 보여 주므로 replace는 항상 true (API 명세서 4-4)
-    service.add_product(db, user_id, product_id, routine_types, replace=True)
+    # 검색 화면에서는 화장대에만 추가한다. 루틴 배치는 별도 루틴 관리에서 처리한다.
+    service.add_product(db, user_id, product_id, [], replace=False)
     return RedirectResponse("/vanity", status_code=303)
 
 

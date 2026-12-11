@@ -1,0 +1,35 @@
+"""분석·비교 결과의 저장과 본인 기록 조회."""
+
+import json
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+# 테이블·열 이름은 이 내부 목록에서만 고른다.
+TABLES = {"analysis": ("analysis_run", "analysis_id"), "comparison": ("comparison_run", "comparison_id")}
+
+
+def save(db: Session, kind: str, user_id: int, result: dict) -> dict:
+    table, id_key = TABLES[kind]
+    ids = ([p["product"]["product_id"] for p in result["routine_report"]["products"]]
+           if kind == "analysis" else [c["product"]["product_id"] for c in result["columns"]])
+    values = {"user_id": user_id, "product_ids": json.dumps(ids), "result_json": "{}",
+              "data_version": result["data_version"], "rule_version": result["rule_version"], "created_at": result["created_at"]}
+    if kind == "analysis":
+        values.update(analysis_type="routine", routine_type=result["routine_type"], result_status=result["routine_report"]["result_status"])
+    else:
+        values["base_product_id"] = result["base_product_id"]
+    columns = ", ".join(values)
+    params = ", ".join(":" + k for k in values)
+    record_id = db.execute(text(f"INSERT INTO {table} ({columns}) VALUES ({params}) RETURNING {id_key}"), values).scalar_one()
+    saved = {**result, id_key: record_id}
+    db.execute(text(f"UPDATE {table} SET result_json = :body WHERE {id_key} = :id"),
+               {"body": json.dumps(saved, ensure_ascii=False), "id": record_id})
+    db.commit()
+    return saved
+
+
+def get(db: Session, kind: str, user_id: int, record_id: int) -> dict | None:
+    table, id_key = TABLES[kind]
+    body = db.execute(text(f"SELECT result_json FROM {table} WHERE {id_key} = :id AND user_id = :uid"),
+                      {"id": record_id, "uid": user_id}).scalar_one_or_none()
+    return json.loads(body) if body is not None else None

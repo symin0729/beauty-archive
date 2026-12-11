@@ -1,6 +1,6 @@
 # 뷰티 아카이브 API 명세서
 
-> 문서 버전: **v1.1 (확정)** · 화면 인벤토리 v1.3 기준 · 작성: 2026-12-10 · 작성: M
+> 문서 버전: **v1.8** · 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11, 사용자 요청) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
 > 함께 볼 문서: [`docs/01_공통규칙.md`](01_공통규칙.md) (코드값 1.5, 응답 규칙 3.4, 부록 A~D) · [`docs/planning/02_screen-design.md`](planning/02_screen-design.md) (화면 구성·흐름 원본) · [`docs/planning/01_mvp-scope.md`](planning/01_mvp-scope.md) (Must/Should)
 >
 > **표시**
@@ -408,7 +408,7 @@
 
 ### 4-4. 화장대에 추가 `POST /api/vanity`
 
-화면: S-01-1 → 넣을 루틴 고르기 (화면설계서 2-9)
+화면: S-01-1에서 바로 추가 후 화장대에서 루틴 관리 (화면설계서 2-9). 아래 JSON API의 `routine_types`·`replace` 계약은 기존 호환을 위해 유지하되 HTML 추가는 사용하지 않습니다.
 
 요청
 
@@ -827,19 +827,20 @@
 |---|---|---|---|---|---|---|
 | S-00 서비스 시작 | `GET /` | 소개, 정책 동의, "로그인 없이 시작" / "로그인". **사용자 쿠키가 있으면 `/vanity`로 이동** | 없음 | `features/profile/start.html` | `profile` | M7 |
 | | `POST /start` | 동의 확인 → 비회원 사용자·쿠키 만들기 → `/profile`로 이동 | 없음 (`common/auth.py`) | — | `profile` | M7 |
-| S-00-1 프로필 | `GET /profile` | 프로필 입력·수정 화면 | 4-12, 4-15 | `features/profile/profile.html` | `profile` | M6 |
-| S-00-2 개인정보 처리방침 | 화면설계서 2-6-1 "자세히 보기" ①~④ + 문의처 | "돌아가기" (이전 화면) | 동의 전에도 열림 |
+| 내 정보 메뉴 | `GET /me` | 내 프로필·내 화장대·처리방침·전체 지우기 입구. 프로필은 하위 메뉴 | 4-12 (`profile/service.get_profile`) | `features/profile/me.html` | `profile` | 기존 M6·M7 진입 분리 |
+| S-00-1 내 프로필 | `GET /profile` | 최초 시작 후 또는 내 정보 메뉴에서 프로필 입력·수정. 뒤로 가기는 `/me` | 4-12, 4-15 | `features/profile/profile.html` | `profile` | M6 |
 | | `POST /profile` | 저장 후 `/vanity`로 이동 | 4-13 | — | `profile` | M6 |
 | | `POST /profile/reset` | 초기화 후 `/profile`로 이동 | 4-14 | — | `profile` | M6 |
 | | `POST /me/delete` | **내 정보 전체 지우기.** `confirmed`가 없으면 확인 화면("내 정보를 모두 지울까요? 프로필, 화장대 제품 12개, 루틴, 분석·비교 기록이 모두 지워지고 되돌릴 수 없어요." [모두 지우기] [취소])을 보여주고, `confirmed=yes`면 지운 뒤 `/`로 이동 | 4-22 | `common/components/confirm.html` | `profile` | M7 |
-| S-00-2 개인정보 처리방침 | `GET /privacy` | 처리방침 (화면설계서 2-6-1의 ①~④ + 문의처). **동의 전에도 볼 수 있음** (사용자가 없어도 시작 화면으로 보내지 않음) | 없음 | `features/profile/privacy.html` | `profile` | M7 |
+| S-00-2 개인정보 처리방침 | `GET /privacy` | 처리방침 (화면설계서 2-6-1의 ①~④ + ⑤ 쿠키 + 문의처). **동의 전에도 볼 수 있음** (사용자가 없어도 시작 화면으로 보내지 않음) | 없음 | `features/profile/privacy.html` | `profile` | M7 |
 | S-01 내 화장대 (메인) | `GET /vanity` | 루틴 3개, 그 외 보유 제품, 회피 성분 칸(자리만), 분석·교체·비교·프로필 입구 | 4-3 | `features/vanity/vanity.html` | `vanity` | M2, M3 |
 | | `POST /vanity/delete` | **삭제 확인 → 삭제.** `confirmed`가 없으면 확인 화면("2개를 삭제해요. '토너 X'는 메인 루틴에도 들어 있어서 루틴에서도 빠져요." [삭제] [취소])을 보여주고, `confirmed=yes`면 삭제 후 `/vanity`로 이동. 카드 한 개 삭제와 "선택 삭제" 둘 다 이 주소 | 4-3, 4-20 | `common/components/confirm.html` | `vanity` | M2 |
 | | `POST /routines/{routine_type}/add` | 루틴에 넣은 후 `/vanity`로 이동. **자리에 다른 제품이 있고 `replace`가 없으면** 확인 화면("'토너 X'가 있어요. '토너 Y'로 바꿀까요?" [바꾸기] [취소])을 보여줌. [바꾸기]는 `replace=yes`로 같은 주소에 다시 보냄 | 4-6 | `common/components/confirm.html` | `vanity` | M3 |
 | | `POST /routines/{routine_type}/{product_id}/remove` | 루틴에서 뺀 후 `/vanity`로 이동 | 4-7 | — | `vanity` | M3 |
-| S-01-1 제품 검색·등록 | `GET /search?purpose=vanity&q=` | 결과 카드에 "화장대에 추가" → 넣을 루틴 고르기로 이동 | 4-1 | `features/products/search.html` | `products` | M1, M2 |
-| | `GET /vanity/add?product_id=` | **넣을 루틴 고르기** (메인·서브1·서브2 체크박스, 자리마다 지금 제품 또는 "비어 있음", 5단계 밖 카테고리면 체크박스 끔). 이미 화장대에 있으면 "이미 내 화장대에 있어요" | 4-2, 4-3 | `features/vanity/add.html` | `vanity` | M2, M3 |
-| | `POST /vanity/add` | 추가(+ 고른 루틴에 넣기, `replace` 항상 `true`) 후 `/vanity`로 이동 | 4-4 | — | `vanity` | M2, M3 |
+| S-01-1 제품 검색·등록 | `GET /search?purpose=vanity&q=` | 결과 카드의 추가 버튼이 `product_id`로 `POST /vanity/add` → `/vanity`, 루틴 미지정 | 4-1 | `features/products/search.html` | `products` | M1, M2 |
+| | `GET /vanity/add?product_id=` | 이전 링크 호환용 추가 확인. 제품 카드·추가 버튼만 표시하고 루틴 선택 없음. GET은 저장하지 않음 | 4-2, 4-3 | `features/vanity/add.html` | `vanity` | M2, M3 |
+| | `POST /vanity/add` | 화장대에만 추가 후 `/vanity`로 이동. 루틴은 비워 두며 전송된 `routine_types`도 적용하지 않음 | 4-4 | — | `vanity` | M2, M3 |
+| 통합 분석 진입 | `GET /analysis` | 메인·서브 1·서브 2 루틴을 조회해 분석할 루틴 선택. 조회만으로 분석·저장하지 않음 | 4-3 (`vanity/service.get_vanity`) | `features/analysis/home.html` | `analysis` | M4 진입 |
 | S-02 통합 분석 실행 | `POST /analysis/routine` | 분석·저장 후 `/analysis/{analysis_id}`로 **이동** | 4-8 | — | `analysis` | M4 |
 | S-02-1 교체할 제품 고르기 | `GET /replace?routine_type=&category=` | ① 루틴 고르기 ② 바꿀 단계 고르기 (둘 다 고르면 ③으로 이동) | 4-3 | `features/analysis/replace.html` | `analysis` | S2 |
 | | `GET /search?purpose=replace&routine_type=&category=&q=` | ③ 같은 카테고리 제품만 검색. 카드에 "이 제품으로 바꿔 분석하기" | 4-1 | `features/products/search.html` | `products` | S2 |
@@ -857,11 +858,11 @@
   - `compare` → 기준이 없으면 "기준으로 지정", 있으면 "비교에 담기" (S-03). 기준 포함 3개가 되면 담기 버튼을 숨김
   - `purpose`가 없으면 `compare`로 봅니다.
 - 제품 간 비교에서 **지정한 기준과 담은 제품은 주소의 `base_product_id`, `product_ids` 값으로 계속 들고 다닙니다.** 검색어를 바꿔도 유지되고, JavaScript 없이 동작합니다.
-- **사용자 쿠키가 없으면** `/` 말고 모든 화면 주소는 `/`(시작)로 보냅니다. 쿠키가 있는 재방문 사용자가 `/`에 오면 `/vanity`로 보냅니다.
+- **사용자 쿠키가 없으면** 사용자 정보가 필요한 화면 주소(`/me`, `/profile`, `/analysis`, `/vanity`, `/search`, 저장 결과 등)는 `/`(시작)로 보냅니다. `/privacy`는 동의 전에도 볼 수 있습니다. 쿠키가 있는 재방문 사용자가 `/`에 오면 `/vanity`로 보냅니다.
 - HTML `<form>`은 `GET`과 `POST`만 보낼 수 있어서, 삭제·빼기·초기화는 `POST .../delete`, `.../remove`, `.../reset` 주소를 씁니다.
 - **통합 분석은 "실행(POST) → 결과 주소로 이동(GET)" 두 단계**입니다. POST 주소에서 결과 화면을 바로 그리면 새로고침할 때 "양식 다시 제출" 경고가 뜨고 분석이 또 실행되기 때문입니다. FastAPI에서는 `RedirectResponse(url, status_code=303)`로 이동시킵니다.
 - **제품 간 비교도 "실행(POST) → 결과 주소로 이동(GET)" 두 단계**입니다 (12-10부터 기록을 저장하므로 통합 분석과 같음).
-- **확인 화면(`confirm.html`)은 아무것도 바꾸지 않습니다.** 확인 버튼이 같은 주소로 `replace=yes` 또는 `confirmed=yes`를 붙여 다시 보낼 때만 바뀝니다. [취소]는 `/vanity`로 가는 링크입니다. JavaScript 없이 동작합니다.
+- **확인 화면(`confirm.html`)은 아무것도 바꾸지 않습니다.** 확인 버튼이 같은 주소로 `replace=yes` 또는 `confirmed=yes`를 붙여 다시 보낼 때만 바뀝니다. [취소]는 서버가 정한 `cancel_url`로 가는 링크입니다 (화장대 삭제 `/vanity`, 루틴 교체 해당 루틴, 내 정보 삭제 `/me` 또는 `/profile`). JavaScript 없이 동작합니다.
 - 결과 화면에서 다른 사람의 결과이거나 없는 결과면 안내 화면에 "분석 결과를 찾을 수 없어요."(비교는 "비교 기록을 찾을 수 없어요.")를 보여줍니다.
 - 화면 담당 폴더는 공통규칙 3.1 표를 따릅니다. 메인 화면은 내 화장대(`/vanity`)이고 `home` 폴더는 쓰지 않습니다.
 - 오류(`PRODUCT_NOT_FOUND` 등)가 나면 화면 주소는 JSON 대신 **안내 화면**(`frontend/common/components/error.html`)을 보여줍니다.
@@ -921,22 +922,61 @@
 **규칙**
 1. 그 화면의 **주 API 응답은 맨 위 이름을 그대로 펼쳐서** 넘깁니다. 예: S-01은 4-3 응답이라 템플릿에서 `vanity_count`, `routines`, `other_products`를 바로 씁니다.
 2. 다른 API에서 오는 값은 **이름을 붙여서** 넘깁니다. 예: S-00-1의 선택지(4-15)는 `options`.
-3. 입력 안내 문구는 `errors`로 넘깁니다. 입력칸 `name`(5-1) → 문구. 문제가 없으면 `{}`. 예: `errors.skin_type` = "피부 타입을 골라 주세요"
+3. 결과 화면은 저장된 응답 전체를 `result`로 감싸서 넘깁니다 (`result.routine_report`, `result.columns`). 내 정보 메뉴는 프로필 응답을 `profile`로 감쌉니다. 이를 제외한 주 응답은 1번대로 펼칩니다.
+4. 입력 안내 문구는 `errors`로 넘깁니다. 입력칸 `name`(5-1) → 문구. 문제가 없으면 `{}`. 예: `errors.skin_type` = "피부 타입을 골라 주세요"
 
 | 화면 | 템플릿 | 넘기는 값 |
 |---|---|---|
 | S-00 시작 | `features/profile/start.html` | `errors` |
+| 내 정보 메뉴 | `features/profile/me.html` | `profile` = 4-12 응답 전체(닉네임이 없으면 기본 안내) |
+| 통합 분석 진입 | `features/analysis/home.html` | 4-3 응답 펼침(`routines`, `other_products`, `vanity_count`), 현재 화면은 `routines` 사용 |
+| S-02 통합 분석 결과 | `features/analysis/result.html` | `result` = 저장된 4-10 `IntegratedResult` 전체 |
+| S-03-1 비교 결과 | `features/analysis/compare.html` | `result` = 저장된 4-18 `ComparisonResult` 전체. 공통 비교 표에는 `columns = result.columns` 전달 |
 | S-00-1 프로필 | `features/profile/profile.html` | 4-12 응답 펼침(`nickname`, `skin_type`, `sensitivity`, `skin_concerns_agreed`, `skin_concerns`, `skin_concerns_other`, `updated_at`), `options`(4-15), `errors` |
-| S-01 내 화장대 | `features/vanity/vanity.html` | 4-3 응답 펼침(`routines`, `other_products`, `vanity_count`), `nickname`(4-12). 🔶 (12-11 M) `routine`(지금 루틴 탭 `main`/`sub1`/`sub2`, 주소 `?routine=`), `mode`(`select`면 선택 삭제 화면 8-5, 아니면 `null`), `select_groups`(select일 때만: `[{category, items: [{product, routine_types}]}]`), `errors`(`product_ids`: "삭제할 제품을 골라 주세요"). 카테고리·루틴 한글 이름은 모든 템플릿에서 `CATEGORY_LABELS[...]`, `ROUTINE_LABELS[...]` |
-| 넣을 루틴 고르기 | `features/vanity/add.html` | 🔶 (12-11 M) `product`(카드), `already_in_vanity`, `can_use_routine`(5단계 밖이면 `false`), `slots`(`[{routine_type, current_product}]`, 비어 있으면 `current_product: null`, 5단계 밖이면 `[]`) |
+| S-01 내 화장대 | `features/vanity/vanity.html` | 4-3 응답 펼침(`routines`, `other_products`, `vanity_count`), `nickname`(4-12), `owned_groups`(보유 전체를 카테고리별로 묶음, 각 항목 `product`, `routine_types`). 🔶 (12-11 M) `routine`(지금 루틴 탭 `main`/`sub1`/`sub2`, 주소 `?routine=`), `mode`(`select`면 선택 삭제 화면 8-5, 아니면 `null`), `select_groups`(select일 때만: `[{category, items: [{product, routine_types}]}]`), `errors`(`product_ids`: "삭제할 제품을 골라 주세요"). 카테고리·루틴 한글 이름은 모든 템플릿에서 `CATEGORY_LABELS[...]`, `ROUTINE_LABELS[...]` |
+| 이전 링크 추가 확인(호환용) | `features/vanity/add.html` | `return_to` (검증된 이전 검색 화면 주소, 없거나 부적절하면 `/search?purpose=vanity`). 🔶 (12-11 M) `product`(카드), `already_in_vanity`, `can_use_routine`(5단계 밖이면 `false`), `slots`(`[{routine_type, current_product}]`, 비어 있으면 `current_product: null`, 5단계 밖이면 `[]`) |
 | S-01-1·S-03 제품 검색 | `features/products/search.html` | 🔶 (12-11 M) 4-1 응답 펼침(`items`, `total`, `page`, `size`), `q`, `purpose`, `has_more`, `next_page_url`([더 보기] 주소), `vanity_product_ids`(vanity: 이미 화장대에 있는 번호), `category`·`routine_type`(replace). **compare일 때만** `base_product`(기준 카드 또는 `null`), `compare_products`(담은 카드), `can_add`, `compare_ready`, `action_urls`(제품 번호 → "기준으로 지정"/"비교에 담기" 주소, 없으면 버튼 숨김), `remove_urls`(제품 번호 → [빼기] 주소). 주소는 서버가 만들어 넘기므로 템플릿에서 조립하지 않음 |
 | S-00-2 개인정보 처리방침 | `features/profile/privacy.html` | 🔶 (12-11 M) `terms_version`(문구 버전), `contact`(문의처, ❓ 정하기 전에는 `null` → 화면에 "준비 중"처럼). 본문 ①~④는 화면설계서 2-6-1 문구를 템플릿에 그대로 씀 |
 | 공통 확인 화면 (화면설계서 7-4) | `common/components/confirm.html` | 🔶 (12-11 M) `message`(질문 문장), `action`(확인 버튼이 POST할 주소), `confirm_label`(확인 버튼 글자), `hidden`(확인 버튼과 같이 보낼 숨김 값 목록 `[{"name", "value"}]`, 같은 이름 여러 번 가능), `cancel_url`([취소] 링크) |
+
+### 5-3. 화면설계서 v3.3 연결 현황 (2026-12-11)
+
+| 구분 | 프론트·백엔드 연결 | 현재 상태 |
+|---|---|---|
+| 모바일 상단·PC 상단 바 | `base.html`, `app.css`, `responsive.css`, `is_root_page`·`active_tab` | 모바일 심볼·제목·내 정보 한 줄 / PC 로고·상단 탭, 새 API·DB 필드 없음 |
+| 주 메뉴 4개(모바일 하단·PC 상단) | 화장대 `/vanity`, 통합 분석 `/analysis`, 제품 간 비교 `/search?purpose=compare`, 내 정보 `/me` | 기존 3개 탭에서 4개로 연결 완료 |
+| 내 정보 → 내 프로필 | `profile/pages.py`: `/me` → `profile/service.get_profile`, 입력은 `/profile` | 연결 완료. 최초 시작 후 `/profile`로 가는 흐름 유지 |
+| 통합 분석 루틴 선택 | `analysis/pages.py`: `/analysis` → `vanity/service.get_vanity` | 연결 완료. 루틴 2개 이상일 때 실행 버튼, 부족하면 구성 안내 |
+| 공통 성분 분석 | `POST /analysis/routine` / `POST /api/analysis/routine` → 같은 `analysis/service.analyze_routine` | 구현. `Analysis_Run`에 결과 저장, 화면은 303으로 결과 주소 이동 |
+| 분석 결과 재조회 | `GET /analysis/{analysis_id}` / `GET /api/analysis/{analysis_id}` | 구현. 저장값 그대로 조회, 본인 기록만 접근 |
+| 제품 간 비교 | `POST /compare` / `POST /api/compare` → 같은 `analysis/service.compare` | 구현. 기준 포함 2~3개, `Comparison_Run` 저장 후 결과 화면 이동 |
+| 비교 결과 재조회 | `GET /compare/{comparison_id}` / `GET /api/compare/{comparison_id}` | 구현. 본인 기록만 접근, 기준 제품이 첫 열 |
+| 기능성 중복·교체 분석·기록 목록·소셜 로그인 | Should로 설계된 주소·계약은 해당 절 참고 | 이번 변경에서는 미구현. 문서의 계약이 곧 구현 완료를 뜻하지 않음 |
+
+- `is_root_page`, `show_header`, `active_tab` 등은 템플릿의 표시 설정이며 JSON API 필드가 아닙니다. 최상위 화면은 큰 왼쪽 제목, 하위 화면은 뒤로 가기가 있는 작은 제목줄입니다.
+- 상단 디자인 참고 근거와 수치는 **화면설계서 9장**이 원본입니다. 외부 디자인 가이드를 따른다는 이유로 API·동의·분석 규칙을 바꾸지 않습니다.
+- 검증: 기능 테스트 108개 통과. 루틴 조회 시 미실행, 미매핑·누락 처리, 결과 저장·재현, 다른 사용자 접근 차단 포함. 모바일 프로필·검색 및 PC 검색을 브라우저에서 확인했습니다. 실제 휴대폰 키보드·전체 운영 환경과 M의 서버 코드 리뷰는 별도 확인이 필요합니다.
+- 새 화면 주소는 이미 구현했으므로 추가 연결 요청이 아닙니다. H 요청 H-1은 문서 동기화 내용을 바탕으로 **서버 코드 검토**가 남은 상태입니다.
 
 - 나머지 화면은 그 화면의 `pages.py`를 만들 때 이 표에 줄을 더합니다.
 - **개발용 미리보기:** `pages.py`가 아직 없어도 `/dev/preview/<화면>`에서 이 값과 같은 가짜 데이터로 템플릿을 볼 수 있습니다 (`backend/dev/samples/`, README "화면 미리보기"). 진짜 `pages.py`도 같은 이름으로 넘기므로 템플릿을 고칠 필요가 없습니다.
 
 ---
+
+- **추가·루틴 분리(2026-12-11)**: 검색 결과의 추가 버튼은 검색 GET 폼 안에서 `formaction=/vanity/add`, `formmethod=post`, `product_id`로 제출합니다. 검색 JS는 이 버튼을 가로채지 않습니다. `POST /vanity/add`는 항상 루틴 없이 저장합니다. 보유 전체 목록은 기존 루틴 제품과 루틴 밖 제품을 중복 제거한 `owned_groups`로 전달합니다. 루틴 넣기·교체 확인·빼기는 기존 주소를 사용합니다. JSON API 계약은 동일합니다.
+
+### 5-4. 반응형 표시·이동·검색 규칙 (2026-12-11, 사용자 요청)
+
+- 메뉴 주소는 동일하고 모바일 하단 탭 / PC(900px 이상) 상단 탭으로 표시합니다. 화면 크기에 따른 새 API·DB 필드는 없습니다.
+- `GET /search`: 검색어 `q`가 없거나 공백이고 카테고리도 없으면 `items=[]`, `total=0`으로 안내를 표시하며 전체 카탈로그를 나열하지 않습니다. 검색어 또는 카테고리가 있으면 기존 제품 검색 서비스를 사용합니다. 비교 선택(`base_product_id`, `product_ids`)은 검색어가 없어도 유지합니다. **`GET /api/products`의 검색어 없는 목록 계약은 변경하지 않습니다.**
+- 이전 `GET /vanity/add` 호환용 추가 확인 주소를 사용하는 경우에만 현재 `/search`의 검색어·페이지를 URL 인코딩한 선택 쿼리 `return_to`로 전달합니다. `GET /vanity/add`는 scheme·netloc 없는 `/search` 경로만 허용하고 역슬래시·제어문자·외부 주소·다른 경로는 기본 검색 화면으로 대체합니다. 검증된 값을 템플릿 `return_to`로 넘깁니다. 추가 성공 후 화장대로 가는 동작은 기존과 같습니다.
+- 검색의 이전/다음 페이지는 검색어·목적·비교 선택을 유지합니다. 비교 결과의 뒤로 가기는 저장된 결과의 기준·선택 제품을 포함한 검색 주소를 사용합니다.
+- `POST /me/delete`의 선택 폼 필드 `return_to`: `/me` 또는 `/profile`만 허용, 기본 `/profile`. 삭제 확인의 취소 주소로만 사용하며 삭제 실행·권한·보관 기준은 변경하지 않습니다. `/me` 메뉴는 `/me`를 전달합니다.
+- 하위 화면 홈은 `/vanity`. 프로필 뒤로 가기는 `/me`, 분석 결과는 `/analysis`. 처리방침은 동일 출처의 이전 화면으로 돌아가고 직접 방문은 `/`로 갑니다 (JS가 없으면 `/`).
+- HTML 검색의 `category`는 `CATEGORY_LABELS`에 있는 기존 5개 코드만 허용하며 vanity/compare/replace 모두 검색어와 함께 적용합니다. 카테고리 단독 조회도 가능합니다. 글자 입력 즉시(한글은 조합 완료 시) 결과 부분만 갱신하며 한국어 조합·요청 취소·오류 안내를 처리합니다. JS 없이 GET 검색도 동일합니다.
+- 검색 UI는 `/search` 안의 카테고리 내장 검색창과 `#product-search-panel` 드롭다운입니다. 클릭/입력 시 검색창 아래에 표시하고, AJAX는 `#search-results`만 교체합니다. 바깥 클릭·Esc로 닫으며 브라우저 뒤로가기는 일반 페이지 이동을 유지합니다. 제품 담기·페이지 이동은 기존 GET 주소로 조건·선택을 유지합니다. 별도 모달·하단 선택 완료 버튼은 없습니다. 새 엔드포인트·응답 필드·DB 변경은 없습니다.
+- 모바일 최상위 상단은 심볼·화면 제목·내 정보(`/me`) 링크 한 줄, PC는 기존 로고·상단 탭입니다.
+- 시작 화면 소셜 로그인 HTML·스타일·기존 안내 동작은 그대로 유지합니다.
 
 ## 6. 화면별 상세 동작
 
@@ -1009,6 +1049,13 @@
 
 | 버전 | 날짜 | 내용 | 작성 |
 |---|---|---|---|
+| v1.8 | 2026-12-11 | HTML 검색에서 루틴 없이 화장대에 바로 추가, 보유 전체 owned_groups에서 루틴 관리. GET 추가는 호환용 확인, JSON API 계약 유지 | M 대행(H 담당 업무) |
+| v1.7 | 2026-12-11 | 글자 입력 즉시 검색·한글 조합 완료 처리, 화면 문구 간결화(화면설계서 v3.2). API·DB 계약 동일 | M 대행(H 담당 업무) |
+| v1.6 | 2026-12-11 | 화면설계서 v3.1 정합성 점검: 모바일 제목 한 줄·화면 연결/검수 상태 보완, 서버 계약 변경 없음 | M 대행(H 담당 업무) |
+| v1.5 | 2026-12-11 | 사용자 정정: 검색 모달 대신 카테고리 내장 검색창·상품 드롭다운, 안내/선택 완료 버튼 제거. 기존 GET·AJAX·선택 보존 유지(화면설계서 v3.0) | M 대행(H 담당 업무) |
+| v1.4 | 2026-12-11 | 화면설계서 v2.9 동기화: 검색 모달·닫기/뒤로가기·검색 결과 부분 갱신, 모바일 심볼/내 정보 상단. 서버·API·DB 계약은 동일 | M 대행(H 담당 업무) |
+| v1.3 | 2026-12-11 | 화면설계서 v2.8 동기화: PC 상단 탭·모바일 탭, 검색 후 결과 표시, 검증된 return_to·비교 선택 보존·정보 삭제 취소 경로. JSON API 계약 유지 | M 대행(H 담당 업무) |
+| v1.2 | 2026-12-11 | 사용자 요청으로 화면설계서 v2.7 동기화: 4개 탭, `/analysis`·`/me`, 내 프로필 분리, 결과 템플릿 `result`·메뉴 `profile` 전달값, 분석·비교 구현/미구현 연결 현황 기록. 개인정보 처리방침 표의 누락 열·중복 행 및 인증 예외 정리 | H |
 | v1.1 | 2026-12-11 | 4-3~4-7·4-20 화장대·루틴과 화면 주소 구현. 루틴 넣기·빼기·삭제 후 `/vanity?routine=<루틴>`으로 돌아감(메인이면 `/vanity`) 🔶, 5-2에 화장대·넣을 루틴 고르기 화면에 넘기는 값 🔶 | M |
 | v1.1 | 2026-12-11 | 4-1·4-2·`GET /search` 구현. 4-1 검색어는 띄어쓰기로 나눈 낱말이 모두 제품명·브랜드에 있어야 찾음, 정렬은 브랜드·제품명 순. 5-2에 검색 화면에 넘기는 값 🔶 | M |
 | v1.1 | 2026-12-11 | `GET /privacy` 구현 (동의 전에도 열림). 5-2에 처리방침에 넘기는 값 🔶, 문의처는 `config.py`의 `PRIVACY_CONTACT` 한 줄 (❓ 미정) | M |

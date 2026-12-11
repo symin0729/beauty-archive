@@ -9,6 +9,8 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.common.errors import register_error_handlers
 from backend.config import DEV_PREVIEW_ENABLED, STATIC_DIR
+from backend.features.analysis import pages as analysis_pages
+from backend.features.analysis import routes as analysis_routes
 from backend.features.products import pages as products_pages
 from backend.features.products import routes as products_routes
 from backend.features.profile import pages as profile_pages
@@ -30,6 +32,8 @@ app.include_router(products_pages.router)  # /search (화장대 추가·비교 �
 app.include_router(vanity_routes.router)  # 4-3~4-5·4-20 /api/vanity
 app.include_router(vanity_routes.routines_router)  # 4-6·4-7 /api/routines
 app.include_router(vanity_pages.router)  # /vanity, /vanity/add, /vanity/delete, /routines/...
+app.include_router(analysis_pages.router)  # 루틴 분석·비교 실행 → 저장된 결과 화면
+app.include_router(analysis_routes.router)
 
 # 개발용 화면 미리보기: 가짜 데이터로 템플릿 보기 (배포에서는 꺼짐)
 if DEV_PREVIEW_ENABLED:

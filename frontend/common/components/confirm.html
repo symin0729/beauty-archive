@@ -4,6 +4,8 @@
 {% set page_title = "확인" %}
 {% set hide_bottom_tabs = true %}
 {% set back_url = cancel_url|default("/vanity") %}
+{% set show_header = true %}
+{% block page_title %}확인{% endblock %}
 
 {% block content %}
 <div class="confirm-container">
