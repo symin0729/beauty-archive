@@ -85,10 +85,10 @@
         </button>
       </div>
 
-      {# 비회원 둘러보기 버튼 (약관 동의 화면으로 전환) #}
+      {# 비회원 시작 버튼 (약관 동의 화면으로 전환) #}
       <div class="start-cta-form">
         <button type="button" id="start-btn" class="btn-guest-cta" onclick="openIntroTermsScreen()">
-          로그인 없이 둘러보기
+          비회원으로 간편 시작
         </button>
       </div>
     </div>
@@ -163,6 +163,11 @@
           {% endif %}
         </div>
         {% endif %}
+
+        {# 약관 영역 제목 #}
+        <div class="terms-section-header">
+          <h3 class="terms-section-title">서비스 이용을 위한 필수 확인</h3>
+        </div>
 
         <div class="terms-agreement-card">
           {# 1. 전체 동의 #}
@@ -311,13 +316,13 @@
     justify-content: space-between;
   }
 
-  /* 로고 & 타이틀 블록: 로딩과 로그인 화면의 위치 100% 일치 (세로 시각적 중앙 및 하단 액션 밸런스 -48px) */
+  /* 로고 & 타이틀 블록: 로딩과 로그인 화면의 위치 100% 일치 (글씨 밑라인 끝이 화면 세로 정중앙선 위에 안착 -95px) */
   .brand-fixed-hero {
     position: absolute;
     top: 50%;
     left: 0;
     width: 100%;
-    transform: translateY(-48px);
+    transform: translateY(-95px);
     text-align: center;
     pointer-events: none;
   }
@@ -341,16 +346,16 @@
     mix-blend-mode: multiply;
   }
 
-  /* 왼쪽 핑크 코랄: 피그마 기준 1:1:1 황금비율 오버랩 전개 */
+  /* 왼쪽 핑크 코랄: 피그마 기준 1:1:1 황금비율 오버랩 전개 (1.05초 유려한 감속 전개) */
   .circle-pink {
     background-color: var(--brand-pink, #FFA3A1);
-    animation: unfoldLeft 2.0s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: unfoldLeft 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 
-  /* 오른쪽 스카이 블루: 피그마 기준 1:1:1 황금비율 오버랩 전개 */
+  /* 오른쪽 스카이 블루: 피그마 기준 1:1:1 황금비율 오버랩 전개 (1.05초 유려한 감속 전개) */
   .circle-blue {
     background-color: var(--brand-blue, #769FE5);
-    animation: unfoldRight 2.0s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: unfoldRight 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 
   /* 로그인 화면의 정적 원 (100% 동일한 안착 위치 유지) */
@@ -375,10 +380,6 @@
       opacity: 1;
       transform: translate(-50%, 0) scale(1);
     }
-    85% {
-      opacity: 1;
-      transform: translate(calc(-50% - 11px), 0) scale(1.01);
-    }
     100% {
       opacity: 1;
       transform: translate(calc(-50% - 11px), 0) scale(1);
@@ -393,10 +394,6 @@
     15% {
       opacity: 1;
       transform: translate(-50%, 0) scale(1);
-    }
-    85% {
-      opacity: 1;
-      transform: translate(calc(-50% + 11px), 0) scale(1.01);
     }
     100% {
       opacity: 1;
@@ -429,74 +426,16 @@
     color: var(--brand-blue, #769FE5);
   }
 
-  /* 로딩 화면의 펼쳐지는 글자 (BA -> Beauty Archive) */
-  .loading-layer .char-expand {
-    display: inline-block;
-    overflow: hidden;
-    vertical-align: baseline;
-    white-space: nowrap;
-    max-width: 0;
-    opacity: 0;
-    animation: expandLetters 2.0s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
-
-  /* 로딩 화면의 단어 사이 공백 확장 */
-  .loading-layer .word-space {
-    display: inline-block;
-    overflow: hidden;
-    width: 0;
-    animation: expandSpace 2.0s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
-
-  /* 시작 화면 (전환 완료된 화면)에서는 100% 펼쳐진 정적 상태 */
-  .start-layer .char-expand {
+  /* 브랜드 워드마크: 처음부터 제자리에 정적으로 안정감 있게 노출 */
+  .char-expand {
     display: inline-block;
     max-width: none;
     opacity: 1;
   }
 
-  .start-layer .word-space {
+  .word-space {
     display: inline-block;
     width: 7px;
-  }
-
-  /* 글자 펼침 키프레임 (심볼 원의 unfold와 100% 동기화) */
-  @keyframes expandLetters {
-    0% {
-      max-width: 0;
-      opacity: 0;
-      transform: translateX(-4px);
-    }
-    18% {
-      max-width: 0;
-      opacity: 0;
-      transform: translateX(-4px);
-    }
-    85% {
-      max-width: 120px;
-      opacity: 1;
-      transform: translateX(0);
-    }
-    100% {
-      max-width: 120px;
-      opacity: 1;
-      transform: translateX(0);
-    }
-  }
-
-  @keyframes expandSpace {
-    0% {
-      width: 0;
-    }
-    18% {
-      width: 0;
-    }
-    85% {
-      width: 7px;
-    }
-    100% {
-      width: 7px;
-    }
   }
 
   /* 로딩 하단 카피라이트 (하단 고정 26px, 11~12px, 회색 #9CA3AF) */
@@ -771,8 +710,22 @@
     font-size: 11.5px;
     line-height: 1.55;
     color: #4B5563;
-    margin-bottom: 16px;
+    margin-bottom: 20px;
     letter-spacing: -0.2px;
+  }
+
+  /* 약관 영역 제목 헤더 */
+  .terms-section-header {
+    margin-bottom: 8px;
+    padding: 0 2px;
+  }
+
+  .terms-section-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1F2937;
+    letter-spacing: -0.3px;
+    margin: 0;
   }
 
   /* 동의 카드 영역 */
@@ -1026,7 +979,7 @@
     function runTransition() {
       if (!loadingScreen || !startScreen) return;
 
-      // 2.1초(2100ms) 대기 후 전환 시작 (2.0초 애니메이션 완료 후 안정적 전환)
+      // 1.1초(1100ms) 대기 후 전환 시작 (심볼 오버랩 안착 후 자연스럽게 시작 화면으로 전환)
       setTimeout(function() {
         // startScreen 하단 UI 및 슬로건 활성화
         startScreen.classList.add('is-active');
@@ -1038,7 +991,7 @@
         setTimeout(function() {
           loadingScreen.style.display = 'none';
         }, 250);
-      }, 2100);
+      }, 1100);
     }
 
     if (document.readyState === 'loading') {
@@ -1113,9 +1066,9 @@
     // 소셜 로그인 클릭 시 MVP 정책 안내
     window.handleSocialLogin = function(provider) {
       if (provider === '구글' || provider === '네이버') {
-        alert(provider + ' 로그인은 MVP 이후 지원 예정입니다.\n[로그인 없이 둘러보기]를 이용해 주세요.');
+        alert(provider + ' 로그인은 MVP 이후 지원 예정입니다.\n[비회원으로 간편 시작]을 이용해 주세요.');
       } else {
-        alert('카카오 간편 로그인은 준비 중입니다.\n[로그인 없이 둘러보기]로 이용하실 수 있습니다.');
+        alert('카카오 간편 로그인은 준비 중입니다.\n[비회원으로 간편 시작]으로 이용하실 수 있습니다.');
       }
     };
 
