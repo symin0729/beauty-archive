@@ -20,6 +20,9 @@ DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'beauty_arch
 # 분석 결과에 붙는 버전 (API 명세서 4-8, 4-11 예시와 같은 형식)
 DATA_VERSION = "2026-12-10.1"
 RULE_VERSION = "0.1.0"
+# 태그 체계 버전 (FT01~FT05). 태그가 바뀌면 올리고, data/seed/functions.csv·functional_claims.csv와 같게 맞춘다.
+# 🔶 첫 값 "1.0"은 M 제안 (공통규칙 1.6)
+TAXONOMY_VERSION = "1.0"
 
 # 화면 템플릿과 정적 파일 위치 (공통규칙 4.1)
 FRONTEND_DIR = BASE_DIR / "frontend"
