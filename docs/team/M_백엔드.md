@@ -25,7 +25,7 @@
 - [x] 2-3. **개발용 화면 미리보기** `/dev/preview` + 가짜 데이터 (S-00, S-00-1, S-01), API 명세서 5-2 템플릿에 넘기는 값 (12-11) → H가 API 없이 화면 확인. 다른 화면은 그 화면을 만들 때 가짜 데이터 추가
 - [ ] 2-2. `build_db.py` **검사 기능** (J의 CSV가 들어온 뒤): 열 이름·순서, 필수 값, 코드값(1.5), 번호 연결 → 틀린 줄을 쉬운 말로 출력
 - [ ] 2-1. `product_allergens.csv` 만드는 스크립트 (J의 `products.csv`·`allergens.csv`로, 데이터 약속 3-7·4-1·4-4)
-- [ ] 3. 시작·프로필: `POST /start`, 4-12~4-15, 4-22 전체 지우기, `GET /privacy`
+- [x] 3. 시작·프로필: `POST /start`, 4-12~4-15, 4-22 전체 지우기, `GET /privacy` (12-11. 처리방침 문의처만 ❓ → `config.py` `PRIVACY_CONTACT`)
 - [ ] 4. 제품 검색: 4-1, 4-2
 - [ ] 5. 화장대·루틴: 4-3~4-7, 4-20
 - [ ] 6. 통합 분석 #1: 4-8, 4-10
@@ -157,6 +157,10 @@ H와 J 문서의 요청함에서 나에게 온 요청 중 아직 처리 안 한 
 
 | 날짜 | 한 일 | 다른 사람이 알 것 |
 |---|---|---|
+| 12-11 | `GET /privacy` 처리방침 화면 주소 (동의 전에도 열림). 넘기는 값 `terms_version`·`contact` 🔶, 문의처는 ❓라 `None`. 미리보기 `/dev/preview/privacy` + 가짜 데이터 2개. 테스트 2개 추가 (모두 46개 통과). **카드 3번 끝** | **H: `privacy.html` 본문은 화면설계서 2-6-1 그대로, `contact`가 없으면 "준비 중"**. 모두: 처리방침 문의처 정해 주세요 |
+| 12-11 | 4-22 내 정보 전체 지우기: `DELETE /api/me`, 화면 주소 `POST /me/delete`(확인 화면 → `confirmed=yes`면 사용자와 모든 데이터·쿠키 지우고 `/`). 확인 화면에 넘기는 값 🔶(API 명세서 5-2), 미리보기 `/dev/preview/confirm` + 가짜 데이터 2개. 화장대 제품 수는 `vanity/service.py`로 셈. 테스트 6개 추가 (모두 44개 통과) | **H: `confirm.html`은 5-2의 `message`·`action`·`confirm_label`·`hidden`·`cancel_url`로 만들기. 미리보기로 확인 가능** |
+| 12-11 | 프로필 만듦: JSON API 4-12~4-15(`/api/profile`, `/api/profile/options`), 화면 주소 `GET·POST /profile`, `POST /profile/reset`. 피부 고민은 동의했을 때만 저장, 동의를 풀면 지움. 시각은 한국 시간. 테스트 DB 준비를 `tests/conftest.py`로 모음, 테스트 17개 추가 (모두 38개 통과) | **H: `profile.html`은 5-2대로 값을 받음. 저장 폼은 `POST /profile`, 피부 고민은 같은 이름 `skin_concerns`로 여러 번. 닉네임 `maxlength=20`, 직접 입력 `maxlength=50`** |
+| 12-11 | `POST /start`·`GET /` 만듦: 동의·만 14세 체크 → 비회원 사용자 + 쿠키 `ba_guest`(1년) → `/profile`. 다시 오면 `/vanity`. `auth.py`가 진짜 쿠키로 사용자를 찾음(개발용 1번 사용자 규칙 없앰). DB에는 쿠키 값 대신 SHA-256 값만 저장. 테스트 7개 추가 (모두 21개 통과) | **H: 시작 화면 `start.html`의 폼은 `POST /start`, 칸 이름 `agree_terms`·`age_confirmed`. 머지 후 진짜로 눌러 볼 수 있음** |
 | 12-11 | 요청 알림을 쉽게 바꿈: 요청마다 "자세히" 파일·줄 위치, AI에게 붙여 넣을 문장, 할 일 순서. 팀 작업 방식 5장 "📬 알림이 뜨면", CLAUDE.md에 "나에게 온 요청 보여줘" | **모두: 알림이 뜨면 👉 1번 문장을 AI에게 붙여 넣기** |
 | 12-11 | 최신본 받으면 나에게 온 요청을 터미널에 보여 주는 `.githooks/post-merge` + Git 프롬프트 1에 6번 추가 (H·J·M 입장으로 실행 확인) | **모두: 머지 후 한 번 받으면 다음부터 "📬 ○님께 온 요청"이 뜸** |
 | 12-11 | 개발용 화면 미리보기 `/dev/preview` + 가짜 데이터 8개(시작·프로필·내 화장대), API 명세서 5-2, `APP_ENV`(production이면 꺼짐), 테스트 6개 추가 (모두 14개 통과) | **H: 머지되면 README "화면 미리보기"로 화면 확인** |

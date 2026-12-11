@@ -28,8 +28,10 @@ SAMPLES_DIR = Path(__file__).resolve().parent / "samples"
 # 화면 이름 → (화면 ID와 이름, 템플릿, 화면설계서 절)
 SCREENS = {
     "start": ("S-00 서비스 시작", "features/profile/start.html", "8-1"),
+    "privacy": ("S-00-2 개인정보 처리방침", "features/profile/privacy.html", "8-2"),
     "profile": ("S-00-1 프로필", "features/profile/profile.html", "8-3"),
     "vanity": ("S-01 내 화장대", "features/vanity/vanity.html", "8-4"),
+    "confirm": ("공통 확인 화면", "common/components/confirm.html", "7-4"),
 }
 
 

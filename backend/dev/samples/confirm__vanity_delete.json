@@ -1,0 +1,12 @@
+{
+  "_설명": "화장대에서 두 제품 삭제 확인. 같은 이름(product_ids)이 여러 번 들어갈 수 있어서 hidden은 목록이다.",
+  "message": "2개를 삭제해요. '토너 X'는 메인 루틴에도 들어 있어서 루틴에서도 빠져요.",
+  "action": "/vanity/delete",
+  "confirm_label": "삭제",
+  "hidden": [
+    { "name": "product_ids", "value": "101" },
+    { "name": "product_ids", "value": "205" },
+    { "name": "confirmed", "value": "yes" }
+  ],
+  "cancel_url": "/vanity"
+}
