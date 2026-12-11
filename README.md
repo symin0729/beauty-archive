@@ -126,6 +126,7 @@ beauty-archive/
 │  └─ assets/              /static 주소로 연결
 │     ├─ css/app.css       공통 스타일
 │     └─ img/              placeholder.png 등
+│        └─ brand/         로고(logo/)·심볼(symbol/) SVG
 │
 ├─ data/                   ── J 담당 (scripts는 M) ──
 │  ├─ raw/                 (선택) 남기고 싶은 원본만. 수정 금지, DB에 안 넣음
@@ -138,7 +139,7 @@ beauty-archive/
 │
 └─ docs/                   문서 (목차는 docs/README.md)
    ├─ 00_팀작업방식.md, 01_공통규칙.md, 02_api-spec.md, 03_data-contract.md
-   ├─ planning/            MVP 범위, 화면 인벤토리, 결정표
+   ├─ planning/            MVP 범위, 화면설계서, 결정표
    └─ team/                H·J·M 할 일 카드, 요청함, 작업 기록
 ```
 
