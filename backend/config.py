@@ -25,8 +25,9 @@ RULE_VERSION = "0.1.0"
 TAXONOMY_VERSION = "1.0"
 # 정책 동의 문구 버전 (화면설계서 2-6-1). 문구를 바꾸면 새 날짜로 올리고 다시 동의를 받는다.
 TERMS_VERSION = "2026-12-10"
-# 개인정보 처리방침 문의처 (화면설계서 8-2). ❓ 팀이 정하면 여기 한 줄만 바꾼다 (공통규칙 7장). 정하기 전에는 None
-PRIVACY_CONTACT: str | None = None
+# 개인정보 처리방침 문의처 (화면설계서 8-2, 정책 문서 2-6). 12-11 M: 🔶 예시 주소로 넣어 둠.
+# 실제 팀 메일이 생기면 여기 한 줄만 바꾼다. example.com은 예시 전용 주소라 메일이 가지 않는다.
+PRIVACY_CONTACT: str | None = "beautyarchive.team@example.com"
 
 # 루틴 (공통규칙 1.5, 12-10 확정). 순서가 화면·응답 순서다.
 ROUTINE_TYPES = ("main", "sub1", "sub2")
