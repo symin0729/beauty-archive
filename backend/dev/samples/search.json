@@ -1,0 +1,35 @@
+{
+  "_설명": "화장대에 추가용 검색 (화면설계서 8-6). 4-1 응답 펼침 + q, purpose, has_more, next_page_url, vanity_product_ids(이미 화장대에 있으면 버튼 대신 '이미 내 화장대에 있어요'). 카드 버튼은 /vanity/add?product_id=",
+  "items": [
+    {
+      "product_id": 8,
+      "product_name": "9배 고농축 어성초 토너",
+      "brand": "라운드랩",
+      "category": "toner",
+      "volume": "300ml",
+      "image_url": "https://image.oliveyoung.co.kr/sample.jpg",
+      "verification_status": "verified"
+    },
+    {
+      "product_id": 15,
+      "product_name": "자작나무 수분 크림",
+      "brand": "라운드랩",
+      "category": "lotion/cream",
+      "volume": "80ml",
+      "image_url": null,
+      "verification_status": "verified"
+    }
+  ],
+  "total": 34,
+  "page": 1,
+  "size": 20,
+  "q": "라운드랩",
+  "purpose": "vanity",
+  "has_more": true,
+  "next_page_url": "/search?purpose=vanity&q=%EB%9D%BC%EC%9A%B4%EB%93%9C%EB%9E%A9&page=2",
+  "vanity_product_ids": [
+    15
+  ],
+  "category": null,
+  "routine_type": null
+}

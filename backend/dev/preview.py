@@ -31,6 +31,7 @@ SCREENS = {
     "privacy": ("S-00-2 개인정보 처리방침", "features/profile/privacy.html", "8-2"),
     "profile": ("S-00-1 프로필", "features/profile/profile.html", "8-3"),
     "vanity": ("S-01 내 화장대", "features/vanity/vanity.html", "8-4"),
+    "search": ("S-01-1·S-03 제품 검색", "features/products/search.html", "8-6·8-9"),
     "confirm": ("공통 확인 화면", "common/components/confirm.html", "7-4"),
 }
 
