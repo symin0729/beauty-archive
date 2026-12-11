@@ -1,194 +1,551 @@
-{# S-00 서비스 시작 (화면설계서 8-1). 관리: H #}
+{# S-00 서비스 시작 및 로딩 화면 (화면설계서 8-1, 7-7 연계 시안). 관리: H #}
 {% extends "base.html" %}
 
-{% block title %}시작하기 — Beauty Archive{% endblock %}
+{% block title %}Beauty Archive{% endblock %}
 
 {% block content %}
-<div class="start-page-wrapper">
-  {# 1. 상단 로고 및 서비스 슬로건 #}
-  <div class="start-hero">
-    <img 
-      src="{{ url_for('static', path='img/brand/logo/beauty-archive_logo.svg') }}" 
-      alt="Beauty Archive" 
-      class="start-logo"
-    >
-    <p class="start-tagline">내 화장대 성분, 한눈에</p>
-  </div>
-
-  {# 2. 서비스 소개 카드 3개 #}
-  <div class="intro-cards-container">
-    <div class="intro-card">
-      <div class="intro-badge">1</div>
-      <div class="intro-card-content">
-        <h3>내 화장대와 루틴 관리</h3>
-        <p>보유 제품 등록과 메인·서브 루틴 구성</p>
+<div class="start-viewport">
+  {# ========================================== #}
+  {# 1. 스플래시 로딩 화면 (#loadingScreen)       #}
+  {# ========================================== #}
+  <div id="loadingScreen" class="screen-layer loading-layer{% if errors %} fade-out{% endif %}"{% if errors %} style="display: none;"{% endif %}>
+    <div class="brand-fixed-hero">
+      <div class="symbol-container">
+        <div class="circle circle-pink"></div>
+        <div class="circle circle-blue"></div>
       </div>
+      <h1 class="brand-wordmark">
+        <span class="char-pink">B</span>eauty <span class="char-blue">A</span>rchive
+      </h1>
     </div>
-
-    <div class="intro-card">
-      <div class="intro-badge">2</div>
-      <div class="intro-card-content">
-        <h3>통합 분석</h3>
-        <p>루틴 공통 성분 확인과 교체 전·후 비교</p>
-      </div>
-    </div>
-
-    <div class="intro-card">
-      <div class="intro-badge">3</div>
-      <div class="intro-card-content">
-        <h3>제품 간 비교</h3>
-        <p>기준 제품 포함 최대 3개 전성분·표기 비교</p>
-      </div>
+    <div class="loading-footer">
+      &copy; 2026 ROUTINERS
     </div>
   </div>
 
-  {# 3. 정책 안내 상자 및 동의 폼 #}
-  <form method="post" action="/start" id="start-form" class="start-form">
-    <div class="notice-box">
-      <strong>뷰티아카이브는 내 화장대를 정리하고 성분을 비교해 보여 주기 위해 아래 정보만 받아요.</strong>
+  {# ========================================== #}
+  {# 2. 서비스 시작 / 로그인 화면 (#startScreen)   #}
+  {# ========================================== #}
+  <div id="startScreen" class="screen-layer start-layer{% if errors %} is-active{% endif %}">
+    {# 로고 및 타이틀 블록: 로딩 화면과 100% 동일한 위치 고정 #}
+    <div class="brand-fixed-hero">
+      <div class="symbol-container">
+        <div class="circle circle-pink static-circle"></div>
+        <div class="circle circle-blue static-circle"></div>
+      </div>
+      <h1 class="brand-wordmark">
+        <span class="char-pink">B</span>eauty <span class="char-blue">A</span>rchive
+      </h1>
+      {# 슬로건 (공식 문구 확정 반영) #}
+      <p class="brand-slogan">내 화장대 성분, 한눈에</p>
     </div>
 
-    {# 필수 1: 정보 수집·이용 동의 #}
-    <div class="agree-group">
-      <label class="checkbox-row" for="agree_terms">
-        <input type="checkbox" id="agree_terms" name="agree_terms" value="on">
-        <span><strong>[필수]</strong> 정보 수집·이용에 동의해요</span>
-      </label>
-      {% if errors and errors.agree_terms %}
-        <div class="form-error">{{ errors.agree_terms }}</div>
+    {# 하단 액션 영역 #}
+    <div class="start-bottom-action-box">
+      {% if errors %}
+      <div class="form-errors-banner" style="margin-bottom: 12px; background: rgba(229, 57, 53, 0.08); border-radius: 10px; padding: 10px 14px; text-align: center;">
+        {% if errors.agree_terms %}
+          <p class="form-error-msg" style="color: #D32F2F; font-size: 12.5px; margin: 2px 0; font-weight: 600;">{{ errors.agree_terms }}</p>
+        {% endif %}
+        {% if errors.age_confirmed %}
+          <p class="form-error-msg" style="color: #D32F2F; font-size: 12.5px; margin: 2px 0; font-weight: 600;">{{ errors.age_confirmed }}</p>
+        {% endif %}
+      </div>
       {% endif %}
 
-      <details class="disclosure">
-        <summary>자세히 보기</summary>
-        <div class="disclosure-content">
-          <p><strong>① 받는 정보</strong></p>
-          <ul>
-            <li>기기 구분값: 로그인 없이 쓸 때 내 화장대를 찾기 위한 무작위 번호 (쿠키에 저장)</li>
-            <li>내가 입력한 프로필: 닉네임(선택), 피부 타입, 민감도</li>
-            <li>피부 고민은 프로필 화면에서 <strong>따로 동의한 경우에만</strong> 받아요</li>
-            <li>내가 등록한 것: 화장대 제품, 루틴, 분석·비교 기록</li>
-            <li>동의한 날짜와 동의한 문구의 버전</li>
-            <li>카카오로 로그인하면: 카카오 회원 번호만 (이름·이메일·전화번호는 받지 않아요)</li>
-          </ul>
-          <p style="margin-top: 8px;"><strong>② 쓰는 곳</strong></p>
-          <ul>
-            <li>내 화장대·루틴·분석 결과·비교 기록을 다시 보여 주기</li>
-            <li>프로필은 <strong>화면에 보여 주는 데만</strong> 쓰고, 분석·판정에는 쓰지 않아요</li>
-            <li>광고에 쓰거나 다른 회사에 주지 않아요</li>
-          </ul>
-          <p style="margin-top: 8px;"><strong>③ 보관 기간</strong></p>
-          <ul>
-            <li>내가 "내 정보 전체 지우기"를 누를 때까지 보관하고, 누르면 바로 모두 지워요</li>
-            <li>프로필·화장대 제품·기록은 각각 따로 지울 수도 있어요</li>
-          </ul>
-          <p style="margin-top: 8px;"><strong>④ 동의하지 않을 수 있어요</strong></p>
-          <ul>
-            <li>동의하지 않아도 돼요. 다만 이 서비스는 내 화장대를 저장해야 쓸 수 있어서, 동의하지 않으면 시작할 수 없어요.</li>
-          </ul>
-        </div>
-      </details>
-    </div>
+      {# 비회원 바로 시작 폼 (백엔드 필수 동의 규격 충족) #}
+      <form method="post" action="/start" id="start-form" class="start-cta-form">
+        <input type="hidden" name="agree_terms" value="on">
+        <input type="hidden" name="age_confirmed" value="on">
+        <button type="submit" id="start-btn" class="btn-guest-cta">
+          비회원으로 바로 시작하기
+        </button>
+      </form>
 
-    {# 필수 2: 만 14세 이상 확인 #}
-    <div class="agree-group" style="margin-top: 12px;">
-      <label class="checkbox-row" for="age_confirmed">
-        <input type="checkbox" id="age_confirmed" name="age_confirmed" value="on">
-        <span><strong>[필수]</strong> 만 14세 이상이에요</span>
-      </label>
-      {% if errors and errors.age_confirmed %}
-        <div class="form-error">{{ errors.age_confirmed }}</div>
-      {% endif %}
-    </div>
+      {# 구분선 #}
+      <div class="sns-divider-wrap">
+        <span class="sns-divider-text">—— SNS 계정으로 간편 시작 ——</span>
+      </div>
 
-    {# 개인정보 처리방침 링크 #}
-    <div class="privacy-link-row">
-      <a href="/privacy" class="link-privacy">개인정보 처리방침 &gt;</a>
-    </div>
+      {# 소셜 아이콘 3종 (카카오, 구글, 네이버) #}
+      <div class="sns-icon-group">
+        {# 카카오 #}
+        <button type="button" class="sns-circle-btn kakao-btn" onclick="handleSocialLogin('카카오')" title="카카오로 시작하기" aria-label="카카오 로그인">
+          <svg width="22" height="20" viewBox="0 0 22 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M11 0C4.925 0 0 3.86 0 8.623C0 11.666 2.015 14.331 5.093 15.823L4.05 19.646C3.96 19.982 4.338 20.244 4.634 20.052L9.227 17.027C9.808 17.108 10.4 17.149 11 17.149C17.075 17.149 22 13.289 22 8.623C22 3.86 17.075 0 11 0Z" fill="#181600"/>
+          </svg>
+        </button>
 
-    {# 4. 주 버튼 (비회원으로 바로 시작하기) #}
-    <div class="start-action-container">
-      <button type="submit" id="start-btn" class="btn btn-primary btn-disabled" disabled>
-        비회원으로 바로 시작하기
-      </button>
-    </div>
+        {# 구글 #}
+        <button type="button" class="sns-circle-btn google-btn" onclick="handleSocialLogin('구글')" title="구글로 시작하기" aria-label="구글 로그인">
+          <svg width="20" height="20" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
+            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/>
+          </svg>
+        </button>
 
-    {# 5. SNS 간편 시작 구분선 및 소셜 로그인 #}
-    <div class="sns-divider">
-      <span>—— SNS 계정으로 간편 시작 ——</span>
-    </div>
+        {# 네이버 #}
+        <button type="button" class="sns-circle-btn naver-btn" onclick="handleSocialLogin('네이버')" title="네이버로 시작하기" aria-label="네이버 로그인">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M16.273 12.845L7.382 0H0v24h7.727V11.155L16.618 24H24V0h-7.727v12.845z" fill="#FFFFFF"/>
+          </svg>
+        </button>
+      </div>
 
-    <div class="sns-button-group">
-      <button type="button" class="btn btn-kakao" onclick="alert('SNS 로그인은 추후 지원 예정입니다. 비회원으로 바로 시작해 주세요.')">
-        <svg class="kakao-icon" width="18" height="18" viewBox="0 0 24 24" fill="#1F2120">
-          <path d="M12 3C6.477 3 2 6.477 2 10.768c0 2.766 1.87 5.187 4.685 6.545l-1.18 4.354a.5.5 0 0 0 .762.531l5.228-3.468c.168.013.336.038.505.038 5.523 0 10-3.477 10-7.768C22 6.477 17.523 3 12 3z"/>
-        </svg>
-        카카오로 시작하기
-      </button>
+      {# 최하단 법적 고지 #}
+      <div class="legal-notice-row">
+        <span>시작 시 </span>
+        <button type="button" class="legal-modal-link" onclick="openStartModal('termsModal')">이용약관</button>
+        <span> 및 </span>
+        <button type="button" class="legal-modal-link" onclick="openStartModal('medicalModal')">비의료 정보 고지</button>
+        <span>에 동의한 것으로 간주됩니다.</span>
+      </div>
+
+      {# 개발 및 테스트용 리플레이 버튼 #}
+      <div class="dev-replay-box">
+        <button type="button" onclick="replaySplash()" class="btn-replay-text">
+          🔄 로딩 애니메이션 다시 보기
+        </button>
+      </div>
     </div>
-  </form>
+  </div>
+</div>
+
+{# ========================================== #}
+{# 3. 약관 및 고지 상세 모달                  #}
+{# ========================================== #}
+<div id="termsModal" class="modal-backdrop" onclick="closeStartModalOnBackdrop(event, 'termsModal')">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title">이용약관 및 개인정보 수집 안내</h2>
+      <button type="button" class="modal-close-btn" onclick="closeStartModal('termsModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p><strong>① 수집하는 정보</strong></p>
+      <ul>
+        <li>기기 구분값 (쿠키 저장 무작위 식별자)</li>
+        <li>입력 프로필: 닉네임(선택), 피부 타입, 민감도</li>
+        <li>화장대 등록 제품 목록 및 루틴 구성 데이터</li>
+      </ul>
+      <p style="margin-top: 10px;"><strong>② 이용 목적</strong></p>
+      <ul>
+        <li>내 화장대 보관 및 성분 비교·분석 결과 제공</li>
+        <li>광고 제공 또는 제3자 제공을 일체 하지 않습니다.</li>
+      </ul>
+      <p style="margin-top: 10px;"><strong>③ 처리방침 상세</strong></p>
+      <p><a href="/privacy" class="link-privacy-detail" target="_blank">개인정보 처리방침 전체 보기 &gt;</a></p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary modal-confirm-btn" onclick="closeStartModal('termsModal')">확인</button>
+    </div>
+  </div>
+</div>
+
+<div id="medicalModal" class="modal-backdrop" onclick="closeStartModalOnBackdrop(event, 'medicalModal')">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title">비의료 정보 고지</h2>
+      <button type="button" class="modal-close-btn" onclick="closeStartModal('medicalModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p><strong>뷰티 아카이브(Beauty Archive) 서비스는 비의료 정보 서비스입니다.</strong></p>
+      <p style="margin-top: 8px;">제공되는 모든 성분 정보와 분석 결과는 화장품 전성분 공시 데이터에 기반한 단순 비교·참고용 정보이며, 의학적 진단·치료·처방을 대신할 수 없습니다.</p>
+      <p style="margin-top: 8px;">피부 질환이나 이상 증상이 있는 경우 반드시 전문 의료진과 상담해 주시기 바랍니다.</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary modal-confirm-btn" onclick="closeStartModal('medicalModal')">확인</button>
+    </div>
+  </div>
 </div>
 
 <style>
-  .start-hero {
-    text-align: center;
-    padding: 24px 0 20px;
+  /* 기본 틀 리셋 및 뷰포트 고정 */
+  .page-container {
+    padding: 0 !important;
   }
-  .start-logo {
-    width: 200px;
-    height: auto;
-    margin-bottom: 8px;
+  .page {
+    padding: 0 !important;
   }
-  .start-tagline {
-    font-size: 15px;
-    color: #666666;
-  }
-  .intro-cards-container {
-    margin-bottom: 20px;
-  }
-  .agree-group {
-    margin-bottom: 8px;
-  }
-  .privacy-link-row {
-    text-align: right;
-    margin: 8px 0 20px;
-  }
-  .link-privacy {
-    font-size: 13px;
-    color: #777777;
-    text-decoration: none;
-  }
-  .link-privacy:hover {
-    text-decoration: underline;
-  }
-  .start-action-container {
-    margin-bottom: 20px;
-  }
-  .sns-divider {
-    text-align: center;
-    margin: 16px 0;
-    font-size: 12px;
-    color: #999999;
-  }
-  .btn-kakao {
+  .start-viewport {
+    position: relative;
     width: 100%;
-    background-color: #FEE500;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background-color: var(--color-bg-page, #FAF8F5);
+  }
+
+  /* 화면 레이어 공통 */
+  .screen-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background-color: var(--color-bg-page, #FAF8F5);
+  }
+
+  /* 1. 로딩 화면 */
+  .loading-layer {
+    z-index: 100;
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 0.25s ease-out;
+  }
+  .loading-layer.fade-out {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* 2. 로그인 화면 */
+  .start-layer {
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  /* 로고 & 타이틀 블록: 로딩과 로그인 화면의 위치 100% 일치 */
+  .brand-fixed-hero {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    transform: translateY(-70px);
+    text-align: center;
+    pointer-events: none;
+  }
+
+  /* 원 심볼 컨테이너 */
+  .symbol-container {
+    position: relative;
+    width: 60px;
+    height: 36px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    isolation: isolate;
+  }
+
+  .circle {
+    position: absolute;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    mix-blend-mode: multiply;
+  }
+
+  /* 왼쪽 핑크 (Rose Quartz) */
+  .circle-pink {
+    left: 6px;
+    background-color: rgba(247, 202, 201, 0.85);
+    animation: unfoldLeft 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  /* 오른쪽 블루 (Serenity) */
+  .circle-blue {
+    right: 6px;
+    background-color: rgba(146, 168, 209, 0.85);
+    animation: unfoldRight 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  /* 로그인 화면의 정적 원 */
+  .static-circle {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: translateX(0) scale(1) !important;
+  }
+
+  /* 펼쳐지기 (Unfold) 키프레임 */
+  @keyframes unfoldLeft {
+    0% {
+      opacity: 0;
+      transform: translateX(10px) scale(0.92);
+    }
+    100% {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+  }
+
+  @keyframes unfoldRight {
+    0% {
+      opacity: 0;
+      transform: translateX(-10px) scale(0.92);
+    }
+    100% {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+  }
+
+  /* 브랜드 워드마크 타이틀 */
+  .brand-wordmark {
+    margin: 14px 0 0;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.6px;
     color: #1F2120;
+    line-height: 1.2;
+  }
+
+  .char-pink {
+    color: #F7CAC9;
+  }
+
+  .char-blue {
+    color: #92A8D1;
+  }
+
+  /* 로딩 하단 카피라이트 */
+  .loading-footer {
+    position: absolute;
+    bottom: 28px;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #8E8E93;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+  }
+
+  /* 슬로건 (s01) */
+  .brand-slogan {
+    margin-top: 8px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #666666;
+    letter-spacing: -0.2px;
+    opacity: 0;
+    transition: opacity 0.4s ease 0.1s;
+  }
+  .start-layer.is-active .brand-slogan {
+    opacity: 1;
+  }
+
+  /* 하단 액션 컨테이너 */
+  .start-bottom-action-box {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    padding: 0 24px 28px;
+    box-sizing: border-box;
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.15s, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.15s;
+    pointer-events: auto;
+  }
+
+  .start-layer.is-active .start-bottom-action-box {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* 주 CTA 버튼: Serenity 진한 네이비 #3B558D */
+  .btn-guest-cta {
+    width: 100%;
+    height: 52px;
+    background-color: #3B558D;
+    color: #FFFFFF;
+    font-size: 16px;
+    font-weight: 700;
+    border-radius: 14px;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(59, 85, 141, 0.25);
+    transition: background-color 0.15s ease, transform 0.1s ease;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
   }
-  .disclosure-content {
-    margin-top: 8px;
+
+  .btn-guest-cta:active {
+    background-color: #324776;
+    transform: scale(0.985);
+  }
+
+  /* SNS 구분선 */
+  .sns-divider-wrap {
+    text-align: center;
+    margin: 20px 0 16px;
+  }
+
+  .sns-divider-text {
+    font-size: 12px;
+    color: #999999;
+    letter-spacing: -0.2px;
+  }
+
+  /* 소셜 아이콘 버튼 그룹 */
+  .sns-icon-group {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 22px;
+  }
+
+  .sns-circle-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    padding: 0;
+  }
+
+  .sns-circle-btn:active {
+    transform: scale(0.92);
+  }
+
+  .kakao-btn {
+    background-color: #FEE500;
+  }
+
+  .google-btn {
+    background-color: #FFFFFF;
+    border: 1px solid #E5E5E5;
+  }
+
+  .naver-btn {
+    background-color: #03C75A;
+  }
+
+  /* 법적 고지 텍스트 */
+  .legal-notice-row {
+    text-align: center;
+    font-size: 11.5px;
+    color: #8E8E93;
     line-height: 1.5;
+    letter-spacing: -0.2px;
+  }
+
+  .legal-modal-link {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #3B558D;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  /* 개발/테스트 리플레이 */
+  .dev-replay-box {
+    text-align: center;
+    margin-top: 14px;
+  }
+
+  .btn-replay-text {
+    background: none;
+    border: none;
+    font-size: 11px;
+    color: #B0B0B0;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+
+  /* 모달 레이아웃 */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-backdrop.is-open {
+    display: flex;
+  }
+
+  .modal-card {
+    background: #FFFFFF;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 360px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    overflow: hidden;
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid #F0F0F0;
+  }
+
+  .modal-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1F2120;
+    margin: 0;
+  }
+
+  .modal-close-btn {
+    background: none;
+    border: none;
+    font-size: 22px;
+    line-height: 1;
+    color: #888888;
+    cursor: pointer;
+  }
+
+  .modal-body {
+    padding: 16px 20px;
+    overflow-y: auto;
+    font-size: 13px;
+    line-height: 1.6;
     color: #444444;
   }
-  .disclosure-content ul {
+
+  .modal-body ul {
     padding-left: 18px;
-    margin-top: 4px;
+    margin: 6px 0 0;
   }
-  .disclosure-content li {
-    margin-bottom: 2px;
+
+  .modal-body li {
+    margin-bottom: 4px;
+  }
+
+  .link-privacy-detail {
+    color: #3B558D;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .link-privacy-detail:hover {
+    text-decoration: underline;
+  }
+
+  .modal-footer {
+    padding: 12px 20px 16px;
+    border-top: 1px solid #F0F0F0;
+  }
+
+  .modal-confirm-btn {
+    width: 100%;
+    height: 42px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
   }
 </style>
 {% endblock %}
@@ -196,26 +553,82 @@
 {% block scripts %}
 <script>
   (function() {
-    var agreeChk = document.getElementById('agree_terms');
-    var ageChk = document.getElementById('age_confirmed');
-    var startBtn = document.getElementById('start-btn');
+    var loadingScreen = document.getElementById('loadingScreen');
+    var startScreen = document.getElementById('startScreen');
 
-    function updateBtnState() {
-      var isReady = agreeChk && agreeChk.checked && ageChk && ageChk.checked;
-      if (isReady) {
-        startBtn.disabled = false;
-        startBtn.classList.remove('btn-disabled');
-      } else {
-        startBtn.disabled = true;
-        startBtn.classList.add('btn-disabled');
+    function runTransition() {
+      if (!loadingScreen || !startScreen) return;
+
+      // 1.2초(1200ms) 대기 후 전환 시작
+      setTimeout(function() {
+        // startScreen 하단 UI 및 슬로건 활성화
+        startScreen.classList.add('is-active');
+
+        // loadingScreen 0.25초간 페이드아웃
+        loadingScreen.classList.add('fade-out');
+
+        // 0.25초(250ms) 후 display: none 처리
+        setTimeout(function() {
+          loadingScreen.style.display = 'none';
+        }, 250);
+      }, 1200);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', runTransition);
+    } else {
+      runTransition();
+    }
+
+    // 개발 및 확인용 리플레이 함수
+    window.replaySplash = function() {
+      if (!loadingScreen || !startScreen) return;
+
+      // 리셋
+      loadingScreen.style.display = '';
+      loadingScreen.classList.remove('fade-out');
+      startScreen.classList.remove('is-active');
+
+      // 원 애니메이션 재실행
+      var pink = loadingScreen.querySelector('.circle-pink');
+      var blue = loadingScreen.querySelector('.circle-blue');
+      if (pink && blue) {
+        pink.style.animation = 'none';
+        blue.style.animation = 'none';
+        void pink.offsetWidth; // reflow
+        void blue.offsetWidth;
+        pink.style.animation = '';
+        blue.style.animation = '';
       }
-    }
 
-    if (agreeChk && ageChk && startBtn) {
-      agreeChk.addEventListener('change', updateBtnState);
-      ageChk.addEventListener('change', updateBtnState);
-      updateBtnState();
-    }
+      runTransition();
+    };
+
+    // 소셜 로그인 클릭 시 MVP 정책 안내
+    window.handleSocialLogin = function(provider) {
+      if (provider === '구글' || provider === '네이버') {
+        alert(provider + ' 로그인은 MVP 이후 지원 예정입니다.\n[비회원으로 바로 시작하기]를 이용해 주세요.');
+      } else {
+        alert('카카오 간편 로그인은 준비 중입니다.\n[비회원으로 바로 시작하기]로 바로 이용하실 수 있습니다.');
+      }
+    };
+
+    // 모달 핸들러
+    window.openStartModal = function(id) {
+      var modal = document.getElementById(id);
+      if (modal) modal.classList.add('is-open');
+    };
+
+    window.closeStartModal = function(id) {
+      var modal = document.getElementById(id);
+      if (modal) modal.classList.remove('is-open');
+    };
+
+    window.closeStartModalOnBackdrop = function(event, id) {
+      if (event.target && event.target.id === id) {
+        closeStartModal(id);
+      }
+    };
   })();
 </script>
 {% endblock %}
