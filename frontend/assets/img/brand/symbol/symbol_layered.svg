@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 300" width="470" height="300" style="isolation:isolate">
+  <!-- 두 원은 따로 움직일 수 있다. 겹친 부분 색(#8D85A5)은 mix-blend-mode: multiply 로 저절로 만들어진다. -->
+  <circle id="circle-pink" cx="150" cy="150" r="150" fill="#F7CAC9" style="mix-blend-mode:multiply"/>
+  <circle id="circle-blue" cx="320" cy="150" r="150" fill="#92A8D1" style="mix-blend-mode:multiply"/>
+</svg>

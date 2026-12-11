@@ -10,7 +10,7 @@
 - **서버와 API** (`backend/features/<기능>/`의 `routes.py`·`service.py`·`repository.py`·`schemas.py`)
 - **화면 주소** (`pages.py`): 서비스 데이터를 받아 H의 템플릿을 채워 보냄
 - **DB**: `backend/common/schema.sql`, `data/scripts/build_db.py` (J의 seed를 **검사**하고 DB 만들기), `product_allergens.csv` 만드는 스크립트
-- **문서**: API 명세서와 공통규칙을 화면 인벤토리·데이터 약속 변경에 맞춤
+- **문서**: API 명세서와 공통규칙을 화면설계서·데이터 약속 변경에 맞춤
 - **PR 머지**: H·J의 PR을 하루 1~2번 확인하고 머지 (Merge commit)
 
 ---
@@ -20,7 +20,7 @@
 > **1번이 가장 급합니다.** H가 이걸 기다립니다.
 
 - [x] **1. 프로젝트 뼈대**: `main.py`, `requirements.txt`(Python 3.11 기준, 버전 고정), `backend/config.py`, `backend/common/auth.py`(임시로 사용자 1), `frontend/base.html`(빈 틀), README(Mac·Windows 가상환경 방법) → PR·머지 → 작업 기록에 **"모두: 뼈대 올렸어요, 설치하세요"** + 단톡방 공지
-- [x] 2. `backend/common/schema.sql` (12-12)
+- [x] 2. `backend/common/schema.sql` (12-11)
 - [x] 2-0. `data/scripts/build_db.py` **최소판**: 표 만들기 + seed CSV가 있으면 넣기, README 실행 방법 → 공지 "모두: DB 만들기"
 - [ ] 2-2. `build_db.py` **검사 기능** (J의 CSV가 들어온 뒤): 열 이름·순서, 필수 값, 코드값(1.5), 번호 연결 → 틀린 줄을 쉬운 말로 출력
 - [ ] 2-1. `product_allergens.csv` 만드는 스크립트 (J의 `products.csv`·`allergens.csv`로, 데이터 약속 3-7·4-1·4-4)
@@ -42,7 +42,7 @@
 | 받은 요청 | 할 일 |
 |---|---|
 | H: 화면에 새 데이터·동작 필요 | API 명세서에 주소·필드 추가 → 버전 올림(v1.1 → v1.2) → 백엔드 구현 → 작업 기록에 `H-1 처리: API 명세서 v1.2, 4-3에 sort 추가` |
-| H: 화면 흐름·문구만 바뀜 | API 명세서 5·6장, 공통규칙 부록 A만 맞춤 |
+| H: 화면 흐름·문구만 바뀜 | API 명세서 5장(주소·폼 이름), 공통규칙 부록 A만 맞춤 (화면별 동작은 화면설계서 8장이 원본) |
 | J: 데이터 약속 바뀜 (열 추가·삭제, 뜻 변경) | 공통규칙 부록 B, `schema.sql`, `build_db.py` 검사 규칙 맞춤 → 작업 기록에 `J-1 처리` |
 | J: 새 코드값·화면에 보이는 내용 변경 (J 문서 3-2 "다") | 결정표에 올려 팀이 정함 → 공통규칙 1.5 또는 API 명세서 반영 |
 | `build_db.py` 검사에서 J의 seed 오류 발견 | 내 요청함에 J에게 "products.csv 12번째 줄 category 값 오류"처럼 적기 |
@@ -72,11 +72,13 @@ H와 J 문서의 요청함에서 나에게 온 요청 중 아직 처리 안 한 
 
 | 번호 | 날짜 | 받는 사람 | 요청 | 상태 |
 |---|---|---|---|---|
-| M-1 | 12-12 | J | **데이터 샘플·질문 답·일정** (급함, 아래 "M-1 자세히"를 그대로 따라 하기) | 보냄 |
+| M-1 | 12-11 | J | **데이터 샘플·질문 답·일정** (급함, 아래 "M-1 자세히"를 그대로 따라 하기) | 보냄 |
+| M-2 | 12-11 | H | **로고·심볼 파일 위치 확인** (아래 "M-2 자세히") | 보냄 |
+| M-3 | 12-11 | H | **화면설계서 확인 + 🔶 고르기 + 오늘 할 일 S-01** (아래 "M-3 자세히") | 보냄 |
 
 ### M-1 자세히 (J의 AI가 이 순서대로 안내)
 
-**왜:** M이 오늘(12-12) DB 표(`backend/common/schema.sql`)를 데이터 약속 3장대로 만듭니다. 실제 데이터가 약속과 맞는지, 분석 엔진에 쓸 성분 표준화가 언제 나오는지 알아야 12/15에 맞출 수 있습니다.
+**왜:** M이 오늘(12-11) DB 표(`backend/common/schema.sql`)를 데이터 약속 3장대로 만듭니다. 실제 데이터가 약속과 맞는지, 분석 엔진에 쓸 성분 표준화가 언제 나오는지 알아야 12/15에 맞출 수 있습니다.
 
 **① 샘플 넣기 (오늘)**
 - 지금 가진 데이터에서 **제품, 전성분, 성분 표준화** 세 가지를 **각 5줄씩** 뽑아, 고치지 않은 그대로 `data/raw/samples/`에 CSV로 저장합니다.
@@ -108,12 +110,53 @@ H와 J 문서의 요청함에서 나에게 온 요청 중 아직 처리 안 한 
 - J 작업 기록에 `M-1 처리: 샘플 3개 넣음, 6장 #1·#1-1·#2·#7·#3 답함(데이터 약속 v0.6), 일정 OK(또는 바꾼 날짜)` 한 줄
 - 오늘 PR을 올리고, 단톡방에 "M-1 답 올렸어요" 한 줄
 
+### M-2 자세히 (로고·심볼)
+
+**왜:** 새 브랜드 색(Rose Quartz `#F7CAC9`, Serenity `#92A8D1`)으로 로고와 심볼을 다시 만들었습니다. 화면에서 쓰려면 `/static`으로 연결되는 `frontend/assets/`에 있어야 해서, H 담당 폴더에 M이 넣었습니다.
+
+**넣은 위치** (`frontend/assets/img/brand/`, SVG 5개)
+
+| 파일 | 쓰는 곳 | 화면에서 부르는 주소 |
+|---|---|---|
+| `logo/beauty-archive_logo.svg` | 로고 전체 (심볼 + 글자) | `/static/img/brand/logo/beauty-archive_logo.svg` |
+| `logo/beauty-archive_wordmark.svg` | 글자만 | `/static/img/brand/logo/beauty-archive_wordmark.svg` |
+| `symbol/beauty-archive_symbol.svg` | 움직이지 않는 심볼 | `/static/img/brand/symbol/beauty-archive_symbol.svg` |
+| `symbol/symbol_layered.svg` | 두 원이 따로 움직이는 심볼 | `/static/img/brand/symbol/symbol_layered.svg` |
+| `symbol/beauty-archive_monogram.svg` | BA 모노그램 (B 분홍, A 파랑) | `/static/img/brand/symbol/beauty-archive_monogram.svg` |
+
+- 바탕은 모두 투명입니다.
+- `symbol_layered.svg`의 두 원 이름은 `circle-pink`, `circle-blue`입니다. 겹친 부분 보라색(`#8D85A5`)은 그림이 아니라 CSS `mix-blend-mode: multiply`로 저절로 나옵니다. 움직임을 만들 때 이 설정을 지워지지 않게 해 주세요.
+- 움직임 예시(`demo.html`)와 PNG 파일(PPT·문서용)은 저장소 밖 기획 폴더 `뷰티아카이브/01_기획/브랜드/`에 있습니다. 저장소에는 넣지 않습니다.
+
+**끝나면 (H가 할 일)**
+- 위치를 확인하고, 바꾸고 싶은 점(폴더 이름, 파일 이름 등)이 있으면 H 요청함에 M에게 적어 주세요.
+- H 작업 기록에 `M-2 처리: 로고 위치 확인` 한 줄
+
+### M-3 자세히 (H의 AI가 이 순서대로 안내)
+
+화면 인벤토리가 **화면설계서**(`docs/planning/02_screen-design.md`)로 바뀌었습니다 (H 동의). 자세한 내용은 모두 화면설계서에 있고, 여기는 순서만 적습니다.
+
+1. **읽기**: 화면설계서 맨 위 안내 → 8장 맨 앞 "화면에 보이는 것 / 안 보이는 것" → 9장 맨 위 (피그마에서 쓰는 것·안 쓰는 것)
+   - 한 줄 요약: **구조는 화면설계서, 모양은 피그마, 다르면 화면설계서**
+2. **고르기 (안 골라도 됨)**: 🔶 기본값 중 바꾸고 싶은 것만 표의 "H 결정" 칸에 체크하거나 M에게 말하기. **기한: 9장 맨 위에 적힌 날짜. 지나면 기본값으로 확정**
+   - 9-2 핑크·블루 역할, 바탕색, 판정 배지 색 / 9-3 글자·버튼·간격 / 8-4 루틴 보는 방식(A 탭, B 피그마식) / 7-6 로딩 막대
+3. **오늘 할 일 하나**: S-01 내 화장대 화면 (`frontend/features/vanity/vanity.html`, 화면설계서 8-4). 예시 프롬프트는 H 문서 4장
+   - 9-4처럼 `app.css` 맨 위에 색 변수부터 만들기
+   - 피그마의 충돌 배너·위험/안전 배지·궁합·트러블 역추적·다이어리·AI루틴은 만들지 않기
+
+**끝나면 (H가 할 일)**
+- 고른 것을 화면설계서 "H 결정" 칸에 체크 (H 문서라 H가 직접 고침)
+- S-01 화면 캡처를 M에게 보내기
+- H 작업 기록에 `M-3 처리: 화면설계서 확인, S-01 …` 한 줄
+
 ## 6. 작업 기록
 
 | 날짜 | 한 일 | 다른 사람이 알 것 |
 |---|---|---|
-| 12-12 | `build_db.py` 최소판 + `functions.csv`·`profile_options.csv` + 테스트 3개 (모두 8개 통과). `config.py`에 `TAXONOMY_VERSION` 🔶 `1.0` | 머지되면 **모두: README대로 DB 만들기** |
-| 12-12 | `schema.sql` 작성 (기초 8표 + 프로필 선택지 + 사용자 6표, 트랙 B 보류). 사용자 표 이름은 `app_user`(PostgreSQL 예약어 피함). db.py에 SQLite 외래키 켜기 | 없음 (build_db.py 다음) |
-| 12-12 | J에게 M-1 요청: 샘플 5줄, 데이터 약속 6장 답, 데이터 일정 | **J: M-1 확인해 주세요** |
+| 12-11 | 화면 인벤토리 → **화면설계서**로 바꿈 (`02_screen-design.md` v2.0, H 동의): 7장 공통 틀, 8장 화면별 설계 12개, 9장 스타일(로고 색·피그마에서 쓸 것만), API 명세서 6장은 8장으로 옮김. 문서 12개 링크 고침 | **H: M-3 확인해 주세요**, 모두: 화면 문서 이름이 바뀜 |
+| 12-11 | 새 브랜드 색으로 로고·심볼 다시 만듦 → `frontend/assets/img/brand/` (SVG 5개, BA 모노그램 포함), PNG·demo는 기획 폴더 | **H: M-2 확인해 주세요** |
+| 12-11 | `build_db.py` 최소판 + `functions.csv`·`profile_options.csv` + 테스트 3개 (모두 8개 통과). `config.py`에 `TAXONOMY_VERSION` 🔶 `1.0` | 머지되면 **모두: README대로 DB 만들기** |
+| 12-11 | `schema.sql` 작성 (기초 8표 + 프로필 선택지 + 사용자 6표, 트랙 B 보류). 사용자 표 이름은 `app_user`(PostgreSQL 예약어 피함). db.py에 SQLite 외래키 켜기 | 없음 (build_db.py 다음) |
+| 12-11 | J에게 M-1 요청: 샘플 5줄, 데이터 약속 6장 답, 데이터 일정 | **J: M-1 확인해 주세요** |
 | 12-11 | 프로젝트 뼈대 파일 작성, 설치·테스트 5개 통과·서버 켜짐 확인 (PR 전) | 머지되면 **모두: README대로 설치하세요** |
 | 12-11 | 팀 작업 방식(`00_팀작업방식.md`)과 사람별 문서(`team/`) 만듦. 정책 동의 문구 확정, API 명세서 v1.1 | **모두: `시작`이라고 쓰면 AI가 안내함** |
