@@ -13,6 +13,8 @@ from backend.features.products import pages as products_pages
 from backend.features.products import routes as products_routes
 from backend.features.profile import pages as profile_pages
 from backend.features.profile import routes as profile_routes
+from backend.features.vanity import pages as vanity_pages
+from backend.features.vanity import routes as vanity_routes
 
 app = FastAPI(title="Beauty Archive")
 
@@ -25,6 +27,9 @@ app.include_router(profile_routes.me_router)  # 4-22 /api/me
 app.include_router(profile_pages.router)  # S-00 시작, S-00-1 프로필
 app.include_router(products_routes.router)  # 4-1·4-2 /api/products
 app.include_router(products_pages.router)  # /search (화장대 추가·비교 담기·교체)
+app.include_router(vanity_routes.router)  # 4-3~4-5·4-20 /api/vanity
+app.include_router(vanity_routes.routines_router)  # 4-6·4-7 /api/routines
+app.include_router(vanity_pages.router)  # /vanity, /vanity/add, /vanity/delete, /routines/...
 
 # 개발용 화면 미리보기: 가짜 데이터로 템플릿 보기 (배포에서는 꺼짐)
 if DEV_PREVIEW_ENABLED:
@@ -32,7 +37,4 @@ if DEV_PREVIEW_ENABLED:
 
     app.include_router(dev_preview.router)
 
-# 기능 라우터는 기능을 만들 때 여기에 추가한다. 예:
-# from backend.features.vanity import pages as vanity_pages, routes as vanity_routes
-# app.include_router(vanity_routes.router)
-# app.include_router(vanity_pages.router)
+# 기능 라우터는 기능을 만들 때 위 include_router 줄들처럼 추가한다.

@@ -1,5 +1,5 @@
 {
-  "_설명": "화장대가 비어 있을 때 (vanity_count 0). 닉네임도 없음. 화면설계서 8-4 예외 표.",
+  "_설명": "화장대가 비어 있을 때 (vanity_count 0). 닉네임도 없음. 화면설계서 8-4 예외 표. + routine(지금 루틴 탭), mode, errors 🔶",
   "nickname": null,
   "routines": [
     {
@@ -82,5 +82,8 @@
     }
   ],
   "other_products": [],
-  "vanity_count": 0
+  "vanity_count": 0,
+  "routine": "main",
+  "mode": null,
+  "errors": {}
 }

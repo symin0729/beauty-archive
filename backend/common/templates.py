@@ -11,9 +11,12 @@ from fastapi import Request
 from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 
-from backend.config import FRONTEND_DIR
+from backend.config import CATEGORY_LABELS, FRONTEND_DIR, ROUTINE_LABELS
 
 templates = Jinja2Templates(directory=str(FRONTEND_DIR))
+# 모든 템플릿에서 바로 쓰는 한글 이름 (공통규칙 1.5). 예: {{ CATEGORY_LABELS[step.category] }}
+templates.env.globals["CATEGORY_LABELS"] = CATEGORY_LABELS
+templates.env.globals["ROUTINE_LABELS"] = ROUTINE_LABELS
 
 
 def render(request: Request, template: str, context: dict, status_code: int = 200) -> Response:

@@ -1,0 +1,36 @@
+{
+  "_설명": "이미 화장대에 있음: '이미 내 화장대에 있어요' + [내 화장대로]",
+  "product": {
+    "product_id": 330,
+    "product_name": "어성초 77% 수딩 토너",
+    "brand": "아누아",
+    "category": "toner",
+    "volume": "250ml",
+    "image_url": null,
+    "verification_status": "verified"
+  },
+  "already_in_vanity": true,
+  "can_use_routine": true,
+  "slots": [
+    {
+      "routine_type": "main",
+      "current_product": {
+        "product_id": 102,
+        "product_name": "1025 독도 토너",
+        "brand": "라운드랩",
+        "category": "toner",
+        "volume": "500ml",
+        "image_url": "https://example.com/products/102.jpg",
+        "verification_status": "verified"
+      }
+    },
+    {
+      "routine_type": "sub1",
+      "current_product": null
+    },
+    {
+      "routine_type": "sub2",
+      "current_product": null
+    }
+  ]
+}
