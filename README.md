@@ -62,6 +62,7 @@ python data/scripts/build_db.py
 
 - `✅ 개발용 DB를 만들었어요`가 보이면 성공입니다. 저장소 폴더에 `beauty_archive.db`가 생깁니다.
 - 아직 없는 seed 파일은 "아직 없음 (건너뜀)"으로 나옵니다. 데이터 담당(J)의 CSV가 들어오면 채워집니다.
+- `products.csv`·`allergens.csv`가 있으면 `product_allergens.csv`(제품별 알레르기 유발 성분)를 **자동으로 새로 만든 뒤** 넣습니다. 따로 만들려면 `python data/scripts/make_product_allergens.py`.
 - `❌`가 나오면 어느 파일 몇 번째 줄이 틀렸는지 알려 줍니다. 캡처해서 M에게 보내 주세요.
 - **다시 실행하면 DB를 새로 만듭니다.** 내가 테스트로 넣은 화장대·기록은 지워집니다 (개발용이라 괜찮음).
 - DB 파일(`*.db`)은 Git에 올리지 않습니다. seed CSV나 `schema.sql`이 바뀌었다는 공지("모두: DB 다시 만들기")가 오면 다시 실행합니다.
@@ -88,6 +89,8 @@ API가 아직 없어도 만든 화면 템플릿을 **가짜 데이터**로 볼 �
 - `http://127.0.0.1:8000/dev/preview/vanity` → S-01 내 화장대
 - `http://127.0.0.1:8000/dev/preview/vanity?sample=empty` → 화장대가 비어 있을 때
 - `http://127.0.0.1:8000/dev/preview/privacy` → S-00-2 개인정보 처리방침 (`?sample=contact` 문의처가 정해진 뒤)
+- `http://127.0.0.1:8000/dev/preview/vanity?sample=select` → 선택 삭제
+- `http://127.0.0.1:8000/dev/preview/add` → 넣을 루틴 고르기 (`?sample=outside` 5단계 밖, `?sample=already` 이미 있음)
 - `http://127.0.0.1:8000/dev/preview/search` → 제품 검색 (`?sample=empty` 결과 없음, `?sample=compare` 비교 담기)
 - `http://127.0.0.1:8000/dev/preview/confirm` → 공통 확인 화면 (내 정보 전체 지우기, `?sample=vanity_delete` 화장대 삭제)
 

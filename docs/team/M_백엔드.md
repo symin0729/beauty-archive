@@ -24,10 +24,10 @@
 - [x] 2-0. `data/scripts/build_db.py` **최소판**: 표 만들기 + seed CSV가 있으면 넣기, README 실행 방법 → 공지 "모두: DB 만들기"
 - [x] 2-3. **개발용 화면 미리보기** `/dev/preview` + 가짜 데이터 (S-00, S-00-1, S-01), API 명세서 5-2 템플릿에 넘기는 값 (12-11) → H가 API 없이 화면 확인. 다른 화면은 그 화면을 만들 때 가짜 데이터 추가
 - [ ] 2-2. `build_db.py` **검사 기능** (J의 CSV가 들어온 뒤): 열 이름·순서, 필수 값, 코드값(1.5), 번호 연결 → 틀린 줄을 쉬운 말로 출력
-- [ ] 2-1. `product_allergens.csv` 만드는 스크립트 (J의 `products.csv`·`allergens.csv`로, 데이터 약속 3-7·4-1·4-4)
+- [x] 2-1. `product_allergens.csv` 만드는 스크립트 (J의 `products.csv`·`allergens.csv`로, 데이터 약속 3-7·4-1·4-4) (12-11, DB 만들 때 자동 실행)
 - [x] 3. 시작·프로필: `POST /start`, 4-12~4-15, 4-22 전체 지우기, `GET /privacy` (12-11. 처리방침 문의처만 ❓ → `config.py` `PRIVACY_CONTACT`)
 - [x] 4. 제품 검색: 4-1, 4-2 (12-11)
-- [ ] 5. 화장대·루틴: 4-3~4-7, 4-20
+- [x] 5. 화장대·루틴: 4-3~4-7, 4-20 (12-11)
 - [ ] 6. 통합 분석 #1: 4-8, 4-10
 - [ ] 7. 제품 간 비교와 기록 저장: 4-11, 4-18
 
@@ -184,6 +184,8 @@ H와 J 문서의 요청함에서 나에게 온 요청 중 아직 처리 안 한 
 
 | 날짜 | 한 일 | 다른 사람이 알 것 |
 |---|---|---|
+| 12-11 | 카드 5 화장대·루틴: 4-3~4-7·4-20 API, 화면 주소 /vanity(루틴 탭·선택 삭제)·/vanity/add·삭제 확인·바꿀까요 확인, 미리보기 vanity?sample=select·add (테스트 모두 89개 통과) | H: vanity.html·add.html은 API 명세서 5-2 값으로, 한글 이름은 CATEGORY_LABELS·ROUTINE_LABELS 사용. 미리보기 /dev/preview/add |
+| 12-11 | 카드 2-1 알레르기 스크립트: make_product_allergens.py (괄호·기호 떼고 match_names와 정확히 같을 때만), DB 만들 때 자동 실행. 진짜 데이터로 999줄·326개 제품 (테스트 모두 73개 통과) | J: product_allergens.csv는 만들지 않아도 돼요 (DB 만들 때 자동). 모두: 최신본 받은 뒤 DB 다시 만들기 |
 | 12-11 | 카드 4 제품 검색: 4-1·4-2 API, /search 화면(화장대 추가·비교 담기·교체), 전성분 나누기 규칙, 미리보기 search. 진짜 데이터 1,691개로 확인 (테스트 모두 66개 통과) | H: search.html은 API 명세서 5-2 값으로, 버튼 주소는 action_urls·remove_urls 그대로 쓰기. 미리보기 /dev/preview/search |
 | 12-11 | J의 M-1 답(데이터 약속 v0.6) 반영: `schema.sql`에 `allergen.match_names` 추가, `registration_status` 빈칸 허용, 공통규칙 부록 B·1.5. 테스트 1개 추가 (모두 47개 통과) | **모두: 최신본 받은 뒤 DB 다시 만들기** (DB 표 모양이 바뀜). **J: v0.6 모양 그대로 넣어도 DB가 만들어져요. `taxonomy_version`은 `1.0`으로 맞춰 주세요 (`config.py`·`functions.csv`와 같게)** |
 | 12-11 | 진행 상황 공유 방법: 최신본을 받으면 다른 사람 작업 기록의 새 줄을 📢 새 소식으로 보여 줌(`.githooks/post-merge`), 팀 작업 방식 5장 "진행 상황 공유 = 작업 기록 한 줄"·"📢 새 소식이 뜨면", 부록 A "작업 기록 프롬프트", AI가 단계마다 기록할 줄을 먼저 제안 → 허용하면 적음(CLAUDE.md), 커밋할 때 기록이 없으면 📝 알림(`pre-commit`), CLAUDE.md. H에게 M-4 요청 | **모두: 단계가 끝나면 AI가 "📝 작업 기록에 이 줄을 남길까요?"라고 물어요 → 허용 누르기. 빠지면 "작업 기록 남겨줘". 그다음 PR. "알 것" 앞에 받는 사람 이니셜(예: `M: 확인 부탁`)**. H: M-4 확인해 주세요 |
