@@ -1,5 +1,5 @@
 {
-  "_설명": "루틴에 제품이 1개뿐이라 [이 루틴 분석하기]를 숨겨야 하는 경우. 그 외 보유 제품 없음.",
+  "_설명": "루틴에 제품이 1개뿐이라 [이 루틴 분석하기]를 숨겨야 하는 경우. 그 외 보유 제품 없음. + routine(지금 루틴 탭), mode, errors 🔶",
   "nickname": "민지",
   "routines": [
     {
@@ -90,5 +90,8 @@
     }
   ],
   "other_products": [],
-  "vanity_count": 1
+  "vanity_count": 1,
+  "routine": "main",
+  "mode": null,
+  "errors": {}
 }

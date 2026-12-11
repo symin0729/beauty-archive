@@ -28,6 +28,12 @@ TERMS_VERSION = "2026-12-10"
 # 개인정보 처리방침 문의처 (화면설계서 8-2). ❓ 팀이 정하면 여기 한 줄만 바꾼다 (공통규칙 7장). 정하기 전에는 None
 PRIVACY_CONTACT: str | None = None
 
+# 루틴 (공통규칙 1.5, 12-10 확정). 순서가 화면·응답 순서다.
+ROUTINE_TYPES = ("main", "sub1", "sub2")
+ROUTINE_LABELS = {"main": "메인 루틴", "sub1": "서브 루틴 1", "sub2": "서브 루틴 2"}
+ROUTINE_STEPS = ("cleanser", "toner", "ampoule", "lotion/cream", "suncare")  # 제품 category 값 그대로
+CATEGORY_LABELS = {"cleanser": "클렌저", "toner": "토너", "ampoule": "앰플", "lotion/cream": "로션/크림", "suncare": "선케어"}
+
 # 실행 환경. 배포 서버의 .env에는 APP_ENV=production 을 적는다.
 APP_ENV = os.getenv("APP_ENV", "dev")
 # 개발용 화면 미리보기(/dev/preview)는 배포가 아닐 때만 켠다 (backend/dev/preview.py)

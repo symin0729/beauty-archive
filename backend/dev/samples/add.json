@@ -1,0 +1,36 @@
+{
+  "_설명": "넣을 루틴 고르기 (화면설계서 8-7, GET /vanity/add?product_id=). 🔶 product, already_in_vanity, can_use_routine(5단계 밖이면 false → 체크박스 끔), slots(루틴마다 그 단계의 지금 제품, 없으면 null). 폼: POST /vanity/add, product_id(숨김), routine_types(체크박스)",
+  "product": {
+    "product_id": 330,
+    "product_name": "어성초 77% 수딩 토너",
+    "brand": "아누아",
+    "category": "toner",
+    "volume": "250ml",
+    "image_url": null,
+    "verification_status": "verified"
+  },
+  "already_in_vanity": false,
+  "can_use_routine": true,
+  "slots": [
+    {
+      "routine_type": "main",
+      "current_product": {
+        "product_id": 102,
+        "product_name": "1025 독도 토너",
+        "brand": "라운드랩",
+        "category": "toner",
+        "volume": "500ml",
+        "image_url": "https://example.com/products/102.jpg",
+        "verification_status": "verified"
+      }
+    },
+    {
+      "routine_type": "sub1",
+      "current_product": null
+    },
+    {
+      "routine_type": "sub2",
+      "current_product": null
+    }
+  ]
+}

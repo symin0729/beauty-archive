@@ -4,21 +4,14 @@ routes.py(JSON API)와 pages.py(화면 주소)가 같은 함수를 쓴다.
 """
 
 import secrets
-from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
 
 from backend.common.auth import hash_token
+from backend.common.clock import now_iso  # 날짜·시각은 한국 시간으로 (API 명세서 2장 "날짜·시각")
 from backend.config import TERMS_VERSION
 from backend.features.profile import repository
 from backend.features.vanity import service as vanity_service
-
-# 날짜·시각은 한국 시간으로 (API 명세서 2장 "날짜·시각")
-KST = timezone(timedelta(hours=9), "KST")
-
-
-def now_iso() -> str:
-    return datetime.now(KST).isoformat(timespec="seconds")
 
 
 # ── S-00 시작 ──────────────────────────────────────────────

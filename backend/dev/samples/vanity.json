@@ -1,5 +1,5 @@
 {
-  "_설명": "API 명세서 4-3 응답 그대로 펼침 + nickname(4-12). 화면설계서 8-4.",
+  "_설명": "API 명세서 4-3 응답 그대로 펼침 + nickname(4-12). 화면설계서 8-4. + routine(지금 루틴 탭), mode, errors 🔶",
   "nickname": "민지",
   "routines": [
     {
@@ -149,5 +149,8 @@
       ]
     }
   ],
-  "vanity_count": 6
+  "vanity_count": 6,
+  "routine": "main",
+  "mode": null,
+  "errors": {}
 }
