@@ -1,15 +1,15 @@
 # 뷰티 아카이브 API 명세서
 
-> 문서 버전: v0.7 (화면 인벤토리 v1.0 반영. 🔶 표시가 확정되면 v1.0) · 작성: 2026-12-10 · 작성: M
-> 함께 볼 문서: [`docs/공통규칙.md`](공통규칙.md) (코드값 1.5, 응답 규칙 3.4, 부록 A~D) · [`docs/planning/screen-inventory.md`](planning/screen-inventory.md) (화면 구성·흐름 원본) · [`docs/planning/mvp-scope.md`](planning/mvp-scope.md) (Must/Should)
+> 문서 버전: **v1.1 (확정)** · 화면 인벤토리 v1.3 기준 · 작성: 2026-12-10 · 작성: M
+> 함께 볼 문서: [`docs/01_공통규칙.md`](01_공통규칙.md) (코드값 1.5, 응답 규칙 3.4, 부록 A~D) · [`docs/planning/02_screen-inventory.md`](planning/02_screen-inventory.md) (화면 구성·흐름 원본) · [`docs/planning/01_mvp-scope.md`](planning/01_mvp-scope.md) (Must/Should)
 >
 > **표시**
-> - 🔶 **제안**: 이 초안에서 처음 정한 것. 팀 확인 후 확정합니다.
+> - 🔶 **제안**: 팀 확인 전의 새 제안. v1.0에서는 남은 것이 없습니다. 이후 바꿀 때 새 제안에 붙입니다.
 > - ❓ **미정**: 공통규칙 7장의 미결 사항이라 비워 둔 것. 정해지기 전에는 구현하지 않습니다.
 > - ⏸ **보류**: 트랙 B. 구현하지 않습니다.
-> - `Must` / `Should`: `mvp-scope.md`의 범위 구분
+> - `Must` / `Should`: `01_mvp-scope.md`의 범위 구분
 
-이 문서가 정해지면 프론트 담당과 백엔드 담당은 각자 AI에게 "`docs/api-spec.md`대로 만들어줘"라고 시킬 수 있습니다. 코드가 생긴 뒤에는 FastAPI가 자동으로 만드는 `/docs` 화면이 이 문서와 같은지 확인합니다. 둘이 다르면 이 문서를 먼저 고치고 팀에 알립니다.
+이 문서가 정해지면 프론트 담당과 백엔드 담당은 각자 AI에게 "`docs/02_api-spec.md`대로 만들어줘"라고 시킬 수 있습니다. 코드가 생긴 뒤에는 FastAPI가 자동으로 만드는 `/docs` 화면이 이 문서와 같은지 확인합니다. 둘이 다르면 이 문서를 먼저 고치고 팀에 알립니다.
 
 ---
 
@@ -19,7 +19,7 @@
 
 | 종류 | 주소 모양 | 돌려주는 것 | 만드는 파일 | 누가 쓰나 |
 |---|---|---|---|---|
-| **화면 주소** | `/vanity`, `/compare?base_product_id=101` | 완성된 HTML 화면 | `backend/features/<기능>/pages.py` + `frontend/` 템플릿 | 사용자 브라우저 |
+| **화면 주소** | `/vanity`, `/compare/42` | 완성된 HTML 화면 | `backend/features/<기능>/pages.py` + `frontend/` 템플릿 | 사용자 브라우저 |
 | **JSON API** | `/api/vanity`, `/api/compare` | JSON 데이터 | `backend/features/<기능>/routes.py` | `/docs` 확인, 테스트, 꼭 필요한 작은 JS |
 
 ```text
@@ -45,7 +45,7 @@
   1. 로그인 상태면 → 그 회원의 `user_id`
   2. 아니고 비회원 쿠키가 있으면 → 그 비회원의 `user_id`
   3. 둘 다 없으면 → `None`. 화면 주소는 시작 화면(`/`)으로 보내고, JSON API는 `401 NO_USER`
-- 비회원 사용자는 시작 화면의 `POST /start`(정책 동의)에서만 만듭니다. 🔶 이때 `User.terms_version`(동의한 정책 버전)과 `terms_agreed_at`(동의 시각)을 저장합니다.
+- 비회원 사용자는 시작 화면의 `POST /start`(정책 동의)에서만 만듭니다. 이때 `User.terms_version`(동의한 정책 버전)과 `terms_agreed_at`(동의 시각)을 저장합니다. 정책 동의와 **만 14세 이상 확인** 두 체크가 모두 있어야 만듭니다 (화면 인벤토리 2-6-1). 만 14세 확인은 따로 저장하지 않고 동의 기록에 포함된 것으로 봅니다.
 - 쿠키에는 `user_id` 숫자를 그대로 넣지 않습니다. 숫자만 바꾸면 남의 화장대를 볼 수 있기 때문입니다. `HttpOnly`로 설정합니다.
 - **로그인 구현 전 개발용 임시 규칙:** 이 함수가 항상 `1`(개발용 사용자)을 돌려줘도 됩니다. 함수 하나만 바꾸면 되도록 다른 코드는 이 함수만 씁니다.
 
@@ -58,12 +58,13 @@
 | `guest_token` | 비회원 쿠키 토큰 (회원은 `null`) |
 | `social_provider` | `kakao`, `google` 등 (비회원은 `null`) |
 | `social_user_id` | 소셜 서비스가 준 사용자 ID |
-| `terms_version` | 🔶 동의한 정책 버전 (예: `2026-12-10`) |
-| `terms_agreed_at` | 🔶 정책에 동의한 시각 |
+| `terms_version` | 동의한 정책 버전 (예: `2026-12-10`) |
+| `terms_agreed_at` | 정책에 동의한 시각 |
 | `created_at` | 만든 시각 |
 
 - 개인정보는 최소한만 받습니다. 소셜 서비스의 사용자 ID만 저장하고, 이름·이메일·전화번호는 저장하지 않습니다. 프로필의 닉네임은 사용자가 원할 때만 입력합니다.
-- ❓ 정책 동의 문구(수집 항목, 보관 기간 등)는 아직 정하지 않았습니다 (공통규칙 7장).
+- 정책 동의 문구는 화면 인벤토리 2-6-1에 확정되어 있습니다 (12-10, 문구 버전 `2026-12-10`). 문구를 바꾸면 `terms_version`을 새 날짜로 올리고 다시 동의를 받습니다.
+- 보관 기간은 "사용자가 지울 때까지"입니다. 자동 삭제는 하지 않습니다. 사용자는 4-22 "내 정보 전체 지우기"로 언제든 모두 지울 수 있습니다.
 
 **로그인 주소** (화면 주소, JSON API 아님)
 
@@ -77,11 +78,11 @@
 
 **12-10 확정**
 - 로그인 코드는 `backend/features/auth/`에 둡니다 (화면 템플릿이 필요하면 `frontend/features/auth/`).
-- 비회원으로 쓰던 화장대·루틴·프로필은 로그인할 때 회원 계정으로 **옮깁니다**. 옮긴 뒤 비회원 쿠키는 지웁니다 🔶.
+- 소셜 로그인 제공자는 **카카오**입니다 (`{provider}` = `kakao`). 구글·네이버는 MVP 이후. 카카오 키는 `.env`에만 넣습니다.
+- 비회원으로 쓰던 화장대·루틴·프로필은 로그인할 때 회원 계정으로 **옮깁니다** (처음 로그인해 회원이 새로 만들어질 때). 옮긴 뒤 비회원 쿠키는 지웁니다.
 
-**❓ 아직 정할 것**
-- 소셜 로그인 제공자: 미정. 조건은 **무료로 쓸 수 있는 곳**입니다 (카카오·구글·네이버 모두 기본 로그인은 무료로 알려져 있으나 ❓ 확인 필요). 제공자마다 개발자 앱 등록과 키가 필요하고, 키는 `.env`에만 넣습니다.
-- 로그인한 회원 계정에 이미 화장대·프로필이 있을 때 비회원 데이터를 어떻게 할지 (예: 합치기 / 회원 데이터 유지)
+**MVP 이후**
+- 이미 있는 회원 계정으로 로그인할 때 비회원 데이터 처리. 방향: 기존 회원이면 비회원 데이터를 쓰지 않고 회원 데이터를 씀. MVP에서는 비회원 기능을 먼저 만들므로 정하지 않습니다.
 
 ---
 
@@ -112,17 +113,20 @@
 }
 ```
 
+- 화면이 다음 행동을 정하는 데 필요한 오류만 `error.details`를 함께 보냅니다 (지금은 `ROUTINE_STEP_OCCUPIED`만, 4-6). 나머지 오류는 `details`가 없습니다.
+
 | `code` | HTTP 상태 | 언제 | 화면 안내 예시 |
 |---|---|---|---|
 | `PRODUCT_NOT_FOUND` | 404 | 없는 `product_id`를 요청함 | 등록되지 않은 제품입니다. |
 | `ALREADY_IN_VANITY` | 409 | 이미 화장대에 있는 제품을 또 추가함 (AC-03) | 이미 내 화장대에 있는 제품이에요. |
 | `NOT_IN_VANITY` | 404 | 화장대에 없는 제품을 삭제하거나 루틴에 넣으려 함 | 내 화장대에 없는 제품이에요. 먼저 화장대에 추가해 주세요. |
 | `NOT_IN_ROUTINE` | 404 | 그 루틴에 없는 제품을 빼려 함 | 이 루틴에 없는 제품이에요. |
-| `ROUTINE_STEP_OCCUPIED` | 409 | 루틴의 그 단계(카테고리)에 이미 다른 제품이 있음 (한 단계 1개) | 이 단계에는 이미 다른 제품이 있어요. 먼저 빼 주세요. |
+| `ROUTINE_STEP_OCCUPIED` | 409 | 루틴의 그 단계(카테고리)에 이미 다른 제품이 있는데 `replace`가 `true`가 아님 (한 단계 1개) | 메인 루틴 토너 자리에 '토너 X'가 있어요. '토너 Y'로 바꿀까요? [바꾸기] [취소] (화면 인벤토리 2-7) |
 | `CATEGORY_NOT_IN_ROUTINE` | 422 | 루틴 5단계에 없는 카테고리 제품을 루틴에 넣으려 함 | 이 제품은 루틴 단계에 넣을 수 없어요. 그 외 보유 제품으로 보관돼요. |
 | `NO_USER` | 401 | 사용자 쿠키가 없음 (시작 화면에서 동의하기 전) | 처음 화면에서 시작해 주세요. |
 | `INVALID_REQUEST` | 422 | 요청 값 형식이 틀림 (FastAPI 자동 검사 결과도 이 모양으로 바꿔서 보냄) | 입력한 값을 다시 확인해 주세요. |
 | `ANALYSIS_NOT_FOUND` | 404 | 없는 분석 결과, 또는 **다른 사람의** 분석 결과를 요청함 (둘을 구분하지 않음) | 분석 결과를 찾을 수 없어요. |
+| `COMPARISON_NOT_FOUND` | 404 | 없는 비교 기록, 또는 **다른 사람의** 비교 기록을 요청함 | 비교 기록을 찾을 수 없어요. |
 | `ANALYSIS_FAILED` | 500 | 분석 중 예상하지 못한 문제가 생김 | 분석 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요. |
 
 ### 2-3. 공통규칙의 "오류 4종"은 이렇게 나뉩니다
@@ -305,18 +309,23 @@
 | 4-1 | `GET /api/products` | 제품 검색 | `products` | Must (M1) |
 | 4-2 | `GET /api/products/{product_id}` | 제품 한 개의 사실 정보 (`ProductFacts`) | `products` | Must (M8의 재료) |
 | 4-3 | `GET /api/vanity` | 내 화장대 (루틴 3개 + 그 외 보유 제품) | `vanity` | Must (M2, M3) |
-| 4-4 | `POST /api/vanity` | 화장대에 추가 | `vanity` | Must (M2) |
-| 4-5 | `DELETE /api/vanity/{product_id}` | 화장대에서 삭제 (루틴에서도 빠짐) | `vanity` | Must (M2) |
-| 4-6 | `POST /api/routines/{routine_type}/items` | 루틴에 제품 넣기 | `vanity` | Must (M3) |
+| 4-4 | `POST /api/vanity` | 화장대에 추가 + 넣을 루틴 함께 저장 | `vanity` | Must (M2, M3) |
+| 4-5 | `DELETE /api/vanity/{product_id}` | 화장대에서 한 개 삭제 (루틴에서도 빠짐) | `vanity` | Must (M2) |
+| 4-20 | `POST /api/vanity/delete` | 화장대에서 여러 개 골라 삭제 | `vanity` | Must (M2) |
+| 4-6 | `POST /api/routines/{routine_type}/items` | 루틴에 제품 넣기 (자리에 제품이 있으면 바꿀지 확인) | `vanity` | Must (M3) |
 | 4-7 | `DELETE /api/routines/{routine_type}/items/{product_id}` | 루틴에서 제품 빼기 | `vanity` | Must (M3) |
 | 4-8 | `POST /api/analysis/routine` | 통합 분석 #1: 고른 루틴 분석 | `analysis` | Must (M4, M5) |
 | 4-9 | `POST /api/analysis/replace` | 통합 분석 #1·#2·#3: 한 단계를 새 제품으로 바꿔 분석 | `analysis` | Should (S2) |
 | 4-10 | `GET /api/analysis/{analysis_id}` | 저장된 통합 분석 결과 다시 보기 | `analysis` | Must (M4) |
-| 4-11 | `GET /api/compare` | 제품 간 비교 표 (기준 포함 최대 3개) | `analysis` | Must (M8) |
+| 4-11 | `POST /api/compare` | 제품 간 비교 표 만들고 기록으로 저장 (기준 포함 최대 3개) | `analysis` | Must (M8) |
+| 4-18 | `GET /api/compare/{comparison_id}` | 저장된 비교 기록 다시 보기 | `analysis` | Must (M8) |
+| 4-19 | `GET /api/history` | 내 기록 목록 (통합 분석 + 제품 간 비교, 최근 50개) | `analysis` | Should |
+| 4-21 | `DELETE /api/history/{kind}/{id}` | 기록 삭제 | `analysis` | Should |
 | 4-12 | `GET /api/profile` | 프로필 조회 | `profile` | Must (M6) |
 | 4-13 | `PUT /api/profile` | 프로필 저장·수정 | `profile` | Must (M6) |
 | 4-14 | `DELETE /api/profile` | 프로필 초기화 | `profile` | Must (M6) |
 | 4-15 | `GET /api/profile/options` | 프로필 선택지 목록 | `profile` | Must (M6) |
+| 4-22 | `DELETE /api/me` | 내 정보 전체 지우기 (사용자와 모든 데이터) | `profile` | Must (M7) |
 | 4-16 | `GET /api/products/{product_id}/functional` | 기능성(트랙 A) 원문 정보 | `functional` | Should (S1) |
 | 4-17 | `GET /api/evidence/{source_id}` | 근거·출처 상세 | `evidence` | Should (S3) |
 
@@ -397,49 +406,127 @@
 
 ### 4-4. 화장대에 추가 `POST /api/vanity`
 
+화면: S-01-1 → 넣을 루틴 고르기 (화면 인벤토리 2-9)
+
 요청
 
 ```json
-{ "product_id": 101 }
+{ "product_id": 101, "routine_types": ["main", "sub1"], "replace": true }
 ```
 
-응답 `201`: `{ "product": { ...ProductSummary... }, "added_at": "..." }`
+| 필드 | 필수 | 설명 |
+|---|---|---|
+| `product_id` | 예 | 추가할 제품 |
+| `routine_types` | 아니오 (기본 `[]`) | 함께 넣을 루틴. `main` / `sub1` / `sub2` 중 0~3개. **비어 있으면 그 외 보유 제품**에 들어감 |
+| `replace` | 아니오 (기본 `false`) | 고른 루틴의 그 단계에 이미 다른 제품이 있을 때 바꿀지. 화면은 이미 있는 제품을 미리 보여주므로 항상 `true`로 보냄 |
 
-- 추가한 제품은 먼저 **그 외 보유 제품**에 들어갑니다. 루틴에는 4-6으로 넣습니다.
-- 오류: 없는 제품 → `404 PRODUCT_NOT_FOUND`, 이미 있음 → `409 ALREADY_IN_VANITY` (AC-03)
+응답 `201`
 
-### 4-5. 화장대에서 삭제 `DELETE /api/vanity/{product_id}`
+```json
+{
+  "product": { "...ProductSummary...": "" },
+  "added_at": "2026-12-10T14:30:00+09:00",
+  "routine_types": ["main", "sub1"],
+  "replaced": [ { "routine_type": "main", "category": "toner", "product_id": 87 } ]
+}
+```
+
+- `replaced`: 바꿔서 루틴에서 빠진 제품. 이 제품은 **화장대에 남습니다.** 바꾼 게 없으면 `[]`.
+- 단계는 제품의 `category`로 자동으로 정합니다 (AC-19).
+- 화장대 추가와 루틴 넣기는 **한 번에 저장**합니다. 오류가 나면 아무것도 저장하지 않습니다.
+- 오류
+  - 없는 제품 → `404 PRODUCT_NOT_FOUND`
+  - 이미 화장대에 있음 → `409 ALREADY_IN_VANITY` (AC-03). 루틴에 넣으려면 4-6을 씀
+  - `routine_types`가 있는데 카테고리가 루틴 5단계 밖 → `422 CATEGORY_NOT_IN_ROUTINE`
+  - 고른 루틴의 그 단계에 다른 제품이 있는데 `replace`가 `false` → `409 ROUTINE_STEP_OCCUPIED` (4-6과 같은 `details`)
+
+### 4-5. 화장대에서 한 개 삭제 `DELETE /api/vanity/{product_id}`
 
 응답 `204` (내용 없음)
 
-- 그 제품이 들어 있던 **모든 루틴에서도 함께 빠집니다.**
+- 그 제품이 들어 있던 **모든 루틴에서도 함께 빠집니다** (화면 인벤토리 2-8).
+- 화면에서는 삭제 전에 확인을 받습니다 (5장 `POST /vanity/delete`). JSON API는 확인 단계 없이 바로 지웁니다.
 - 오류: 화장대에 없음 → `404 NOT_IN_VANITY`
 
+### 4-20. 화장대에서 여러 개 골라 삭제 `POST /api/vanity/delete`
+
+화면: S-01 "선택 삭제" (카테고리별로 체크해서 삭제, 화면 인벤토리 2-8)
+
+요청
+
+```json
+{ "product_ids": [87, 120] }
+```
+
+응답 `200`
+
+```json
+{
+  "deleted_product_ids": [87, 120],
+  "removed_from_routines": [ { "product_id": 87, "routine_types": ["main", "sub1"] } ]
+}
+```
+
+- 고른 제품을 모두 지우고, 들어 있던 루틴에서도 뺍니다. `removed_from_routines`는 루틴에서 빠진 제품만 담습니다.
+- **전부 지우거나 하나도 안 지웁니다.** 하나라도 화장대에 없으면 아무것도 지우지 않습니다.
+- `DELETE`에는 요청 본문을 넣지 않는 것이 일반적이라 여러 개 삭제는 `POST .../delete`로 둡니다 (✅ 결정표 G3).
+- 오류: `product_ids`가 비었음 → `422 INVALID_REQUEST`, 하나라도 화장대에 없음 → `404 NOT_IN_VANITY`
+
 ### 4-6. 루틴에 제품 넣기 `POST /api/routines/{routine_type}/items`
+
+화면: S-01 그 외 보유 제품 카드의 "메인에 넣기 / 서브1에 넣기 / 서브2에 넣기" (화면 인벤토리 2-7)
 
 주소의 `routine_type`: `main` / `sub1` / `sub2` (공통규칙 1.5). 다른 값이면 `422 INVALID_REQUEST`
 
 요청
 
 ```json
-{ "product_id": 101 }
+{ "product_id": 101, "replace": false }
 ```
 
-응답 `201`: 그 루틴 한 개 (4-3의 `routines` 한 개와 같은 모양)
+| 필드 | 필수 | 설명 |
+|---|---|---|
+| `product_id` | 예 | 넣을 제품 (화장대에 있어야 함) |
+| `replace` | 아니오 (기본 `false`) | 그 단계에 다른 제품이 있을 때 바꿀지. 처음에는 `false`로 보내고, 사용자가 [바꾸기]를 누르면 `true`로 다시 보냄 |
+
+응답 `201`: 그 루틴 한 개 (4-3의 `routines` 한 개와 같은 모양) + `"replaced_product_id": 87` (바꾼 게 없으면 `null`)
+
+**자리에 이미 제품이 있을 때 (✅ 12-10, ⓑ 바꿀지 물어보기)**
+
+1. `replace: false`로 보냄 → 그 단계에 다른 제품이 있으면 아무것도 바꾸지 않고 `409 ROUTINE_STEP_OCCUPIED`:
+
+```json
+{
+  "error": {
+    "code": "ROUTINE_STEP_OCCUPIED",
+    "message": "메인 루틴 토너 자리에 '토너 X'가 있어요. '토너 Y'로 바꿀까요?",
+    "details": {
+      "routine_type": "main",
+      "category": "toner",
+      "current_product": { "...ProductSummary (토너 X)...": "" },
+      "new_product": { "...ProductSummary (토너 Y)...": "" }
+    }
+  }
+}
+```
+
+2. 화면이 "[바꾸기] [취소]"를 보여줌
+3. [바꾸기] → 같은 요청을 `replace: true`로 다시 보냄 → Y가 들어가고 X는 **화장대에 남음** (다른 루틴에도 없으면 그 외 보유 제품으로)
+4. [취소] → 아무것도 보내지 않음
 
 - **단계는 제품의 `category`로 자동으로 정합니다.** 사용자가 단계를 고르지 않습니다 (AC-19).
 - 같은 제품을 다른 루틴에도 넣을 수 있습니다.
 - 오류
   - 화장대에 없는 제품 → `404 NOT_IN_VANITY` (화장대에 먼저 추가)
   - 카테고리가 루틴 5단계에 없음 → `422 CATEGORY_NOT_IN_ROUTINE`
-  - 그 단계에 이미 다른 제품이 있음 → `409 ROUTINE_STEP_OCCUPIED` 🔶 (자동으로 바꿔 넣지 않고, 먼저 빼게 함)
+  - 그 단계에 다른 제품이 있고 `replace`가 `false` → `409 ROUTINE_STEP_OCCUPIED` (위)
   - 같은 제품이 이미 그 루틴에 있음 → 오류 없이 그대로 `201`
 
 ### 4-7. 루틴에서 제품 빼기 `DELETE /api/routines/{routine_type}/items/{product_id}`
 
 응답 `204`
 
-- 루틴에서만 빠지고 **화장대에는 남습니다.** 다른 루틴에도 없으면 그 외 보유 제품에 보입니다.
+- **고른 루틴에서만** 빠지고 다른 루틴과 **화장대에는 남습니다.** 어느 루틴에도 없으면 그 외 보유 제품에 보입니다 (화면 인벤토리 2-8).
 - 오류: 그 루틴에 없음 → `404 NOT_IN_ROUTINE`
 
 ### 4-8. 통합 분석 #1: 고른 루틴 분석 `POST /api/analysis/routine`
@@ -523,19 +610,27 @@
 - 지금 요청한 사람(`get_current_user_id()`)과 분석한 사람(`Analysis_Run.user_id`)이 다르면 `404 ANALYSIS_NOT_FOUND`. 남의 결과가 "있다"는 것도 알려주지 않기 위해 403이 아니라 404로 보냅니다.
 - 비회원 쿠키를 지우면 예전 결과를 다시 볼 수 없습니다 (사용자가 바뀐 것으로 봄).
 
-### 4-11. 제품 간 비교 표 `GET /api/compare`
+### 4-11. 제품 간 비교 표 만들기 `POST /api/compare`
 
-화면: S-03에서 `비교하기` → S-03-1
+화면: S-03에서 `비교하기` → S-03-1 (화면 인벤토리 2-10)
 
-| 요청 값 (주소 뒤 `?`) | 필수 | 설명 |
+요청
+
+```json
+{ "base_product_id": 101, "product_ids": [205, 330] }
+```
+
+| 필드 | 필수 | 설명 |
 |---|---|---|
 | `base_product_id` | 예 | 사용자가 지정한 기준 제품 A |
-| `product_ids` | 예 | 비교할 제품. 같은 이름으로 여러 번 (`product_ids=205&product_ids=330`). **기준 포함 최대 3개**이므로 1~2개 |
+| `product_ids` | 예 | 비교할 제품. **기준 포함 최대 3개**이므로 1~2개 |
 
-응답 `200`
+응답 `201`: `ComparisonResult`
 
 ```json
 {
+  "comparison_id": 42,
+  "created_at": "2026-12-10T14:30:00+09:00",
   "base_product_id": 101,
   "columns": [
     { "...ProductFacts (기준 A)...": "" },
@@ -548,11 +643,66 @@
 ```
 
 - `columns`는 **기준 제품이 맨 앞**, 그다음은 요청한 순서입니다.
-- 비교 표는 저장하지 않습니다. 같은 주소를 다시 열면 그때의 데이터로 다시 만듭니다 (공통규칙 3.4).
+- **만들 때 기록으로 저장합니다** (✅ 12-10, 이전에는 저장하지 않았음). 결과 전체를 `Comparison_Run.result_json`에 저장하고, 4-18로 그대로 다시 봅니다.
 - **어느 제품이 낫다는 판정이나 추천을 넣지 않습니다** (공통규칙 1.4). 제품별 사실만 나란히 보여줍니다.
 - 오류
   - 없는 제품 → `404 PRODUCT_NOT_FOUND`
   - `product_ids`가 없거나 3개 이상, 기준 제품이 `product_ids`에 또 들어 있음 → `422 INVALID_REQUEST`
+
+### 4-18. 저장된 비교 기록 `GET /api/compare/{comparison_id}`
+
+화면: 비교 결과 주소(`/compare/{comparison_id}`)에서 씀.
+
+응답 `200`: `ComparisonResult` (저장할 때 그대로. **다시 만들지 않음**)
+
+- 데이터가 그 뒤에 바뀌어도 저장할 때의 내용이 보입니다. 화면 아래에 `data_version`을 표시합니다.
+- 다른 사람의 기록이거나 없는 기록 → `404 COMPARISON_NOT_FOUND` (4-10과 같은 이유로 403이 아니라 404)
+
+### 4-19. 내 기록 목록 `GET /api/history` — Should
+
+화면: S-04 내 기록
+
+응답 `200`
+
+```json
+{
+  "items": [
+    {
+      "kind": "comparison",
+      "id": 42,
+      "created_at": "2026-12-10T14:30:00+09:00",
+      "title": "제품 간 비교",
+      "product_names": ["토너 X", "토너 Y", "토너 Z"],
+      "url": "/compare/42"
+    },
+    {
+      "kind": "analysis",
+      "id": 15,
+      "created_at": "2026-12-10T13:05:00+09:00",
+      "title": "메인 루틴 분석 (토너 X → 토너 Y)",
+      "product_names": ["클렌저 P", "토너 X", "앰플 R"],
+      "url": "/analysis/15"
+    }
+  ]
+}
+```
+
+- 통합 분석(`Analysis_Run`)과 제품 간 비교(`Comparison_Run`)를 **한 목록에 최근 순**으로 보냅니다. **최근 50개까지** 보냅니다 (✅ 12-10). 51번째부터는 목록에 나오지 않지만 지우지는 않습니다.
+- `kind`: `analysis` / `comparison`. `title`은 화면에 그대로 쓰는 문구입니다.
+- 본인 기록만 보냅니다. 기록이 없으면 `items: []`.
+- 기록 지우기는 4-21입니다.
+
+### 4-21. 기록 삭제 `DELETE /api/history/{kind}/{id}` — Should
+
+화면: S-04 내 기록의 줄마다 "삭제" (✅ 12-10, 결정표 G2)
+
+주소의 `kind`: `analysis` / `comparison`, `id`: `analysis_id` 또는 `comparison_id`
+
+응답 `204`
+
+- 그 기록(`Analysis_Run` 또는 `Comparison_Run` 한 줄)을 지웁니다. 지운 뒤에는 결과 주소(`/analysis/{id}`, `/compare/{id}`)를 열어도 "찾을 수 없어요"가 나옵니다.
+- 화장대·루틴·제품에는 영향이 없습니다.
+- 오류: 없거나 다른 사람의 기록 → `404 ANALYSIS_NOT_FOUND` / `404 COMPARISON_NOT_FOUND`, `kind`가 틀림 → `422 INVALID_REQUEST`
 
 ### 4-12. 프로필 조회 `GET /api/profile`
 
@@ -563,6 +713,7 @@
   "nickname": "민트",
   "skin_type": "combination",
   "sensitivity": "sensitive",
+  "skin_concerns_agreed": true,
   "skin_concerns": ["pore", "acne", "other"],
   "skin_concerns_other": "홍조",
   "updated_at": "2026-12-10T14:00:00+09:00"
@@ -579,9 +730,10 @@
 |---|---|---|
 | `skin_type` | **예** | 공통규칙 1.5 값. 없으면 `422 INVALID_REQUEST` |
 | `sensitivity` | **예** | 공통규칙 1.5 값 (`sensitive`, `normal`, `unknown`). 없으면 `422 INVALID_REQUEST` |
-| `nickname` | 아니오 | 앞뒤 공백을 지우고 최대 20자 🔶. 비면 `null`. 넘으면 `422 INVALID_REQUEST` |
-| `skin_concerns` | 아니오 | 공통규칙 1.5 코드 목록 (8개 + `other`). 여러 개, 안 골라도 됨(`[]`). 목록에 없는 코드는 `422 INVALID_REQUEST` |
-| `skin_concerns_other` | 아니오 | "기타" 직접 입력. `skin_concerns`에 `other`가 있을 때만 저장, 없으면 무시하고 `null`. `other`인데 비어 있으면 `null` (오류 아님). 앞뒤 공백을 지우고 최대 50자 🔶 |
+| `nickname` | 아니오 | 앞뒤 공백을 지우고 최대 20자. 비면 `null`. 넘으면 `422 INVALID_REQUEST` |
+| `skin_concerns_agreed` | 아니오 | 피부 고민 저장 동의 (`true`/`false`, 기본 `false`). **`false`면 피부 고민을 저장하지 않고, 이미 저장된 피부 고민·직접 입력도 지움.** 동의 시각은 `User_Profile.skin_concerns_agreed_at`에 저장 (화면 인벤토리 2-6-1) |
+| `skin_concerns` | 아니오 | 공통규칙 1.5 코드 목록 (8개 + `other`). 여러 개, 안 골라도 됨(`[]`). 목록에 없는 코드는 `422 INVALID_REQUEST`. **`skin_concerns_agreed`가 `false`인데 하나라도 고르면 `422 INVALID_REQUEST`** ("피부 고민을 저장하려면 동의에 체크해 주세요") |
+| `skin_concerns_other` | 아니오 | "기타" 직접 입력. `skin_concerns`에 `other`가 있을 때만 저장, 없으면 무시하고 `null`. `other`인데 비어 있으면 `null` (오류 아님). 앞뒤 공백을 지우고 최대 50자 |
 
 - 프로필 **전체를 건너뛰는 것**은 이 API를 부르지 않는 것입니다 (AC-01). 저장할 때만 필수 항목을 검사합니다.
 - 닉네임과 직접 입력 내용은 화면에 그대로 보여주되 HTML로 해석하지 않습니다 (Jinja2 기본 자동 이스케이프 유지).
@@ -611,6 +763,14 @@
 ```
 
 - `sensitivity_help`는 읽고 사용자가 직접 고르는 도움말입니다. 답에 따라 자동으로 선택되지 않습니다 (공통규칙 1.5 프로필 규칙).
+
+### 4-22. 내 정보 전체 지우기 `DELETE /api/me`
+
+응답 `204`. 지금 사용자(`User`)와 그 사용자의 **모든 데이터**(프로필, 화장대, 루틴, 통합 분석 기록, 비교 기록)를 지우고, 비회원 쿠키(회원이면 로그인 쿠키)도 지웁니다. 되돌릴 수 없습니다.
+
+- 비회원에게는 이것이 "탈퇴"입니다. 다시 쓰려면 시작 화면에서 새로 동의합니다.
+- 한 번에 처리합니다. 일부만 지워지면 안 됩니다 (결정표 G3와 같은 방식).
+- 지운 뒤 같은 쿠키로 요청하면 사용자가 없으므로 `401 NO_USER`.
 
 ### 4-16. 기능성 정보 `GET /api/products/{product_id}/functional` — Should (S1)
 
@@ -666,21 +826,28 @@
 | S-00 서비스 시작 | `GET /` | 소개, 정책 동의, "로그인 없이 시작" / "로그인". **사용자 쿠키가 있으면 `/vanity`로 이동** | 없음 | `features/profile/start.html` | `profile` | M7 |
 | | `POST /start` | 동의 확인 → 비회원 사용자·쿠키 만들기 → `/profile`로 이동 | 없음 (`common/auth.py`) | — | `profile` | M7 |
 | S-00-1 프로필 | `GET /profile` | 프로필 입력·수정 화면 | 4-12, 4-15 | `features/profile/profile.html` | `profile` | M6 |
+| S-00-2 개인정보 처리방침 | 화면 인벤토리 2-6-1 "자세히 보기" ①~④ + 문의처 | "돌아가기" (이전 화면) | 동의 전에도 열림 |
 | | `POST /profile` | 저장 후 `/vanity`로 이동 | 4-13 | — | `profile` | M6 |
 | | `POST /profile/reset` | 초기화 후 `/profile`로 이동 | 4-14 | — | `profile` | M6 |
+| | `POST /me/delete` | **내 정보 전체 지우기.** `confirmed`가 없으면 확인 화면("내 정보를 모두 지울까요? 프로필, 화장대 제품 12개, 루틴, 분석·비교 기록이 모두 지워지고 되돌릴 수 없어요." [모두 지우기] [취소])을 보여주고, `confirmed=yes`면 지운 뒤 `/`로 이동 | 4-22 | `common/components/confirm.html` | `profile` | M7 |
+| S-00-2 개인정보 처리방침 | `GET /privacy` | 처리방침 (화면 인벤토리 2-6-1의 ①~④ + 문의처). **동의 전에도 볼 수 있음** (사용자가 없어도 시작 화면으로 보내지 않음) | 없음 | `features/profile/privacy.html` | `profile` | M7 |
 | S-01 내 화장대 (메인) | `GET /vanity` | 루틴 3개, 그 외 보유 제품, 회피 성분 칸(자리만), 분석·교체·비교·프로필 입구 | 4-3 | `features/vanity/vanity.html` | `vanity` | M2, M3 |
-| | `POST /vanity/{product_id}/delete` | 화장대에서 삭제 후 `/vanity`로 이동 | 4-5 | — | `vanity` | M2 |
-| | `POST /routines/{routine_type}/add` | 루틴에 넣은 후 `/vanity`로 이동 | 4-6 | — | `vanity` | M3 |
+| | `POST /vanity/delete` | **삭제 확인 → 삭제.** `confirmed`가 없으면 확인 화면("2개를 삭제해요. '토너 X'는 메인 루틴에도 들어 있어서 루틴에서도 빠져요." [삭제] [취소])을 보여주고, `confirmed=yes`면 삭제 후 `/vanity`로 이동. 카드 한 개 삭제와 "선택 삭제" 둘 다 이 주소 | 4-3, 4-20 | `common/components/confirm.html` | `vanity` | M2 |
+| | `POST /routines/{routine_type}/add` | 루틴에 넣은 후 `/vanity`로 이동. **자리에 다른 제품이 있고 `replace`가 없으면** 확인 화면("'토너 X'가 있어요. '토너 Y'로 바꿀까요?" [바꾸기] [취소])을 보여줌. [바꾸기]는 `replace=yes`로 같은 주소에 다시 보냄 | 4-6 | `common/components/confirm.html` | `vanity` | M3 |
 | | `POST /routines/{routine_type}/{product_id}/remove` | 루틴에서 뺀 후 `/vanity`로 이동 | 4-7 | — | `vanity` | M3 |
-| S-01-1 제품 검색·등록 | `GET /search?purpose=vanity&q=` | 결과 카드에 "화장대에 추가" | 4-1 | `features/products/search.html` | `products` | M1, M2 |
-| | `POST /vanity/add` | 추가 후 `/vanity`로 이동 | 4-4 | — | `vanity` | M2 |
+| S-01-1 제품 검색·등록 | `GET /search?purpose=vanity&q=` | 결과 카드에 "화장대에 추가" → 넣을 루틴 고르기로 이동 | 4-1 | `features/products/search.html` | `products` | M1, M2 |
+| | `GET /vanity/add?product_id=` | **넣을 루틴 고르기** (메인·서브1·서브2 체크박스, 자리마다 지금 제품 또는 "비어 있음", 5단계 밖 카테고리면 체크박스 끔). 이미 화장대에 있으면 "이미 내 화장대에 있어요" | 4-2, 4-3 | `features/vanity/add.html` | `vanity` | M2, M3 |
+| | `POST /vanity/add` | 추가(+ 고른 루틴에 넣기, `replace` 항상 `true`) 후 `/vanity`로 이동 | 4-4 | — | `vanity` | M2, M3 |
 | S-02 통합 분석 실행 | `POST /analysis/routine` | 분석·저장 후 `/analysis/{analysis_id}`로 **이동** | 4-8 | — | `analysis` | M4 |
 | S-02-1 교체할 제품 고르기 | `GET /replace?routine_type=&category=` | ① 루틴 고르기 ② 바꿀 단계 고르기 (둘 다 고르면 ③으로 이동) | 4-3 | `features/analysis/replace.html` | `analysis` | S2 |
 | | `GET /search?purpose=replace&routine_type=&category=&q=` | ③ 같은 카테고리 제품만 검색. 카드에 "이 제품으로 바꿔 분석하기" | 4-1 | `features/products/search.html` | `products` | S2 |
 | | `POST /analysis/replace` | 분석·저장 후 `/analysis/{analysis_id}`로 이동 | 4-9 | — | `analysis` | S2 |
 | S-02 통합 분석 결과 | `GET /analysis/{analysis_id}` | 저장된 결과. 새로고침·뒤로 가기·주소 다시 열기 모두 안전 | 4-10 | `features/analysis/result.html` | `analysis` | M4, M5 |
 | S-03 제품 간 비교 — 담기 | `GET /search?purpose=compare&base_product_id=&product_ids=&q=` | 기준 지정·제품 담기, 담은 목록, `비교하기` | 4-1 | `features/products/search.html` | `products` | M8 |
-| S-03-1 제품 간 비교 — 표 | `GET /compare?base_product_id=&product_ids=` | 비교 표 | 4-11 | `features/analysis/compare.html` | `analysis` | M8 |
+| S-03-1 제품 간 비교 — 표 | `POST /compare` | 비교 표를 만들어 저장한 뒤 `/compare/{comparison_id}`로 **이동** | 4-11 | — | `analysis` | M8 |
+| | `GET /compare/{comparison_id}` | 저장된 비교 표. 새로고침·주소 다시 열기 안전 | 4-18 | `features/analysis/compare.html` | `analysis` | M8 |
+| S-04 내 기록 | `GET /history` | 통합 분석·제품 간 비교 기록 목록 (최근 순). 누르면 `/analysis/{id}` 또는 `/compare/{id}` | 4-19 | `features/analysis/history.html` | `analysis` | Should |
+| | `POST /history/{kind}/{id}/delete` | 기록 삭제. `confirmed`가 없으면 확인 화면("이 기록을 삭제할까요? 삭제하면 다시 볼 수 없어요." [삭제] [취소]), `confirmed=yes`면 삭제 후 `/history`로 이동 | 4-21 | `common/components/confirm.html` | `analysis` | Should |
 
 - **검색 화면 하나를 세 곳에서 재사용합니다.** `purpose` 값에 따라 결과 카드의 버튼만 바뀝니다:
   - `vanity` → "화장대에 추가" (S-01-1)
@@ -691,10 +858,11 @@
 - **사용자 쿠키가 없으면** `/` 말고 모든 화면 주소는 `/`(시작)로 보냅니다. 쿠키가 있는 재방문 사용자가 `/`에 오면 `/vanity`로 보냅니다.
 - HTML `<form>`은 `GET`과 `POST`만 보낼 수 있어서, 삭제·빼기·초기화는 `POST .../delete`, `.../remove`, `.../reset` 주소를 씁니다.
 - **통합 분석은 "실행(POST) → 결과 주소로 이동(GET)" 두 단계**입니다. POST 주소에서 결과 화면을 바로 그리면 새로고침할 때 "양식 다시 제출" 경고가 뜨고 분석이 또 실행되기 때문입니다. FastAPI에서는 `RedirectResponse(url, status_code=303)`로 이동시킵니다.
-- 제품 간 비교 표는 아무것도 저장하지 않으므로 `GET` 한 번으로 보여줍니다.
-- 결과 화면에서 다른 사람의 결과이거나 없는 결과면 안내 화면에 "분석 결과를 찾을 수 없어요."를 보여줍니다.
+- **제품 간 비교도 "실행(POST) → 결과 주소로 이동(GET)" 두 단계**입니다 (12-10부터 기록을 저장하므로 통합 분석과 같음).
+- **확인 화면(`confirm.html`)은 아무것도 바꾸지 않습니다.** 확인 버튼이 같은 주소로 `replace=yes` 또는 `confirmed=yes`를 붙여 다시 보낼 때만 바뀝니다. [취소]는 `/vanity`로 가는 링크입니다. JavaScript 없이 동작합니다.
+- 결과 화면에서 다른 사람의 결과이거나 없는 결과면 안내 화면에 "분석 결과를 찾을 수 없어요."(비교는 "비교 기록을 찾을 수 없어요.")를 보여줍니다.
 - 화면 담당 폴더는 공통규칙 3.1 표를 따릅니다. 메인 화면은 내 화장대(`/vanity`)이고 `home` 폴더는 쓰지 않습니다.
-- 오류(`PRODUCT_NOT_FOUND` 등)가 나면 화면 주소는 JSON 대신 **안내 화면**(`frontend/common/components/error.html` 🔶)을 보여줍니다.
+- 오류(`PRODUCT_NOT_FOUND` 등)가 나면 화면 주소는 JSON 대신 **안내 화면**(`frontend/common/components/error.html`)을 보여줍니다.
 
 ### 5-1. 폼 입력칸 이름
 
@@ -709,15 +877,22 @@
 | 화면 주소 | 입력칸 `name` | 입력 종류 | 값 | 비었을 때 |
 |---|---|---|---|---|
 | `POST /start` | `agree_terms` | 체크박스 | `on` | 같은 화면에 "정책에 동의해야 시작할 수 있어요" |
+| | `age_confirmed` | 체크박스 | `on` | 같은 화면에 "만 14세 이상만 이용할 수 있어요" |
 | `POST /profile` | `nickname` | 한 줄 글자 (최대 20자) | 닉네임 | `null`로 저장 |
 | | `skin_type` | 라디오 (하나 선택) | 공통규칙 1.5 `skin_type` 코드 | 같은 화면에 "피부 타입을 골라 주세요" |
 | | `sensitivity` | 라디오 (하나 선택) | 공통규칙 1.5 `sensitivity` 코드 | 같은 화면에 "민감도를 골라 주세요" |
+| | `skin_concerns_agreed` | 체크박스 | `on` | `false`: 피부 고민을 저장하지 않고 지움. 피부 고민을 골랐으면 같은 화면에 "피부 고민을 저장하려면 동의에 체크해 주세요" |
 | | `skin_concerns` | 체크박스 (여러 개) | 공통규칙 1.5 `skin_concerns` 코드 | `[]`로 저장 |
 | | `skin_concerns_other` | 한 줄 글자 (최대 50자) | 직접 입력 내용 | `skin_concerns`에 `other`가 없으면 무시 |
 | `POST /profile/reset` | (없음) | 버튼만 | — | — |
-| `POST /vanity/add` | `product_id` | 숨김 값 (카드마다) | 제품 번호 | 오류 `INVALID_REQUEST` |
-| `POST /vanity/{product_id}/delete` | (없음) | 버튼만 | — | — |
+| `POST /me/delete` | `confirmed` | 숨김 값 (확인 화면의 [모두 지우기]) | `yes` | 확인 화면을 보여줌 |
+| `GET /vanity/add` | `product_id` | 숨김 값 (검색 결과 카드마다) | 제품 번호 | 오류 `INVALID_REQUEST` |
+| `POST /vanity/add` | `product_id` | 숨김 값 | 제품 번호 | 오류 `INVALID_REQUEST` |
+| | `routine_types` | 체크박스 (여러 개) | `main` / `sub1` / `sub2` | `[]` → 그 외 보유 제품 |
+| `POST /vanity/delete` | `product_ids` | 체크박스 (여러 개, "선택 삭제") 또는 숨김 값 (카드 한 개 삭제) | 제품 번호 | 같은 화면에 "삭제할 제품을 골라 주세요" |
+| | `confirmed` | 숨김 값 (확인 화면의 [삭제]) | `yes` | 확인 화면을 보여줌 |
 | `POST /routines/{routine_type}/add` | `product_id` | 숨김 값 (그 외 보유 제품 카드마다, 루틴 고르는 버튼 3개) | 제품 번호 | 오류 `INVALID_REQUEST` |
+| | `replace` | 숨김 값 (확인 화면의 [바꾸기]) | `yes` | 자리에 다른 제품이 있으면 확인 화면 |
 | `POST /routines/{routine_type}/{product_id}/remove` | (없음) | 버튼만 | — | — |
 | `POST /analysis/routine` | `routine_type` | 라디오 또는 루틴마다 버튼 | `main` / `sub1` / `sub2` | 오류 `INVALID_REQUEST` |
 | `GET /replace` | `routine_type` | 라디오 | 루틴 | ① 루틴 고르기 화면 |
@@ -729,7 +904,7 @@
 | | `routine_type`, `category` | 숨김 값 (`replace`일 때) | 고른 루틴·단계 | — |
 | | `base_product_id` | 숨김 값 (`compare`일 때) | 기준 제품 번호 | 기준 아직 없음 |
 | | `product_ids` | 숨김 값 (여러 개, `compare`일 때) | 담은 제품 번호 (최대 2개) | 담은 것 없음 |
-| `GET /compare` | `base_product_id` | 숨김 값 | 기준 제품 번호 | 오류 `INVALID_REQUEST` |
+| `POST /compare` | `base_product_id` | 숨김 값 | 기준 제품 번호 | 오류 `INVALID_REQUEST` |
 | | `product_ids` | 숨김 값 (여러 개) | 담은 제품 번호 (1~2개) | 오류 `INVALID_REQUEST` |
 | `POST /auth/logout` | (없음) | 버튼만 | — | — |
 
@@ -743,14 +918,15 @@
 
 | 화면 | 보이는 것 | 버튼·이동 | 빈 상태·예외 |
 |---|---|---|---|
-| S-00 시작 | 서비스 한 줄 소개, 정책 안내(❓ 문구 미정)와 동의 체크박스 | "로그인 없이 시작" → `POST /start` → `/profile`, "로그인"(Should, 구현 전에는 숨김) | 동의하지 않으면 시작할 수 없음 |
-| S-00-1 프로필 | 닉네임(선택), 피부 타입(필수, 하나), 민감도(필수, 하나) + 아래 도움말 "새 화장품을 쓰면 따갑거나 화끈거린 적이 있나요? 세안 후나 날씨가 바뀔 때 쉽게 붉어지나요?", 피부 고민(선택, 여러 개, 8개 + "기타" 직접 입력 칸. "기타"를 체크했을 때만 저장 🔶). "자기보고 정보이며 진단이 아니에요" 안내 | "저장" → `/vanity`, **"건너뛰기" → `/vanity` (항상 가능)**, "초기화" | 필수 항목을 안 고르고 저장하면 같은 화면에 안내 |
-| S-01 내 화장대 (메인) | 맨 위 인사("○○님", 닉네임 없으면 생략). **메인 루틴 / 서브 루틴 1 / 서브 루틴 2** (탭 또는 차례로), 각 루틴은 5단계 칸(클렌저 → 토너 → 앰플 → 로션/크림 → 선케어). **그 외 보유 제품** (카테고리별 묶음). 회피 성분 칸(⏸ "준비 중") | 제품 추가 → `/search?purpose=vanity`. 그 외 보유 제품 카드의 "메인에 넣기"/"서브1에 넣기"/"서브2에 넣기". 루틴 칸의 "빼기". 제품 "삭제". 루틴마다 "이 루틴 분석하기" → S-02. "바꿔서 분석해 보기" → `/replace` (Should). "제품 비교하기" → `/search?purpose=compare`. "내 프로필" → `/profile` | 화장대 0개: 첫 제품 등록 안내. 빈 단계: "비어 있음". 루틴 제품 0~1개: 그 루틴의 분석 버튼을 숨기고 "2개 이상 있어야 분석할 수 있어요". 이미 다른 제품이 있는 단계에 넣으려 하면 `ROUTINE_STEP_OCCUPIED` 안내 |
-| S-01-1 검색·등록 | 검색창, 결과 카드 | 카드의 "화장대에 추가" → `/vanity` | 결과 없음: "찾는 제품이 아직 등록되지 않았어요.". 이미 있는 제품: "이미 내 화장대에 있어요" 표시 |
+| S-00 시작 | 서비스 한 줄 소개, 정책 안내 3줄과 필수 체크 2개(정보 수집·이용 동의 + [자세히 보기], 만 14세 이상). 문구는 화면 인벤토리 2-6-1 | "로그인 없이 시작"(화면 문구 "동의하고 시작하기") → `POST /start` → `/profile`, "로그인"(Should, 구현 전에는 숨김), "개인정보 처리방침" → `/privacy` | 두 체크 중 하나라도 없으면 시작할 수 없음 (같은 화면에 안내) |
+| S-00-1 프로필 | 닉네임(선택), 피부 타입(필수, 하나), 민감도(필수, 하나) + 아래 도움말 "새 화장품을 쓰면 따갑거나 화끈거린 적이 있나요? 세안 후나 날씨가 바뀔 때 쉽게 붉어지나요?", 피부 고민(선택, 여러 개, 8개 + "기타" 직접 입력 칸. "기타"를 체크했을 때만 저장). "자기보고 정보이며 진단이 아니에요" 안내. **피부 고민 칸 위에 "☐ [선택] 피부 고민 저장에 동의해요"** (화면 인벤토리 2-6-1). 맨 아래 "개인정보 처리방침", "내 정보 전체 지우기" | "저장" → `/vanity`, **"건너뛰기" → `/vanity` (항상 가능)**, "초기화", "내 정보 전체 지우기" → `POST /me/delete` (확인 화면) | 필수 항목을 안 고르고 저장하면 같은 화면에 안내 |
+| S-01 내 화장대 (메인) | 맨 위 인사("○○님", 닉네임 없으면 생략). **메인 루틴 / 서브 루틴 1 / 서브 루틴 2** (탭 또는 차례로), 각 루틴은 5단계 칸(클렌저 → 토너 → 앰플 → 로션/크림 → 선케어). **그 외 보유 제품** (카테고리별 묶음). 회피 성분 칸(⏸ "준비 중") | 제품 추가 → `/search?purpose=vanity`. 그 외 보유 제품 카드의 "메인에 넣기"/"서브1에 넣기"/"서브2에 넣기" (자리에 제품이 있으면 "바꿀까요?" 확인). 루틴 칸의 "빼기"(그 루틴에서만). 제품 "삭제"(확인 후, 모든 루틴에서도 빠짐). **"선택 삭제"**: 보유 제품 전체를 카테고리별로 보여주고 체크해서 여러 개 삭제(확인 후). "내 기록" → `/history`(Should). 루틴마다 "이 루틴 분석하기" → S-02. "바꿔서 분석해 보기" → `/replace` (Should). "제품 비교하기" → `/search?purpose=compare`. "내 프로필" → `/profile` | 화장대 0개: 첫 제품 등록 안내. 빈 단계: "비어 있음". 루틴 제품 0~1개: 그 루틴의 분석 버튼을 숨기고 "2개 이상 있어야 분석할 수 있어요". 이미 다른 제품이 있는 단계에 넣으려 하면 "'토너 X'가 있어요. '토너 Y'로 바꿀까요? [바꾸기] [취소]" (화면 인벤토리 2-7) |
+| S-01-1 검색·등록 | 검색창, 결과 카드. "화장대에 추가"를 누르면 **넣을 루틴 고르기**: "어느 루틴에 넣을까요? (여러 개 선택 가능, 단계는 '토너'로 자동)", 메인·서브1·서브2 체크박스와 자리마다 "지금: 토너 X → 체크하면 '토너 Y'로 바뀌어요" 또는 "비어 있음", 아래에 "아무것도 고르지 않으면 '그 외 보유 제품'에 들어가요" (화면 인벤토리 2-9) | "추가하기" → `/vanity` | 결과 없음: "찾는 제품이 아직 등록되지 않았어요.". 이미 있는 제품: "이미 내 화장대에 있어요" 표시 |
 | S-02-1 교체할 제품 고르기 (Should) | ① 루틴 3개 중 고르기 ② 그 루틴의 단계 중 고르기(제품이 있는 단계만 누를 수 있음, 지금 제품 A 표시) ③ 같은 카테고리 검색 결과 | "이 제품으로 바꿔 분석하기" → S-02 | 그 루틴에 제품이 없으면 "먼저 루틴에 제품을 넣어 주세요" |
 | S-02 통합 분석 결과 | 제목("메인 루틴 분석"). **#1 지금 루틴**: `verdict_badge`, 공통 성분 영역, 기능성 중복 영역(따로), 분석한 제품, 빠진 데이터. (교체했을 때) **#2 A 대신 B를 넣은 루틴**: #1과 같은 구성. **#3 A vs B**: 두 제품 비교 표 (전성분, 기능성 태그, 알레르기, 향료). 맨 아래 데이터·규칙 버전 | "내 화장대로" / "다른 제품으로 바꿔 보기"(Should) | 아래 "결과 화면 문구" 참고. "바꾸세요", "B가 더 낫다" 같은 문구 금지 |
 | S-03 제품 간 비교 — 담기 | 검색창, 결과 카드, 위쪽에 지정한 기준 제품과 담은 제품(최대 3칸) | 카드의 "기준으로 지정" / "비교에 담기", 담은 제품 "빼기", "비교하기" → S-03-1 | 기준 없이 비교 불가: "기준 제품을 먼저 골라 주세요". 기준만 있음: "비교할 제품을 1개 이상 담아 주세요". 3개가 차면 담기 버튼 숨김 |
-| S-03-1 제품 간 비교 — 표 | 기준 제품 A를 맨 앞 칸에, B·C를 옆에. 항목별 행: 전성분(원문 순서), 기능성 태그·성분명(가나다순, 추정 표시), 알레르기, 향료, 원료적 효능("준비 중"), 회피 성분(⏸ "준비 중") | "다른 제품 담기" → S-03(지금 담은 값 유지), "내 화장대로" | 3-3 "화면 문구" 표대로. 모바일에서 3칸이 좁으면 가로로 밀어 보기 🔶 |
+| S-03-1 제품 간 비교 — 표 | 기준 제품 A를 맨 앞 칸에, B·C를 옆에. 항목별 행: 전성분(원문 순서), 기능성 태그·성분명(가나다순, 추정 표시), 알레르기, 향료, 원료적 효능("준비 중"), 회피 성분(⏸ "준비 중") | "다른 제품 담기" → S-03(지금 담은 값 유지), "내 화장대로", "내 기록"(Should). 저장된 표라 아래에 만든 시각과 데이터 버전 표시 | 3-3 "화면 문구" 표대로. 모바일에서 3칸이 좁으면 가로로 밀어 보기 |
+| S-04 내 기록 (Should) | 통합 분석·제품 간 비교를 최근 순으로 한 목록: 날짜·시각, 종류("통합 분석"/"제품 간 비교"), 제목(예: "메인 루틴 (토너 X → 토너 Y 바꿔서)"), 제품 이름 | 줄을 누르면 저장된 결과(S-02 또는 S-03-1). 줄마다 "삭제" → 확인 후 삭제. 최근 50개까지만 보임 | 기록 없음: "아직 기록이 없어요. 루틴을 분석하거나 제품을 비교해 보세요." |
 
 **통합 분석 결과 문구 (공통규칙 1.4의 쓰지 않는 표현을 지킴)**
 
@@ -767,29 +943,46 @@
 
 ## 7. 이 문서에서 팀이 확인할 것
 
-> **결정표는 [`docs/planning/api-decisions.md`](planning/api-decisions.md)에 있습니다.** 아래 표는 문서 안 위치를 찾을 때 씁니다.
+> **결정표는 [`docs/planning/03_api-decisions.md`](planning/03_api-decisions.md)에 있습니다.** 아래 표는 문서 안 위치를 찾을 때 씁니다.
 
-### 7-1. 🔶 이번 판(v0.7)의 제안
+### 7-1. 제안과 결정 기록
 
-화면 인벤토리 v1.0을 API로 옮기면서 새로 정한 것입니다. 이것만 확인되면 v1.0입니다.
+**v0.7 제안 → 12-10 결정 (결정표 F)**
+
+| # | 제안 | 결정 | 위치 |
+|---|---|---|---|
+| 1 | 시작 화면에서 정책 동의, 동의할 때 비회원을 만듦 | ✅ 정책 동의 받음 (화면 인벤토리 2-6) | 1-1, 5 |
+| 2 | 자리에 제품이 있으면 막고 "먼저 빼 주세요" | ✅ **바꿀지 물어보기(ⓑ)로 변경**: `replace` 값, `ROUTINE_STEP_OCCUPIED`의 `details` | 4-4, 4-6, 5 |
+| 3 | 화장대 삭제 = 모든 루틴에서 빠짐 / 루틴에서 빼기 = 화장대에 남음 | ✅ 유지 + **여러 개 골라 삭제(4-20)** 추가, 삭제 전 확인 | 4-5, 4-7, 4-20, 5 |
+| 4 | 추가한 제품은 먼저 그 외 보유 제품으로 | ✅ **추가할 때 넣을 루틴을 고르도록 변경** (`routine_types`, 안 고르면 그 외 보유 제품) | 4-4, 5 |
+| 5 | 바꿔서 분석은 실제 루틴을 바꾸지 않음 | ✅ 추천 OK | 4-9 |
+| 6 | 비교 표는 저장하지 않음 | ✅ **저장으로 변경** + 내 기록 목록 (4-11, 4-18, 4-19) | 4-11, 5 |
+| 7 | 닉네임 최대 20자 | ✅ 추천 OK | 4-13 |
+| 8 | 비교 표가 좁으면 가로로 밀어 보기 | ✅ 추천 OK | 6 |
+
+**v0.8 새 제안 (결정표 G)**
 
 | # | 제안 | 위치 |
 |---|---|---|
-| 1 | 정책 동의를 `User.terms_version`, `terms_agreed_at`에 기록. 비회원 사용자는 동의할 때(`POST /start`) 만들고, 쿠키 없는 화면 접근은 `/`로 보냄 | 1-1, 5 |
-| 2 | 루틴 단계에 이미 제품이 있으면 자동으로 바꾸지 않고 `409 ROUTINE_STEP_OCCUPIED`(먼저 빼게 함) | 4-6 |
-| 3 | 화장대에서 삭제하면 모든 루틴에서도 빠짐, 루틴에서 빼면 화장대에는 남음 | 4-5, 4-7 |
-| 4 | 새로 추가한 제품은 먼저 "그 외 보유 제품"에 들어가고, 루틴에는 따로 넣음 | 4-4 |
-| 5 | 통합 분석 #2·#3은 실제 루틴을 바꾸지 않고 계산만 함. 새 제품 B는 화장대에 없어도 되고, 같은 카테고리여야 함 | 4-9 |
-| 6 | 제품 간 비교 표는 저장하지 않고 주소(`base_product_id`, `product_ids`)로 다시 만듦 | 4-11, 5 |
-| 7 | 닉네임 최대 20자 | 4-13 |
-| 8 | 비교 표가 모바일에서 좁으면 가로로 밀어 보기 | 6 |
+| G1 | 내 기록 목록(S-04)은 Should, 비교 기록 저장은 Must → ✅ 추천 OK | 4-19, 5 |
+| G2 | 내 기록은 최대 50개, 기록 지우기는 만들지 않음 → ✅ **기록 삭제 추가**(4-21), 목록 50개는 유지 | 4-19, 4-21 |
+| G3 | 여러 개 삭제는 `POST /api/vanity/delete` (본문에 `product_ids`), 전부 지우거나 하나도 안 지움 → ✅ 추천 OK | 4-20 |
+| G4 | 확인 화면(바꾸기·삭제)은 JavaScript 없이 확인 화면 → 같은 주소에 `replace=yes`/`confirmed=yes`로 다시 보내기 → ✅ 추천 OK | 5 |
+
+**남은 작은 제안 → ✅ 12-10 모두 추천 OK (결정표 H)**
+
+| # | 제안 | 위치 |
+|---|---|---|
+| H1 | 비회원 데이터를 회원으로 옮긴 뒤 비회원 쿠키는 지움 (Should, 소셜 로그인 때) ✅ | 1-1 |
+| H2 | 피부 고민 "기타" 직접 입력은 "기타"를 체크했을 때만 저장, 최대 50자 ✅ | 4-13, 6 |
+| H3 | 화면 주소에서 오류가 나면 공통 안내 화면 `frontend/common/components/error.html`을 보여줌 ✅ | 5 |
 
 ### 7-2. ❓ 미정 (공통규칙 7장, 정해지면 이 문서를 고침)
 
 | 항목 | 영향받는 곳 |
 |---|---|
-| 소셜 로그인 제공자(무료 조건), 회원 계정에 이미 데이터가 있을 때 처리 | 1-1 |
-| 정책 동의 문구 (수집 항목, 보관 기간) | S-00 |
+| (MVP 이후) 이미 있는 회원 계정으로 로그인할 때 비회원 데이터 처리 | 1-1 |
+| 개인정보 처리방침의 문의처 (팀 메일 등) | S-00-2 |
 | 회피 성분 등록 방식 (데이터 담당과 결정) | S-01, S-03-1, 3-3 |
 | 트랙 B(원료적 효능) 새 방식 | 3-3 `general_tags`, 3-4 `general_overlap` |
 | 향료 괄호 표기(`향료(리모넨…)`) 처리 | 3-3 `fragrance_status` |
@@ -800,6 +993,12 @@
 
 | 버전 | 날짜 | 내용 | 작성 |
 |---|---|---|---|
+| **v1.1** | 2026-12-10 | **정책 동의 문구 확정 반영 (화면 인벤토리 v1.3):** `POST /start`에 `age_confirmed`(만 14세 이상) 추가, 4-13 피부 고민 따로 동의(`skin_concerns_agreed`), 4-22 `DELETE /api/me` 내 정보 전체 지우기와 화면 주소 `POST /me/delete`, S-00-2 `GET /privacy` 처리방침, 보관 기간은 "지울 때까지"(자동 삭제 없음). 7-2 정책 동의 문구 행을 문의처 행으로 바꿈 | M |
+| v1.0 | 2026-12-10 | **확정.** 결정표 A·B·C·F·G·H를 모두 반영하고 남은 🔶 제안 표시를 모두 지움 (H1 비회원 쿠키 삭제, H2 "기타" 입력 저장 조건, H3 공통 오류 화면). 이후 바꿀 때는 결정표에 올리고 버전을 올림 | M |
+| v0.8 | 2026-12-10 | (추가) 결정표 G3·G4 OK → G 모두 정함, 정해진 항목의 🔶 표시 삭제, 남은 작은 제안 H1~H3 정리 | M |
+| v0.8 | 2026-12-10 | (추가) 결정표 G1 OK, G2: 4-21 기록 삭제와 화면 주소 `POST /history/{kind}/{id}/delete` 추가, 내 기록 50개 확정 | M |
+| v0.8 | 2026-12-10 | **결정표 F 반영 (화면 인벤토리 v1.2):** 4-4 추가할 때 루틴 고르기(`routine_types`, `replace`), 4-6 자리에 제품이 있으면 바꿀지 물어보기(`replace`, 오류 `details`), 4-20 여러 개 골라 삭제, 삭제·바꾸기 확인 화면(`confirm.html`), 4-11 비교 표를 `POST`로 만들고 저장, 4-18 저장된 비교 기록, 4-19 내 기록(S-04, Should 🔶), 오류 `COMPARISON_NOT_FOUND`, 화면 주소 `GET /vanity/add`·`POST /vanity/delete`·`POST /compare`·`GET /compare/{id}`·`GET /history`. 7-1 정리, G 제안 4개 | M |
+| v0.7 | 2026-12-10 | (추가) 소셜 로그인 제공자 카카오 확정(구글·네이버는 MVP 이후), 기존 회원 계정 처리는 MVP 이후 | M |
 | v0.7 | 2026-12-10 | (추가) 결정표 B-2: 로그인 폴더 `auth/`, 비회원 데이터 회원 이전 확정. 제공자는 무료 조건으로 미정 | M |
 | v0.7 | 2026-12-10 | **화면 인벤토리 v1.0 반영:** 메인 = 내 화장대(`/home` 삭제), 정책 동의·`POST /start`·`NO_USER`, 루틴 API(4-6·4-7)와 오류 코드 3개, 화장대 응답을 루틴 3개 + 그 외 보유 제품으로, 통합 분석(4-8 #1, 4-9 #1·#2·#3, `IntegratedResult`·`OverlapReport`), 제품 간 비교 표(4-11, `ProductFacts`, 기준 포함 최대 3개, 향료·원료적 효능 "준비 중"), 새 제품 상세·비교 대상 고르기 화면 삭제, 프로필 필수 항목·닉네임·민감도 도움말, `comparison_scope` 삭제, `vanity_empty`→`routine_empty`. 결정표 B-1 해결 | M |
 | v0.6 | 2026-12-10 | 데이터 담당 회신 반영: 4-2에 `functional_check_status`·`functional_checked_at`·`allergens`와 화면 문구, 4-12 `registration_status` 코드·`active_ingredient`·`is_estimated`, 4-13 `source_type` 코드, 7-2 해결 2건 삭제 | M |
