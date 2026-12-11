@@ -100,13 +100,8 @@
       <a href="/vanity?routine=sub2" class="routine-tab {% if current_routine_type == 'sub2' %}active{% endif %}">서브2</a>
     </div>
 
-    {# 현재 선택된 루틴 찾기 #}
-    {% set active_routine = none %}
-    {% for r in routines %}
-      {% if r.routine_type == current_routine_type %}
-        {% set active_routine = r %}
-      {% endif %}
-    {% endfor %}
+    {# 현재 선택된 루틴 찾기 (서버가 routine 값으로 넘김) #}
+    {% set active_routine = routines | selectattr('routine_type', 'equalto', routine or current_routine_type or 'main') | first %}
 
     {# 5단계 칸 (클렌저, 토너, 앰플, 로션/크림, 선케어) #}
     <div class="routine-steps-card card" style="padding: 12px 14px;">
