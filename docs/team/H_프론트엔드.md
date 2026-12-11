@@ -20,18 +20,24 @@
 
 > 🔗 = 다른 사람 일이 끝나야 시작. 끝난 줄은 `[x]`.
 
-**지금 할 수 있는 것**
-- [ ] 처음 설정 (팀 작업 방식 3장 1번)
-- [ ] 화면설계서 읽기: AI에게 "화면설계서를 화면별로 쉽게 요약해 줘"
+**완료된 것**
+- [x] 처음 설정 (팀 작업 방식 3장 1번)
+- [x] M-2 로고·심볼 파일 위치 확인 (12-11)
 
-**🔗 M의 "프로젝트 뼈대"가 머지된 뒤**
-- [ ] 설치하고 서버 켜 보기 (팀 작업 방식 3장 2·3번)
-- [ ] 공통 틀과 부품: `frontend/base.html` 다듬기, `frontend/common/_macros.html`(제품 카드·판정 배지), `frontend/common/components/confirm.html`(확인 화면), `frontend/common/components/error.html`(오류 안내)
-- [ ] S-00 시작 + S-00-2 개인정보 처리방침 (문구는 화면설계서 2-6-1 그대로)
-- [ ] S-00-1 프로필 (피부 고민 따로 동의, 내 정보 전체 지우기 버튼)
-- [ ] S-01 내 화장대 (루틴 3개, 그 외 보유 제품, 선택 삭제)
-- [ ] S-01-1 검색·추가 (넣을 루틴 고르기)
-- [ ] S-02 통합 분석 결과
+**지금 할 수 있는 것 (우선순위 순)**
+- [x] 공통 틀과 부품: `frontend/assets/css/app.css` 색상 변수 세팅 및 `frontend/base.html` 다듬기, `frontend/common/_macros.html`(제품 카드·판정 배지)
+- [x] 템플릿 4개 제작 (M-4):
+  - [x] S-00 시작: `frontend/features/profile/start.html`
+  - [x] S-00-1 프로필: `frontend/features/profile/profile.html`
+  - [x] 확인 화면: `frontend/common/components/confirm.html`
+  - [x] S-00-2 개인정보 처리방침: `frontend/features/profile/privacy.html`
+- [x] S-01 내 화장대: `frontend/features/vanity/vanity.html` (M-3, 루틴 3개, 보유 제품, 선택 삭제)
+- [x] 공통 오류 화면: `frontend/common/components/error.html` (7-5)
+- [x] 화면설계서 확인: 스타일 가이드(9장) 확인 및 피그마 초안3 반영 (M-3)
+
+**다음 예정 화면**
+- [ ] S-01-1 검색·추가: `frontend/features/products/search.html` (넣을 루틴 고르기)
+- [ ] S-02 통합 분석 결과: `frontend/features/analysis/analysis.html`
 - [ ] S-03, S-03-1 제품 간 비교
 
 ---
@@ -79,4 +85,5 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 날짜 | 한 일 | 다른 사람이 알 것 |
 |---|---|---|
-| | | |
+| 12-11 | M-3·M-4 처리: 공통 틀, S-00, S-00-1, S-01, 확인·오류 템플릿 구현 | M: 템플릿 구현 완료 확인 부탁 |
+| 12-11 | M-2 처리: 로고 위치 확인 | 없음 |

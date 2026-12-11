@@ -1,30 +1,617 @@
-/* 공통 화면 스타일 (공통규칙 4.2). 관리: H */
+/* Beauty Archive 공통 화면 스타일 (화면설계서 9장 준수). 관리: H */
 
+:root {
+  /* 브랜드 핵심 색상 */
+  --brand-pink: #F7CAC9;
+  --brand-blue: #92A8D1;
+  --brand-purple: #8D85A5;
+  --color-text: #1F2120;
+
+  /* 역할별 색상 매핑 (9-2 준수) */
+  --color-action: var(--brand-pink);  /* 누르는 것 (주 버튼, 선택 탭, 체크박스) */
+  --color-info: var(--brand-blue);    /* 보는 것 (판정 배지, 루틴 탭, 공통 성분, 링크) */
+
+  /* 배경 및 카드 색상 */
+  --color-bg-page: #FAF8F5;          /* 모바일 페이지 따뜻한 흰색 */
+  --color-bg-body: #EDEBE7;          /* PC 양옆 배경 */
+  --color-card: #FFFFFF;             /* 카드 흰색 */
+
+  /* 기능/상태 색상 (빨강/초록 금지 원칙) */
+  --color-danger: #B3261E;           /* '내 정보 전체 지우기' 전용 빨간 글자 */
+  --color-disabled-btn: #CBD2DE;     /* 꺼진 버튼 배경 */
+  --color-disabled-check: #D8D6D1;   /* 꺼진 체크박스 */
+  --color-box-info: #EEF2FA;         /* 소개 카드 번호 상자 배경 */
+  --color-box-notice: #F5F3EF;       /* 정책 및 안내 상자 배경 */
+  --color-border: #EFECE6;           /* 연한 구분선 */
+
+  /* 폰트 및 여백 */
+  --font-family: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+  --font-size-title: 20px;
+  --font-size-body: 16px;
+  --font-size-small: 13px;
+  --font-size-caption: 12px;
+
+  --btn-height: 48px;
+  --radius-card: 12px;
+  --radius-btn: 12px;
+  --radius-badge: 6px;
+}
+
+/* 기본 초기화 */
 * {
   box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
 body {
-  margin: 0;
-  font-family: "Pretendard", system-ui, sans-serif;
-  background: #f2f2f2; /* PC에서 모바일 화면 양옆 배경 */
-  color: #222;
+  font-family: var(--font-family);
+  background-color: var(--color-bg-body);
+  color: var(--color-text);
+  line-height: 1.5;
+  word-break: keep-all;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* 휴대폰 화면 기준. PC에서는 가운데 고정, 최대 너비 480px */
-.page {
+/* 모바일 480px 1열 고정 레이아웃 */
+.page-container {
   max-width: 480px;
   min-height: 100vh;
   margin: 0 auto;
-  padding: 16px;
-  background: #fff;
+  background-color: var(--color-bg-page);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  box-shadow: 0 0 16px rgba(0, 0, 0, 0.04);
 }
 
-/* 누르는 영역은 44px 이상 */
-button,
-.button,
-a.button,
-input[type="submit"] {
-  min-height: 44px;
-  min-width: 44px;
+.page, .page-content {
+  flex: 1;
+  padding: 16px;
+  padding-bottom: 96px; /* 하단 버튼 및 탭 바 여백 */
 }
+
+/* 하단 탭이나 고정 버튼이 없는 화면 */
+.page.no-bottom-space, .page-content.no-bottom-space, .no-bottom-space .page {
+  padding-bottom: 32px;
+}
+
+/* 제목줄 (헤더) */
+.page-header {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background-color: var(--color-bg-page);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.header-back {
+  background: none;
+  border: none;
+  font-size: 20px;
+  color: var(--color-text);
+  cursor: pointer;
+  padding: 8px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.header-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text);
+  text-align: center;
+  flex: 1;
+}
+
+.header-spacer {
+  width: 44px;
+}
+
+/* 타이포그래피 */
+h1, h2, h3, h4 {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.text-title {
+  font-size: var(--font-size-title);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.text-body {
+  font-size: var(--font-size-body);
+}
+
+.text-small {
+  font-size: var(--font-size-small);
+  color: #555555;
+}
+
+/* 버튼 스타일 (높이 48px, 모서리 12px) */
+button, .btn {
+  font-family: var(--font-family);
+  height: var(--btn-height);
+  min-height: 44px;
+  border-radius: var(--radius-btn);
+  font-size: var(--font-size-body);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  padding: 0 16px;
+  transition: opacity 0.15s ease;
+}
+
+button:active, .btn:active {
+  opacity: 0.85;
+}
+
+.btn-primary {
+  width: 100%;
+  background-color: var(--color-action);
+  color: var(--color-text);
+}
+
+.btn-secondary {
+  width: 100%;
+  background-color: var(--color-card);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+.btn-outline-blue {
+  background-color: transparent;
+  color: var(--color-text);
+  border: 1px solid var(--color-info);
+  height: 38px;
+  padding: 0 12px;
+  font-size: var(--font-size-small);
+}
+
+.btn-disabled {
+  background-color: var(--color-disabled-btn) !important;
+  color: #FFFFFF !important;
+  cursor: not-allowed !important;
+}
+
+/* 카드 기본 스타일 (흰색, 모서리 12px, 테두리 없음) */
+.card {
+  background-color: var(--color-card);
+  border-radius: var(--radius-card);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+/* 안내 상자 */
+.notice-box {
+  background-color: var(--color-box-notice);
+  border-radius: var(--radius-card);
+  padding: 14px 16px;
+  font-size: var(--font-size-small);
+  color: var(--color-text);
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+/* 소개 카드 3개 스타일 (S-00) */
+.intro-card {
+  background-color: var(--color-card);
+  border-radius: var(--radius-card);
+  padding: 16px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.intro-badge {
+  background-color: var(--color-box-info);
+  color: #4A638F;
+  font-weight: 700;
+  font-size: 14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.intro-card-content h3 {
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+
+.intro-card-content p {
+  font-size: 13px;
+  color: #666666;
+  line-height: 1.4;
+}
+
+/* 제품 카드 매크로 스타일 */
+.product-card {
+  background-color: var(--color-card);
+  border-radius: var(--radius-card);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.product-img {
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  object-fit: cover;
+  background-color: #F0ECE6;
+  flex-shrink: 0;
+}
+
+.product-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.product-brand {
+  font-size: 12px;
+  color: #777777;
+  margin-bottom: 2px;
+}
+
+.product-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.35;
+  margin-bottom: 4px;
+}
+
+.product-meta {
+  font-size: 12px;
+  color: #888888;
+}
+
+.product-action {
+  flex-shrink: 0;
+}
+
+/* 판정 배지 스타일 (7-3, 9-2 A안) */
+.badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: var(--radius-badge);
+  font-size: var(--font-size-caption);
+  font-weight: 600;
+  color: var(--color-text);
+  line-height: 1.2;
+}
+
+.badge-overlap {
+  background-color: #92A8D1;
+}
+
+.badge-no-overlap {
+  background-color: #C9D4E9;
+}
+
+.badge-partial {
+  background-color: #E6ECF6;
+  border: 1px solid #92A8D1;
+}
+
+.badge-pending {
+  background-color: #ECECEC;
+}
+
+/* 폼 요소 */
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-label {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.form-input {
+  width: 100%;
+  height: 48px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 0 14px;
+  font-size: var(--font-size-body);
+  background-color: var(--color-card);
+  color: var(--color-text);
+  font-family: var(--font-family);
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: var(--color-info);
+}
+
+.form-error {
+  color: var(--color-danger);
+  font-size: var(--font-size-small);
+  margin-top: 6px;
+}
+
+/* 라디오 & 체크 칩 (선택 버튼 그룹) */
+.chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  font-size: 14px;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.chip-input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chip-input:checked + .chip-label {
+  background-color: var(--color-action);
+  border-color: var(--color-action);
+  font-weight: 600;
+}
+
+/* 체크박스 커스텀 */
+.checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.checkbox-row input[type="checkbox"] {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--color-disabled-check);
+  border-radius: 6px;
+  background-color: var(--color-card);
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.checkbox-row input[type="checkbox"]:checked {
+  background-color: var(--color-action);
+  border-color: var(--color-action);
+}
+
+.checkbox-row input[type="checkbox"]:checked::before {
+  content: "";
+  width: 10px;
+  height: 6px;
+  border-left: 2px solid var(--color-text);
+  border-bottom: 2px solid var(--color-text);
+  transform: rotate(-45deg) translate(1px, -1px);
+}
+
+/* 하단 탭 메뉴 */
+.bottom-tab {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  height: 60px;
+  background-color: #FFFFFF;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  z-index: 100;
+}
+
+.tab-item {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: #777777;
+  font-size: 12px;
+  transition: color 0.15s ease;
+}
+
+.tab-item.active {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.tab-item.active .tab-label {
+  border-bottom: 2px solid var(--color-action);
+  padding-bottom: 2px;
+}
+
+/* 루틴 탭 (S-01 상단 [메인] [서브1] [서브2]) */
+.routine-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.routine-tab {
+  flex: 1;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.routine-tab.active {
+  background-color: var(--color-info);
+  border-color: var(--color-info);
+  font-weight: 700;
+}
+
+/* 화면 하단 고정 액션 바 */
+.bottom-action-bar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  padding: 12px 16px;
+  background: linear-gradient(to top, rgba(250, 248, 245, 1) 80%, rgba(250, 248, 245, 0));
+  z-index: 90;
+}
+
+/* 하단 탭이 있을 때 고정 버튼 위치 */
+.bottom-action-bar.with-tab {
+  bottom: 60px;
+}
+
+/* 세부 아코디언 */
+details.disclosure {
+  background-color: var(--color-card);
+  border-radius: var(--radius-card);
+  padding: 12px 14px;
+  margin-top: 8px;
+  font-size: var(--font-size-small);
+}
+
+details.disclosure summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #555555;
+  user-select: none;
+}
+
+details.disclosure[open] summary {
+  margin-bottom: 10px;
+}
+
+/* 빈 상태 표시 */
+.empty-state {
+  text-align: center;
+  padding: 48px 16px;
+  color: #777777;
+}
+
+.empty-state-symbol {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  opacity: 0.7;
+}
+
+.empty-state p {
+  font-size: 15px;
+  margin-bottom: 20px;
+  color: var(--color-text);
+}
+
+/* 확인 화면 (S-07) */
+.confirm-container {
+  padding: 32px 0;
+}
+
+.confirm-card {
+  text-align: center;
+  padding: 32px 20px;
+}
+
+.confirm-message {
+  font-size: var(--font-size-body);
+  font-weight: 600;
+  line-height: 1.6;
+  margin-bottom: 28px;
+  word-break: keep-all;
+  color: var(--color-text);
+}
+
+.confirm-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 오류 및 알림 화면 (S-07) */
+.error-container {
+  padding: 48px 0;
+}
+
+.error-card {
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.error-icon-box {
+  margin-bottom: 24px;
+}
+
+.error-symbol {
+  width: 64px;
+  height: 64px;
+  opacity: 0.85;
+}
+
+.error-message {
+  font-size: var(--font-size-body);
+  font-weight: 600;
+  line-height: 1.6;
+  margin-bottom: 32px;
+  word-break: keep-all;
+  color: var(--color-text);
+}
+
+.error-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
