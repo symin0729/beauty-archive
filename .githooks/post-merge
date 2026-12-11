@@ -2,11 +2,13 @@
 # 최신본을 받은 뒤(git pull, git merge) "나에게 온 요청"을 터미널에 보여 준다.
 # - 나 = 지금 브랜치 이름 feature/work_<이니셜> 의 이니셜 (H, J, M)
 # - docs/team/*.md 요청함 표에서 받는 사람이 나(또는 "모두")이고 상태가 "끝남"이 아닌 줄만 보여 준다.
+# - 요청마다 열어 볼 파일과 줄 번호, AI에게 붙여 넣을 문장을 같이 보여 준다.
 # - 화면에 보여 주기만 하고 아무 파일도 바꾸지 않는다.
 # 설치(저장소마다 한 번, pre-commit과 같음): git config core.hooksPath .githooks
 # 직접 실행해 보기: sh .githooks/post-merge   (다른 사람 입장: BA_ME=H sh .githooks/post-merge)
 
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+cd "$ROOT" || exit 0
 
 ME="$BA_ME"
 if [ -z "$ME" ]; then
@@ -17,33 +19,61 @@ if [ -z "$ME" ]; then
   esac
 fi
 
-OUT=""
-for FILE in "$ROOT"/docs/team/*.md; do
+TAB=$(printf '\t')
+LIST=""   # 한 줄에 요청 하나: 번호<TAB>날짜<TAB>보낸 사람<TAB>내용<TAB>파일<TAB>줄
+for FILE in docs/team/*.md; do
   [ -f "$FILE" ] || continue
   NAME=$(basename "$FILE")
   FROM=${NAME%%_*}
-  LINES=$(awk -F'|' -v me="$ME" -v from="$FROM" '
+  ROWS=$(awk -F'|' -v me="$ME" -v from="$FROM" -v file="$FILE" '
     function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
     /^\| *[A-Z]-[0-9]+ *\|/ {
       id = trim($2); day = trim($3); to = trim($4); req = trim($5); state = trim($6)
       if (index(to, me) == 0 && index(to, "모두") == 0) next
       if (index(state, "끝남") > 0) next
       gsub(/\*\*/, "", req)
-      print "  " id " (" from ", " day ") " req
+      sub(/ *\(아래 "[^"]*"\)/, "", req)
+      sub(/, *아래 .*\)$/, ")", req)
+      print id "\t" day "\t" from "\t" req "\t" file "\t" NR
     }' "$FILE")
-  if [ -n "$LINES" ]; then
-    OUT="$OUT$LINES
-  → 자세한 내용: docs/team/$NAME 요청함
+  [ -n "$ROWS" ] && LIST="$LIST$ROWS
 "
+done
+
+[ -n "$LIST" ] || exit 0
+
+COUNT=$(printf '%s' "$LIST" | grep -c .)
+IDS=$(printf '%s' "$LIST" | cut -f1 | paste -sd, - | sed 's/,/, /g')
+FILES=$(printf '%s' "$LIST" | cut -f5 | sort -u | paste -sd, - | sed 's/,/, /g')
+
+LINE="━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo ""
+echo "$LINE"
+echo "📬 ${ME}님께 온 요청이 ${COUNT}개 있어요 (아직 끝나지 않은 것)"
+echo "$LINE"
+
+N=0
+printf '%s' "$LIST" | while IFS="$TAB" read -r ID DAY FROM REQ FILE ROW; do
+  [ -n "$ID" ] || continue
+  N=$((N + 1))
+  DETAIL=$(grep -n "^### $ID 자세히" "$FILE" | head -1 | cut -d: -f1)
+  echo ""
+  echo "[$N] $ID  ·  ${FROM}님이 보냄  ·  $DAY"
+  echo "    무엇: $REQ"
+  if [ -n "$DETAIL" ]; then
+    echo "    자세히 읽기: $FILE:$DETAIL   (\"### $ID 자세히\" 부분)"
+  else
+    echo "    자세히 읽기: $FILE:$ROW   (요청함 표의 $ID 줄)"
   fi
 done
 
-[ -n "$OUT" ] || exit 0
-
-COUNT=$(printf '%s' "$OUT" | grep -c '^  [A-Z]-[0-9]')
 echo ""
-echo "📬 ${ME}님께 온 요청 (끝나지 않은 것 ${COUNT}개)"
-printf '%s' "$OUT"
-echo "  (처리했으면 내 작업 기록에 '번호 처리: …'를 적어 주세요. AI에게 '시작'이라고 하면 하나씩 안내해요.)"
+echo "👉 이렇게 하세요"
+echo "  1. AI에게 아래 문장을 그대로 붙여 넣으세요."
+echo "     \"$FILES 에서 나에게 온 요청 $IDS 의 '자세히' 부분을 읽고, 내가 할 일을 한 단계씩 쉽게 알려줘\""
+echo "  2. 하나를 끝내면 AI에게: \"(번호) 처리했다고 내 작업 기록에 적어줘\"  (예: $(printf '%s' "$LIST" | head -1 | cut -f1) 처리)"
+echo "  3. 이 목록을 다시 보고 싶으면 AI에게: \"나에게 온 요청 보여줘\""
+echo "  ※ 파일은 VS Code 등에서 위 '자세히 읽기' 경로를 Ctrl(Mac은 Cmd)+클릭하면 그 줄로 바로 열려요."
+echo "$LINE"
 echo ""
 exit 0
