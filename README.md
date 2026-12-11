@@ -63,7 +63,11 @@ python data/scripts/build_db.py
 - `✅ 개발용 DB를 만들었어요`가 보이면 성공입니다. 저장소 폴더에 `beauty_archive.db`가 생깁니다.
 - 아직 없는 seed 파일은 "아직 없음 (건너뜀)"으로 나옵니다. 데이터 담당(J)의 CSV가 들어오면 채워집니다.
 - `products.csv`·`allergens.csv`가 있으면 `product_allergens.csv`(제품별 알레르기 유발 성분)를 **자동으로 새로 만든 뒤** 넣습니다. 따로 만들려면 `python data/scripts/make_product_allergens.py`.
-- `❌`가 나오면 어느 파일 몇 번째 줄이 틀렸는지 알려 줍니다. 캡처해서 M에게 보내 주세요.
+- DB를 만들기 전에 **seed CSV를 검사**합니다 (데이터 약속 3장: 열 이름·순서, 필수 값, 날짜·숫자·코드값, 번호 연결).
+  - `❌ 오류`: 어느 파일 몇 번째 줄이 틀렸는지 알려 주고 **DB를 만들지 않습니다** (쓰던 DB는 그대로). 캡처해서 M에게 보내 주세요.
+  - `⚠️ 확인 필요`: DB는 만들어지지만 한 번 봐야 하는 것입니다 (예: `taxonomy_version`이 `config.py`와 다름).
+- **검사만** 하고 싶으면 (데이터 담당이 PR 전에): `python data/scripts/check_seed.py`
+- `git config core.hooksPath .githooks`를 한 컴퓨터에서는 **푸시할 때 자동으로** 검사합니다 (`.githooks/pre-push`). 이번에 올릴 커밋에 `data/seed/*.csv`가 바뀌었을 때만 돌고, ❌ 오류면 푸시를 막습니다.
 - **다시 실행하면 DB를 새로 만듭니다.** 내가 테스트로 넣은 화장대·기록은 지워집니다 (개발용이라 괜찮음).
 - DB 파일(`*.db`)은 Git에 올리지 않습니다. seed CSV나 `schema.sql`이 바뀌었다는 공지("모두: DB 다시 만들기")가 오면 다시 실행합니다.
 
