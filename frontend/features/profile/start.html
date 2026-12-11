@@ -53,13 +53,6 @@
       </div>
       {% endif %}
 
-      {# 비회원 시작 버튼 (약관 동의 화면으로 전환) #}
-      <div class="start-cta-form">
-        <button type="button" id="start-btn" class="btn-guest-cta" onclick="openIntroTermsScreen()">
-          로그인 없이 시작하기
-        </button>
-      </div>
-
       {# 구분선 #}
       <div class="sns-divider-wrap">
         <span class="sns-divider-text">SNS 계정으로 간편 시작</span>
@@ -89,6 +82,13 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M16.273 12.845L7.382 0H0v24h7.727V11.155L16.618 24H24V0h-7.727v12.845z" fill="#FFFFFF"/>
           </svg>
+        </button>
+      </div>
+
+      {# 비회원 둘러보기 버튼 (약관 동의 화면으로 전환) #}
+      <div class="start-cta-form">
+        <button type="button" id="start-btn" class="btn-guest-cta" onclick="openIntroTermsScreen()">
+          로그인 없이 둘러보기
         </button>
       </div>
     </div>
@@ -311,13 +311,13 @@
     justify-content: space-between;
   }
 
-  /* 로고 & 타이틀 블록: 로딩과 로그인 화면의 위치 100% 일치 */
+  /* 로고 & 타이틀 블록: 로딩과 로그인 화면의 위치 100% 일치 (세로 시각적 중앙 및 하단 액션 밸런스 -48px) */
   .brand-fixed-hero {
     position: absolute;
     top: 50%;
     left: 0;
     width: 100%;
-    transform: translateY(-70px);
+    transform: translateY(-48px);
     text-align: center;
     pointer-events: none;
   }
@@ -341,15 +341,15 @@
     mix-blend-mode: multiply;
   }
 
-  /* 왼쪽 핑크 (Rose Quartz): 피그마 기준 1:1:1 황금비율 오버랩 전개 */
+  /* 왼쪽 핑크 코랄: 피그마 기준 1:1:1 황금비율 오버랩 전개 */
   .circle-pink {
-    background-color: rgba(247, 202, 201, 0.85);
+    background-color: var(--brand-pink, #FFA3A1);
     animation: unfoldLeft 2.0s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
-  /* 오른쪽 블루 (Serenity): 피그마 기준 1:1:1 황금비율 오버랩 전개 */
+  /* 오른쪽 스카이 블루: 피그마 기준 1:1:1 황금비율 오버랩 전개 */
   .circle-blue {
-    background-color: rgba(146, 168, 209, 0.85);
+    background-color: var(--brand-blue, #769FE5);
     animation: unfoldRight 2.0s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
@@ -422,11 +422,11 @@
   }
 
   .char-pink {
-    color: #F7CAC9;
+    color: var(--brand-pink, #FFA3A1);
   }
 
   .char-blue {
-    color: #92A8D1;
+    color: var(--brand-blue, #769FE5);
   }
 
   /* 로딩 화면의 펼쳐지는 글자 (BA -> Beauty Archive) */
@@ -546,18 +546,18 @@
     transform: translateY(0);
   }
 
-  /* 주 CTA 버튼: 피그마 기준 --color-action (#4F46E5) */
+  /* 비회원 둘러보기 버튼 (시안 1: 소프트 그레이 채움 스타일) */
   .btn-guest-cta {
     width: 100%;
     height: 52px;
-    background-color: var(--color-action, #4F46E5);
-    color: var(--color-action-text, #FFFFFF);
-    font-size: 16px;
-    font-weight: 700;
+    background-color: #F1F3F5;
+    color: #495057;
+    font-size: 15px;
+    font-weight: 600;
     border-radius: 14px;
     border: none;
     cursor: pointer;
-    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
+    box-shadow: none;
     transition: background-color 0.15s ease, transform 0.1s ease;
     display: flex;
     align-items: center;
@@ -565,7 +565,7 @@
   }
 
   .btn-guest-cta:active {
-    background-color: var(--color-action-hover, #4338CA);
+    background-color: #E9ECEF;
     transform: scale(0.985);
   }
 
@@ -573,7 +573,7 @@
   .sns-divider-wrap {
     display: flex;
     align-items: center;
-    margin: 22px 0 18px;
+    margin: 0 0 16px;
     padding: 0 8px;
   }
 
@@ -599,7 +599,7 @@
     justify-content: center;
     align-items: center;
     gap: 20px;
-    margin-bottom: 22px;
+    margin-bottom: 18px;
   }
 
   .sns-circle-btn {
@@ -842,8 +842,8 @@
   }
 
   .custom-check-label input[type="checkbox"]:checked + .custom-check-box {
-    background-color: var(--brand-blue, #92A8D1);
-    border-color: var(--brand-blue, #92A8D1);
+    background-color: var(--brand-blue, #769FE5);
+    border-color: var(--brand-blue, #769FE5);
   }
 
   .custom-check-label input[type="checkbox"]:checked + .custom-check-box::after {
@@ -896,14 +896,14 @@
   }
 
   .btn-start-submit.is-active {
-    background-color: var(--color-action, #4F46E5);
+    background-color: var(--color-action, #356AE6);
     color: var(--color-action-text, #FFFFFF);
     cursor: pointer;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+    box-shadow: 0 4px 12px rgba(53, 106, 230, 0.3);
   }
 
   .btn-start-submit.is-active:active {
-    background-color: var(--color-action-hover, #4338CA);
+    background-color: var(--color-action-hover, #2854BF);
     transform: scale(0.98);
   }
 
@@ -1113,9 +1113,9 @@
     // 소셜 로그인 클릭 시 MVP 정책 안내
     window.handleSocialLogin = function(provider) {
       if (provider === '구글' || provider === '네이버') {
-        alert(provider + ' 로그인은 MVP 이후 지원 예정입니다.\n[로그인 없이 시작하기]를 이용해 주세요.');
+        alert(provider + ' 로그인은 MVP 이후 지원 예정입니다.\n[로그인 없이 둘러보기]를 이용해 주세요.');
       } else {
-        alert('카카오 간편 로그인은 준비 중입니다.\n[로그인 없이 시작하기]로 이용하실 수 있습니다.');
+        alert('카카오 간편 로그인은 준비 중입니다.\n[로그인 없이 둘러보기]로 이용하실 수 있습니다.');
       }
     };
 
