@@ -4,11 +4,15 @@
   /* 브랜드 핵심 색상 */
   --brand-pink: #F7CAC9;
   --brand-blue: #92A8D1;
-  --brand-purple: #8D85A5;
+  --brand-purple: #8D85A5; /* 참고: 심볼의 겹친 부분은 mix-blend-mode: multiply 혼색 효과 사용 (단색 참고값) */
+  --brand-charcoal: #1F2937; /* 워드마크 및 차콜 텍스트 */
   --color-text: #1F2120;
 
-  /* 역할별 색상 매핑 (9-2 준수) */
-  --color-action: var(--brand-pink);  /* 누르는 것 (주 버튼, 선택 탭, 체크박스) */
+  /* 역할별 색상 매핑 (9-2 준수, 피그마 기준) */
+  --brand-primary: #4F46E5;           /* 피그마 기준 핵심 액션 색상 (#4F46E5) */
+  --color-action: var(--brand-primary); /* 누르는 것 (주 버튼, 선택 탭, 체크박스) */
+  --color-action-hover: #4338CA;       /* 호버/클릭 시 */
+  --color-action-text: #FFFFFF;        /* 주 액션 버튼 및 선택 요소 위 글자색 */
   --color-info: var(--brand-blue);    /* 보는 것 (판정 배지, 루틴 탭, 공통 성분, 링크) */
 
   /* 배경 및 카드 색상 */
@@ -162,7 +166,7 @@ button:active, .btn:active {
 .btn-primary {
   width: 100%;
   background-color: var(--color-action);
-  color: var(--color-text);
+  color: var(--color-action-text, #FFFFFF);
 }
 
 .btn-secondary {
@@ -388,6 +392,7 @@ button:active, .btn:active {
 .chip-input:checked + .chip-label {
   background-color: var(--color-action);
   border-color: var(--color-action);
+  color: var(--color-action-text, #FFFFFF);
   font-weight: 600;
 }
 
@@ -424,8 +429,8 @@ button:active, .btn:active {
   content: "";
   width: 10px;
   height: 6px;
-  border-left: 2px solid var(--color-text);
-  border-bottom: 2px solid var(--color-text);
+  border-left: 2px solid #FFFFFF;
+  border-bottom: 2px solid #FFFFFF;
   transform: rotate(-45deg) translate(1px, -1px);
 }
 
