@@ -9,11 +9,18 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.common.errors import register_error_handlers
 from backend.config import DEV_PREVIEW_ENABLED, STATIC_DIR
+from backend.features.profile import pages as profile_pages
+from backend.features.profile import routes as profile_routes
 
 app = FastAPI(title="Beauty Archive")
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 register_error_handlers(app)
+
+# 기능 라우터
+app.include_router(profile_routes.router)  # 4-12~4-15 /api/profile
+app.include_router(profile_routes.me_router)  # 4-22 /api/me
+app.include_router(profile_pages.router)  # S-00 시작, S-00-1 프로필
 
 # 개발용 화면 미리보기: 가짜 데이터로 템플릿 보기 (배포에서는 꺼짐)
 if DEV_PREVIEW_ENABLED:

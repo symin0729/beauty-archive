@@ -47,7 +47,8 @@
   3. 둘 다 없으면 → `None`. 화면 주소는 시작 화면(`/`)으로 보내고, JSON API는 `401 NO_USER`
 - 비회원 사용자는 시작 화면의 `POST /start`(정책 동의)에서만 만듭니다. 이때 `User.terms_version`(동의한 정책 버전)과 `terms_agreed_at`(동의 시각)을 저장합니다. 정책 동의와 **만 14세 이상 확인** 두 체크가 모두 있어야 만듭니다 (화면설계서 2-6-1). 만 14세 확인은 따로 저장하지 않고 동의 기록에 포함된 것으로 봅니다.
 - 쿠키에는 `user_id` 숫자를 그대로 넣지 않습니다. 숫자만 바꾸면 남의 화장대를 볼 수 있기 때문입니다. `HttpOnly`로 설정합니다.
-- **로그인 구현 전 개발용 임시 규칙:** 이 함수가 항상 `1`(개발용 사용자)을 돌려줘도 됩니다. 함수 하나만 바꾸면 되도록 다른 코드는 이 함수만 씁니다.
+- **비회원 쿠키 (✅ 2026-12-11 M):** 이름 `ba_guest`, 값은 추측할 수 없는 임의 문자열(토큰), 유지 기간 1년(보관 기간이 "지울 때까지"라서), `SameSite=Lax`, 배포(`APP_ENV=production`)에서만 `Secure`. **DB의 `guest_token`에는 쿠키 값을 그대로 두지 않고 SHA-256으로 바꾼 값을 저장합니다** (DB가 새어 나가도 쿠키를 만들 수 없게). 쿠키는 있는데 그 사용자가 DB에 없으면(전체 지우기·DB 다시 만들기 뒤) 처음 온 사람으로 봅니다. 코드: `backend/common/auth.py`
+- 개발할 때도 1번 사용자로 보는 임시 규칙은 쓰지 않습니다 (12-11 없앰). 개발 중에도 시작 화면에서 동의해야 다른 화면에 들어갈 수 있습니다. 템플릿만 볼 때는 `/dev/preview`를 씁니다 (5-2).
 
 **사용자 테이블** (공통규칙 부록 B `User`)
 
@@ -55,7 +56,7 @@
 |---|---|
 | `user_id` | 번호 |
 | `user_type` | `guest`(비회원) / `member`(회원) |
-| `guest_token` | 비회원 쿠키 토큰 (회원은 `null`) |
+| `guest_token` | 비회원 쿠키 토큰을 SHA-256으로 바꾼 값 (회원은 `null`) |
 | `social_provider` | `kakao`, `google` 등 (비회원은 `null`) |
 | `social_user_id` | 소셜 서비스가 준 사용자 ID |
 | `terms_version` | 동의한 정책 버전 (예: `2026-12-10`) |
@@ -909,6 +910,8 @@
 | `POST /auth/logout` | (없음) | 버튼만 | — | — |
 
 - 폼으로 받은 값이 틀렸을 때(`INVALID_REQUEST` 등) 화면 주소는 JSON이 아니라 **같은 화면에 안내 문구**를 보여줍니다.
+- 🔶 (12-11 M) 화면에서 보통 막히는 경우의 `POST /profile` 문구: 닉네임 21자 이상 → `errors.nickname` "닉네임은 20자까지 쓸 수 있어요", 직접 입력 51자 이상 → `errors.skin_concerns_other` "직접 입력은 50자까지 쓸 수 있어요", 목록에 없는 피부 고민 코드 → `errors.skin_concerns` "선택지에 없는 피부 고민이에요". 템플릿 입력칸에 `maxlength`를 두면 거의 보이지 않습니다.
+- `PUT /api/profile`(4-13)이 `422 INVALID_REQUEST`일 때 `message`에는 위 화면 문구 중 첫 번째가 들어갑니다 (12-11).
 
 ### 5-2. 템플릿에 넘기는 값 (✅ 2026-12-11)
 
@@ -924,6 +927,8 @@
 | S-00 시작 | `features/profile/start.html` | `errors` |
 | S-00-1 프로필 | `features/profile/profile.html` | 4-12 응답 펼침(`nickname`, `skin_type`, `sensitivity`, `skin_concerns_agreed`, `skin_concerns`, `skin_concerns_other`, `updated_at`), `options`(4-15), `errors` |
 | S-01 내 화장대 | `features/vanity/vanity.html` | 4-3 응답 펼침(`routines`, `other_products`, `vanity_count`), `nickname`(4-12) |
+| S-00-2 개인정보 처리방침 | `features/profile/privacy.html` | 🔶 (12-11 M) `terms_version`(문구 버전), `contact`(문의처, ❓ 정하기 전에는 `null` → 화면에 "준비 중"처럼). 본문 ①~④는 화면설계서 2-6-1 문구를 템플릿에 그대로 씀 |
+| 공통 확인 화면 (화면설계서 7-4) | `common/components/confirm.html` | 🔶 (12-11 M) `message`(질문 문장), `action`(확인 버튼이 POST할 주소), `confirm_label`(확인 버튼 글자), `hidden`(확인 버튼과 같이 보낼 숨김 값 목록 `[{"name", "value"}]`, 같은 이름 여러 번 가능), `cancel_url`([취소] 링크) |
 
 - 나머지 화면은 그 화면의 `pages.py`를 만들 때 이 표에 줄을 더합니다.
 - **개발용 미리보기:** `pages.py`가 아직 없어도 `/dev/preview/<화면>`에서 이 값과 같은 가짜 데이터로 템플릿을 볼 수 있습니다 (`backend/dev/samples/`, README "화면 미리보기"). 진짜 `pages.py`도 같은 이름으로 넘기므로 템플릿을 고칠 필요가 없습니다.
@@ -1001,6 +1006,10 @@
 
 | 버전 | 날짜 | 내용 | 작성 |
 |---|---|---|---|
+| v1.1 | 2026-12-11 | `GET /privacy` 구현 (동의 전에도 열림). 5-2에 처리방침에 넘기는 값 🔶, 문의처는 `config.py`의 `PRIVACY_CONTACT` 한 줄 (❓ 미정) | M |
+| v1.1 | 2026-12-11 | 4-22 `DELETE /api/me`와 `POST /me/delete` 구현 (확인 화면 → 지우고 쿠키 삭제 → `/`). 5-2에 확인 화면에 넘기는 값 🔶 추가 | M |
+| v1.1 | 2026-12-11 | 4-12~4-15 프로필 API와 `GET·POST /profile`, `POST /profile/reset` 구현. 5-1 아래에 화면에서 보통 막히는 경우의 문구 🔶 추가, 4-13 오류 `message` 규칙 | M |
+| v1.1 | 2026-12-11 | 1-1 비회원 쿠키 정함(`ba_guest`, 1년, HttpOnly, SameSite=Lax, DB에는 SHA-256 값만 저장), 개발용 1번 사용자 임시 규칙 없앰. `POST /start`·`GET /` 구현 | M |
 | v1.1 | 2026-12-11 | 5-2 템플릿에 넘기는 값 추가 (주 API 응답은 펼침, 다른 API는 이름 붙임, `errors`), 개발용 미리보기 연결 | M |
 | v1.1 | 2026-12-11 | 6장 화면별 상세 동작을 화면설계서 8장으로 옮기고 안내만 남김 (결과 문구 표는 그대로). 화면 인벤토리 → 화면설계서로 이름 바꿈 | M |
 | **v1.1** | 2026-12-10 | **정책 동의 문구 확정 반영 (화면 인벤토리 v1.3):** `POST /start`에 `age_confirmed`(만 14세 이상) 추가, 4-13 피부 고민 따로 동의(`skin_concerns_agreed`), 4-22 `DELETE /api/me` 내 정보 전체 지우기와 화면 주소 `POST /me/delete`, S-00-2 `GET /privacy` 처리방침, 보관 기간은 "지울 때까지"(자동 삭제 없음). 7-2 정책 동의 문구 행을 문의처 행으로 바꿈 | M |

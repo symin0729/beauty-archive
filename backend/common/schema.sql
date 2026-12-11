@@ -139,7 +139,7 @@ CREATE TABLE profile_option (
 CREATE TABLE app_user (
     user_id          INTEGER PRIMARY KEY,
     user_type        TEXT NOT NULL CHECK (user_type IN ('guest', 'member')),
-    guest_token      TEXT UNIQUE,
+    guest_token      TEXT UNIQUE,                 -- 쿠키 값을 SHA-256으로 바꾼 값 (쿠키 값 그대로 저장 안 함, auth.py)
     social_provider  TEXT,
     social_user_id   TEXT,
     terms_version    TEXT NOT NULL,

@@ -1,0 +1,40 @@
+"""profile 기능의 요청·응답 모양 (공통규칙 3.2). `/docs`에 그대로 나온다."""
+
+from pydantic import BaseModel
+
+
+class OptionItem(BaseModel):
+    code: str
+    label: str
+
+
+class ProfileOptions(BaseModel):
+    """4-15 프로필 선택지"""
+
+    skin_type: list[OptionItem]
+    sensitivity: list[OptionItem]
+    sensitivity_help: str
+    skin_concerns: list[OptionItem]
+
+
+class Profile(BaseModel):
+    """4-12 프로필. 입력한 적이 없으면 모든 값이 null / []"""
+
+    nickname: str | None
+    skin_type: str | None
+    sensitivity: str | None
+    skin_concerns_agreed: bool
+    skin_concerns: list[str]
+    skin_concerns_other: str | None
+    updated_at: str | None
+
+
+class ProfileIn(BaseModel):
+    """4-13 저장 요청. 필수 값 검사는 service.check_profile()이 한다 (화면과 같은 문구로)."""
+
+    nickname: str | None = None
+    skin_type: str | None = None
+    sensitivity: str | None = None
+    skin_concerns_agreed: bool = False
+    skin_concerns: list[str] = []
+    skin_concerns_other: str | None = None
