@@ -56,7 +56,7 @@
       {# 비회원 시작 버튼 (약관 동의 화면으로 전환) #}
       <div class="start-cta-form">
         <button type="button" id="start-btn" class="btn-guest-cta" onclick="openIntroTermsScreen()">
-          비회원으로 바로 시작하기
+          로그인 없이 시작하기
         </button>
       </div>
 
@@ -344,13 +344,13 @@
   /* 왼쪽 핑크 (Rose Quartz): 피그마 기준 1:1:1 황금비율 오버랩 전개 */
   .circle-pink {
     background-color: rgba(247, 202, 201, 0.85);
-    animation: unfoldLeft 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: unfoldLeft 2.0s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
   /* 오른쪽 블루 (Serenity): 피그마 기준 1:1:1 황금비율 오버랩 전개 */
   .circle-blue {
     background-color: rgba(146, 168, 209, 0.85);
-    animation: unfoldRight 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: unfoldRight 2.0s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
   /* 로그인 화면의 정적 원 (100% 동일한 안착 위치 유지) */
@@ -437,7 +437,7 @@
     white-space: nowrap;
     max-width: 0;
     opacity: 0;
-    animation: expandLetters 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: expandLetters 2.0s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
   /* 로딩 화면의 단어 사이 공백 확장 */
@@ -445,7 +445,7 @@
     display: inline-block;
     overflow: hidden;
     width: 0;
-    animation: expandSpace 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: expandSpace 2.0s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
   /* 시작 화면 (전환 완료된 화면)에서는 100% 펼쳐진 정적 상태 */
@@ -1026,7 +1026,7 @@
     function runTransition() {
       if (!loadingScreen || !startScreen) return;
 
-      // 1.6초(1600ms) 대기 후 전환 시작 (1.5초 애니메이션 완료 후 안정적 전환)
+      // 2.1초(2100ms) 대기 후 전환 시작 (2.0초 애니메이션 완료 후 안정적 전환)
       setTimeout(function() {
         // startScreen 하단 UI 및 슬로건 활성화
         startScreen.classList.add('is-active');
@@ -1038,7 +1038,7 @@
         setTimeout(function() {
           loadingScreen.style.display = 'none';
         }, 250);
-      }, 1600);
+      }, 2100);
     }
 
     if (document.readyState === 'loading') {
@@ -1113,9 +1113,9 @@
     // 소셜 로그인 클릭 시 MVP 정책 안내
     window.handleSocialLogin = function(provider) {
       if (provider === '구글' || provider === '네이버') {
-        alert(provider + ' 로그인은 MVP 이후 지원 예정입니다.\n[비회원으로 바로 시작하기]를 이용해 주세요.');
+        alert(provider + ' 로그인은 MVP 이후 지원 예정입니다.\n[로그인 없이 시작하기]를 이용해 주세요.');
       } else {
-        alert('카카오 간편 로그인은 준비 중입니다.\n[비회원으로 바로 시작하기]로 바로 이용하실 수 있습니다.');
+        alert('카카오 간편 로그인은 준비 중입니다.\n[로그인 없이 시작하기]로 이용하실 수 있습니다.');
       }
     };
 
