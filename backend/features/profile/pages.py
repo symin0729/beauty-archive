@@ -13,7 +13,15 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
-from backend.common.auth import GUEST_COOKIE, GUEST_COOKIE_MAX_AGE, get_current_user_id, require_user_id
+from backend.common.auth import (
+    GUEST_COOKIE,
+    GUEST_COOKIE_MAX_AGE,
+    MEMBER_COOKIE,
+    get_current_user_id,
+    get_current_user_info,
+    require_member_user_id,
+    require_user_id,
+)
 from backend.common.db import get_db
 from backend.common.templates import render
 from backend.config import APP_ENV, FRONTEND_DIR, PRIVACY_CONTACT, TERMS_VERSION
@@ -71,7 +79,7 @@ def start(
         return _start_page(request, errors, status_code=422)
 
     token = service.create_guest(db)
-    response = RedirectResponse("/profile", status_code=303)
+    response = RedirectResponse("/vanity", status_code=303)
     response.set_cookie(
         GUEST_COOKIE,
         token,
@@ -100,9 +108,22 @@ def privacy_page(request: Request) -> Response:
 
 
 @router.get("/me")
-def my_info_page(request: Request, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)) -> Response:
+def my_info_page(request: Request, db: Session = Depends(get_db)) -> Response:
     """내 정보 메뉴. 프로필 입력은 하위 화면 /profile에서 한다."""
-    return _render(request, "features/profile/me.html", {"profile": service.get_profile(db, user_id)})
+    user_info = get_current_user_info(request, db)
+    if user_info is None:
+        return RedirectResponse("/", status_code=303)
+    user_id = user_info["user_id"]
+    user_type = user_info["user_type"]
+    return _render(
+        request,
+        "features/profile/me.html",
+        {
+            "profile": service.get_profile(db, user_id),
+            "options": service.get_options(db),
+            "user_type": user_type,
+        },
+    )
 
 
 def _profile_page(
@@ -114,8 +135,13 @@ def _profile_page(
 
 
 @router.get("/profile")
-def profile_page(request: Request, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
-    return _profile_page(request, db, service.get_profile(db, user_id), errors={})
+def profile_page(request: Request, db: Session = Depends(get_db)) -> Response:
+    user_info = get_current_user_info(request, db)
+    if user_info is None:
+        return RedirectResponse("/", status_code=303)
+    if user_info["user_type"] != "member":
+        return RedirectResponse("/auth/login-guide?return_to=/profile", status_code=303)
+    return _profile_page(request, db, service.get_profile(db, user_info["user_id"]), errors={})
 
 
 @router.post("/profile")
@@ -127,7 +153,7 @@ def save_profile(
     skin_concerns_agreed: str | None = Form(None),
     skin_concerns: list[str] = Form([]),
     skin_concerns_other: str | None = Form(None),
-    user_id: int = Depends(require_user_id),
+    user_id: int = Depends(require_member_user_id),
     db: Session = Depends(get_db),
 ) -> Response:
     data = {
@@ -148,7 +174,7 @@ def save_profile(
 
 
 @router.post("/profile/reset")
-def reset_profile(user_id: int = Depends(require_user_id), db: Session = Depends(get_db)) -> Response:
+def reset_profile(user_id: int = Depends(require_member_user_id), db: Session = Depends(get_db)) -> Response:
     service.reset_profile(db, user_id)
     return RedirectResponse("/profile", status_code=303)
 
@@ -177,4 +203,5 @@ def delete_me(
     service.delete_me(db, user_id)
     response = RedirectResponse("/", status_code=303)
     response.delete_cookie(GUEST_COOKIE)
+    response.delete_cookie(MEMBER_COOKIE)
     return response

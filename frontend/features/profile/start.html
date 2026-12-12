@@ -1179,9 +1179,9 @@
     // 소셜 로그인 클릭 시 MVP 정책 안내
     window.handleSocialLogin = function(provider) {
       if (provider === '구글' || provider === '네이버') {
-        alert(provider + ' 로그인은 MVP 이후 지원 예정입니다.\n[비회원으로 간편 시작]을 이용해 주세요.');
+        alert(provider + ' 로그인은 준비 중입니다.\n카카오 로그인 또는 [비회원으로 간편 시작]을 이용해 주세요.');
       } else {
-        alert('카카오 간편 로그인은 준비 중입니다.\n[비회원으로 간편 시작]으로 이용하실 수 있습니다.');
+        window.location.href = '/auth/login/kakao?return_to=/vanity';
       }
     };
 

@@ -6,7 +6,7 @@
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
-from backend.common.auth import GUEST_COOKIE, require_user_id
+from backend.common.auth import GUEST_COOKIE, MEMBER_COOKIE, require_member_user_id, require_user_id
 from backend.common.db import get_db
 from backend.common.errors import AppError
 from backend.features.profile import service
@@ -17,12 +17,12 @@ me_router = APIRouter(prefix="/api/me", tags=["profile"])
 
 
 @router.get("", response_model=Profile, summary="4-12 프로필 조회")
-def get_profile(user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
+def get_profile(user_id: int = Depends(require_member_user_id), db: Session = Depends(get_db)):
     return service.get_profile(db, user_id)
 
 
 @router.put("", response_model=Profile, summary="4-13 프로필 저장·수정")
-def put_profile(body: ProfileIn, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
+def put_profile(body: ProfileIn, user_id: int = Depends(require_member_user_id), db: Session = Depends(get_db)):
     clean, errors = service.check_profile(db, body.model_dump())
     if errors:
         # 오류 모양은 API 명세서 2-2 그대로. message에는 화면과 같은 문구 중 첫 번째를 넣는다
@@ -31,7 +31,7 @@ def put_profile(body: ProfileIn, user_id: int = Depends(require_user_id), db: Se
 
 
 @router.delete("", status_code=204, summary="4-14 프로필 초기화")
-def delete_profile(user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
+def delete_profile(user_id: int = Depends(require_member_user_id), db: Session = Depends(get_db)):
     service.reset_profile(db, user_id)
     return Response(status_code=204)
 
@@ -47,4 +47,5 @@ def delete_me(user_id: int = Depends(require_user_id), db: Session = Depends(get
     service.delete_me(db, user_id)
     response = Response(status_code=204)
     response.delete_cookie(GUEST_COOKIE)
+    response.delete_cookie(MEMBER_COOKIE)
     return response
