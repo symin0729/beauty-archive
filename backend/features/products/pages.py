@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from backend.common.auth import require_user_id
 from backend.common.db import get_db
+from backend.config import CATEGORY_LABELS
 from backend.common.templates import render
 from backend.features.products import service
 from backend.features.vanity import service as vanity_service
@@ -46,6 +47,7 @@ def search_page(
 ) -> Response:
     purpose = purpose if purpose in PURPOSES else "compare"
     q = (q or "").strip()
+    category = category if category in CATEGORY_LABELS else None
 
     # 비교 담기: 기준과 겹치거나 같은 번호 두 번, 칸 수를 넘는 것은 버린다
     picked: list[int] = []
@@ -54,10 +56,11 @@ def search_page(
             if pid != base_product_id and pid not in picked and len(picked) < COMPARE_MAX - 1:
                 picked.append(pid)
 
+    # 검색 전에는 전체 카탈로그를 나열하지 않는다. 화장대 목록과 검색 결과를 구분한다.
     result = service.search_products(
-        db, q=q or None, category=category if purpose == "replace" else None, page=page, size=service.DEFAULT_SIZE
-    )
-    keep = {"purpose": purpose, "q": q, "category": category if purpose == "replace" else None,
+        db, q=q or None, category=category, page=page, size=service.DEFAULT_SIZE
+    ) if q or category else {"items": [], "total": 0, "page": page, "size": service.DEFAULT_SIZE}
+    keep = {"purpose": purpose, "q": q, "category": category,
             "routine_type": routine_type if purpose == "replace" else None}
     compare_keep = {"base_product_id": base_product_id, "product_ids": picked} if purpose == "compare" else {}
 

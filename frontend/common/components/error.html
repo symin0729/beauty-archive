@@ -1,7 +1,9 @@
 {# S-07 공통 오류·알림 화면 #}
 {% extends "base.html" %}
 
-{% set page_title = "알림" %}
+{% set show_header = true %}
+{% block title %}알림 — Beauty Archive{% endblock %}
+{% block page_title %}알림{% endblock %}
 {% set hide_bottom_tabs = true %}
 {% set back_url = "/vanity" %}
 

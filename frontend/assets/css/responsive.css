@@ -1,0 +1,189 @@
+/* 모바일과 PC의 공통 화면 틀. 시작 화면의 소셜 로그인 스타일은 변경하지 않는다. */
+.app-body { background: var(--color-bg-page); }
+.app-shell { width: 100%; max-width: none; border: 0; }
+.app-shell .page { width: 100%; min-width: 0; padding: 20px 20px calc(92px + env(safe-area-inset-bottom, 0px)); }
+.app-shell .brand-strip { padding-inline: 20px; }
+.app-shell .desktop-only-nav { display: none; }
+.app-shell .page-header { padding-inline: 12px; }
+.app-shell .page-header-root { padding: 24px 20px 0; }
+.app-shell .page-header-root .header-title { font-size: 22px; }
+.app-shell.no-bottom-space > .page { padding-bottom: 32px; }
+.app-shell .page-description { margin-bottom: 20px; font-size: 14px; }
+.app-shell-detail .brand-strip { display: none; }
+.app-shell-detail .page-header { min-height: 56px; position: sticky; top: 0; background: #fff; }
+.app-shell-detail .header-title { font-size: 18px; }
+.app-shell .bottom-tab, .app-shell .bottom-action-bar { max-width: none; }
+.app-shell .bottom-action-bar { padding-inline: 20px; }
+.app-shell:has(.bottom-action-bar.with-tab) .page { padding-bottom: calc(172px + env(safe-area-inset-bottom, 0px)); }
+.app-shell:has(.bottom-action-bar:not(.with-tab)) .page { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+.app-shell .form-input { font-size: 16px; }
+.app-shell .page-intro { padding: 0 0 20px; }
+.routine-board { padding: 0 16px; }
+.profile-management { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin: 20px 0 24px; }
+.profile-form > .notice-box { margin-top: 0; }
+.app-shell .table-scroll { max-width: 100%; }
+.app-shell .facts-table .row-label { min-width: 88px; }
+.app-shell .confirm-card, .app-shell .error-card { max-width: 520px; margin-inline: auto; }
+.app-shell .confirm-container, .app-shell .error-container { padding-block: 12px; }
+
+@media (min-width: 600px) and (max-width: 899px) {
+  .app-shell .page, .app-shell .page-header-root { padding-inline: 32px; }
+  .app-shell .brand-strip { padding-inline: 32px; }
+  .app-shell .product-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* PC는 흰 상단 바의 브랜드·탭과 넓은 본문을 사용한다. */
+@media (min-width: 900px) {
+  .app-body { background: linear-gradient(to bottom, #FFFFFF 0 72px, var(--color-bg-page) 72px); }
+  .app-shell { display: grid; grid-template-columns: minmax(220px, 1fr) auto; grid-template-rows: 72px auto 1fr; align-content: start; min-height: 100dvh; max-width: 1280px; margin-inline: auto; background: transparent; }
+  .app-shell .brand-strip { display: flex; position: static; grid-column: 1; grid-row: 1; width: auto; height: 72px; min-height: 72px; padding: 0 32px; background: #FFFFFF; }
+
+  .app-shell .bottom-tab { display: flex; position: static; grid-column: 2; grid-row: 1; transform: none; width: auto; height: 72px; padding: 0 32px 0 0; border: 0; border-bottom: 1px solid var(--color-border); background: #FFFFFF; flex-direction: row; justify-content: flex-end; align-items: stretch; gap: 20px; }
+  .app-shell .tab-item { flex: none; flex-direction: row; height: 72px; padding: 0 4px; gap: 8px; font-size: 14px; border-radius: 0; border-bottom: 2px solid transparent; align-self: stretch; justify-content: center; white-space: nowrap; }
+  .app-shell .tab-item.active { background: transparent; border-bottom-color: var(--color-action); }
+  .app-shell .tab-item:hover { background: transparent; color: var(--color-action); }
+  .app-shell .tab-item svg { width: 19px; height: 19px; }
+  .app-shell .page-header { grid-column: 1 / -1; grid-row: 2; position: static; min-height: 0; width: 100%; max-width: 1280px; margin: 0 auto; padding: 28px 32px 0; border: 0; background: transparent; justify-content: flex-start; gap: 8px; }
+  .app-shell .header-title { flex: initial; text-align: left; font-size: 24px; line-height: 1.4; letter-spacing: -.6px; }
+  .app-shell .page-header-root .header-title { font-size: 24px; }
+  .app-shell .header-spacer { display: none; }
+  .app-shell .header-back { margin-left: -10px; }
+  .app-shell > .page, .app-shell:has(.bottom-action-bar) > .page, .app-shell.no-bottom-space > .page { grid-column: 1 / -1; grid-row: 3; padding: 12px 32px 48px; width: 100%; max-width: 1280px; margin-inline: auto; }
+  .app-shell .page-description { max-width: 760px; font-size: 15px; margin-bottom: 28px; }
+  .app-shell .bottom-action-bar, .app-shell .bottom-action-bar.with-tab { position: static; transform: none; width: 100%; max-width: 420px; padding: 0; margin: 28px 0 0 auto; background: transparent; border: 0; }
+  .app-shell .product-list { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+  .app-shell .search-result { display: flex; flex-direction: column; margin: 0; }
+  .app-shell .search-result .card-footer { margin-top: auto; padding-top: 16px; }
+  .app-shell .search-result .product-card { margin-bottom: 16px; }
+  .app-shell .search-form { max-width: 680px; }
+  .app-shell .compare-basket { max-width: 680px; }
+  .app-shell .routine-board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 20px 0; }
+  .app-shell .routine-step { padding: 0 18px; border-bottom: 0; border-right: 1px solid var(--color-border); min-width: 0; }
+  .app-shell .routine-step:last-child { border: 0; }
+  .app-shell .routine-step .product-card { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .app-shell .routine-step .product-img { width: 80px; height: 88px; }
+  .app-shell .step-heading { flex-wrap: wrap; min-height: 44px; }
+  .app-shell .step-heading button { padding-inline: 4px; }
+  .app-shell .routine-tabs { max-width: 420px; }
+  .app-shell .empty-slot { flex-direction: column; align-items: flex-start; padding: 12px; }
+  .app-shell .owned-card { max-width: 720px; }
+  .app-shell .analysis-welcome { padding: 32px; max-width: 760px; }
+  .app-shell .analysis-welcome h2 { font-size: 22px; }
+  .app-shell .analysis-welcome .btn { max-width: 300px; }
+  .app-shell .routine-summary, .app-shell .analysis-guide, .app-shell .inline-comparison-link { max-width: 760px; }
+  .app-shell .routine-overview { max-width: 760px; }
+  .app-shell .menu-card { max-width: 760px; }
+  .app-shell.screen-profile .page-header, .app-shell.screen-profile > .page { max-width: 880px; margin-inline: auto; }
+  .app-shell .profile-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .app-shell .profile-form > .notice-box, .app-shell .profile-form > .form-group:has(#nickname), .app-shell .profile-form > .form-group:has(#skin_concerns_agreed), .app-shell .profile-management, .app-shell .profile-form > .bottom-action-bar { grid-column: 1 / -1; }
+  .app-shell .profile-form > .notice-box, .app-shell .profile-form .form-group { margin: 0; }
+  .app-shell .profile-form > .bottom-action-bar { justify-self: end; margin-top: 0; }
+  .app-shell .privacy-container { max-width: 800px; margin-inline: auto; }
+  .app-shell .facts-table { table-layout: fixed; }
+  .app-shell .facts-table th, .app-shell .facts-table td { min-width: 0; max-width: none; }
+  .app-shell .facts-table .row-label { width: 110px; }
+}
+
+.header-home { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: var(--color-action); font-size: 14px; text-decoration: none; }
+.pagination { display: flex; gap: 12px; align-items: center; margin-top: 20px; }
+.pagination .btn { flex: 1; margin: 0; }
+@media (min-width: 900px) {
+  .app-shell .header-home { margin-left: auto; }
+  .app-shell .pagination { max-width: 480px; margin-left: auto; }
+}
+
+@media (min-width: 900px) {
+  .analysis-empty-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .app-shell .analysis-empty-layout .analysis-welcome { margin: 0; }
+  .analysis-routine-picker > .section-heading { margin-top: 0; }
+  .analysis-routines { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
+  .analysis-routines .routine-summary { padding: 20px; border: 1px solid var(--color-border); border-radius: 16px; }
+  .analysis-routines .routine-summary > a { white-space: nowrap; }
+  /* 시작 화면의 내부 버튼·로고·소셜 로그인 코드는 유지하고 바깥 배경만 확장한다. */
+  .page-container:has(.start-viewport) { max-width: none; border: 0; }
+  .page-container .start-layer .start-bottom-action-box { max-width: 480px; margin-inline: auto; right: 0; }
+  .page-container .intro-terms-content { max-width: 680px; }
+}
+
+.product-list > .empty-state { grid-column: 1 / -1; }
+
+/* 제목은 화면을 설명하는 크기로, 안내 문구와 과하게 경쟁하지 않게 한다. */
+.app-shell h1, .app-shell h2, .app-shell h3 { font-weight: 650; }
+.app-shell .analysis-welcome h2 { font-size: 21px; line-height: 1.45; }
+.app-shell .analysis-mark { width: 44px; height: 44px; margin-bottom: 18px; border-radius: 12px; }
+.app-shell .analysis-mark svg { width: 28px; height: 28px; }
+@media (min-width: 900px) {
+  .app-shell .analysis-welcome h2 { font-size: 22px; }
+  .app-shell .brand-strip .brand-symbol { width: 28px; height: 24px; }
+  .app-shell .brand-strip .brand-wordmark-image { width: 132px; }
+}
+
+.search-filter-form { display: block; }
+.search-query-row { display: flex; gap: 8px; }
+.search-category-row { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.search-category-row label { font-size: 13px; color: #626773; flex-shrink: 0; }
+.search-category-row select { max-width: 240px; font-size: 14px; height: 44px; }
+.search-feedback { min-height: 20px; margin-top: 10px; font-size: 13px; color: #626773; }
+
+/* 모바일 최상위 화면은 심볼과 내 정보만 남긴다. PC 브랜드는 그대로 둔다. */
+.app-shell .brand-strip .mobile-account-link { display: none; }
+@media (max-width: 899px) {
+  .app-shell .brand-strip { justify-content: space-between; height: 56px; min-height: 56px; }
+  .app-shell .brand-strip .brand-wordmark-image { display: none; }
+  .app-shell .brand-strip .mobile-account-link { display: inline-flex; gap: 6px; color: #505562; font-size: 13px; }
+  .mobile-account-link svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+}
+
+/* 카테고리와 입력칸을 하나의 검색창으로 묶고 바로 아래에 상품을 펼친다. */
+.app-shell .search-combobox { position: relative; display: block; width: 100%; max-width: 760px; margin-bottom: 24px; }
+.integrated-search-field { display: flex; align-items: center; width: 100%; min-height: 52px; border: 1px solid #CDCED6; border-radius: 12px; background: #FFFFFF; }
+.integrated-search-field:focus-within { border-color: var(--color-action); box-shadow: 0 0 0 2px #4F46E51A; }
+.integrated-search-field select { flex: 0 0 104px; width: 104px; min-width: 0; min-height: 44px; margin-left: 8px; padding: 0 6px; border: 0; border-right: 1px solid var(--color-border); background: transparent; color: #505562; font: inherit; font-size: 13px; }
+.app-shell .search-combobox input[type="search"] { flex: 1; width: 0; min-width: 0; height: 50px; padding: 0 12px; border: 0; border-radius: 0; background: transparent; color: var(--color-text); font: inherit; font-size: 16px; outline: none; }
+.app-shell .search-combobox button[type="submit"] { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; margin-right: 4px; padding: 10px; color: var(--color-action); background: transparent; border-radius: 8px; }
+.integrated-search-field button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.product-search-panel { position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 70; max-height: 560px; overflow-y: auto; overscroll-behavior: contain; padding: 16px; border: 1px solid #DFDFE5; border-radius: 14px; background: #FFFFFF; box-shadow: 0 12px 32px #20202F14; }
+.product-search-panel[hidden] { display: none; }
+.app-shell .product-search-panel .product-list { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.product-search-panel .search-result { padding: 12px; margin: 0; }
+.product-search-panel .section-heading { margin: 0 0 12px; }
+.product-search-panel .section-heading h3 { font-size: 14px; }
+.product-search-panel .search-result .card-footer { border: 0; padding-top: 8px; margin-top: 6px; }
+.product-search-panel .product-card { margin-bottom: 0; }
+.product-search-panel .empty-state { padding: 28px 8px; }
+.product-search-panel .empty-state p { font-size: 16px; }
+.product-search-panel .compare-basket { padding: 12px; margin-bottom: 16px; }
+.product-search-panel .basket-item { min-height: 38px; padding-top: 0; }
+.compare-selection { max-width: 760px; }
+.compare-selection .section-heading { margin-top: 0; }
+.compare-selection h2 { font-size: 16px; }
+@media (min-width: 900px) {
+  .app-shell .product-search-panel .product-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 360px) {
+  .integrated-search-field select { flex-basis: 86px; width: 86px; margin-left: 4px; font-size: 12px; }
+  .app-shell .search-combobox input[type="search"] { padding-inline: 8px; }
+  .product-search-panel { padding: 12px; }
+}
+
+/* 모바일 최상위 제목을 심볼 옆으로 올려 상단을 한 줄로 묶는다. */
+.mobile-header-title { display: none; }
+@media (max-width: 899px) {
+  .app-shell .brand-strip { gap: 12px; }
+  .app-shell .mobile-header-title { display: block; flex: 1; min-width: 0; font-size: 18px; line-height: 1.3; letter-spacing: -.4px; font-weight: 650; }
+  .app-shell .page-header-root { display: none; }
+  .app-shell:has(.page-header-root) > .page { padding-top: 20px; }
+  .app-shell .brand-strip .mobile-account-link { flex-shrink: 0; }
+}
+
+/* 기본 사용법을 반복하지 않고 짧은 조건 안내만 표시한다. */
+.app-shell .analysis-welcome { padding: 22px; }
+.app-shell .analysis-welcome h2 { font-size: 17px; margin-bottom: 8px; }
+.app-shell .analysis-welcome p { margin-bottom: 18px; }
+.table-hint { font-size: 12px; color: #626773; margin-bottom: 14px; }
+@media (min-width: 900px) { .table-hint { display: none; } }
+
+/* 상품 추가 버튼은 검색 실행 버튼과 별개의 동작이다. */
+.app-shell .search-combobox .search-result button[data-add-to-vanity] { width: auto; flex: none; min-height: 44px; height: 44px; margin: 0; padding: 0 14px; background: #fff; color: #363346; border: 1px solid #D8D7E0; font-size: 13px; }
+#owned-products { scroll-margin-top: 72px; }
+.owned-routines { margin-top: 10px; }

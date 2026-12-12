@@ -179,7 +179,8 @@ def test_add_page_and_post(guest_client, products, seen):
     res = guest_client.post("/vanity/add", data={"product_id": 3, "routine_types": ["main", "sub2"]}, follow_redirects=False)
     assert res.status_code == 303 and res.headers["location"] == "/vanity"
     main = guest_client.get("/api/vanity").json()["routines"][0]
-    assert main["steps"][1]["product"]["product_id"] == 3  # 화면에서는 따로 묻지 않고 바꿈
+    assert main["steps"][1]["product"]["product_id"] == 2  # 검색 추가는 기존 루틴을 바꾸지 않음
+    assert guest_client.get("/api/vanity").json()["routines"][2]["count"] == 0
 
 
 def test_delete_page_confirm_then_delete(guest_client, products, seen):

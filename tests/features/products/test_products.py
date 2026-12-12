@@ -176,10 +176,10 @@ def test_search_page_vanity(guest_client, db_session, products, seen):
 def test_search_page_paging(guest_client, products, seen, monkeypatch):
     from backend.features.products import service
 
-    monkeypatch.setattr(service, "DEFAULT_SIZE", 2)
-    guest_client.get("/search", params={"purpose": "vanity"})
+    monkeypatch.setattr(service, "DEFAULT_SIZE", 1)
+    guest_client.get("/search", params={"purpose": "vanity", "q": "토너"})
     assert seen["context"]["has_more"] is True
-    assert seen["context"]["next_page_url"] == "/search?purpose=vanity&page=2"
+    assert seen["context"]["next_page_url"] == "/search?purpose=vanity&q=%ED%86%A0%EB%84%88&page=2"
 
 
 def test_search_page_compare_flow(guest_client, products, seen):
@@ -189,13 +189,13 @@ def test_search_page_compare_flow(guest_client, products, seen):
     assert ctx["action_urls"][8] == "/search?purpose=compare&q=%ED%86%A0%EB%84%88&base_product_id=8"  # 기준으로 지정
 
     # 기준 8 + 담기 15 (같은 번호·기준 번호를 또 보내도 한 번만)
-    guest_client.get("/search", params=[("base_product_id", 8), ("product_ids", 15), ("product_ids", 15), ("product_ids", 8)])
+    guest_client.get("/search", params=[("q", ""), ("base_product_id", 8), ("product_ids", 15), ("product_ids", 15), ("product_ids", 8)])
     ctx = seen["context"]
     assert ctx["base_product"]["product_id"] == 8
     assert [p["product_id"] for p in ctx["compare_products"]] == [15]
     assert ctx["compare_ready"] is True and ctx["can_add"] is True
     assert 8 not in ctx["action_urls"] and 15 not in ctx["action_urls"]  # 이미 담은 제품은 버튼 없음
-    assert ctx["action_urls"][310] == "/search?purpose=compare&base_product_id=8&product_ids=15&product_ids=310"
+    assert ctx["action_urls"] == {}  # 검색어가 없어도 비교 선택은 남고 전체 제품은 나열하지 않음
     assert ctx["remove_urls"] == {8: "/search?purpose=compare&product_ids=15", 15: "/search?purpose=compare&base_product_id=8"}
 
 
@@ -207,6 +207,6 @@ def test_search_page_compare_full(guest_client, products, seen):
 
 
 def test_search_page_replace_filters_category(guest_client, products, seen):
-    guest_client.get("/search", params={"purpose": "replace", "category": "toner", "routine_type": "main"})
+    guest_client.get("/search", params={"purpose": "replace", "q": "토너", "category": "toner", "routine_type": "main"})
     ctx = seen["context"]
     assert ctx["total"] == 2 and ctx["category"] == "toner" and ctx["routine_type"] == "main"
