@@ -9,14 +9,14 @@
 
 {% block content %}
 <div class="privacy-container">
-  <div class="card" style="line-height: 1.6; font-size: 14px;">
-    <p style="font-size: 15px; font-weight: 700; margin-bottom: 12px;">
+  <div class="card privacy-card">
+    <p class="privacy-lead">
       뷰티아카이브는 내 화장대를 정리하고 성분을 비교해 보여 주기 위해 아래 정보만 받아요.
     </p>
 
-    <section style="margin-bottom: 16px;">
-      <h3 style="font-size: 15px; margin-bottom: 6px;">① 받는 정보</h3>
-      <ul style="padding-left: 20px; color: #444;">
+    <section class="privacy-section">
+      <h3 class="privacy-section-title">① 받는 정보</h3>
+      <ul class="privacy-list">
         <li>기기 구분값: 로그인 없이 쓸 때 내 화장대를 찾기 위한 무작위 번호 (쿠키에 저장)</li>
         <li>내가 입력한 프로필: 닉네임(선택), 피부 타입, 민감도</li>
         <li>피부 고민은 프로필 화면에서 <strong>따로 동의한 경우에만</strong> 받아요</li>
@@ -26,45 +26,45 @@
       </ul>
     </section>
 
-    <section style="margin-bottom: 16px;">
-      <h3 style="font-size: 15px; margin-bottom: 6px;">② 쓰는 곳</h3>
-      <ul style="padding-left: 20px; color: #444;">
+    <section class="privacy-section">
+      <h3 class="privacy-section-title">② 쓰는 곳</h3>
+      <ul class="privacy-list">
         <li>내 화장대·루틴·분석 결과·비교 기록을 다시 보여 주기</li>
         <li>프로필은 <strong>화면에 보여 주는 데만</strong> 쓰고, 분석·판정에는 쓰지 않아요</li>
         <li>광고에 쓰거나 다른 회사에 주지 않아요</li>
       </ul>
     </section>
 
-    <section style="margin-bottom: 16px;">
-      <h3 style="font-size: 15px; margin-bottom: 6px;">③ 보관 기간</h3>
-      <ul style="padding-left: 20px; color: #444;">
+    <section class="privacy-section">
+      <h3 class="privacy-section-title">③ 보관 기간</h3>
+      <ul class="privacy-list">
         <li>내가 "내 정보 전체 지우기"를 누를 때까지 보관하고, 누르면 바로 모두 지워요</li>
         <li>프로필·화장대 제품·기록은 각각 따로 지울 수도 있어요</li>
       </ul>
     </section>
 
-    <section style="margin-bottom: 16px;">
-      <h3 style="font-size: 15px; margin-bottom: 6px;">④ 동의하지 않을 수 있어요</h3>
-      <ul style="padding-left: 20px; color: #444;">
+    <section class="privacy-section">
+      <h3 class="privacy-section-title">④ 동의하지 않을 수 있어요</h3>
+      <ul class="privacy-list">
         <li>동의하지 않아도 돼요. 다만 이 서비스는 내 화장대를 저장해야 쓸 수 있어서, 동의하지 않으면 시작할 수 없어요.</li>
       </ul>
     </section>
 
-    <section style="margin-bottom: 16px;">
-      <h3 style="font-size: 15px; margin-bottom: 6px;">⑤ 쿠키</h3>
-      <ul style="padding-left: 20px; color: #444;">
+    <section class="privacy-section">
+      <h3 class="privacy-section-title">⑤ 쿠키</h3>
+      <ul class="privacy-list">
         <li>로그인 없이 쓸 때 내 화장대를 찾기 위해 브라우저 쿠키에 무작위 번호를 저장해요.</li>
         <li>브라우저 설정에서 쿠키를 막거나 지울 수 있어요. 다만 막으면 내 화장대가 저장되지 않아요.</li>
       </ul>
     </section>
 
-    <section style="margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--color-border); font-size: 13px; color: #666;">
+    <section class="privacy-meta">
       <p><strong>시행 버전:</strong> {{ terms_version }}</p>
       <p><strong>문의처:</strong> {{ contact if contact else '준비 중' }}</p>
     </section>
   </div>
 
-  <div style="margin-top: 24px;">
+  <div class="privacy-actions">
     <button type="button" class="btn btn-secondary" onclick="if (history.length > 1) { history.back(); } else { location.href = '/'; }">
       돌아가기
     </button>

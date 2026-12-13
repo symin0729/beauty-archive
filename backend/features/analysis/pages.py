@@ -37,3 +37,34 @@ def compare(base_product_id: int = Form(...), product_ids: list[int] = Form([]),
 @router.get("/compare/{comparison_id}")
 def comparison_result(request: Request, comparison_id: int, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)) -> Response:
     return render(request, "features/analysis/compare.html", {"result": service.get_result(db, "comparison", user_id, comparison_id)})
+
+
+@router.get("/history")
+def history_page(request: Request, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)) -> Response:
+    """S-04 내 기록: 통합 분석·제품 간 비교 최근 50개."""
+    items = service.list_history(db, user_id)
+    return render(request, "features/analysis/history.html", {"items": items})
+
+
+@router.post("/history/{kind}/{id}/delete")
+def delete_history_page(
+    request: Request,
+    kind: str,
+    id: int,
+    confirmed: str | None = Form(None),
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    """기록 개별 삭제: confirmed 없으면 확인 화면, confirmed=yes면 삭제 후 /history로 이동."""
+    if confirmed != "yes":
+        service.get_result(db, kind, user_id, id)
+        context = {
+            "message": "이 기록을 삭제할까요? 삭제하면 다시 볼 수 없어요.",
+            "action": f"/history/{kind}/{id}/delete",
+            "confirm_label": "삭제",
+            "hidden": [{"name": "confirmed", "value": "yes"}],
+            "cancel_url": "/history",
+        }
+        return render(request, "common/components/confirm.html", context)
+    service.delete_history_item(db, kind, user_id, id)
+    return RedirectResponse("/history", status_code=303)

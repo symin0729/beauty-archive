@@ -10,8 +10,8 @@
     href="{{ url_for('static', path='img/brand/symbol/beauty-archive_symbol.svg') }}">
   <link rel="stylesheet"
     href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=20261211-13">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/responsive.css') }}?v=20261211-13">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=20261213-01">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/responsive.css') }}?v=20261213-01">
   {% block head %}{% endblock %}
 </head>
 
@@ -72,6 +72,90 @@
     });
   </script>
   {% endif %}
+  <script>
+    // 모바일 가상 키보드 활성화 시 하단 내비게이션 및 고정 액션바 숨김 제어 (공통 정책)
+    (function () {
+      const isMobile = () => window.matchMedia('(max-width: 899px)').matches;
+
+      function isEditable(el) {
+        if (!el) return false;
+        const tag = el.tagName;
+        if (tag === 'TEXTAREA') return true;
+        if (tag === 'INPUT') {
+          const type = (el.type || 'text').toLowerCase();
+          const nonText = ['radio', 'checkbox', 'submit', 'button', 'reset', 'hidden', 'file', 'image', 'range', 'color'];
+          return !nonText.includes(type);
+        }
+        return el.isContentEditable;
+      }
+
+      let initialHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      let isKeyboardActive = false;
+
+      function updateInitialHeight() {
+        if (!isKeyboardActive) {
+          initialHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        }
+      }
+
+      window.addEventListener('resize', updateInitialHeight);
+      window.addEventListener('orientationchange', () => setTimeout(updateInitialHeight, 300));
+
+      function setKeyboardOpen(open) {
+        if (isKeyboardActive === open) return;
+        isKeyboardActive = open;
+        document.body.classList.toggle('keyboard-open', open);
+      }
+
+      function ensureInputInView(el) {
+        if (!el || !isEditable(el)) return;
+        setTimeout(() => {
+          if (document.activeElement === el) {
+            el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          }
+        }, 220);
+      }
+
+      document.addEventListener('focusin', function (event) {
+        if (!isMobile()) return;
+        if (isEditable(event.target)) {
+          setKeyboardOpen(true);
+          ensureInputInView(event.target);
+        }
+      });
+
+      document.addEventListener('click', function (event) {
+        if (!isMobile()) return;
+        if (isEditable(event.target)) {
+          setKeyboardOpen(true);
+          ensureInputInView(event.target);
+        }
+      });
+
+      document.addEventListener('focusout', function () {
+        if (!isMobile()) return;
+        setTimeout(() => {
+          if (!isEditable(document.activeElement)) {
+            setKeyboardOpen(false);
+          }
+        }, 120);
+      });
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', function () {
+          if (!isMobile()) return;
+          const currentHeight = window.visualViewport.height;
+          // 키보드가 닫힌 상태 (원래 높이에 근접하게 복귀)
+          if (currentHeight >= initialHeight - 60) {
+            setKeyboardOpen(false);
+          } else if (currentHeight < initialHeight - 120 && isEditable(document.activeElement)) {
+            setKeyboardOpen(true);
+            ensureInputInView(document.activeElement);
+          }
+        });
+      }
+    })();
+  </script>
   {% block scripts %}{% endblock %}
 </body>
 

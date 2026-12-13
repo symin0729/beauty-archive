@@ -1,0 +1,53 @@
+{# S-04 내 기록: 통합 분석 및 제품 간 비교 기록 목록 #}
+{% extends "base.html" %}
+
+{% set show_header = true %}
+{% set show_bottom_tab = true %}
+{% set active_tab = 'profile' %}
+{% set back_url = '/me' %}
+
+{% block title %}내 기록 — Beauty Archive{% endblock %}
+{% block page_title %}내 기록{% endblock %}
+
+{% block content %}
+<div class="history-container">
+  {% if not items %}
+    <div class="card empty-state">
+      <img src="/static/img/brand/symbol/beauty-archive_symbol.svg" class="empty-state-symbol" alt="">
+      <p>아직 기록이 없어요. 루틴을 분석하거나 제품을 비교해 보세요.</p>
+      <div class="u-mt-24 u-flex u-gap-8" style="justify-content: center;">
+        <a class="btn btn-primary" href="/analysis">루틴 분석하기</a>
+        <a class="btn btn-secondary" href="/search?purpose=compare">제품 비교하기</a>
+      </div>
+    </div>
+  {% else %}
+    <p class="history-summary-count muted">최근 저장된 기록 {{ items|length }}개 (최대 50개)</p>
+    <div class="history-list">
+      {% for item in items %}
+        <article class="card history-card">
+          <div class="history-card-body">
+            <a href="{{ item.url }}" class="history-card-main" aria-label="{{ item.title }} 상세 보기">
+              <div class="history-card-meta">
+                <span class="history-date">{{ item.created_at[:16]|replace('T', ' ') }}</span>
+                <span class="history-badge history-badge-{{ item.kind }}">{{ item.title }}</span>
+              </div>
+              <p class="history-products">
+                {% if item.product_names %}
+                  {{ item.product_names|join(', ') }}
+                {% else %}
+                  <span class="muted">분석 제품 없음</span>
+                {% endif %}
+              </p>
+            </a>
+            <div class="history-card-action">
+              <form action="/history/{{ item.kind }}/{{ item.id }}/delete" method="post" class="history-delete-form">
+                <button type="submit" class="btn-history-delete" aria-label="{{ item.title }} 삭제">삭제</button>
+              </form>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
