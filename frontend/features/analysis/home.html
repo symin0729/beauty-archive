@@ -1,4 +1,4 @@
-{# 통합 분석: 빈 상태에서는 시작 방법을, 제품이 있으면 루틴별 분석을 안내한다. #}
+{# 통합 분석: 상단 서브탭으로 루틴 분석과 제품 간 비교를 전환한다. #}
 {% extends 'base.html' %}
 {% import 'common/_macros.html' as ui %}
 {% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'analysis' %}
@@ -7,6 +7,16 @@
 {% block title %}통합 분석 — Beauty Archive{% endblock %}
 {% block page_title %}통합 분석{% endblock %}
 {% block content %}
+<nav class="analysis-subnav" aria-label="통합 분석 메뉴">
+  <button type="button" class="analysis-subnav-btn is-active" id="tab-btn-routine" data-subtab="routine" aria-controls="panel-routine" aria-selected="true">
+    <span>루틴 분석</span>
+  </button>
+  <button type="button" class="analysis-subnav-btn" id="tab-btn-compare" data-subtab="compare" aria-controls="panel-compare" aria-selected="false">
+    <span>제품 간 비교</span>
+  </button>
+</nav>
+
+<div id="panel-routine" class="analysis-subtab-panel is-active" role="tabpanel" aria-labelledby="tab-btn-routine">
 {% if not populated %}
 <div class="analysis-empty-layout">
 <section class="card analysis-welcome" aria-labelledby="analysis-start-title">
@@ -44,4 +54,65 @@
 {% endfor %}
 </div>
 {% endif %}
+</div>
+
+<div id="panel-compare" class="analysis-subtab-panel" role="tabpanel" aria-labelledby="tab-btn-compare" hidden>
+  <section class="card compare-entry-card">
+    <div class="section-heading">
+      <h2>제품 간 비교하기</h2>
+    </div>
+    <p class="compare-entry-desc">
+      관심 있는 제품 2~3개의 성분 중복, 알레르기 유발 성분, 주의 성분을 한눈에 비교해 보세요.
+    </p>
+    <div class="compare-entry-actions">
+      <a class="btn btn-primary" href="/search?purpose=compare">비교할 제품 찾기 &amp; 담기</a>
+      <a class="btn btn-secondary" href="/vanity">내 화장대 제품으로 비교</a>
+    </div>
+  </section>
+
+  <section class="card compare-guide-card">
+    <h3>이전 분석·비교 기록</h3>
+    <p class="text-small muted">이전에 분석하거나 비교했던 결과를 다시 확인하실 수 있어요.</p>
+    <a class="text-link" href="/history">내 분석·비교 기록 보기 <span aria-hidden="true">&nbsp;›</span></a>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+  const btnRoutine = document.getElementById('tab-btn-routine');
+  const btnCompare = document.getElementById('tab-btn-compare');
+  const panelRoutine = document.getElementById('panel-routine');
+  const panelCompare = document.getElementById('panel-compare');
+
+  function setTab(tab) {
+    const isCompare = tab === 'compare';
+    if (btnCompare) {
+      btnCompare.classList.toggle('is-active', isCompare);
+      btnCompare.setAttribute('aria-selected', isCompare ? 'true' : 'false');
+    }
+    if (btnRoutine) {
+      btnRoutine.classList.toggle('is-active', !isCompare);
+      btnRoutine.setAttribute('aria-selected', !isCompare ? 'true' : 'false');
+    }
+    if (panelCompare) {
+      panelCompare.hidden = !isCompare;
+      panelCompare.classList.toggle('is-active', isCompare);
+    }
+    if (panelRoutine) {
+      panelRoutine.hidden = isCompare;
+      panelRoutine.classList.toggle('is-active', !isCompare);
+    }
+  }
+
+  btnRoutine?.addEventListener('click', function() { setTab('routine'); });
+  btnCompare?.addEventListener('click', function() { setTab('compare'); });
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('tab') === 'compare' || window.location.hash === '#compare') {
+    setTab('compare');
+  }
+})();
+</script>
 {% endblock %}

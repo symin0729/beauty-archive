@@ -110,11 +110,31 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 번호 | 날짜 | 받는 사람 | 요청 | 상태 |
 |---|---|---|---|---|
+| H-6 | 12-13 | M | 홈 화면 신설 및 하단 내비게이션 개편에 따른 백엔드 API/라우트 변경 요청 (GET /home, GET /products/{product_id}, 첫 진입/온보딩 /home 리다이렉트, 검색 purpose=explore 지원) | 보냄 |
 | H-5 | 12-12 | J | 회원·비회원 정책 변경에 따른 데이터 스키마 및 시드 규격 영향 없음(변경사항 0건) 공유 | 알림 |
 | H-4 | 12-12 | M | 회원·비회원 차별화 정책 및 In-place Upgrade 구현(auth 라우터, 프로필 회원 전용화, 테스트 보강) 검토 요청 | 보냄 |
 | H-3 | 12-12 | M | 화면설계서 v3.6 반영에 따른 공통규칙(4.3·부록 A) 및 API 명세서(5장)의 S-00 온보딩 2단계 분리 플로우 설명 동기화 요청 | 보냄 |
 | H-2 | 12-12 | M | M-7(동의 체크박스 2종 및 처리방침 ⑤ 쿠키 추가) 반영 완료 확인 및 M-7 상태 '끝남' 갱신 요청 | 보냄 |
 | H-1 | 12-11 | M | 화면설계서 v3.3·API 명세서 v1.8·공통규칙의 화면 연결 기록 확인 및 추가된 분석·비교 서버 코드 검토 (문서 동기화 완료) | 코드 검토 대기 |
+
+### H-6 자세히
+
+1. **작업 개요 및 목적:**
+   - PM 승인 사항에 따라 서비스 최초 진입 및 온보딩 완료 후 이동 위치를 기존 `/vanity`에서 `/home`으로 변경하고, 하단 내비게이션을 4개 탭(`홈 /home`, `내 화장대 /vanity`, `통합 분석 /analysis`, `마이 아카이브 /me`)으로 개편합니다.
+   - 프론트엔드 템플릿(`home.html`, `detail.html`, `search.html`, `base.html` 등) 및 CSS 작업은 완료되었으며, 백엔드 라우트 및 핸들러 연동을 요청합니다. 상세 변경 요청서는 [`frontend/docs/홈_백엔드API변경요청서_v1.0.md`](../../frontend/docs/홈_백엔드API변경요청서_v1.0.md)를 참고해 주세요.
+2. **백엔드 M 요청 상세 사항:**
+   - **`GET /home` 페이지 라우트 신설**:
+     - `require_user_id`를 적용하여 미동의 방문자는 `/`로 자동 리다이렉트(동의 절차 우회 차단).
+     - `items`: `SUMMARY_COLUMNS` 기준 제품 목록(20~24건, 기본 정렬) 및 `vanity_product_ids`: 현재 사용자의 화장대 등록 제품 ID 세트 전달.
+   - **`GET /products/{product_id}` 페이지 라우트 신설**:
+     - `service.get_product_facts(db, product_id)` 및 `in_vanity: bool`을 `product` 객체로 `features/products/detail.html`에 전달.
+     - 미등록 제품은 404(`PRODUCT_NOT_FOUND`) 처리.
+   - **`GET /search`의 `purpose=explore` 허용**:
+     - `backend/features/products/pages.py`의 `PURPOSES` 튜플에 `"explore"` 추가.
+   - **첫 진입 및 온보딩 리다이렉트 갱신**:
+     - `backend/features/profile/pages.py`: `GET /` 및 `POST /start`의 리다이렉트 대상을 `/home`으로 변경. (단, `POST /profile` 저장은 기존 `/vanity` 유지).
+     - `backend/features/auth/service.py`: `DEFAULT_RETURN_TO = "/home"`, `SAFE_PATH_PREFIXES`에 `"/home"` 추가.
+   - **테스트 단언문 갱신**: `tests/features/profile/test_start.py`의 location 단언문을 `"/home"`으로 갱신.
 
 ### H-5 자세히
 
@@ -173,6 +193,7 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 날짜 | 작업명 | 수정 파일 | 주요 변경 내용 | 테스트 결과 | Git 상태 | 다른 담당자가 알아야 할 사항 |
 |---|---|---|---|---|---|---|
+| 12-13 | 홈 화면 신설 및 하단 4개 탭 IA 개편 프론트엔드 구현, 백엔드 M API 변경 요청(H-6) 등록 | `frontend/features/home/home.html`<br>`frontend/features/products/detail.html`<br>`frontend/features/products/search.html`<br>`frontend/base.html`<br>`frontend/common/_macros.html`<br>`frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css`<br>`frontend/docs/홈_백엔드API변경요청서_v1.0.md`<br>`docs/team/H_프론트엔드.md` | • 홈 화면(S-00-H) 및 제품 상세(S-01-2) 신규 템플릿 제작 및 카테고리 칩, 둘러보기 피드 연동.<br>• 하단 4개 탭(홈, 화장대, 통합 분석, 마이 아카이브) 개편 및 상단 일반 검색 진입점(/search?purpose=explore) 분리.<br>• 백엔드 M에게 전달할 API/라우트 변경 요청서 작성 및 요청함(H-6) 등록.<br>• 최신 develop 브랜치 무충돌 병합 및 전체 127개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (127 통과) | Push 완료 | **M**: H-6 백엔드 API 및 라우트 변경 요청 확인 부탁 |
 | 12-13 | S-04 내 기록(History) 화면·API 구현 및 MUST 전수 검증 | `backend/features/analysis/*`<br>`frontend/features/analysis/history.html`<br>`tests/features/analysis/test_history.py`<br>`docs/reports/MUST_VERIFICATION_AND_SHOULD_S04_REPORT.md` | • S-04 내 기록 화면(/history) 및 최근 50개 목록/삭제 API 연동.<br>• MUST 요구사항 전수 검증 및 종합 보고서 작성 완료.<br>• 전체 127개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (127 통과) | Push 완료 | **M**: 내 기록 화면 및 API 검토 요청 |
 | 12-13 | 마이아카이브(/me) 네비게이션 메뉴 카드 컴팩트 UI 개선 및 규격 최적화 | `frontend/assets/css/app.css`<br>`frontend/features/profile/me.html`<br>`docs/planning/02_screen-design.md`<br>`frontend/docs/마이메뉴_컴팩트UI개선_v1.0.md` | • 마이아카이브(/me) 단순 이동 메뉴 카드(내 화장대, 개인정보 처리방침, 로그아웃) 컴팩트화(`.menu-card-compact`: min-height 76px, padding 14px 20px, border-radius 18px, margin-bottom 14px).<br>• M3 터치 타깃 표준 충족 아이콘 컨테이너(48×48px) 통일 및 개인정보 처리방침 보호 쉴드 SVG 아이콘 추가.<br>• 프로필 요약 카드(.me-card) 및 전체 삭제(.danger-menu)의 시각적 위계 100% 보존.<br>• 화면설계서 v3.8 8-3-1 동기화 및 프론트엔드 보고서(`마이메뉴_컴팩트UI개선_v1.0.md`) 작성 완료. | `.\.venv\Scripts\pytest.exe` (121 통과) | Push 완료 | **공통**: 단순 네비게이션 메뉴 카드 컴팩트화 완료. 기존 디자인/비주얼 및 기능 100% 보존 |
 | 12-13 | UI 컴포넌트 규격 안드로이드 M3(48dp)·올리브영 UX 최적화 및 보고서 작성 | `frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css`<br>`frontend/features/profile/start.html`<br>`docs/planning/02_screen-design.md`<br>`frontend/docs/UI컴포넌트_사이즈감사및최적화_v1.0.md` | • Android Material Design 3 접근성(48dp) 및 올리브영 UX 패턴 기반 컴포넌트 감사 및 최적화.<br>• 검색 돋보기 버튼 48×48px, 카테고리 셀렉트 48px, 상단 뒤로가기/홈 48×48px 확장.<br>• 소형 아웃라인 버튼 가상 터치 영역(`::after` 48×48px) 부여, 체크박스 행 최소 높이 48px 보장, 모달 닫기 버튼 44×44px 터치 영역 부여.<br>• 화면설계서 v3.7 9-3절 동기화 및 산출물 보고서(`frontend/docs/UI컴포넌트_사이즈감사및최적화_v1.0.md`) 작성 완료. | `.\.venv\Scripts\pytest.exe` (121 통과) | Push 완료 | **공통**: 주요 버튼 및 검색창 터치 타깃 48dp 최적화 완료. 기존 디자인/비주얼 100% 보존 |

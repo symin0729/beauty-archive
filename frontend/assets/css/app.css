@@ -1882,3 +1882,506 @@ a, button, input, summary {
   border-color: var(--color-danger, #E53935);
   background: rgba(229, 57, 53, 0.04);
 }
+
+
+/* ─── 홈 화면 & 탐색 스타일 (관리: H) ───────────────────────── */
+.product-name-link {
+  text-decoration: none;
+  color: inherit;
+}
+.product-name-link:hover .product-name {
+  color: var(--color-action, #356AE6);
+  text-decoration: underline;
+}
+
+.home-container {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.home-search-section {
+  width: 100%;
+}
+
+.home-search-box {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  background: #FFFFFF;
+  border: 1.5px solid #CDCED6;
+  border-radius: 12px;
+  padding: 0 8px 0 14px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.home-search-box:focus-within {
+  border-color: var(--color-action, #356AE6);
+  box-shadow: 0 0 0 3px rgba(53, 106, 230, 0.12);
+}
+
+.home-search-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: #7C8290;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  flex-shrink: 0;
+  margin-right: 8px;
+}
+
+.home-search-box input[type="search"] {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 15px;
+  color: var(--color-text);
+  font-family: inherit;
+  padding: 12px 0;
+}
+
+.home-search-submit {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 14px;
+  background: var(--color-action, #356AE6);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* 카테고리 칩 그리드 */
+.home-category-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.category-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 4px;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--color-text);
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.category-chip:hover, .category-chip:active {
+  border-color: var(--color-action, #356AE6);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.category-chip-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.category-chip-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* 홈 제품 리스트 & 카드 */
+.home-product-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.home-product-card {
+  padding: 14px;
+}
+
+.home-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  border-top: 1px solid #F3F4F6;
+  padding-top: 10px;
+  margin-top: 10px;
+}
+
+.home-card-footer .btn-sm {
+  width: auto;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: 6px;
+}
+
+.btn-outline {
+  width: auto;
+  background: transparent;
+  color: #4B5563;
+  border: 1px solid #D1D5DB;
+}
+.btn-outline:hover {
+  background: #F9FAFB;
+  border-color: #9CA3AF;
+}
+
+.home-intro-card {
+  padding: 24px 16px;
+  text-align: center;
+  background: #FFFFFF;
+}
+
+.home-intro-symbol {
+  margin-bottom: 12px;
+  opacity: 0.85;
+}
+
+.home-intro-content h3 {
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+
+.home-intro-content p {
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+.home-intro-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.home-intro-actions .btn {
+  width: auto;
+  font-size: 13px;
+  padding: 0 14px;
+  height: 40px;
+}
+
+/* 홈 바로가기 그리드 */
+.home-shortcuts-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.shortcut-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  text-decoration: none;
+  background: #FFFFFF;
+  transition: border-color 0.15s ease;
+}
+
+.shortcut-card:hover {
+  border-color: var(--color-action, #356AE6);
+}
+
+.shortcut-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #F3F4F6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--color-action, #356AE6);
+}
+
+.shortcut-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.shortcut-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shortcut-info strong {
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+.shortcut-info .muted {
+  font-size: 12px;
+}
+
+.shortcut-arrow {
+  font-size: 18px;
+  color: #9CA3AF;
+}
+
+/* ─── 통합 분석 서브탭 ───────────────────────────── */
+.analysis-subnav {
+  display: flex;
+  border-bottom: 1px solid #E5E7EB;
+  margin-bottom: 20px;
+  gap: 4px;
+}
+
+.analysis-subnav-btn {
+  flex: 1;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 12px 16px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #6B7280;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  min-height: 44px;
+  border-radius: 0;
+}
+
+.analysis-subnav-btn.is-active {
+  color: var(--color-action, #356AE6);
+  border-bottom-color: var(--color-action, #356AE6);
+}
+
+.analysis-subtab-panel {
+  display: block;
+}
+
+.analysis-subtab-panel[hidden] {
+  display: none;
+}
+
+.compare-entry-card {
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.compare-entry-desc {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #4B5563;
+  margin-bottom: 18px;
+}
+
+.compare-entry-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.compare-guide-card {
+  padding: 18px 20px;
+}
+
+.compare-guide-card h3 {
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+
+.compare-guide-card .text-link {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+/* ─── 제품 상세 페이지 ───────────────────────────── */
+.product-detail-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.product-detail-hero {
+  padding: 20px;
+}
+
+.product-detail-hero-body {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.product-detail-img {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #F9FAFB;
+  border: 1px solid #F3F4F6;
+  flex-shrink: 0;
+}
+
+.product-detail-hero-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.product-detail-name {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 4px 0 8px;
+}
+
+.product-detail-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.pill-in-vanity {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #EEF2FF;
+  color: #356AE6;
+  font-weight: 600;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.pill-success {
+  background: #ECFDF5;
+  color: #059669;
+}
+
+.pill-subtle {
+  background: #F3F4F6;
+  color: #6B7280;
+  font-size: 11px;
+}
+
+.functional-tag-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.functional-tag-item {
+  padding: 10px 12px;
+  background: #F9FAFB;
+  border-radius: 8px;
+}
+
+.functional-tag-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.functional-tag-ingredients {
+  margin-top: 4px;
+}
+
+.fragrance-status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.allergen-alert-box {
+  margin-top: 12px;
+  padding: 12px;
+  background: #FEF2F2;
+  border: 1px solid #FEE2E2;
+  border-radius: 8px;
+}
+
+.allergen-alert-title {
+  color: #B91C1C;
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.allergen-list {
+  padding-left: 18px;
+  font-size: 13px;
+  color: #7F1D1D;
+  line-height: 1.5;
+}
+
+.ingredients-list {
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #374151;
+}
+
+.ingredient-item {
+  margin-bottom: 2px;
+}
+
+.ingredient-order {
+  display: none;
+}
+
+.ingredients-raw {
+  line-height: 1.6;
+  color: #4B5563;
+}
+
+/* 상단 브랜드 바 액션 영역 */
+.brand-strip-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.mobile-search-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  color: #505562;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.mobile-search-link svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
