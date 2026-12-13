@@ -98,7 +98,7 @@
   .app-shell .facts-table .row-label { width: 110px; }
 }
 
-.header-home { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: var(--color-action); font-size: 14px; text-decoration: none; }
+.header-home { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; color: var(--color-action); font-size: 14px; text-decoration: none; }
 .pagination { display: flex; gap: 12px; align-items: center; margin-top: 20px; }
 .pagination .btn { flex: 1; margin: 0; }
 @media (min-width: 900px) {
@@ -136,7 +136,7 @@
 .search-query-row { display: flex; gap: 8px; }
 .search-category-row { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
 .search-category-row label { font-size: 13px; color: #626773; flex-shrink: 0; }
-.search-category-row select { max-width: 240px; font-size: 14px; height: 44px; }
+.search-category-row select { max-width: 240px; font-size: 14px; height: 48px; }
 .search-feedback { min-height: 20px; margin-top: 10px; font-size: 13px; color: #626773; }
 
 /* 모바일 최상위 화면은 심볼과 내 정보만 남긴다. PC 브랜드는 그대로 둔다. */
@@ -152,9 +152,9 @@
 .app-shell .search-combobox { position: relative; display: block; width: 100%; max-width: 760px; margin-bottom: 24px; }
 .integrated-search-field { display: flex; align-items: center; width: 100%; min-height: 52px; border: 1px solid #CDCED6; border-radius: 12px; background: #FFFFFF; }
 .integrated-search-field:focus-within { border-color: var(--color-action); box-shadow: 0 0 0 2px rgba(53, 106, 230, 0.12); }
-.integrated-search-field select { flex: 0 0 104px; width: 104px; min-width: 0; min-height: 44px; margin-left: 8px; padding: 0 6px; border: 0; border-right: 1px solid var(--color-border); background: transparent; color: #505562; font: inherit; font-size: 13px; }
+.integrated-search-field select { flex: 0 0 104px; width: 104px; min-width: 0; min-height: 48px; height: 48px; margin-left: 8px; padding: 0 6px; border: 0; border-right: 1px solid var(--color-border); background: transparent; color: #505562; font: inherit; font-size: 13px; }
 .app-shell .search-combobox input[type="search"] { flex: 1; width: 0; min-width: 0; height: 50px; padding: 0 12px; border: 0; border-radius: 0; background: transparent; color: var(--color-text); font: inherit; font-size: 16px; outline: none; }
-.app-shell .search-combobox button[type="submit"] { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; margin-right: 4px; padding: 10px; color: var(--color-action); background: transparent; border-radius: 8px; }
+.app-shell .search-combobox button[type="submit"] { flex: 0 0 48px; width: 48px; height: 48px; min-height: 48px; margin-right: 2px; padding: 12px; color: var(--color-action); background: transparent; border-radius: 8px; }
 .integrated-search-field button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .product-search-panel { position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 70; max-height: 560px; overflow-y: auto; overscroll-behavior: contain; padding: 16px; border: 1px solid #DFDFE5; border-radius: 14px; background: #FFFFFF; box-shadow: 0 12px 32px #20202F14; }
 .product-search-panel[hidden] { display: none; }
@@ -198,6 +198,6 @@
 @media (min-width: 900px) { .table-hint { display: none; } }
 
 /* 상품 추가 버튼은 검색 실행 버튼과 별개의 동작이다. */
-.app-shell .search-combobox .search-result button[data-add-to-vanity] { width: auto; flex: none; min-height: 44px; height: 44px; margin: 0; padding: 0 14px; background: #fff; color: #363346; border: 1px solid #D8D7E0; font-size: 13px; }
+.app-shell .search-combobox .search-result button[data-add-to-vanity] { width: auto; flex: none; min-height: 48px; height: 48px; margin: 0; padding: 0 16px; background: #fff; color: #363346; border: 1px solid #D8D7E0; font-size: 13px; border-radius: 12px; }
 #owned-products { scroll-margin-top: 72px; }
 .owned-routines { margin-top: 10px; }

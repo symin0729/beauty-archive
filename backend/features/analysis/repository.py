@@ -29,7 +29,38 @@ def save(db: Session, kind: str, user_id: int, result: dict) -> dict:
 
 
 def get(db: Session, kind: str, user_id: int, record_id: int) -> dict | None:
+    if kind not in TABLES:
+        return None
     table, id_key = TABLES[kind]
     body = db.execute(text(f"SELECT result_json FROM {table} WHERE {id_key} = :id AND user_id = :uid"),
                       {"id": record_id, "uid": user_id}).scalar_one_or_none()
     return json.loads(body) if body is not None else None
+
+
+def list_by_user(db: Session, kind: str, user_id: int, limit: int = 50) -> list[dict]:
+    if kind not in TABLES:
+        return []
+    table, id_key = TABLES[kind]
+    if kind == "analysis":
+        rows = db.execute(
+            text(f"SELECT analysis_id AS id, created_at, analysis_type, routine_type, result_json FROM {table} WHERE user_id = :uid ORDER BY created_at DESC, {id_key} DESC LIMIT :limit"),
+            {"uid": user_id, "limit": limit}
+        ).mappings().all()
+    else:
+        rows = db.execute(
+            text(f"SELECT comparison_id AS id, created_at, result_json FROM {table} WHERE user_id = :uid ORDER BY created_at DESC, {id_key} DESC LIMIT :limit"),
+            {"uid": user_id, "limit": limit}
+        ).mappings().all()
+    return [dict(r) for r in rows]
+
+
+def delete(db: Session, kind: str, user_id: int, record_id: int) -> bool:
+    if kind not in TABLES:
+        return False
+    table, id_key = TABLES[kind]
+    result = db.execute(
+        text(f"DELETE FROM {table} WHERE {id_key} = :id AND user_id = :uid"),
+        {"id": record_id, "uid": user_id}
+    )
+    db.commit()
+    return result.rowcount > 0
