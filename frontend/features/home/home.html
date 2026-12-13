@@ -7,8 +7,8 @@
 {% block page_title %}홈{% endblock %}
 {% block content %}
 <div class="home-container">
-  {# 1. 통합 검색창 영역 #}
-  <section class="home-search-section" aria-label="제품 검색">
+  {# 1. 중앙 통합 검색창 (A안) #}
+  <section class="home-search-section" aria-label="제품 및 성분 검색">
     <form method="get" action="/search" class="home-search-form">
       <input type="hidden" name="purpose" value="explore">
       <div class="home-search-box">
@@ -24,40 +24,137 @@
           placeholder="제품명, 브랜드, 성분을 검색해 보세요" 
           autocomplete="off"
         >
-        <button type="submit" class="sr-only">검색</button>
+        <button type="submit" class="home-search-submit-btn" aria-label="검색">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg>
+        </button>
       </div>
     </form>
   </section>
 
-  {# 2. 메인 배너 영역 #}
-  <section class="home-banner-section" aria-label="메인 소개">
-    <div class="home-banner-card">
-      <div class="home-banner-content">
-        <span class="home-banner-tag">성분 데이터 탐색</span>
-        <h2 class="home-banner-title">
-          나에게 맞는 뷰티를<br>
-          데이터로 발견하다
-        </h2>
-        <p class="home-banner-desc">제품부터 성분까지, 똑똑하게 탐색하는 뷰티 아카이브</p>
-        <a href="/analysis" class="home-banner-cta">루틴·성분 살펴보기</a>
+  {# 2. 메인 배너 캐러셀 (4대 핵심 주제) #}
+  <section class="home-banner-section" aria-label="주요 서비스 배너">
+    <div class="home-carousel" role="region" aria-roledescription="carousel" aria-label="주요 서비스 둘러보기">
+      <div class="home-carousel-viewport">
+        <div class="home-carousel-track" id="home-banner-track">
+        {# 슬라이드 1: 제품 탐색 #}
+        <article class="home-carousel-slide is-active" role="group" aria-roledescription="slide" aria-label="1 / 4: 제품 탐색">
+          <div class="home-banner-card banner-theme-product">
+            <div class="home-banner-content">
+              <h2 class="home-banner-title">다양한 뷰티 제품을<br>한곳에서 발견하다</h2>
+              <p class="home-banner-desc">제품 정보부터 전성분까지 편리하게 탐색해 보세요.</p>
+              <a href="/search?purpose=explore" class="home-banner-cta">제품 둘러보기</a>
+            </div>
+            <div class="home-banner-graphic" aria-hidden="true">
+              <svg viewBox="0 0 140 130" fill="none" class="banner-svg-art">
+                <rect x="22" y="32" width="38" height="74" rx="12" stroke="#356AE6" stroke-width="2.2" fill="#FFFFFF"/>
+                <path d="M33 32V24C33 21.8 34.8 20 37 20H45C47.2 20 49 21.8 49 24V32" stroke="#356AE6" stroke-width="2.2" fill="#EEF2FA"/>
+                <line x1="32" y1="56" x2="50" y2="56" stroke="#769FE5" stroke-width="2" stroke-linecap="round"/>
+                <line x1="32" y1="64" x2="44" y2="64" stroke="#769FE5" stroke-width="2" stroke-linecap="round"/>
+                <rect x="70" y="52" width="46" height="42" rx="10" stroke="#766691" stroke-width="2" fill="#FFFFFF"/>
+                <path d="M72 52V45C72 42.8 73.8 41 76 41H110C112.2 41 114 42.8 114 45V52" stroke="#766691" stroke-width="2" fill="#F4EDF8"/>
+                <circle cx="94" cy="28" r="10" stroke="#356AE6" stroke-width="2.2" fill="#FFFFFF"/>
+                <line x1="102" y1="36" x2="114" y2="48" stroke="#356AE6" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </div>
+        </article>
+
+        {# 슬라이드 2: 성분 아카이브 #}
+        <article class="home-carousel-slide" role="group" aria-roledescription="slide" aria-label="2 / 4: 성분 아카이브" aria-hidden="true">
+          <div class="home-banner-card banner-theme-archive">
+            <div class="home-banner-content">
+              <h2 class="home-banner-title">화장품 속 성분을<br>더 자세히 알아보다</h2>
+              <p class="home-banner-desc">궁금했던 성분의 정보와 표기 내용을 확인해 보세요.</p>
+              <a href="#home-archive" class="home-banner-cta">성분 아카이브 보기</a>
+            </div>
+            <div class="home-banner-graphic" aria-hidden="true">
+              <svg viewBox="0 0 140 130" fill="none" class="banner-svg-art">
+                <rect x="25" y="18" width="90" height="96" rx="20" fill="#FFFFFF" stroke="#E5E8EF" stroke-width="1.5"/>
+                <polygon points="70,32 94,46 94,74 70,88 46,74 46,46" stroke="#356AE6" stroke-width="2.2" fill="none"/>
+                <circle cx="70" cy="60" r="6" stroke="#769FE5" stroke-width="2" fill="#FFFFFF"/>
+                <circle cx="70" cy="32" r="3.5" fill="#356AE6"/>
+                <circle cx="94" cy="74" r="3.5" fill="#766691"/>
+                <circle cx="46" cy="74" r="3.5" fill="#769FE5"/>
+                <line x1="42" y1="100" x2="80" y2="100" stroke="#356AE6" stroke-width="3" stroke-linecap="round"/>
+                <line x1="42" y1="107" x2="98" y2="107" stroke="#E5E8EF" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </div>
+        </article>
+
+        {# 슬라이드 3: 제품 비교 #}
+        <article class="home-carousel-slide" role="group" aria-roledescription="slide" aria-label="3 / 4: 제품 비교" aria-hidden="true">
+          <div class="home-banner-card banner-theme-compare">
+            <div class="home-banner-content">
+              <h2 class="home-banner-title">궁금했던 제품을<br>나란히 비교하다</h2>
+              <p class="home-banner-desc">제품의 전성분과 기능성 정보를 한눈에 확인해 보세요.</p>
+              <a href="/analysis?tab=compare" class="home-banner-cta">제품 비교하기</a>
+            </div>
+            <div class="home-banner-graphic" aria-hidden="true">
+              <svg viewBox="0 0 140 130" fill="none" class="banner-svg-art">
+                <rect x="18" y="26" width="38" height="84" rx="10" stroke="#356AE6" stroke-width="2" fill="#FFFFFF"/>
+                <rect x="28" y="18" width="18" height="10" rx="3" fill="#356AE6"/>
+                <line x1="26" y1="46" x2="48" y2="46" stroke="#769FE5" stroke-width="1.8" stroke-linecap="round"/>
+                <line x1="26" y1="54" x2="44" y2="54" stroke="#769FE5" stroke-width="1.8" stroke-linecap="round"/>
+                <rect x="84" y="26" width="38" height="84" rx="10" stroke="#766691" stroke-width="2" fill="#FFFFFF"/>
+                <rect x="94" y="18" width="18" height="10" rx="3" fill="#766691"/>
+                <line x1="92" y1="46" x2="114" y2="46" stroke="#B4A7D6" stroke-width="1.8" stroke-linecap="round"/>
+                <line x1="92" y1="54" x2="110" y2="54" stroke="#B4A7D6" stroke-width="1.8" stroke-linecap="round"/>
+                <circle cx="70" cy="68" r="14" fill="#EEF2FA" stroke="#356AE6" stroke-width="1.5"/>
+                <path d="M65 65l3-3 3 3M71 62H65M75 71l-3 3-3-3M69 74h6" stroke="#356AE6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+        </article>
+
+        {# 슬라이드 4: 루틴 분석 #}
+        <article class="home-carousel-slide" role="group" aria-roledescription="slide" aria-label="4 / 4: 루틴 분석" aria-hidden="true">
+          <div class="home-banner-card banner-theme-routine">
+            <div class="home-banner-content">
+              <h2 class="home-banner-title">내가 사용하는 제품의<br>조합을 살펴보다</h2>
+              <p class="home-banner-desc">나의 스킨케어 루틴을 데이터로 확인해 보세요.</p>
+              <a href="/analysis" class="home-banner-cta">루틴 분석하기</a>
+            </div>
+            <div class="home-banner-graphic" aria-hidden="true">
+              <svg viewBox="0 0 140 130" fill="none" class="banner-svg-art">
+                <circle cx="72" cy="65" r="48" fill="#F4EDF8" opacity="0.6"/>
+                <g transform="translate(14, 30)">
+                  <rect x="4" y="16" width="20" height="42" rx="5" stroke="#9CA3AF" stroke-width="1.5" fill="#FFFFFF"/>
+                  <rect x="8" y="12" width="12" height="5" rx="1.5" fill="#D1D5DB"/>
+                  <text x="14" y="72" text-anchor="middle" font-size="10" font-weight="600" fill="#6B7280">1</text>
+                </g>
+                <g transform="translate(42, 22)">
+                  <rect x="4" y="14" width="22" height="52" rx="6" stroke="#356AE6" stroke-width="2" fill="#FFFFFF"/>
+                  <rect x="8" y="8" width="14" height="7" rx="2" fill="#356AE6"/>
+                  <text x="15" y="80" text-anchor="middle" font-size="10" font-weight="700" fill="#356AE6">2</text>
+                </g>
+                <g transform="translate(72, 24)">
+                  <rect x="4" y="14" width="22" height="48" rx="6" stroke="#766691" stroke-width="2" fill="#FFFFFF"/>
+                  <rect x="8" y="8" width="14" height="7" rx="2" fill="#766691"/>
+                  <text x="15" y="78" text-anchor="middle" font-size="10" font-weight="700" fill="#766691">3</text>
+                </g>
+                <g transform="translate(102, 34)">
+                  <rect x="4" y="14" width="18" height="34" rx="5" stroke="#9CA3AF" stroke-width="1.5" fill="#FFFFFF"/>
+                  <rect x="7" y="10" width="12" height="5" rx="1.5" fill="#D1D5DB"/>
+                  <text x="13" y="62" text-anchor="middle" font-size="10" font-weight="600" fill="#6B7280">4</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </article>
+        </div>
       </div>
-      <div class="home-banner-graphic" aria-hidden="true">
-        <svg viewBox="0 0 160 140" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M10 110 C 60 40, 110 130, 160 60" stroke="#769FE5" stroke-width="2.5" stroke-linecap="round" opacity="0.45"/>
-          <circle cx="130" cy="55" r="32" fill="url(#banner-grad-1)" opacity="0.35"/>
-          <circle cx="100" cy="85" r="22" fill="url(#banner-grad-2)" opacity="0.4"/>
-          <circle cx="85" cy="40" r="5" fill="#356AE6"/>
-          <defs>
-            <linearGradient id="banner-grad-1" x1="98" y1="23" x2="162" y2="87" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#769FE5"/>
-              <stop offset="1" stop-color="#766691"/>
-            </linearGradient>
-            <linearGradient id="banner-grad-2" x1="78" y1="63" x2="122" y2="107" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#FFA3A1"/>
-              <stop offset="1" stop-color="#769FE5"/>
-            </linearGradient>
-          </defs>
-        </svg>
+
+      {# 캐러셀 인디케이터 #}
+      <div class="home-carousel-controls">
+        <div class="home-carousel-dots" role="tablist" aria-label="배너 선택">
+          <button type="button" class="home-carousel-dot is-active" role="tab" aria-selected="true" aria-label="1번 슬라이드: 제품 탐색" data-slide-index="0"></button>
+          <button type="button" class="home-carousel-dot" role="tab" aria-selected="false" aria-label="2번 슬라이드: 성분 아카이브" data-slide-index="1"></button>
+          <button type="button" class="home-carousel-dot" role="tab" aria-selected="false" aria-label="3번 슬라이드: 제품 비교" data-slide-index="2"></button>
+          <button type="button" class="home-carousel-dot" role="tab" aria-selected="false" aria-label="4번 슬라이드: 루틴 분석" data-slide-index="3"></button>
+        </div>
       </div>
     </div>
   </section>
@@ -129,7 +226,7 @@
     </div>
   </section>
 
-  {# 4. 제품 둘러보기 (가로 스크롤 구조) #}
+  {# 4. 제품 둘러보기 (가로 스크롤 카드) #}
   <section class="home-products-section" aria-label="등록된 제품 둘러보기">
     <div class="home-section-header">
       <div class="home-section-title-wrap">
@@ -175,7 +272,6 @@
       {% endfor %}
     </div>
     {% else %}
-    {# 백엔드에서 items가 아직 전달되지 않거나 비어있을 때 안내 상태 #}
     <div class="card home-intro-card">
       <div class="home-intro-content">
         <img src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="" class="home-intro-symbol" width="40" height="32">
@@ -192,8 +288,82 @@
     {% endif %}
   </section>
 
-  {# 5. 성분 아카이브 영역 #}
-  <section class="home-archive-section" aria-label="성분 아카이브">
+  {# 5. 분석 기능 바로가기 (제품 비교, 루틴 분석 2개 카드) #}
+  <section class="home-analysis-shortcuts-section" aria-label="분석 기능 바로가기">
+    <div class="home-section-header">
+      <div class="home-section-title-wrap">
+        <h2 class="home-section-title">분석 기능 바로가기</h2>
+        <p class="home-section-sub">제품과 루틴을 데이터로 확인해 보세요.</p>
+      </div>
+    </div>
+    <div class="home-shortcuts-grid-2">
+      <div class="home-shortcut-card">
+        <h3 class="home-shortcut-title">제품 비교</h3>
+        <p class="home-shortcut-desc">두 제품의 성분과 정보를<br>나란히 비교해 보세요.</p>
+        <div class="home-shortcut-graphic-box box-compare" aria-hidden="true">
+          <svg class="home-shortcut-svg" viewBox="0 0 160 110" fill="none">
+            <!-- Left bottle (Brand Primary Blue #356AE6) -->
+            <rect x="26" y="30" width="32" height="54" rx="9" fill="#FFFFFF" stroke="#356AE6" stroke-width="2"/>
+            <rect x="34" y="22" width="16" height="8" rx="2.5" fill="#356AE6"/>
+            <line x1="33" y1="48" x2="51" y2="48" stroke="#769FE5" stroke-width="2" stroke-linecap="round"/>
+            <line x1="33" y1="58" x2="47" y2="58" stroke="#D1D5DB" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="33" y1="68" x2="43" y2="68" stroke="#E5E7EB" stroke-width="1.8" stroke-linecap="round"/>
+            <!-- Center exchange icon -->
+            <circle cx="80" cy="57" r="12" fill="#FFFFFF" stroke="#D3DEF5" stroke-width="1.5"/>
+            <path d="M74 53h10M81 50l3 3-3 3" stroke="#356AE6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M86 61H76M79 58l-3 3 3 3" stroke="#356AE6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Right jar (Brand Purple #766691) -->
+            <rect x="102" y="36" width="32" height="8" rx="2.5" fill="#F4EDF8" stroke="#766691" stroke-width="1.8"/>
+            <rect x="98" y="44" width="40" height="40" rx="8" fill="#FFFFFF" stroke="#766691" stroke-width="2"/>
+            <rect x="106" y="56" width="24" height="3.5" rx="1.75" fill="#766691"/>
+            <line x1="108" y1="68" x2="128" y2="68" stroke="#D1D5DB" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <a href="/analysis?tab=compare" class="home-shortcut-btn btn-compare">
+          <span>비교하러 가기</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14">
+            <path d="m9 18 6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg>
+        </a>
+      </div>
+
+      <div class="home-shortcut-card">
+        <h3 class="home-shortcut-title">루틴 분석</h3>
+        <p class="home-shortcut-desc">사용 중인 스킨케어 루틴의<br>구성을 살펴보세요.</p>
+        <div class="home-shortcut-graphic-box box-routine" aria-hidden="true">
+          <svg class="home-shortcut-svg" viewBox="0 0 180 110" fill="none">
+            <!-- Dashed connecting line -->
+            <line x1="20" y1="46" x2="160" y2="46" stroke="#D1D5DB" stroke-width="1.8" stroke-dasharray="3.5 3.5"/>
+            <!-- Bottle 1 -->
+            <rect x="26" y="28" width="12" height="6" rx="2" fill="#D1D5DB"/>
+            <rect x="20" y="34" width="24" height="40" rx="7" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.8"/>
+            <text x="32" y="88" text-anchor="middle" font-size="11" font-weight="600" fill="#6B7280">1</text>
+            <!-- Bottle 2 (Brand Blue #356AE6) -->
+            <rect x="64" y="20" width="14" height="7" rx="2" fill="#356AE6"/>
+            <rect x="58" y="27" width="26" height="47" rx="8" fill="#FFFFFF" stroke="#356AE6" stroke-width="2"/>
+            <text x="71" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#356AE6">2</text>
+            <!-- Bottle 3 (Brand Purple #766691) -->
+            <rect x="102" y="20" width="14" height="7" rx="2" fill="#766691"/>
+            <rect x="96" y="27" width="26" height="47" rx="8" fill="#FFFFFF" stroke="#766691" stroke-width="2"/>
+            <text x="109" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#766691">3</text>
+            <!-- Bottle 4 -->
+            <rect x="142" y="28" width="12" height="6" rx="2" fill="#D1D5DB"/>
+            <rect x="136" y="34" width="24" height="40" rx="7" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.8"/>
+            <text x="148" y="88" text-anchor="middle" font-size="11" font-weight="600" fill="#6B7280">4</text>
+          </svg>
+        </div>
+        <a href="/analysis" class="home-shortcut-btn btn-routine">
+          <span>분석하러 가기</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14">
+            <path d="m9 18 6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  {# 6. 성분 아카이브 (오류 수정: /analysis 잘못된 연결 차단 및 연동 준비 상태 안내) #}
+  <section class="home-archive-section" id="home-archive" aria-label="성분 아카이브">
     <div class="home-section-header">
       <div class="home-section-title-wrap">
         <h2 class="home-section-title">성분 아카이브</h2>
@@ -202,31 +372,206 @@
     </div>
     <div class="home-archive-scroll">
       <div class="home-archive-card">
-        <span class="home-archive-badge badge-dict">성분 사전</span>
+        <div class="home-archive-card-top">
+          <span class="home-archive-badge badge-dict">성분 사전</span>
+          <span class="home-status-tag">연동 대기</span>
+        </div>
         <h3 class="home-archive-name">나이아신아마이드</h3>
         <p class="home-archive-desc">전성분 표기 및 기능성 고시 등록 여부를 확인할 수 있어요.</p>
-        <a href="/analysis" class="home-archive-link">
-          <span>성분 정보 살펴보기</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-        </a>
+        <div class="home-archive-action-wrap">
+          <span class="home-archive-disabled-notice" aria-disabled="true">
+            <span>성분 정보 준비 중</span>
+          </span>
+        </div>
       </div>
 
       <div class="home-archive-card">
-        <span class="home-archive-badge badge-label">표기 확인</span>
+        <div class="home-archive-card-top">
+          <span class="home-archive-badge badge-label">표기 확인</span>
+          <span class="home-status-tag">연동 대기</span>
+        </div>
         <h3 class="home-archive-name">알레르기 유발 성분</h3>
         <p class="home-archive-desc">식약처 고시 성분 표기 여부와 전성분 목록을 대조해 보세요.</p>
-        <a href="/analysis" class="home-archive-link">
-          <span>표기 기준 보기</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-        </a>
+        <div class="home-archive-action-wrap">
+          <span class="home-archive-disabled-notice" aria-disabled="true">
+            <span>표기 기준 준비 중</span>
+          </span>
+        </div>
       </div>
     </div>
   </section>
 
-  {# 6. 서비스 안내 및 비의료 고지 푸터 #}
+  {# 7. 카테고리별 둘러보기 (세로형 리스트) #}
+  <section class="home-category-list-section" aria-label="카테고리별 둘러보기">
+    <div class="home-section-header">
+      <div class="home-section-title-wrap">
+        <h2 class="home-section-title">카테고리별 둘러보기</h2>
+        <p class="home-section-sub">원하는 카테고리의 전체 제품을 한눈에 탐색해 보세요.</p>
+      </div>
+    </div>
+    <nav class="home-category-list" aria-label="카테고리별 전체 보기 목록">
+      <a href="/search?purpose=explore&category=cleanser" class="home-category-list-item">
+        <div class="home-category-list-left">
+          <span class="home-category-num">01</span>
+          <span class="home-category-list-name">클렌저 전체 보기</span>
+        </div>
+        <span class="home-category-arrow" aria-hidden="true">&rsaquo;</span>
+      </a>
+
+      <a href="/search?purpose=explore&category=toner" class="home-category-list-item">
+        <div class="home-category-list-left">
+          <span class="home-category-num">02</span>
+          <span class="home-category-list-name">토너 전체 보기</span>
+        </div>
+        <span class="home-category-arrow" aria-hidden="true">&rsaquo;</span>
+      </a>
+
+      <a href="/search?purpose=explore&category=ampoule" class="home-category-list-item">
+        <div class="home-category-list-left">
+          <span class="home-category-num">03</span>
+          <span class="home-category-list-name">앰플 전체 보기</span>
+        </div>
+        <span class="home-category-arrow" aria-hidden="true">&rsaquo;</span>
+      </a>
+
+      <a href="/search?purpose=explore&category=lotion%2Fcream" class="home-category-list-item">
+        <div class="home-category-list-left">
+          <span class="home-category-num">04</span>
+          <span class="home-category-list-name">로션/크림 전체 보기</span>
+        </div>
+        <span class="home-category-arrow" aria-hidden="true">&rsaquo;</span>
+      </a>
+
+      <a href="/search?purpose=explore&category=suncare" class="home-category-list-item">
+        <div class="home-category-list-left">
+          <span class="home-category-num">05</span>
+          <span class="home-category-list-name">선케어 전체 보기</span>
+        </div>
+        <span class="home-category-arrow" aria-hidden="true">&rsaquo;</span>
+      </a>
+    </nav>
+  </section>
+
+  {# 8. 서비스 안내 및 비의료 고지 푸터 #}
   <footer class="home-service-footer">
     <p class="home-footer-brand">BEAUTY ARCHIVE · 제품 정보 및 전성분 데이터 탐색 서비스</p>
     <p class="home-footer-disclaimer">정보 제공 목적이며 의학적 진단·처방을 대신하지 않습니다.</p>
   </footer>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+  // 홈 화면 메인 배너 캐러셀 (자동 롤링 및 인디케이터)
+  const carousel = document.querySelector('.home-carousel');
+  const track = document.getElementById('home-banner-track');
+  if (!carousel || !track) return;
+
+  const slides = Array.from(track.querySelectorAll('.home-carousel-slide'));
+  const dots = Array.from(carousel.querySelectorAll('.home-carousel-dot'));
+
+  if (slides.length <= 1) return;
+
+  let currentIndex = 0;
+  let timer = null;
+  const INTERVAL = 4500; // 4.5초 간격 자동 전환
+
+  // prefers-reduced-motion 확인: 모션 감소 선호 시 자동 전환 비활성화
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function updateSlide(index) {
+    currentIndex = (index + slides.length) % slides.length;
+    track.style.transform = `translateX(-${currentIndex * 100}%)`;
+
+    slides.forEach((slide, idx) => {
+      const isActive = idx === currentIndex;
+      slide.classList.toggle('is-active', isActive);
+      slide.setAttribute('aria-hidden', isActive ? 'false' : 'true');
+    });
+
+    dots.forEach((dot, idx) => {
+      const isActive = idx === currentIndex;
+      dot.classList.toggle('is-active', isActive);
+      dot.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    });
+  }
+
+  function nextSlide() {
+    updateSlide(currentIndex + 1);
+  }
+
+  function startAutoplay() {
+    if (prefersReducedMotion) return;
+    stopAutoplay();
+    timer = setInterval(nextSlide, INTERVAL);
+  }
+
+  function stopAutoplay() {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+  }
+
+  // 인디케이터 도트 클릭
+  dots.forEach((dot) => {
+    dot.addEventListener('click', function() {
+      const idx = parseInt(this.getAttribute('data-slide-index'), 10);
+      if (!isNaN(idx)) {
+        updateSlide(idx);
+        startAutoplay();
+      }
+    });
+  });
+
+  // 호버 및 키보드 포커스 시 일시 정지 후 복귀
+  carousel.addEventListener('mouseenter', stopAutoplay);
+  carousel.addEventListener('mouseleave', startAutoplay);
+
+  carousel.addEventListener('focusin', stopAutoplay);
+  carousel.addEventListener('focusout', startAutoplay);
+
+  // 모바일 터치 스와이프 지원
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchEndX = 0;
+  let isSwiping = false;
+
+  track.addEventListener('touchstart', (e) => {
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    isSwiping = true;
+    stopAutoplay();
+  }, { passive: true });
+
+  track.addEventListener('touchmove', (e) => {
+    if (!isSwiping) return;
+    touchEndX = e.touches[0].clientX;
+  }, { passive: true });
+
+  track.addEventListener('touchend', (e) => {
+    if (!isSwiping) return;
+    isSwiping = false;
+    const diffX = touchStartX - touchEndX;
+    const diffY = Math.abs(e.changedTouches[0].clientY - touchStartY);
+
+    // 수평 스와이프 판단 (최소 40px 이동, 수직 스크롤 오작동 방지)
+    if (Math.abs(diffX) > 40 && Math.abs(diffX) > diffY) {
+      if (diffX > 0) {
+        updateSlide(currentIndex + 1);
+      } else {
+        updateSlide(currentIndex - 1);
+      }
+    }
+    startAutoplay();
+  });
+
+  // 초기 자동 롤링 시작
+  updateSlide(0);
+  if (!prefersReducedMotion) {
+    startAutoplay();
+  }
+})();
+</script>
 {% endblock %}
