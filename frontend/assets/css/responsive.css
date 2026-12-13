@@ -201,3 +201,24 @@
 .app-shell .search-combobox .search-result button[data-add-to-vanity] { width: auto; flex: none; min-height: 48px; height: 48px; margin: 0; padding: 0 16px; background: #fff; color: #363346; border: 1px solid #D8D7E0; font-size: 13px; border-radius: 12px; }
 #owned-products { scroll-margin-top: 72px; }
 .owned-routines { margin-top: 10px; }
+
+
+/* ─── 홈 및 상세 화면 반응형 보완 (관리: H) ───────────────────────── */
+@media (min-width: 900px) {
+  .home-shortcuts-grid { grid-template-columns: repeat(2, 1fr); }
+  .home-category-grid { gap: 12px; }
+  .category-chip { padding: 16px 8px; }
+  .category-chip-icon { font-size: 24px; }
+  .category-chip-label { font-size: 13px; }
+  .product-detail-hero-body { gap: 24px; }
+  .product-detail-img { width: 120px; height: 120px; }
+  .product-detail-actions { flex-direction: row; }
+  .product-detail-actions form { flex: 1; }
+  .product-detail-actions .btn { flex: 1; }
+}
+
+@media (max-width: 480px) {
+  .category-chip-label { font-size: 11px; }
+  .category-chip { padding: 10px 2px; }
+  .mobile-account-link span { display: none; }
+}

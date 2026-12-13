@@ -2,8 +2,8 @@
 {% extends "base.html" %}
 {% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'profile' %}
 {% set is_root_page = true %}
-{% block title %}내 정보 — Beauty Archive{% endblock %}
-{% block page_title %}내 정보{% endblock %}
+{% block title %}마이 아카이브 — Beauty Archive{% endblock %}
+{% block page_title %}마이 아카이브{% endblock %}
 {% block content %}
 
 {# 1. 상단 안내: 닉네임 유무에 따른 타이틀 #}
@@ -119,7 +119,6 @@
 
 {# 3. 내 화장대 바로가기 #}
 <a class="menu-card card menu-card-compact" href="/vanity"><span class="menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 12h16M12 4v16"/></svg></span><span><strong>내 화장대</strong></span><span class="menu-arrow">›</span></a>
-<a class="menu-card card menu-card-compact" href="/history"><span class="menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span><span><strong>내 분석·비교 기록</strong></span><span class="menu-arrow">›</span></a>
 
 {# 4. 내 분석·비교 기록 바로가기 #}
 <a class="menu-card card menu-card-compact" href="/history"><span class="menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span><span><strong>내 분석·비교 기록</strong></span><span class="menu-arrow">›</span></a>

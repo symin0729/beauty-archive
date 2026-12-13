@@ -110,11 +110,31 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 번호 | 날짜 | 받는 사람 | 요청 | 상태 |
 |---|---|---|---|---|
+| H-6 | 12-13 | M | 홈 화면 신설 및 하단 내비게이션 개편에 따른 백엔드 API/라우트 변경 요청 (GET /home, GET /products/{product_id}, 첫 진입/온보딩 /home 리다이렉트, 검색 purpose=explore 지원) | 보냄 |
 | H-5 | 12-12 | J | 회원·비회원 정책 변경에 따른 데이터 스키마 및 시드 규격 영향 없음(변경사항 0건) 공유 | 알림 |
 | H-4 | 12-12 | M | 회원·비회원 차별화 정책 및 In-place Upgrade 구현(auth 라우터, 프로필 회원 전용화, 테스트 보강) 검토 요청 | 보냄 |
 | H-3 | 12-12 | M | 화면설계서 v3.6 반영에 따른 공통규칙(4.3·부록 A) 및 API 명세서(5장)의 S-00 온보딩 2단계 분리 플로우 설명 동기화 요청 | 보냄 |
 | H-2 | 12-12 | M | M-7(동의 체크박스 2종 및 처리방침 ⑤ 쿠키 추가) 반영 완료 확인 및 M-7 상태 '끝남' 갱신 요청 | 보냄 |
 | H-1 | 12-11 | M | 화면설계서 v3.3·API 명세서 v1.8·공통규칙의 화면 연결 기록 확인 및 추가된 분석·비교 서버 코드 검토 (문서 동기화 완료) | 코드 검토 대기 |
+
+### H-6 자세히
+
+1. **작업 개요 및 목적:**
+   - PM 승인 사항에 따라 서비스 최초 진입 및 온보딩 완료 후 이동 위치를 기존 `/vanity`에서 `/home`으로 변경하고, 하단 내비게이션을 4개 탭(`홈 /home`, `내 화장대 /vanity`, `통합 분석 /analysis`, `마이 아카이브 /me`)으로 개편합니다.
+   - 프론트엔드 템플릿(`home.html`, `detail.html`, `search.html`, `base.html` 등) 및 CSS 작업은 완료되었으며, 백엔드 라우트 및 핸들러 연동을 요청합니다. 상세 변경 요청서는 [`frontend/docs/홈_백엔드API변경요청서_v1.0.md`](../../frontend/docs/홈_백엔드API변경요청서_v1.0.md)를 참고해 주세요.
+2. **백엔드 M 요청 상세 사항:**
+   - **`GET /home` 페이지 라우트 신설**:
+     - `require_user_id`를 적용하여 미동의 방문자는 `/`로 자동 리다이렉트(동의 절차 우회 차단).
+     - `items`: `SUMMARY_COLUMNS` 기준 제품 목록(20~24건, 기본 정렬) 및 `vanity_product_ids`: 현재 사용자의 화장대 등록 제품 ID 세트 전달.
+   - **`GET /products/{product_id}` 페이지 라우트 신설**:
+     - `service.get_product_facts(db, product_id)` 및 `in_vanity: bool`을 `product` 객체로 `features/products/detail.html`에 전달.
+     - 미등록 제품은 404(`PRODUCT_NOT_FOUND`) 처리.
+   - **`GET /search`의 `purpose=explore` 허용**:
+     - `backend/features/products/pages.py`의 `PURPOSES` 튜플에 `"explore"` 추가.
+   - **첫 진입 및 온보딩 리다이렉트 갱신**:
+     - `backend/features/profile/pages.py`: `GET /` 및 `POST /start`의 리다이렉트 대상을 `/home`으로 변경. (단, `POST /profile` 저장은 기존 `/vanity` 유지).
+     - `backend/features/auth/service.py`: `DEFAULT_RETURN_TO = "/home"`, `SAFE_PATH_PREFIXES`에 `"/home"` 추가.
+   - **테스트 단언문 갱신**: `tests/features/profile/test_start.py`의 location 단언문을 `"/home"`으로 갱신.
 
 ### H-5 자세히
 
