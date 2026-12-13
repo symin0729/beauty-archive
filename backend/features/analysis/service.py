@@ -5,10 +5,12 @@ import json
 from sqlalchemy.orm import Session
 from backend.common.clock import now_iso
 from backend.common.errors import AppError
-from backend.config import DATA_VERSION, RULE_VERSION, ROUTINE_TYPES, ROUTINE_LABELS
+from backend.config import (DATA_VERSION, RULE_VERSION, ROUTINE_TYPES, ROUTINE_LABELS, ROUTINE_STEPS,
+                            FUNCTIONAL_TAGS_VERIFIED_ONLY)
 from backend.features.products import service as products
 from backend.features.vanity import service as vanity
 from backend.features.analysis import repository
+from backend.features.analysis.functional import functional_overlap
 
 
 def compare(db: Session, user_id: int, base_product_id: int, product_ids: list[int]) -> dict:
@@ -33,8 +35,15 @@ def shared_ingredient_ids(columns: list[dict]) -> list[int]:
     return sorted(iid for iid, n in counts.items() if n >= 2)
 
 
-def overlap_report(facts: list[dict]) -> dict:
-    """AC-04·AC-09·AC-14: 제품별 중복 제거, 미매핑·제외 범위를 보존."""
+def overlap_report(facts: list[dict], verified_tags: set[tuple[int, str]] | None = None) -> dict:
+    """AC-04·AC-09·AC-14: 제품별 중복 제거, 미매핑·제외 범위를 보존.
+
+    결정표 J1 (12-13 팀 결정, planning/05):
+    - 🟠 overlap_found = 같은 기능성 태그 또는 같은 고시 성분 11개가 2개 이상 제품에 있음 (functional.py)
+    - 🟡 partial = 전성분이 없거나 검수가 안 끝나 분석에서 뺀 제품이 있음. 성분 미연결은 missing에만 적음
+    - 공통 성분(정제수 등)은 판정에 쓰지 않고 common_ingredients에 그대로 보여 줌 (화면은 접기)
+    - verified_tags: 셀 기능성 태그. None이면 모든 태그 (analyze_routine이 설정에 따라 넘김)
+    """
     records, missing = [], []
     by_ingredient = defaultdict(set)
     names = {}
@@ -65,19 +74,65 @@ def overlap_report(facts: list[dict]) -> dict:
                         "detail": "고른 루틴에 제품이 없어요." if not facts else "비교 가능한 제품이 2개 미만이에요."})
     items = [{"ingredient_id": iid, "standard_name": names[iid], "product_ids": sorted(pids)}
              for iid, pids in sorted(by_ingredient.items()) if len(pids) >= 2]
-    status = "pending" if count < 2 else "partial" if missing else "overlap_found" if items else "no_overlap"
-    return {"products": records, "result_status": status, "common_ingredients": {"status": status, "items": items},
-            "functional_overlap": {"status": "pending", "items": []}, "general_overlap": None, "missing": missing}
+    functional = functional_overlap(facts, verified_tags)
+    excluded = any(not r["included"] for r in records)
+    status = "pending" if count < 2 else "partial" if excluded else "overlap_found" if functional["found"] else "no_overlap"
+    common_status = status if status in ("pending", "partial") else "overlap_found" if items else "no_overlap"
+    return {"products": records, "result_status": status, "common_ingredients": {"status": common_status, "items": items},
+            "functional_overlap": {"status": status, "items": functional["tags"], "ingredients": functional["ingredients"]},
+            "general_overlap": None, "missing": missing}
+
+
+def _routine_steps(db: Session, user_id: int, routine_type: str) -> list[dict]:
+    if routine_type not in ROUTINE_TYPES:
+        raise AppError("INVALID_REQUEST")
+    return next(r for r in vanity.get_vanity(db, user_id)["routines"] if r["routine_type"] == routine_type)["steps"]
+
+
+def _verified_tags(db: Session, facts: list[dict]) -> set[tuple[int, str]] | None:
+    """루틴 분석에서 셀 기능성 태그. 발표판 스위치(config)가 꺼져 있으면 None = 모든 태그."""
+    if not FUNCTIONAL_TAGS_VERIFIED_ONLY:
+        return None
+    return repository.select_verified_claims(db, [f["product"]["product_id"] for f in facts])
 
 
 def analyze_routine(db: Session, user_id: int, routine_type: str) -> dict:
-    if routine_type not in ROUTINE_TYPES:
-        raise AppError("INVALID_REQUEST")
-    routine = next(r for r in vanity.get_vanity(db, user_id)["routines"] if r["routine_type"] == routine_type)
-    facts = [products.get_product_facts(db, s["product"]["product_id"]) for s in routine["steps"] if s["product"]]
+    steps = _routine_steps(db, user_id, routine_type)
+    facts = [products.get_product_facts(db, s["product"]["product_id"]) for s in steps if s["product"]]
+    verified = _verified_tags(db, facts)
     result = {"created_at": now_iso(), "analysis_type": "routine", "routine_type": routine_type,
-              "replacement": None, "routine_report": overlap_report(facts), "replaced_report": None,
+              "replacement": None, "routine_report": overlap_report(facts, verified), "replaced_report": None,
               "pair_comparison": None, "data_version": DATA_VERSION, "rule_version": RULE_VERSION}
+    return repository.save(db, "analysis", user_id, result)
+
+
+def analyze_replace(db: Session, user_id: int, routine_type: str, category: str, new_product_id: int) -> dict:
+    """4-9 루틴 분석 #1·#2·#3: 루틴의 한 단계 제품 A를 새 제품 B로 바꿔 보면.
+
+    - 실제 루틴은 바꾸지 않는다. #1 지금 루틴, #2 A 대신 B를 넣은 루틴(#1과 같은 판정, 결정표 J1),
+      #3 A·B 두 제품만 나란히 (제품 간 비교 표와 같은 모양, A가 기준).
+    - B는 화장대에 없어도 된다. B의 카테고리는 바꿀 단계와 같아야 한다.
+    """
+    if category not in ROUTINE_STEPS:
+        raise AppError("INVALID_REQUEST")
+    steps = _routine_steps(db, user_id, routine_type)
+    step = next(s for s in steps if s["category"] == category)
+    after = products.get_product_facts(db, new_product_id)  # 없는 제품이면 PRODUCT_NOT_FOUND
+    if step["product"] is None or after["product"]["category"] != category \
+            or after["product"]["product_id"] == step["product"]["product_id"]:
+        raise AppError("INVALID_REQUEST")
+    facts = [products.get_product_facts(db, s["product"]["product_id"]) for s in steps if s["product"]]
+    before = next(f for f in facts if f["product"]["product_id"] == step["product"]["product_id"])
+    replaced = [after if f is before else f for f in facts]  # 같은 단계 자리에 B
+    verified = _verified_tags(db, facts + [after])
+    pair = [before, after]
+    result = {"created_at": now_iso(), "analysis_type": "replace", "routine_type": routine_type,
+              "replacement": {"category": category, "before_product": before["product"], "after_product": after["product"]},
+              "routine_report": overlap_report(facts, verified),
+              "replaced_report": overlap_report(replaced, verified),
+              "pair_comparison": {"base_product_id": before["product"]["product_id"], "columns": pair,
+                                  "shared_ingredient_ids": shared_ingredient_ids(pair)},
+              "data_version": DATA_VERSION, "rule_version": RULE_VERSION}
     return repository.save(db, "analysis", user_id, result)
 
 
@@ -115,8 +170,8 @@ def list_history(db: Session, user_id: int, limit: int = 50) -> list[dict]:
         analysis_type = row.get("analysis_type") or data.get("analysis_type")
         if analysis_type == "replace":
             replacement = data.get("replacement") or {}
-            old_name = replacement.get("replaced_product", {}).get("product_name", "")
-            new_name = replacement.get("new_product", {}).get("product_name", "")
+            old_name = replacement.get("before_product", {}).get("product_name", "")  # API 4-8 이름
+            new_name = replacement.get("after_product", {}).get("product_name", "")
             if old_name and new_name:
                 title = f"{routine_label} 분석 ({old_name} → {new_name})"
             else:
