@@ -64,3 +64,16 @@ def delete(db: Session, kind: str, user_id: int, record_id: int) -> bool:
     )
     db.commit()
     return result.rowcount > 0
+
+
+def select_verified_claims(db: Session, product_ids: list[int]) -> set[tuple[int, str]]:
+    """검토 끝난(`verified`) 기능성 줄의 (제품 번호, 기능 번호). 루틴 분석 기능성 중복에서만 쓴다 (J-4 B)."""
+    if not product_ids:
+        return set()
+    marks = ", ".join(f":p{i}" for i in range(len(product_ids)))
+    rows = db.execute(
+        text(f"SELECT product_id, functional_category_id FROM functional_cosmetics_claim "
+             f"WHERE verification_status = 'verified' AND product_id IN ({marks})"),
+        {f"p{i}": pid for i, pid in enumerate(product_ids)},
+    ).all()
+    return {(r[0], r[1]) for r in rows}
