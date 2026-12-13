@@ -8,5 +8,5 @@
 {% set columns = result.columns %}{% include 'common/components/comparison_table.html' %}
 <p class="version-note">만든 시각 {{ result.created_at }}<br>데이터 {{ result.data_version }} / 규칙 {{ result.rule_version }}</p>
 <a class="btn btn-primary" href="/search?purpose=compare&base_product_id={{ result.base_product_id }}{% for col in result.columns[1:] %}&product_ids={{ col.product.product_id }}{% endfor %}">다른 제품 담기</a>
-<a class="btn btn-secondary" style="margin-top:10px" href="/vanity">내 화장대로</a>
+<a class="btn btn-secondary u-mt-10" href="/vanity">내 화장대로</a>
 {% endblock %}

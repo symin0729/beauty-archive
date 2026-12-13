@@ -45,7 +45,7 @@
 - [x] 브라우저에서 모바일 프로필·검색, PC 검색·상단 메뉴와 검색 조건 유지·드롭다운 닫기를 확인
 - [ ] 실제 휴대폰 키보드·기기별 안전 영역·전체 운영 환경 검수 (브라우저 화면 크기 변경만으로 완료 처리하지 않음)
 - [x] 중복 제목·장식용 영문/번호·분석 그라데이션 정리, 최종 검색 드롭다운과 모바일 심볼/제목/내 정보 한 줄을 화면설계서 v3.1에 반영
-- [ ] 남은 템플릿 인라인 스타일·CSS 정리 범위 검토
+- [x] 남은 템플릿 인라인 스타일·CSS 정리 범위 검토 (8개 템플릿 인라인 스타일 제거 및 app.css 공통/컴포넌트 클래스화 완료)
 
 **회원·비회원 정책 및 In-place Upgrade 반영 (12-12)**
 - [x] 회원·비회원 차별화 정책 반영 (비회원 화장대/분석/비교 전면 보장, 피부 프로필 회원 전용 Should 전환, 온보딩 완료 시 `/vanity` 직행)
@@ -173,6 +173,7 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 날짜 | 작업명 | 수정 파일 | 주요 변경 내용 | 테스트 결과 | Git 상태 | 다른 담당자가 알아야 할 사항 |
 |---|---|---|---|---|---|---|
+| 12-13 | 전 템플릿 인라인 스타일 제거 및 app.css 클래스화 | `frontend/assets/css/app.css`<br>`frontend/features/**/*.html` (8개 템플릿) | • 8개 HTML 템플릿 내 남아 있던 임시 인라인 스타일(총 86건) 전면 제거.<br>• 여백 유틸리티(`u-mt-*`, `u-mb-*` 등) 및 컴포넌트 전용 클래스(`login-guide-*`, `me-*`, `privacy-*` 등)를 `app.css`로 일원화.<br>• 전체 템플릿 내 잔여 인라인 스타일 0건 달성. | `.\.venv\Scripts\pytest.exe` (121 통과) | 커밋 완료 | **공통**: 전 템플릿 인라인 스타일 정리 완료. 신규 마크업 작성 시 `app.css` 클래스 참조 필수 |
 | 12-12 | H 작업 산출물 전용 폴더(`frontend/docs/`) 신설 및 보고서 이동 | `docs/team/H_프론트엔드.md`<br>`frontend/docs/` | • 3-1절에 산출물 기본 저장 경로(`frontend/docs/`) 명시.<br>• 기 작성 보고서([회원관리_회원비회원정책반영_v1.0.md](../../frontend/docs/회원관리_회원비회원정책반영_v1.0.md))를 `frontend/docs/`로 이동 완료. | `.\.venv\Scripts\pytest.exe` (121 통과) | Push 완료 | **M**: H 전용 산출물 문서가 `frontend/docs/`에 관리됨을 공유 (PR 머지 시 참고) |
 | 12-12 | 회원·비회원 차별화 정책 및 In-place Upgrade 회원 전환 구현 | `backend/common/auth.py`<br>`backend/common/errors.py`<br>`backend/features/auth/*`<br>`backend/features/profile/*`<br>`frontend/features/auth/*`<br>`frontend/features/profile/*`<br>`docs/*`<br>`tests/*` | • In-place Upgrade 구현 (신규 가입 시 guest `app_user` 레코드를 member로 승격, `user_id` 보존으로 화장대/루틴/동의일시 일체 보존).<br>• 기존 회원 로그인 시 비회원 데이터 병합 없이 격리 유지.<br>• 비회원 핵심 기능 전면 보장 및 피부 프로필 회원 전용화(Should, 403 `MEMBER_ONLY` 및 `/auth/login-guide` 리다이렉트).<br>• 마이아카이브(`/me`) 3-State 프로필 카드 및 회원 로그아웃 구현.<br>• 온보딩 약관 동의 후 화장대(`/vanity`) 직행 반영.<br>• 관련 기준 문서(MVP범위, 공통규칙, API명세서, 화면설계서 v3.7) 최신화 및 전체 121개 테스트 100% 통과.<br>• 산출물 보고서 [회원관리_회원비회원정책반영_v1.0.md](../../frontend/docs/회원관리_회원비회원정책반영_v1.0.md) 작성 완료. | `.\.venv\Scripts\pytest.exe` (121 통과) | Push 완료 | **M**: In-place Upgrade 백엔드 로직 및 API 명세 동기화 확인 요청 (H-4)<br>**J**: DB 스키마 및 시드 데이터 변경 없음 공유<br>**[PM 판단 필요]**: 실제 상용 OAuth Client ID/Secret 발급 및 배포 환경 환경변수 주입 방안 수립 |
 | 12-12 | AI/IDE 분석 및 작업 결과 파일 작성 규칙 추가 (H 전용) | `docs/team/H_프론트엔드.md` | • 3-1절 신설: IDE/AI가 H의 분석 또는 작업 결과를 파일로 작성할 때 지켜야 할 규칙(Markdown 형식, 파일명 명명 규칙, 상단 메타데이터, 필수 구분 항목, 코드 변경 여부, 미검증 사항 표시 등)을 문서화. | 미실행 (문서 작업) | Push 완료 | 없음 (H 전용 규칙) |

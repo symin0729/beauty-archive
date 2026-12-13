@@ -7,42 +7,40 @@
 {% block page_title %}로그인 안내{% endblock %}
 
 {% block content %}
-<div class="login-guide-wrap" style="max-width: 480px; margin: 0 auto; padding: 24px 16px 40px; text-align: center;">
-  <div style="width: 64px; height: 64px; margin: 20px auto 16px; background: #F1EFFA; border-radius: 50%; display: grid; place-items: center; color: var(--color-action, #356AE6);">
+<div class="login-guide-wrap">
+  <div class="login-guide-icon">
     <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
       <circle cx="12" cy="7" r="4"></circle>
     </svg>
   </div>
 
-  <h2 style="font-size: 20px; font-weight: 700; color: #1F2937; margin-bottom: 8px; line-height: 1.4;">
+  <h2 class="login-guide-title">
     피부 프로필은 회원 전용 기능이에요
   </h2>
-  <p style="font-size: 14px; color: #646A76; line-height: 1.6; margin-bottom: 28px;">
+  <p class="login-guide-desc">
     내 피부 타입과 고민을 저장하고 맞춤형 화장대를 관리해 보세요.<br>
     지금 로그인하면 기존에 등록한 화장대와 기록이 그대로 연결돼요.
   </p>
 
-  <div style="background: #F8F9FA; border: 1px solid #E5E7EB; border-radius: 16px; padding: 18px 16px; margin-bottom: 32px; text-align: left;">
-    <div style="font-size: 13px; font-weight: 700; color: #374151; margin-bottom: 10px;">회원이 되면 이런 점이 좋아요</div>
-    <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: #4B5563; line-height: 1.8;">
+  <div class="login-guide-box">
+    <div class="login-guide-box-title">회원이 되면 이런 점이 좋아요</div>
+    <ul class="login-guide-list">
       <li>내 피부 타입·민감도·피부 고민 저장 및 관리</li>
       <li>다른 기기에서도 내 화장대와 루틴 그대로 보존</li>
       <li>지금까지 담은 화장대·루틴·분석 기록이 모두 유지</li>
     </ul>
   </div>
 
-  <div style="display: flex; flex-direction: column; gap: 12px;">
-    <a href="/auth/login/kakao?return_to={{ return_to }}"
-       style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 50px; background: #FEE500; color: #191919; border-radius: 12px; font-size: 15px; font-weight: 700; text-decoration: none; box-shadow: 0 1px 3px rgba(0,0,0,0.08);">
+  <div class="login-guide-actions">
+    <a href="/auth/login/kakao?return_to={{ return_to }}" class="btn-kakao-login">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="#191919">
         <path d="M12 3C6.477 3 2 6.477 2 10.764c0 2.76 1.82 5.176 4.58 6.518-.2.748-.73 2.708-.838 3.12-.132.51.187.503.393.366.162-.108 2.583-1.758 3.633-2.474.722.102 1.467.158 2.232.158 5.523 0 10-3.477 10-7.764C22 6.477 17.523 3 12 3z"/>
       </svg>
       카카오로 3초 만에 시작하기
     </a>
 
-    <a href="/vanity"
-       style="display: flex; align-items: center; justify-content: center; height: 46px; background: #F3F4F6; color: #4B5563; border-radius: 12px; font-size: 14px; font-weight: 600; text-decoration: none;">
+    <a href="/vanity" class="btn-back-vanity">
       화장대로 돌아가기
     </a>
   </div>

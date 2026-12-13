@@ -7,15 +7,15 @@
 {% block content %}
 
 {# 1. 상단 안내: 닉네임 유무에 따른 타이틀 #}
-<div class="user-greeting" style="margin-bottom: 16px;">
-  <h2 style="font-size: 19px; font-weight: 700; color: #1F2937; margin: 0 0 4px 0;">
+<div class="user-greeting me-greeting">
+  <h2 class="me-greeting-title">
     {% if profile.nickname %}
       {{ profile.nickname }}님의 아카이브
     {% else %}
       나의 뷰티 아카이브
     {% endif %}
   </h2>
-  <p style="font-size: 13px; color: #6B7280; margin: 0;">
+  <p class="me-greeting-sub">
     {% if user_type == 'member' %}
       회원 계정으로 보관 중이에요
     {% else %}
@@ -27,62 +27,62 @@
 {# 2. 내 프로필 카드 (3가지 상태) #}
 {% if user_type != 'member' %}
   {# ① 비회원 상태: 내 피부 타입을 저장하고 관리해 보세요 안내 + 로그인 유도 #}
-  <div class="card" style="margin-bottom: 16px; border: 1px solid #E5E7EB; border-radius: 16px; padding: 18px 16px;">
-    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px;">
+  <div class="card me-card">
+    <div class="me-card-header">
       <div>
-        <div style="font-size: 15px; font-weight: 700; color: #1F2937; margin-bottom: 4px;">
+        <div class="me-card-title">
           내 프로필 — 내 피부 타입을 저장하고 관리해 보세요
         </div>
-        <p style="font-size: 13px; color: #646A76; margin: 0; line-height: 1.5;">
+        <p class="me-card-desc">
           로그인하면 피부 타입을 등록하고 맞춤 아카이브를 관리할 수 있어요.
         </p>
       </div>
-      <span style="width: 36px; height: 36px; border-radius: 50%; background: #F3F4F6; display: grid; place-items: center; color: #6B7280; flex-shrink: 0;">
+      <span class="me-avatar-circle">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
         </svg>
       </span>
     </div>
-    <a href="/auth/login-guide?return_to=/profile" class="btn btn-secondary" style="display: block; text-align: center; text-decoration: none; padding: 10px; font-size: 14px; font-weight: 600; border-radius: 10px; background: #F8F9FA; border: 1px solid #D1D5DB; color: #1F2937;">
+    <a href="/auth/login-guide?return_to=/profile" class="btn-me-action btn-me-secondary">
       로그인하고 관리하기
     </a>
   </div>
 {% elif not profile.skin_type %}
   {# ② 회원 (프로필 미입력) 상태: 내 피부 타입 저장하기 안내 + 등록 링크 #}
-  <div class="card" style="margin-bottom: 16px; border: 1px solid #E5E7EB; border-radius: 16px; padding: 18px 16px;">
-    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px;">
+  <div class="card me-card">
+    <div class="me-card-header">
       <div>
-        <div style="font-size: 15px; font-weight: 700; color: #1F2937; margin-bottom: 4px;">
+        <div class="me-card-title">
           내 프로필 — 내 피부 타입 저장하기
         </div>
-        <p style="font-size: 13px; color: #646A76; margin: 0; line-height: 1.5;">
+        <p class="me-card-desc">
           피부 타입과 고민을 등록하면 더 편리하게 아카이브를 이용할 수 있어요.
         </p>
       </div>
-      <span style="width: 36px; height: 36px; border-radius: 50%; background: #EEF2FF; display: grid; place-items: center; color: #4F46E5; flex-shrink: 0;">
+      <span class="me-avatar-circle is-accent">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 5v14M5 12h14"/>
         </svg>
       </span>
     </div>
-    <a href="/profile" class="btn btn-primary" style="display: block; text-align: center; text-decoration: none; padding: 10px; font-size: 14px; font-weight: 600; border-radius: 10px; background: var(--color-action, #356AE6); color: #fff;">
+    <a href="/profile" class="btn-me-action btn-me-primary">
       내 프로필 등록하기
     </a>
   </div>
 {% else %}
   {# ③ 회원 (프로필 등록 완료) 상태: 요약 칩 + 수정 링크 #}
-  <div class="card" style="margin-bottom: 16px; border: 1px solid #E5E7EB; border-radius: 16px; padding: 18px 16px;">
-    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-      <div style="font-size: 15px; font-weight: 700; color: #1F2937;">
+  <div class="card me-card">
+    <div class="me-card-header">
+      <div class="me-card-title">
         내 프로필
       </div>
-      <a href="/profile" style="font-size: 13px; color: var(--color-action, #356AE6); text-decoration: none; font-weight: 600;">
+      <a href="/profile" class="me-profile-link">
         내 프로필 수정하기 ›
       </a>
     </div>
 
     {# 요약 칩 표시 #}
-    <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
+    <div class="me-summary-chips">
       {# 피부 타입 라벨 #}
       {% set skin_type_label = profile.skin_type %}
       {% if options and options.skin_type %}
@@ -90,7 +90,7 @@
           {% if opt.code == profile.skin_type %}{% set skin_type_label = opt.label %}{% endif %}
         {% endfor %}
       {% endif %}
-      <span style="display: inline-block; padding: 4px 10px; background: #EEF2FF; color: #356AE6; border-radius: 8px; font-size: 12px; font-weight: 600;">
+      <span class="me-chip me-chip-skin-type">
         {{ skin_type_label }}
       </span>
 
@@ -101,14 +101,14 @@
           {% if opt.code == profile.sensitivity %}{% set sensitivity_label = opt.label %}{% endif %}
         {% endfor %}
       {% endif %}
-      <span style="display: inline-block; padding: 4px 10px; background: #F3F4F6; color: #4B5563; border-radius: 8px; font-size: 12px; font-weight: 600;">
+      <span class="me-chip me-chip-sensitivity">
         {{ sensitivity_label }}
       </span>
 
       {# 피부 고민 칩 #}
       {% if profile.skin_concerns %}
         {% for sc in profile.skin_concerns %}
-          <span style="display: inline-block; padding: 4px 10px; background: #F8F9FA; border: 1px solid #E5E7EB; color: #374151; border-radius: 8px; font-size: 12px;">
+          <span class="me-chip me-chip-concern">
             {{ sc }}
           </span>
         {% endfor %}
@@ -125,7 +125,7 @@
 
 {% if user_type == 'member' %}
 <form method="post" action="/auth/logout">
-  <button class="menu-card card" type="submit" style="width: 100%; text-align: left; background: #fff; cursor: pointer; border: 1px solid var(--color-border, #E5E7EB);">
+  <button class="menu-card card menu-card-button" type="submit">
     <span class="menu-icon" aria-hidden="true">
       <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
     </span>
