@@ -13,7 +13,7 @@ router = APIRouter(include_in_schema=False)
 
 @router.get("/analysis")
 def analysis_home(request: Request, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)) -> Response:
-    """통합 분석 탭: 루틴을 고르고 사용자가 실행할 때만 분석한다."""
+    """통합 분석 탭의 [루틴 분석]: 루틴을 고르고 사용자가 실행할 때만 분석한다."""
     return render(request, "features/analysis/home.html", vanity_service.get_vanity(db, user_id))
 
 
@@ -41,7 +41,7 @@ def comparison_result(request: Request, comparison_id: int, user_id: int = Depen
 
 @router.get("/history")
 def history_page(request: Request, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)) -> Response:
-    """S-04 내 기록: 통합 분석·제품 간 비교 최근 50개."""
+    """S-04 내 기록: 루틴 분석·제품 간 비교 최근 50개."""
     items = service.list_history(db, user_id)
     return render(request, "features/analysis/history.html", {"items": items})
 

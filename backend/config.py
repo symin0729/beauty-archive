@@ -18,7 +18,7 @@ load_dotenv(BASE_DIR / ".env")
 DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'beauty_archive.db'}"
 
 # 분석 결과에 붙는 버전 (API 명세서 4-8, 4-11 예시와 같은 형식)
-DATA_VERSION = "2026-12-10.1"
+DATA_VERSION = "2026-12-13.1"  # 12-13 J-2: 태그 B 파일 2개·기능성 새 칸 3개, GT01~GT05
 RULE_VERSION = "0.1.0"
 # 태그 체계 버전 (FT01~FT05). 태그가 바뀌면 올리고, data/seed/functions.csv·functional_claims.csv와 같게 맞춘다.
 # 🔶 첫 값 "1.0"은 M 제안 (공통규칙 1.6)

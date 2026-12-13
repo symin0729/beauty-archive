@@ -42,6 +42,8 @@ SEED_FILES: list[tuple[str, str]] = [
     ("product_ingredients.csv", "product_ingredient"),
     ("functions.csv", "function"),
     ("functional_claims.csv", "functional_cosmetics_claim"),
+    ("ingredient_functions.csv", "ingredient_function"),  # 태그 B (데이터 약속 v0.9 3-9)
+    ("product_general_tags.csv", "product_general_tag"),  # 태그 B 제품별 (3-10). ingredient_function 뒤
     ("allergens.csv", "allergen"),
     ("product_allergens.csv", "product_allergen"),
     ("profile_options.csv", "profile_option"),

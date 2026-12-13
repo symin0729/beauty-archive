@@ -2,7 +2,7 @@
 
 - 4-1 제품 검색: search_products()
 - 4-2 제품 한 개의 사실 정보(ProductFacts, API 명세서 3-3): get_product_facts()
-  제품 간 비교(4-11)와 통합 분석 #3도 이 함수를 쓴다. 판정은 넣지 않고 데이터에 있는 사실만 담는다.
+  제품 간 비교(4-11)와 루틴 분석 #3도 이 함수를 쓴다. 판정은 넣지 않고 데이터에 있는 사실만 담는다.
 """
 
 from sqlalchemy.orm import Session
