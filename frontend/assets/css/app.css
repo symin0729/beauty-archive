@@ -742,11 +742,11 @@ a, button, input, summary {
   width: 60px;
   height: 68px;
   border-radius: 10px;
-  object-fit: contain;
-  background-color: #F0ECE6;
+  object-fit: cover;
+  background-color: #FFFFFF;
+  border: 1px solid #ECEEF2;
   flex-shrink: 0;
-  padding: 5px;
-  background: #F2F1EF;
+  padding: 0;
 }
 
 .product-info {
@@ -2334,7 +2334,8 @@ a, button, input, summary {
 .home-card-img-wrap {
   width: 100%;
   height: 116px;
-  background: #F8FAFD;
+  background: #FFFFFF;
+  border: 1px solid #ECEEF2;
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -2344,9 +2345,9 @@ a, button, input, summary {
 }
 
 .home-card-img {
-  max-width: 80%;
-  max-height: 80%;
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .home-card-info {
@@ -2571,6 +2572,7 @@ a, button, input, summary {
   font-weight: 700;
   border-radius: 12px;
   text-decoration: none;
+  white-space: nowrap;
   transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 
@@ -2601,6 +2603,45 @@ a, button, input, summary {
 
 .home-shortcut-btn:hover svg {
   transform: translateX(2px);
+}
+
+@media (max-width: 480px) {
+  .home-shortcuts-grid-2 {
+    gap: 10px;
+  }
+
+  .home-shortcut-card {
+    padding: 16px 12px 14px;
+    border-radius: 16px;
+  }
+
+  .home-shortcut-title {
+    font-size: 15px;
+  }
+
+  .home-shortcut-desc {
+    font-size: 12px;
+    margin-bottom: 12px;
+    min-height: 34px;
+  }
+
+  .home-shortcut-graphic-box {
+    height: 100px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+  }
+
+  .home-shortcut-btn {
+    padding: 10px 6px;
+    font-size: 12px;
+    gap: 4px;
+    border-radius: 10px;
+  }
+
+  .home-shortcut-btn svg {
+    width: 12px;
+    height: 12px;
+  }
 }
 
 /* 6. 성분 아카이브 */
@@ -2908,8 +2949,8 @@ a, button, input, summary {
   height: 96px;
   object-fit: cover;
   border-radius: 12px;
-  background: #F9FAFB;
-  border: 1px solid #F3F4F6;
+  background: #FFFFFF;
+  border: 1px solid #ECEEF2;
   flex-shrink: 0;
 }
 
