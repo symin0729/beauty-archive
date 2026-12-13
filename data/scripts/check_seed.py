@@ -125,7 +125,10 @@ SPECS: dict[str, tuple[list[Col], list[tuple[str, ...]]]] = {
             Col("product_id", True, "int", ref=("products.csv", "product_id")),
             Col("functional_category_id", True, ref=("functions.csv", "function_id")),
             Col("api_efficacy_text", True),
+            Col("spf"),  # v0.9: 자외선 차단(FT03) 줄만
+            Col("pa"),
             Col("registration_status", kind="code", codes=("reported", "reviewed", "reported_and_reviewed")),
+            Col("mfds_report_no"),  # v0.9: 보고번호(10자리)·심사 품목번호(9자리), 여러 개면 |
             Col("active_ingredient"),
             Col("is_estimated", True, "bool"),
             Col("source_id", kind="int", ref=("sources.csv", "source_id")),
@@ -135,6 +138,27 @@ SPECS: dict[str, tuple[list[Col], list[tuple[str, ...]]]] = {
             Col("taxonomy_version", True),
         ],
         [("product_id", "functional_category_id")],
+    ),
+    # 태그 B (데이터 약속 v0.9 3-9·3-10, J-2)
+    "ingredient_functions.csv": (
+        [
+            Col("ingredient_id", True, "int", ref=("ingredients.csv", "ingredient_id")),
+            Col("function_id", True, ref=("functions.csv", "function_id")),
+            Col("evidence_summary", True),
+            Col("source_id", True, "int", ref=("sources.csv", "source_id")),
+            Col("verification_status", True, "code", ("not_reviewed", "in_review", "verified", "rejected")),
+            Col("reviewed_at", kind="date"),
+        ],
+        [("ingredient_id", "function_id")],
+    ),
+    "product_general_tags.csv": (
+        [
+            Col("product_id", True, "int", ref=("products.csv", "product_id")),
+            Col("function_id", True, ref=("functions.csv", "function_id")),
+            Col("ingredient_id", True, "int", ref=("ingredients.csv", "ingredient_id")),
+            Col("raw_ingredient_name", True),
+        ],
+        [("product_id", "function_id", "ingredient_id")],
     ),
     "allergens.csv": (
         [
@@ -167,7 +191,8 @@ SPECS: dict[str, tuple[list[Col], list[tuple[str, ...]]]] = {
 # 다른 파일을 가리키는 파일은 가리켜지는 파일 뒤에 검사한다 (번호 모으기 때문).
 ORDER = [
     "sources.csv", "products.csv", "ingredients.csv", "product_ingredients.csv", "functions.csv",
-    "functional_claims.csv", "allergens.csv", "product_allergens.csv", "profile_options.csv",
+    "functional_claims.csv", "ingredient_functions.csv", "product_general_tags.csv",
+    "allergens.csv", "product_allergens.csv", "profile_options.csv",
 ]
 
 
@@ -340,6 +365,27 @@ def _extra_checks(report: Report, data: dict[str, list[dict[str, str]]], taxonom
     for v, n in wrong_versions.items():
         report.warn("functional_claims.csv",
                     f"taxonomy_version이 '{v}'인 줄이 {n}개예요. backend/config.py는 '{taxonomy_version}'이라 같게 맞춰요 (공통규칙 1.6)")
+    # 3-9·3-10: 태그 B는 GT 태그만, 제품별 줄은 그 성분·태그가 3-9에 있고 그 제품 전성분에 그 원문 이름으로 있어야 함
+    for file in ("ingredient_functions.csv", "product_general_tags.csv"):
+        for line_no, r in enumerate(data.get(file, []), start=2):
+            if r.get("function_id", "").startswith("FT"):
+                report.error(file, "태그 B 파일에는 GT01~GT05만 넣어요 (FT는 functional_claims.csv, 약속 3-9·3-10)",
+                             f"{line_no}번째 줄 '{r.get('function_id')}'")
+    if "product_general_tags.csv" in data:
+        pairs = {(r.get("ingredient_id", ""), r.get("function_id", "")) for r in data.get("ingredient_functions.csv", [])}
+        names: dict[tuple[str, str], set[str]] = defaultdict(set)
+        for r in data.get("product_ingredients.csv", []):
+            names[(r.get("product_id", ""), r.get("ingredient_id", ""))].add(r.get("raw_ingredient_name", ""))
+        for line_no, r in enumerate(data["product_general_tags.csv"], start=2):
+            where = f"{line_no}번째 줄 '{r.get('product_id')}/{r.get('function_id')}/{r.get('ingredient_id')}'"
+            if (r.get("ingredient_id", ""), r.get("function_id", "")) not in pairs:
+                report.error("product_general_tags.csv",
+                             "이 성분·태그 짝이 ingredient_functions.csv에 없어요 (약속 3-10)", where)
+            got = names.get((r.get("product_id", ""), r.get("ingredient_id", "")))
+            if "product_ingredients.csv" in data and (not got or r.get("raw_ingredient_name", "") not in got):
+                report.error("product_general_tags.csv",
+                             "이 제품 전성분(product_ingredients.csv)에 이 성분이 이 원문 이름으로 없어요 (약속 3-10)", where)
+
     for line_no, r in enumerate(data.get("functions.csv", []), start=2):
         v = r.get("taxonomy_version", "")
         if v and v != taxonomy_version:

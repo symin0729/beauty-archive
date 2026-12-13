@@ -23,8 +23,8 @@ PRODUCTS = ("product_id,goods_no,product_name,brand,category,volume,image_url,in
 INGREDIENTS = "ingredient_id,standard_name,english_name,aliases,cas_no\n10,정제수,Water,,\n11,향료,,,\n"
 LINKS = "product_id,goods_no,ingredient_order,raw_ingredient_name,ingredient_id,mapping_status\n"
 FUNCTIONS = "function_id,function_name,definition,taxonomy_version\nFT01,미백,,1.0\n"
-CLAIMS = ("product_id,functional_category_id,api_efficacy_text,registration_status,active_ingredient,is_estimated,"
-          "source_id,mapping_status,verification_status,reviewed_at,taxonomy_version\n")
+CLAIMS = ("product_id,functional_category_id,api_efficacy_text,spf,pa,registration_status,mfds_report_no,"
+          "active_ingredient,is_estimated,source_id,mapping_status,verification_status,reviewed_at,taxonomy_version\n")
 
 
 def _product(pid, goods, status="registered", checked="2026-12-08", category="toner", verification="verified"):
@@ -41,7 +41,7 @@ def _seed(tmp_path, **files) -> Path:
         "ingredients.csv": INGREDIENTS,
         "product_ingredients.csv": LINKS + "1,G1,1,정제수,10,mapped\n1,G1,2,모르는성분,,unconfirmed\n",
         "functions.csv": FUNCTIONS,
-        "functional_claims.csv": CLAIMS + "1,FT01,피부의 미백에 도움,reported,,false,1,mapped,not_reviewed,,1.0\n",
+        "functional_claims.csv": CLAIMS + "1,FT01,피부의 미백에 도움,,,reported,,,false,1,mapped,not_reviewed,,1.0\n",
     }
     base.update({k.replace("__", "."): v for k, v in files.items()})
     for name, text in base.items():
@@ -121,8 +121,8 @@ def test_links_rules(tmp_path):
 
 def test_claims_rules_and_taxonomy_warning(tmp_path):
     seed = _seed(tmp_path, functional_claims__csv=CLAIMS
-                 + "1,FT01,미백,reported,,false,1,mapped,not_reviewed,,2026-12-10\n"
-                 + "2,FT01,미백,보고,,예,1,mapped,not_reviewed,,1.0\n"
+                 + "1,FT01,미백,,,reported,,,false,1,mapped,not_reviewed,,2026-12-10\n"
+                 + "2,FT01,미백,,,보고,,,예,1,mapped,not_reviewed,,1.0\n"
                  + "1,FT09,미백,,,false,1,mapped,not_reviewed,,1.0\n")
     report = _check(seed)
     errors = _problems(report.errors)
@@ -159,3 +159,49 @@ def test_build_passes_warnings_out(tmp_path):
     warnings: list[str] = []
     build_db.build(tmp_path / "t.db", seed_dir=seed, warnings=warnings)
     assert warnings and "functions.csv" in warnings[0]
+
+
+# ── J-2: 태그 B 파일 2개 (데이터 약속 v0.9 3-9·3-10)와 기능성 새 칸 ─────────
+
+TAGB_FUNCTIONS = FUNCTIONS + "GT01,보습,,1.0\n"
+TAGB_SOURCES = SOURCES + "8,문헌,,literature,,,\n"
+INGREDIENT_FUNCTIONS = ("ingredient_id,function_id,evidence_summary,source_id,verification_status,reviewed_at\n"
+                        "10,GT01,요약(PMID 1),8,in_review,\n")
+GENERAL_TAGS = "product_id,function_id,ingredient_id,raw_ingredient_name\n"
+
+
+def _tagb_seed(tmp_path, tags):
+    return _seed(tmp_path, functions__csv=TAGB_FUNCTIONS, sources__csv=TAGB_SOURCES,
+                 ingredient_functions__csv=INGREDIENT_FUNCTIONS, product_general_tags__csv=GENERAL_TAGS + tags)
+
+
+def test_tag_b_files_pass_and_load_into_db(tmp_path):
+    seed = _tagb_seed(tmp_path, "1,GT01,10,정제수\n")
+    report = _check(seed)
+    assert report.ok, report.text()
+    db = tmp_path / "t.db"
+    counts = build_db.build(db, seed_dir=seed)
+    assert counts["ingredient_functions.csv"] == 1 and counts["product_general_tags.csv"] == 1
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT raw_ingredient_name FROM product_general_tag").fetchone() == ("정제수",)
+
+
+def test_tag_b_link_rules(tmp_path):
+    report = _check(_tagb_seed(tmp_path, "1,GT01,11,향료\n1,FT01,10,정제수\n"))
+    text = _problems(report.errors)
+    assert "ingredient_functions.csv에 없어요" in text           # 11번 성분은 태그 B 근거가 없음
+    assert "전성분(product_ingredients.csv)에 이 성분이" in text   # 1번 제품에 11번(향료)이 없음
+    assert "GT01~GT05만" in text                                 # FT 태그를 태그 B에 넣음
+
+
+def test_claims_new_columns_are_not_warned(tmp_path):
+    claims = ("product_id,functional_category_id,api_efficacy_text,spf,pa,registration_status,mfds_report_no,"
+              "active_ingredient,is_estimated,source_id,mapping_status,verification_status,reviewed_at,taxonomy_version\n"
+              "1,FT01,피부의 미백에 도움,,,reported,2025062423,,false,1,mapped,not_reviewed,,1.0\n")
+    seed = _seed(tmp_path, functional_claims__csv=claims)
+    report = _check(seed)
+    assert report.ok and not report.warnings, report.text()
+    db = tmp_path / "t.db"
+    build_db.build(db, seed_dir=seed)
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT mfds_report_no FROM functional_cosmetics_claim").fetchone() == ("2025062423",)
