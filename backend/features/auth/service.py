@@ -5,29 +5,29 @@
 - safe_return_to: 오픈 리다이렉트 방지 내부 경로 화이트리스트 검증.
 """
 
-from datetime import datetime, timezone
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.config import TERMS_VERSION
+from backend.common.errors import AppError
 
 # 안전한 리턴 경로 허용 접두사
-SAFE_PATH_PREFIXES = ("/vanity", "/profile", "/analysis", "/search", "/me", "/compare")
+SAFE_PATH_PREFIXES = ("/home", "/products", "/vanity", "/profile", "/analysis", "/search", "/me", "/compare")
+DEFAULT_RETURN_TO = "/home"  # 허용 안 된 주소면 홈으로 (H-6)
 
 
 def safe_return_to(url: str | None) -> str:
     """오픈 리다이렉트 공격 방지: 내부 상대 경로만 허용한다."""
     if not url or not isinstance(url, str):
-        return "/vanity"
+        return DEFAULT_RETURN_TO
     trimmed = url.strip()
     if not trimmed.startswith("/") or trimmed.startswith("//") or "\\" in trimmed:
-        return "/vanity"
+        return DEFAULT_RETURN_TO
     path = trimmed.split("?")[0]
     for prefix in SAFE_PATH_PREFIXES:
         if path == prefix or path.startswith(prefix + "/"):
             return trimmed
-    return "/vanity"
+    return DEFAULT_RETURN_TO
 
 
 def upgrade_or_login(
@@ -39,10 +39,8 @@ def upgrade_or_login(
     """소셜 로그인 처리.
     - 기존 회원: (existing_user_id, False)
     - 신규 가입 (비회원 승격): In-place Upgrade 수행 후 (guest_user_id, True)
-    - 신규 가입 (비회원 토큰 없음): 새 app_user 생성 후 (new_user_id, True)
+    - 그 밖(시작 화면에서 동의한 비회원이 아님): NO_USER. 동의 없이 회원을 만들지 않는다 (정책 P1·P2)
     """
-    now = datetime.now(timezone.utc).isoformat()
-
     # 1. 이미 등록된 소셜 계정인지 확인
     row = db.execute(
         text("SELECT user_id, user_type FROM app_user WHERE social_provider = :p AND social_user_id = :sid"),
@@ -83,23 +81,6 @@ def upgrade_or_login(
                     return existing[0], False
                 raise
 
-    # 3. 비회원 레코드가 없는 순수 신규 회원 가입
-    try:
-        res = db.execute(
-            text(
-                "INSERT INTO app_user (user_type, guest_token, social_provider, social_user_id, terms_version, terms_agreed_at, created_at) "
-                "VALUES ('member', NULL, :p, :sid, :tv, :now, :now)"
-            ),
-            {"p": provider, "sid": social_user_id, "tv": TERMS_VERSION, "now": now},
-        )
-        db.commit()
-        return res.lastrowid, True
-    except IntegrityError:
-        db.rollback()
-        existing = db.execute(
-            text("SELECT user_id FROM app_user WHERE social_provider = :p AND social_user_id = :sid"),
-            {"p": provider, "sid": social_user_id},
-        ).first()
-        if existing:
-            return existing[0], False
-        raise
+    # 3. 시작 화면에서 동의한 비회원이 아니면 새 회원을 만들지 않는다 (개인정보 정책 P1·P2, H-4 검토).
+    #    동의 체크 없이 회원을 만들고 terms_agreed_at을 적으면 "간주 동의"가 된다. → NO_USER: 화면은 시작(`/`)으로.
+    raise AppError("NO_USER")

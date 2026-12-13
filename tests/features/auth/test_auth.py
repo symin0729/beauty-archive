@@ -19,10 +19,12 @@ def test_safe_return_to():
     assert safe_return_to("/vanity") == "/vanity"
     assert safe_return_to("/analysis") == "/analysis"
     assert safe_return_to("/search?purpose=vanity") == "/search?purpose=vanity"
-    assert safe_return_to("https://malicious.com") == "/vanity"
-    assert safe_return_to("//malicious.com") == "/vanity"
-    assert safe_return_to("javascript:alert(1)") == "/vanity"
-    assert safe_return_to("") == "/vanity"
+    assert safe_return_to("https://malicious.com") == "/home"
+    assert safe_return_to("//malicious.com") == "/home"
+    assert safe_return_to("javascript:alert(1)") == "/home"
+    assert safe_return_to("") == "/home"
+    assert safe_return_to("/home") == "/home"
+    assert safe_return_to("/products/8") == "/products/8"
 
 
 def test_login_guide_page(client):
@@ -162,3 +164,91 @@ def test_logout(client):
     # 쿠키 만료(삭제) 헤더 확인
     set_cookie_header = res.headers.get("set-cookie", "")
     assert "ba_member" in set_cookie_header and "Max-Age=0" in set_cookie_header
+
+
+# ── H-4 검토: 모의 로그인은 개발에서만, 제공자는 kakao만 ──────────
+
+
+def test_unknown_provider_is_refused(client, db_session):
+    client.post("/start", data={"agree_terms": "on", "age_confirmed": "on"})
+    res = client.get("/auth/callback/anything?code=x", follow_redirects=False)
+    assert res.status_code == 422
+    assert MEMBER_COOKIE not in res.headers.get("set-cookie", "")
+    with db_session() as db:
+        assert db.execute(text("SELECT COUNT(*) FROM app_user WHERE user_type = 'member'")).scalar_one() == 0
+
+
+def test_mock_login_is_off_in_production(client, db_session, monkeypatch):
+    from backend.features.auth import pages
+
+    monkeypatch.setattr(pages, "MOCK_LOGIN_ENABLED", False)
+    client.post("/start", data={"agree_terms": "on", "age_confirmed": "on"})
+    for url in ("/auth/login/kakao", "/auth/callback/kakao?code=someone"):
+        res = client.get(url, follow_redirects=False)
+        assert res.status_code == 422, url
+        assert "준비 중" in res.text
+        assert MEMBER_COOKIE not in res.headers.get("set-cookie", "")
+    with db_session() as db:
+        assert db.execute(text("SELECT COUNT(*) FROM app_user WHERE user_type = 'member'")).scalar_one() == 0
+
+
+# ── H-4 검토: 배포에서는 AUTH_SECRET이 꼭 있어야 함 ───────────
+
+
+def _import_auth(env_extra):
+    import os
+    import subprocess
+    import sys
+
+    env = {**os.environ, **env_extra}
+    return subprocess.run([sys.executable, "-c", "import backend.common.auth as a; print(len(a.AUTH_SECRET))"],
+                          env=env, capture_output=True, text=True)
+
+
+def test_production_without_secret_does_not_start():
+    res = _import_auth({"APP_ENV": "production", "AUTH_SECRET": ""})
+    assert res.returncode != 0 and "AUTH_SECRET" in res.stderr
+
+
+def test_production_with_secret_starts():
+    res = _import_auth({"APP_ENV": "production", "AUTH_SECRET": "x" * 64})
+    assert res.returncode == 0
+
+
+def test_dev_without_secret_uses_random_key():
+    res = _import_auth({"APP_ENV": "dev", "AUTH_SECRET": ""})
+    assert res.returncode == 0 and res.stdout.strip() == "64"
+
+
+def test_old_default_secret_no_longer_works(member_client):
+    import hashlib
+    import hmac
+
+    from backend.common.auth import MEMBER_COOKIE
+
+    uid = int(member_client.cookies[MEMBER_COOKIE].split(":")[0])
+    old = hmac.new(b"beauty-archive-auth-secret-key-2026", str(uid).encode(), hashlib.sha256).hexdigest()
+    member_client.cookies.clear()
+    member_client.cookies.set(MEMBER_COOKIE, f"{uid}:{old}")
+    assert member_client.get("/api/profile").status_code == 401
+
+
+# ── H-4 검토: 동의 체크 없이 소셜 로그인으로 회원을 만들지 않음 (정책 P1·P2) ──
+
+
+def test_social_login_without_consent_makes_no_member(client, db_session):
+    res = client.get("/auth/callback/kakao?code=new_person", follow_redirects=False)
+    assert res.status_code == 303 and res.headers["location"] == "/"
+    assert MEMBER_COOKIE not in res.headers.get("set-cookie", "")
+    with db_session() as db:
+        assert db.execute(text("SELECT COUNT(*) FROM app_user")).scalar_one() == 0
+
+
+def test_existing_member_can_login_without_guest(client, db_session):
+    """이미 가입한 회원은 다른 브라우저(비회원 쿠키 없음)에서도 로그인된다."""
+    client.post("/start", data={"agree_terms": "on", "age_confirmed": "on"})
+    client.get("/auth/callback/kakao?code=returning", follow_redirects=False)
+    client.cookies.clear()
+    res = client.get("/auth/callback/kakao?code=returning&return_to=/vanity", follow_redirects=False)
+    assert res.status_code == 303 and res.headers["location"] == "/vanity"
+    assert MEMBER_COOKIE in res.headers["set-cookie"]

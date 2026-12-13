@@ -71,6 +71,7 @@ class ComparisonResult(BaseModel):
     created_at: str
     base_product_id: int
     columns: list[ProductFacts]
+    shared_ingredient_ids: list[int] = []  # v2.0: 2개 이상 제품에 있는 표준 성분 번호 (예전 기록에는 없음 → [])
     data_version: str
     rule_version: str
 

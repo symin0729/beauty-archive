@@ -39,6 +39,10 @@ CATEGORY_LABELS = {"cleanser": "클렌저", "toner": "토너", "ampoule": "앰�
 APP_ENV = os.getenv("APP_ENV", "dev")
 # 개발용 화면 미리보기(/dev/preview)는 배포가 아닐 때만 켠다 (backend/dev/preview.py)
 DEV_PREVIEW_ENABLED = APP_ENV != "production"
+# 모의 소셜 로그인(code 값을 그대로 회원 번호로 씀)은 개발에서만. 배포에서 켜면 남의 계정으로 로그인할 수 있음 (H-4 검토)
+MOCK_LOGIN_ENABLED = APP_ENV != "production"
+# 지금 받는 소셜 로그인 제공자 (12-10 결정: 카카오)
+SOCIAL_PROVIDERS = ("kakao",)
 
 # 화면 템플릿과 정적 파일 위치 (공통규칙 4.1)
 FRONTEND_DIR = BASE_DIR / "frontend"

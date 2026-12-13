@@ -1,6 +1,6 @@
 # 뷰티 아카이브 API 명세서
 
-> 문서 버전: **v2.0** · 제품 간 비교 표 필드 추가(2026-12-13, M) · 이전: v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
+> 문서 버전: **v2.1** · 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13, M) · 이전: v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
 > 함께 볼 문서: [`docs/01_공통규칙.md`](01_공통규칙.md) (코드값 1.5, 응답 규칙 3.4, 부록 A~D) · [`docs/planning/02_screen-design.md`](planning/02_screen-design.md) (화면 구성·흐름 원본) · [`docs/planning/01_mvp-scope.md`](planning/01_mvp-scope.md) (Must/Should)
 >
 > **표시**
@@ -77,7 +77,7 @@
 | 주소 | 하는 일 |
 |---|---|
 | `GET /auth/login/{provider}` | 소셜 로그인 화면으로 보냄 |
-| `GET /auth/callback/{provider}` | 소셜 로그인 후 돌아오는 주소. 회원을 찾거나 만들고 `/vanity`로 이동 |
+| `GET /auth/callback/{provider}` | 소셜 로그인 후 돌아오는 주소. 이미 가입한 회원이면 로그인, 시작 화면에서 동의한 비회원이면 그 기록을 회원으로 올림. 둘 다 아니면 회원을 만들지 않고 `/`(시작)로 보냄(동의 없는 가입 막기, 정책 P1·P2). 그다음 `return_to`(없거나 허용되지 않은 주소면 `/home`)로 이동. 배포에서는 진짜 카카오 연결 전까지 "준비 중" 안내, 제공자는 `kakao`만 (H-4 검토) |
 | `POST /auth/logout` | 로그아웃 후 `/`로 이동 |
 
 **12/15 범위: 소셜 로그인은 Should** (12-10 확정, 비회원 기능은 Must)
@@ -228,8 +228,8 @@
 | `functional_check_status` | 기능성 확인 상태 (공통규칙 1.5): `registered` / `not_registered` / `unconfirmed` |
 | `functional_checked_at` | 식약처 대조 기준일. `not_registered` 문구에 함께 보여줌 |
 | `functional_tags` | 트랙 A 기능성 태그 (FT01~FT05). `registered`일 때만 채워짐, 아니면 `[]`. 전성분만 보고 채우지 않음 (AC-17) |
-| `functional_tags[].ingredient_names` | 그 태그의 기능성 인정 성분 (`Functional_Cosmetics_Claim.active_ingredient`). **가나다순**으로 정렬해서 보냄 |
-| `functional_tags[].is_estimated` | `true`면 인정 성분을 전성분과 고시 성분 대조로 추정한 값. 화면에 "추정" 표시 |
+| `functional_tags[].ingredient_names` | 그 태그의 기능성 인정 성분 (`Functional_Cosmetics_Claim.active_ingredient`). **가나다순**으로 정렬해서 보냄. 인정 성분을 확인할 수 없어 빈칸이면 `[]` → 화면은 **태그만** 보여 줌 (J-5, 데이터 약속 v0.9 3-4) |
+| `functional_tags[].is_estimated` | `true`면 인정 성분을 전성분과 고시 성분 대조로 추정한 값. 화면에 "추정" 표시. **성분명이 `[]`이면 항상 `false`** (추정은 성분명에 붙는 표시, J-5) |
 | `allergens` | 전성분에서 **이름이 정확히 일치해** 찾은 식약처 고시 알레르기 유발 성분 (`Product_Allergen`). 못 찾으면 `[]` |
 | `ingredients[].is_functional_ingredient` | 🆕 v2.0. 그 성분이 **식약처 기능성 고시 성분 11개**(목록은 공통규칙 2.5 트랙 A) 중 하나인지. `ingredient_id`로 판단, 미연결 성분은 `false`. 비교 표 전성분의 🟣 색칠에 씀. 목록은 결정표 J1 M 제안과 같아서, J1이 바뀌면 함께 바뀔 수 있음 |
 | `fragrance_status` | 향료 표기 (공통규칙 1.5, 2.5.2): `listed` / `not_listed` / `unknown`. **v2.0: 표준 성분 `향료`(23번)에 연결된 성분이 있으면 `listed`** (결정표 J4 c) |
@@ -248,7 +248,7 @@
 | `functional_check_status = registered` | 기능성 태그와 성분명 표시 (예: "미백 · 나이아신아마이드") |
 | `functional_check_status = not_registered` | "기능성 보고·심사 내역 없음 (2026-12-08 기준)" (`functional_checked_at` 사용) |
 | `functional_check_status = unconfirmed` | "기능성 여부를 아직 확인하지 못했어요." **"기능성 아님"으로 쓰지 않음** |
-| `is_estimated = true` | 성분명 옆에 "(추정)" |
+| `is_estimated = true` | 성분명 옆에 "(추정)". 성분명이 `[]`(인정 성분 빈칸)이면 서버가 `false`로 보내므로 **태그만** 보여 줌 (J-5) |
 | `allergens`가 있음 | "식약처 고시 알레르기 유발 성분 표시: 리날룰, 벤질알코올" |
 | `allergens`가 `[]` | "전성분 표기에서 고시 알레르기 유발 성분을 찾지 못했어요. 일정 함량 이하는 표기되지 않을 수 있어요." **"없음", "안전"으로 쓰지 않음** |
 | `fragrance_status = listed` | "향료 표기 있음 · " + `fragrance_names`를 쉼표로 (예: "향료 표기 있음 · 조합향료"). 원문 그대로, 표준 이름으로 바꾸지 않음 (v2.0) |
@@ -380,7 +380,7 @@
 
 ### 4-3. 내 화장대 `GET /api/vanity`
 
-화면: S-01 내 화장대 (= 메인 화면)
+화면: S-01 내 화장대
 
 응답 `200`
 
@@ -846,8 +846,8 @@
 
 | 화면 | 메서드·주소 | 하는 일 | 쓰는 service (= JSON API) | 템플릿 | 폴더 | 범위 |
 |---|---|---|---|---|---|---|
-| S-00 서비스 시작 | `GET /` | 소개, 정책 동의, "로그인 없이 시작" / "로그인". **사용자 쿠키가 있으면 `/vanity`로 이동** | 없음 | `features/profile/start.html` | `profile` | M7 |
-| | `POST /start` | 동의 확인 → 비회원 사용자·쿠키 만들기 → `/profile`로 이동 | 없음 (`common/auth.py`) | — | `profile` | M7 |
+| S-00 서비스 시작 | `GET /` | 로그인 화면 → STEP 1 기능 소개 → STEP 2 이용 동의(화면설계서 8-1), "동의하고 시작하기" / 소셜 로그인. **사용자 쿠키가 있으면 `/home`으로 이동** | 없음 | `features/profile/start.html` | `profile` | M7 |
+| | `POST /start` | 기능 소개(STEP 1) → 동의(STEP 2)는 한 화면 안에서 나뉨(화면설계서 8-1). 동의 확인 → 비회원 사용자·쿠키 만들기 → `/home`으로 이동 (H-6) | 없음 (`common/auth.py`) | — | `profile` | M7 |
 | 내 정보 메뉴 | `GET /me` | 내 프로필·내 화장대·처리방침·전체 지우기 입구. 프로필은 하위 메뉴 | 4-12 (`profile/service.get_profile`) | `features/profile/me.html` | `profile` | 기존 M6·M7 진입 분리 |
 | S-00-1 내 프로필 | `GET /profile` | 최초 시작 후 또는 내 정보 메뉴에서 프로필 입력·수정. 뒤로 가기는 `/me` | 4-12, 4-15 | `features/profile/profile.html` | `profile` | M6 |
 | | `POST /profile` | 저장 후 `/vanity`로 이동 | 4-13 | — | `profile` | M6 |
@@ -858,6 +858,9 @@
 | | `POST /vanity/delete` | **삭제 확인 → 삭제.** `confirmed`가 없으면 확인 화면("2개를 삭제해요. '토너 X'는 메인 루틴에도 들어 있어서 루틴에서도 빠져요." [삭제] [취소])을 보여주고, `confirmed=yes`면 삭제 후 `/vanity`로 이동. 카드 한 개 삭제와 "선택 삭제" 둘 다 이 주소 | 4-3, 4-20 | `common/components/confirm.html` | `vanity` | M2 |
 | | `POST /routines/{routine_type}/add` | 루틴에 넣은 후 `/vanity`로 이동. **자리에 다른 제품이 있고 `replace`가 없으면** 확인 화면("'토너 X'가 있어요. '토너 Y'로 바꿀까요?" [바꾸기] [취소])을 보여줌. [바꾸기]는 `replace=yes`로 같은 주소에 다시 보냄 | 4-6 | `common/components/confirm.html` | `vanity` | M3 |
 | | `POST /routines/{routine_type}/{product_id}/remove` | 루틴에서 뺀 후 `/vanity`로 이동 | 4-7 | — | `vanity` | M3 |
+| S-00-H 홈 | `GET /home` | 검색창·카테고리 칩·등록된 제품 둘러보기(기본 정렬 앞 24개, 카드마다 화장대에 추가·비교 담기). 하단 탭 첫 번째 (H-6) | 4-1 (검색어 없음) | `features/home/home.html` | `products` | H-6 |
+| S-01-2 제품 상세 | `GET /products/{product_id}` | 제품 한 개의 사실 정보(4-2)와 화장대에 추가·이 제품으로 비교하기. 없는 제품은 `PRODUCT_NOT_FOUND`(404) 안내 화면 (H-6) | 4-2 | `features/products/detail.html` | `products` | H-6 |
+| 제품 탐색 | `GET /search?purpose=explore&q=&category=` | 홈에서 하는 일반 제품 검색. 카드에 화장대에 추가·비교 담기 (H-6) | 4-1 | `features/products/search.html` | `products` | H-6 |
 | S-01-1 제품 검색·등록 | `GET /search?purpose=vanity&q=` | 결과 카드의 추가 버튼이 `product_id`로 `POST /vanity/add` → `/vanity`, 루틴 미지정 | 4-1 | `features/products/search.html` | `products` | M1, M2 |
 | | `GET /vanity/add?product_id=` | 이전 링크 호환용 추가 확인. 제품 카드·추가 버튼만 표시하고 루틴 선택 없음. GET은 저장하지 않음 | 4-2, 4-3 | `features/vanity/add.html` | `vanity` | M2, M3 |
 | | `POST /vanity/add` | 화장대에만 추가 후 `/vanity`로 이동. 루틴은 비워 두며 전송된 `routine_types`도 적용하지 않음 | 4-4 | — | `vanity` | M2, M3 |
@@ -873,19 +876,20 @@
 | S-04 내 기록 | `GET /history` | 통합 분석·제품 간 비교 기록 목록 (최근 순). 누르면 `/analysis/{id}` 또는 `/compare/{id}` | 4-19 | `features/analysis/history.html` | `analysis` | Should |
 | | `POST /history/{kind}/{id}/delete` | 기록 삭제. `confirmed`가 없으면 확인 화면("이 기록을 삭제할까요? 삭제하면 다시 볼 수 없어요." [삭제] [취소]), `confirmed=yes`면 삭제 후 `/history`로 이동 | 4-21 | `common/components/confirm.html` | `analysis` | Should |
 
-- **검색 화면 하나를 세 곳에서 재사용합니다.** `purpose` 값에 따라 결과 카드의 버튼만 바뀝니다:
+- **검색 화면 하나를 네 곳에서 재사용합니다.** `purpose` 값에 따라 결과 카드의 버튼만 바뀝니다:
+  - `explore` → 홈에서 하는 일반 탐색. "화장대에 추가"·"비교 담기" (H-6)
   - `vanity` → "화장대에 추가" (S-01-1)
   - `replace` → "이 제품으로 바꿔 분석하기" (S-02-1, `category`로 검색 결과를 거름)
   - `compare` → 기준이 없으면 "기준으로 지정", 있으면 "비교에 담기" (S-03). 기준 포함 3개가 되면 담기 버튼을 숨김
   - `purpose`가 없으면 `compare`로 봅니다.
 - 제품 간 비교에서 **지정한 기준과 담은 제품은 주소의 `base_product_id`, `product_ids` 값으로 계속 들고 다닙니다.** 검색어를 바꿔도 유지되고, JavaScript 없이 동작합니다.
-- **사용자 쿠키가 없으면** 사용자 정보가 필요한 화면 주소(`/me`, `/profile`, `/analysis`, `/vanity`, `/search`, 저장 결과 등)는 `/`(시작)로 보냅니다. `/privacy`는 동의 전에도 볼 수 있습니다. 쿠키가 있는 재방문 사용자가 `/`에 오면 `/vanity`로 보냅니다.
+- **사용자 쿠키가 없으면** 사용자 정보가 필요한 화면 주소(`/home`, `/products/{id}`, `/me`, `/profile`, `/analysis`, `/vanity`, `/search`, 저장 결과 등)는 `/`(시작)로 보냅니다. `/privacy`는 동의 전에도 볼 수 있습니다. 쿠키가 있는 재방문 사용자가 `/`에 오면 `/home`으로 보냅니다.
 - HTML `<form>`은 `GET`과 `POST`만 보낼 수 있어서, 삭제·빼기·초기화는 `POST .../delete`, `.../remove`, `.../reset` 주소를 씁니다.
 - **통합 분석은 "실행(POST) → 결과 주소로 이동(GET)" 두 단계**입니다. POST 주소에서 결과 화면을 바로 그리면 새로고침할 때 "양식 다시 제출" 경고가 뜨고 분석이 또 실행되기 때문입니다. FastAPI에서는 `RedirectResponse(url, status_code=303)`로 이동시킵니다.
 - **제품 간 비교도 "실행(POST) → 결과 주소로 이동(GET)" 두 단계**입니다 (12-10부터 기록을 저장하므로 통합 분석과 같음).
 - **확인 화면(`confirm.html`)은 아무것도 바꾸지 않습니다.** 확인 버튼이 같은 주소로 `replace=yes` 또는 `confirmed=yes`를 붙여 다시 보낼 때만 바뀝니다. [취소]는 서버가 정한 `cancel_url`로 가는 링크입니다 (화장대 삭제 `/vanity`, 루틴 교체 해당 루틴, 내 정보 삭제 `/me` 또는 `/profile`). JavaScript 없이 동작합니다.
 - 결과 화면에서 다른 사람의 결과이거나 없는 결과면 안내 화면에 "분석 결과를 찾을 수 없어요."(비교는 "비교 기록을 찾을 수 없어요.")를 보여줍니다.
-- 화면 담당 폴더는 공통규칙 3.1 표를 따릅니다. 메인 화면은 내 화장대(`/vanity`)이고 `home` 폴더는 쓰지 않습니다.
+- 화면 담당 폴더는 공통규칙 3.1 표를 따릅니다. 첫 화면은 홈(`/home`, S-00-H)이고, 홈 화면 주소는 `backend/features/products/pages.py`에 둡니다 (`home` 폴더는 따로 만들지 않음, 12-13 H-6).
 - 오류(`PRODUCT_NOT_FOUND` 등)가 나면 화면 주소는 JSON 대신 **안내 화면**(`frontend/common/components/error.html`)을 보여줍니다.
 
 ### 5-1. 폼 입력칸 이름
@@ -924,7 +928,7 @@
 | `POST /analysis/replace` | `routine_type`, `category` | 숨김 값 | 고른 루틴·단계 | 오류 `INVALID_REQUEST` |
 | | `new_product_id` | 숨김 값 (카드마다) | 새 제품 번호 | 오류 `INVALID_REQUEST` |
 | `GET /search` | `q` | 검색창 | 검색어 | 전체 목록 또는 빈 결과 |
-| | `purpose` | 숨김 값 | `vanity` / `replace` / `compare` | `compare`로 봄 |
+| | `purpose` | 숨김 값 | `explore` / `vanity` / `replace` / `compare` | `compare`로 봄 |
 | | `routine_type`, `category` | 숨김 값 (`replace`일 때) | 고른 루틴·단계 | — |
 | | `base_product_id` | 숨김 값 (`compare`일 때) | 기준 제품 번호 | 기준 아직 없음 |
 | | `product_ids` | 숨김 값 (여러 개, `compare`일 때) | 담은 제품 번호 (최대 2개) | 담은 것 없음 |
@@ -949,6 +953,8 @@
 | 화면 | 템플릿 | 넘기는 값 |
 |---|---|---|
 | S-00 시작 | `features/profile/start.html` | `errors` |
+| S-00-H 홈 | `features/home/home.html` | `items`(4-1 `items`, 기본 정렬 앞 24개), `vanity_product_ids`(이미 화장대에 있는 번호) (H-6) |
+| S-01-2 제품 상세 | `features/products/detail.html` | `product` = 4-2 응답 전체(카드는 `product.product`), `in_vanity`, `back_url`(`/search?purpose=explore`) (H-6). 4-2 응답을 펼치지 않고 감싸는 예외 |
 | 내 정보 메뉴 | `features/profile/me.html` | `profile` = 4-12 응답 전체(닉네임이 없으면 기본 안내) |
 | 통합 분석 진입 | `features/analysis/home.html` | 4-3 응답 펼침(`routines`, `other_products`, `vanity_count`), 현재 화면은 `routines` 사용 |
 | S-02 통합 분석 결과 | `features/analysis/result.html` | `result` = 저장된 4-10 `IntegratedResult` 전체 |
@@ -956,7 +962,7 @@
 | S-00-1 프로필 | `features/profile/profile.html` | 4-12 응답 펼침(`nickname`, `skin_type`, `sensitivity`, `skin_concerns_agreed`, `skin_concerns`, `skin_concerns_other`, `updated_at`), `options`(4-15), `errors` |
 | S-01 내 화장대 | `features/vanity/vanity.html` | 4-3 응답 펼침(`routines`, `other_products`, `vanity_count`), `nickname`(4-12), `owned_groups`(보유 전체를 카테고리별로 묶음, 각 항목 `product`, `routine_types`). 🔶 (12-11 M) `routine`(지금 루틴 탭 `main`/`sub1`/`sub2`, 주소 `?routine=`), `mode`(`select`면 선택 삭제 화면 8-5, 아니면 `null`), `select_groups`(select일 때만: `[{category, items: [{product, routine_types}]}]`), `errors`(`product_ids`: "삭제할 제품을 골라 주세요"). 카테고리·루틴 한글 이름은 모든 템플릿에서 `CATEGORY_LABELS[...]`, `ROUTINE_LABELS[...]` |
 | 이전 링크 추가 확인(호환용) | `features/vanity/add.html` | `return_to` (검증된 이전 검색 화면 주소, 없거나 부적절하면 `/search?purpose=vanity`). 🔶 (12-11 M) `product`(카드), `already_in_vanity`, `can_use_routine`(5단계 밖이면 `false`), `slots`(`[{routine_type, current_product}]`, 비어 있으면 `current_product: null`, 5단계 밖이면 `[]`) |
-| S-01-1·S-03 제품 검색 | `features/products/search.html` | 🔶 (12-11 M) 4-1 응답 펼침(`items`, `total`, `page`, `size`), `q`, `purpose`, `has_more`, `next_page_url`([더 보기] 주소), `vanity_product_ids`(vanity: 이미 화장대에 있는 번호), `category`·`routine_type`(replace). **compare일 때만** `base_product`(기준 카드 또는 `null`), `compare_products`(담은 카드), `can_add`, `compare_ready`, `action_urls`(제품 번호 → "기준으로 지정"/"비교에 담기" 주소, 없으면 버튼 숨김), `remove_urls`(제품 번호 → [빼기] 주소). 주소는 서버가 만들어 넘기므로 템플릿에서 조립하지 않음 |
+| S-01-1·S-03 제품 검색 | `features/products/search.html` | 🔶 (12-11 M) 4-1 응답 펼침(`items`, `total`, `page`, `size`), `q`, `purpose`, `has_more`, `next_page_url`([더 보기] 주소), `vanity_product_ids`(vanity·explore: 이미 화장대에 있는 번호), `category`·`routine_type`(replace). **compare일 때만** `base_product`(기준 카드 또는 `null`), `compare_products`(담은 카드), `can_add`, `compare_ready`, `action_urls`(제품 번호 → "기준으로 지정"/"비교에 담기" 주소, 없으면 버튼 숨김), `remove_urls`(제품 번호 → [빼기] 주소). 주소는 서버가 만들어 넘기므로 템플릿에서 조립하지 않음 |
 | S-00-2 개인정보 처리방침 | `features/profile/privacy.html` | 🔶 (12-11 M) `terms_version`(문구 버전), `contact`(문의처, ❓ 정하기 전에는 `null` → 화면에 "준비 중"처럼). 본문 ①~④는 화면설계서 2-6-1 문구를 템플릿에 그대로 씀 |
 | 공통 확인 화면 (화면설계서 7-4) | `common/components/confirm.html` | 🔶 (12-11 M) `message`(질문 문장), `action`(확인 버튼이 POST할 주소), `confirm_label`(확인 버튼 글자), `hidden`(확인 버튼과 같이 보낼 숨김 값 목록 `[{"name", "value"}]`, 같은 이름 여러 번 가능), `cancel_url`([취소] 링크) |
 
@@ -965,7 +971,7 @@
 | 구분 | 프론트·백엔드 연결 | 현재 상태 |
 |---|---|---|
 | 모바일 상단·PC 상단 바 | `base.html`, `app.css`, `responsive.css`, `is_root_page`·`active_tab` | 모바일 심볼·제목·내 정보 한 줄 / PC 로고·상단 탭, 새 API·DB 필드 없음 |
-| 주 메뉴 4개(모바일 하단·PC 상단) | 화장대 `/vanity`, 통합 분석 `/analysis`, 제품 간 비교 `/search?purpose=compare`, 내 정보 `/me` | 기존 3개 탭에서 4개로 연결 완료 |
+| 주 메뉴 4개(모바일 하단·PC 상단) | 홈 `/home`, 화장대 `/vanity`, 통합 분석 `/analysis`(제품 간 비교는 그 안의 하위 메뉴), 마이 아카이브 `/me` (H-6, 12-13) | 연결 완료 (12-11 4개 탭에서 바뀜) |
 | 내 정보 → 내 프로필 | `profile/pages.py`: `/me` → `profile/service.get_profile`, 입력은 `/profile` | 연결 완료. 최초 시작 후 `/profile`로 가는 흐름 유지 |
 | 통합 분석 루틴 선택 | `analysis/pages.py`: `/analysis` → `vanity/service.get_vanity` | 연결 완료. 루틴 2개 이상일 때 실행 버튼, 부족하면 구성 안내 |
 | 공통 성분 분석 | `POST /analysis/routine` / `POST /api/analysis/routine` → 같은 `analysis/service.analyze_routine` | 구현. `Analysis_Run`에 결과 저장, 화면은 303으로 결과 주소 이동 |
@@ -1070,6 +1076,7 @@
 
 | 버전 | 날짜 | 내용 | 작성 |
 |---|---|---|---|
+| v2.1 | 2026-12-13 | H-6 반영: 화면 주소 `GET /home`(S-00-H)·`GET /products/{product_id}`(S-01-2)·검색 `purpose=explore` 추가, 재방문 `/`·`POST /start` 이동을 `/home`으로(프로필 저장 후는 `/vanity` 그대로), 로그인 `return_to` 기본값 `/home`. 5-2에 홈·제품 상세 넘기는 값, 5-3 하단 탭. H-3 남은 것: `POST /start` 줄의 옛 `/profile` 이동 고침 5장 S-00 `GET /` 설명을 2단계 온보딩(로그인 화면 → STEP 1 기능 소개 → STEP 2 이용 동의)으로 맞춤(H-3). 3-3 `ingredient_names` 빈칸이면 `[]`·태그만, 그때 `is_estimated`는 `false`(J-5). | M |
 | v2.0 | 2026-12-13 | 제품 간 비교 표(카드 7) 기획 반영: 3-3 `fragrance_status`를 표준 성분 23번 기준으로(결정표 J4 c), `fragrance_names`(원문 이름)·`ingredients[].is_functional_ingredient`(고시 성분 11개) 추가, 오일류는 필드 없이 "준비 중", 함량은 원문 그대로. 4-11 `shared_ingredient_ids` 추가. 화면 문구에 향료 원문 이름·전성분 색칠 범례. 통합 분석(3-4)은 결정표 J1 팀 확인 후 반영 | M |
 | v1.9 | 2026-12-12 | 회원·비회원 피부 프로필 정책 승인 반영: 온보딩 약관 동의 후 화장대(`/vanity`) 직행, 피부 프로필 API(4-12~4-14) 회원 전용(`403 MEMBER_ONLY`) 지정, 비회원 `/profile` 접근 시 로그인 안내(`GET /auth/login-guide`) 리다이렉트, In-place Upgrade 데이터 보존 설계 명시 | H |
 | v1.8 | 2026-12-11 | HTML 검색에서 루틴 없이 화장대에 바로 추가, 보유 전체 owned_groups에서 루틴 관리. GET 추가는 호환용 확인, JSON API 계약 유지 | M 대행(H 담당 업무) |

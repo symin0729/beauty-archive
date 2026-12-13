@@ -15,7 +15,7 @@ def _users(Session):
 def test_start_creates_guest_and_cookie(client, db_session):
     res = client.post("/start", data={"agree_terms": "on", "age_confirmed": "on"}, follow_redirects=False)
     assert res.status_code == 303
-    assert res.headers["location"] == "/vanity"
+    assert res.headers["location"] == "/home"
 
     cookie = res.headers["set-cookie"]
     assert cookie.startswith(f"{GUEST_COOKIE}=")
@@ -58,11 +58,11 @@ def test_first_visit_shows_start(client):
     assert res.status_code == 200
 
 
-def test_returning_user_goes_to_vanity(client):
+def test_returning_user_goes_to_home(client):
     client.post("/start", data={"agree_terms": "on", "age_confirmed": "on"}, follow_redirects=False)
     res = client.get("/", follow_redirects=False)  # 같은 브라우저(쿠키 있음)로 다시 옴
     assert res.status_code == 303
-    assert res.headers["location"] == "/vanity"
+    assert res.headers["location"] == "/home"
 
 
 def test_unknown_cookie_is_treated_as_new(client):

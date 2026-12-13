@@ -30,6 +30,7 @@ class IngredientItem(BaseModel):
     ingredient_id: int | None
     standard_name: str | None
     mapping_status: str
+    is_functional_ingredient: bool = False  # v2.0: 기능성 고시 성분 11개 중 하나 (비교 표 🟣 색칠)
 
 
 class FunctionalTag(BaseModel):
@@ -63,6 +64,7 @@ class ProductFacts(BaseModel):
     functional_tags: list[FunctionalTag]
     allergens: list[AllergenItem]
     fragrance_status: str
+    fragrance_names: list[str] = []  # v2.0: 23번 `향료`로 연결된 성분의 원문 이름, 원문 순서
     general_tags: None = None
     source: SourceInfo | None
 

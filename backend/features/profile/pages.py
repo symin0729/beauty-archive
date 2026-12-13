@@ -62,7 +62,7 @@ def _start_page(request: Request, errors: dict[str, str], status_code: int = 200
 @router.get("/")
 def start_page(request: Request, user_id: int | None = Depends(get_current_user_id)) -> Response:
     if user_id is not None:
-        return RedirectResponse("/vanity", status_code=303)
+        return RedirectResponse("/home", status_code=303)  # 다시 온 사람은 홈 (H-6)
     return _start_page(request, errors={})
 
 
@@ -79,7 +79,7 @@ def start(
         return _start_page(request, errors, status_code=422)
 
     token = service.create_guest(db)
-    response = RedirectResponse("/vanity", status_code=303)
+    response = RedirectResponse("/home", status_code=303)  # 동의 후 홈 (H-6). 프로필 저장 후는 /vanity 그대로
     response.set_cookie(
         GUEST_COOKIE,
         token,
