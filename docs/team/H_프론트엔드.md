@@ -53,6 +53,11 @@
 - [x] 마이아카이브(`/me`) 3-State 프로필 카드 및 로그인 안내 화면(`login_guide.html`) 제작
 - [x] 기준 문서 4종 동기화(화면설계서 v3.7, API 명세서 v1.9, 공통규칙, MVP 범위) 및 산출물 보고서 작성 ([회원관리_회원비회원정책반영_v1.0.md](회원관리_회원비회원정책반영_v1.0.md))
 
+**분석 규칙 결정, 이름 통일 및 오일류 4줄 반영 (12-13, M-12·M-15)**
+- [x] `docs/planning/05_analysis-rule-comparison.md` 5장 결정 기록 H 칸 4개 👍 찬성 기록 (M 의견과 동일)
+- [x] M-12 이름 통일: 탭은 '통합 분석', 기능은 '루틴 분석 #1·#2·#3'과 '제품 간 비교'로 화면설계서 및 프론트엔드 템플릿 전면 반영
+- [x] M-15 오일류 4줄: 비교 표(`comparison_table.html`) 및 제품 상세(`detail.html`)에 오일류 4줄(오일/유지, 에센셜 오일, 실리콘, 가용화제) 표시 및 화면설계서 동기화
+
 ---
 
 ## 3. 화면설계서를 고칠 때
@@ -110,12 +115,12 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 번호 | 날짜 | 받는 사람 | 요청 | 상태 |
 |---|---|---|---|---|
-| H-6 | 12-13 | M | 홈 화면 신설 및 하단 내비게이션 개편에 따른 백엔드 API/라우트 변경 요청 (GET /home, GET /products/{product_id}, 첫 진입/온보딩 /home 리다이렉트, 검색 purpose=explore 지원) | 보냄 |
+| H-6 | 12-13 | M | 홈 화면 신설 및 하단 내비게이션 개편에 따른 백엔드 API/라우트 변경 요청 (GET /home, GET /products/{product_id}, 첫 진입/온보딩 /home 리다이렉트, 검색 purpose=explore 지원) | 끝남 |
 | H-5 | 12-12 | J | 회원·비회원 정책 변경에 따른 데이터 스키마 및 시드 규격 영향 없음(변경사항 0건) 공유 | 알림 |
-| H-4 | 12-12 | M | 회원·비회원 차별화 정책 및 In-place Upgrade 구현(auth 라우터, 프로필 회원 전용화, 테스트 보강) 검토 요청 | 보냄 |
-| H-3 | 12-12 | M | 화면설계서 v3.6 반영에 따른 공통규칙(4.3·부록 A) 및 API 명세서(5장)의 S-00 온보딩 2단계 분리 플로우 설명 동기화 요청 | 보냄 |
-| H-2 | 12-12 | M | M-7(동의 체크박스 2종 및 처리방침 ⑤ 쿠키 추가) 반영 완료 확인 및 M-7 상태 '끝남' 갱신 요청 | 보냄 |
-| H-1 | 12-11 | M | 화면설계서 v3.3·API 명세서 v1.8·공통규칙의 화면 연결 기록 확인 및 추가된 분석·비교 서버 코드 검토 (문서 동기화 완료) | 코드 검토 대기 |
+| H-4 | 12-12 | M | 회원·비회원 차별화 정책 및 In-place Upgrade 구현(auth 라우터, 프로필 회원 전용화, 테스트 보강) 검토 요청 | 끝남 |
+| H-3 | 12-12 | M | 화면설계서 v3.6 반영에 따른 공통규칙(4.3·부록 A) 및 API 명세서(5장)의 S-00 온보딩 2단계 분리 플로우 설명 동기화 요청 | 끝남 |
+| H-2 | 12-12 | M | M-7(동의 체크박스 2종 및 처리방침 ⑤ 쿠키 추가) 반영 완료 확인 및 M-7 상태 '끝남' 갱신 요청 | 끝남 |
+| H-1 | 12-11 | M | 화면설계서 v3.3·API 명세서 v1.8·공통규칙의 화면 연결 기록 확인 및 추가된 분석·비교 서버 코드 검토 (문서 동기화 완료) | 끝남 |
 
 ### H-6 자세히
 
@@ -193,6 +198,8 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 날짜 | 작업명 | 수정 파일 | 주요 변경 내용 | 테스트 결과 | Git 상태 | 다른 담당자가 알아야 할 사항 |
 |---|---|---|---|---|---|---|
+| 12-13 | M-12·M-15 처리: 이름 통일(루틴 분석·제품 간 비교) 및 오일류 4줄(비교 표·상세) 반영, 05 결정 기록 H 찬성(👍) 완료 | `docs/planning/05_analysis-rule-comparison.md`<br>`docs/planning/02_screen-design.md`<br>`frontend/common/components/comparison_table.html`<br>`frontend/features/products/detail.html`<br>`frontend/features/analysis/home.html`<br>`frontend/features/profile/start.html`<br>`frontend/assets/css/app.css` | • 05_analysis-rule-comparison.md 5장 결정 기록 H 칸 4개 👍 찬성 완료 (M 의견 일치).<br>• M-12 반영: 탭 이름은 '통합 분석', 기능 이름은 '루틴 분석 #1·#2·#3' 및 '제품 간 비교'로 화면설계서(8-8, 8-8-1 등) 및 템플릿 문구 전면 통일.<br>• M-15 반영: 제품 간 비교 표 및 제품 상세 화면에 오일류 4줄(`oil`, `essential_oil`, `silicone`, `solubilizer`) 렌더링 및 누락 시 예외 안내 처리. 화면설계서 S-01-2, S-03-1 사양 갱신.<br>• 비교 표 향료 원문 표기, 전성분 기능성(🟣)/공통(🟡) 하이라이트 및 범례 표기 반영.<br>• DB 리빌드(`build_db.py`) 및 전체 160개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (160 통과) | PR 생성 (#42) | **M**: 요청 사항(M-9, M-10, M-11, M-12, M-15) 프론트엔드 템플릿 및 화면설계서 반영 완료. 확인 부탁 |
+| 12-13 | M-10 처리: 시작 화면 카카오 버튼 동의 후에만 연동 및 로그인 후 /home 이동 | `frontend/features/profile/start.html`<br>`docs/planning/02_screen-design.md` | • 카카오 로그인 클릭 시 필수 동의 2종(`agree_terms`, `age_confirmed`) 직접 체크 후에만 로그인 진행되도록 보완.<br>• 미체크 시 STEP 2 동의 화면 유도, 체크 시 `POST /start` 비회원 생성 후 `/auth/login/kakao?return_to=/home` 이동.<br>• STEP 2 동의 화면 내 [카카오로 동의하고 시작하기] 활성화 연동.<br>• 화면설계서 v3.9 8-1 동기화 및 전체 147개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (147 통과) | 미커밋 | **M**: M-10 확인 부탁 |
 | 12-13 | 홈 화면 신설 및 하단 4개 탭 IA 개편 프론트엔드 구현, 백엔드 M API 변경 요청(H-6) 등록 | `frontend/features/home/home.html`<br>`frontend/features/products/detail.html`<br>`frontend/features/products/search.html`<br>`frontend/base.html`<br>`frontend/common/_macros.html`<br>`frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css`<br>`frontend/docs/홈_백엔드API변경요청서_v1.0.md`<br>`docs/team/H_프론트엔드.md` | • 홈 화면(S-00-H) 및 제품 상세(S-01-2) 신규 템플릿 제작 및 카테고리 칩, 둘러보기 피드 연동.<br>• 하단 4개 탭(홈, 화장대, 통합 분석, 마이 아카이브) 개편 및 상단 일반 검색 진입점(/search?purpose=explore) 분리.<br>• 백엔드 M에게 전달할 API/라우트 변경 요청서 작성 및 요청함(H-6) 등록.<br>• 최신 develop 브랜치 무충돌 병합 및 전체 127개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (127 통과) | Push 완료 | **M**: H-6 백엔드 API 및 라우트 변경 요청 확인 부탁 |
 | 12-13 | S-04 내 기록(History) 화면·API 구현 및 MUST 전수 검증 | `backend/features/analysis/*`<br>`frontend/features/analysis/history.html`<br>`tests/features/analysis/test_history.py`<br>`docs/reports/MUST_VERIFICATION_AND_SHOULD_S04_REPORT.md` | • S-04 내 기록 화면(/history) 및 최근 50개 목록/삭제 API 연동.<br>• MUST 요구사항 전수 검증 및 종합 보고서 작성 완료.<br>• 전체 127개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (127 통과) | Push 완료 | **M**: 내 기록 화면 및 API 검토 요청 |
 | 12-13 | 마이아카이브(/me) 네비게이션 메뉴 카드 컴팩트 UI 개선 및 규격 최적화 | `frontend/assets/css/app.css`<br>`frontend/features/profile/me.html`<br>`docs/planning/02_screen-design.md`<br>`frontend/docs/마이메뉴_컴팩트UI개선_v1.0.md` | • 마이아카이브(/me) 단순 이동 메뉴 카드(내 화장대, 개인정보 처리방침, 로그아웃) 컴팩트화(`.menu-card-compact`: min-height 76px, padding 14px 20px, border-radius 18px, margin-bottom 14px).<br>• M3 터치 타깃 표준 충족 아이콘 컨테이너(48×48px) 통일 및 개인정보 처리방침 보호 쉴드 SVG 아이콘 추가.<br>• 프로필 요약 카드(.me-card) 및 전체 삭제(.danger-menu)의 시각적 위계 100% 보존.<br>• 화면설계서 v3.8 8-3-1 동기화 및 프론트엔드 보고서(`마이메뉴_컴팩트UI개선_v1.0.md`) 작성 완료. | `.\.venv\Scripts\pytest.exe` (121 통과) | Push 완료 | **공통**: 단순 네비게이션 메뉴 카드 컴팩트화 완료. 기존 디자인/비주얼 및 기능 100% 보존 |
