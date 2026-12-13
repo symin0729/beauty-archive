@@ -1,5 +1,5 @@
 """분석·비교 JSON API. 화면과 같은 service를 호출한다."""
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 from backend.common.auth import require_user_id
 from backend.common.db import get_db
@@ -26,3 +26,14 @@ def compare(body: schemas.CompareRequest, user_id: int = Depends(require_user_id
 @router.get('/compare/{comparison_id}', response_model=schemas.ComparisonResult)
 def comparison(comparison_id: int, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
     return service.get_result(db, 'comparison', user_id, comparison_id)
+
+
+@router.get('/history', response_model=schemas.HistoryResponse)
+def get_history(user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
+    return {"items": service.list_history(db, user_id)}
+
+
+@router.delete('/history/{kind}/{id}', status_code=204)
+def delete_history_item(kind: str, id: int, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
+    service.delete_history_item(db, kind, user_id, id)
+    return Response(status_code=204)

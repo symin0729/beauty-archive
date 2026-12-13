@@ -73,3 +73,16 @@ class ComparisonResult(BaseModel):
     columns: list[ProductFacts]
     data_version: str
     rule_version: str
+
+
+class HistoryItem(BaseModel):
+    kind: Literal['analysis', 'comparison']
+    id: int
+    created_at: str
+    title: str
+    product_names: list[str]
+    url: str
+
+
+class HistoryResponse(BaseModel):
+    items: list[HistoryItem]
