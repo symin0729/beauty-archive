@@ -1,0 +1,85 @@
+"""4-9 루틴 분석 #1·#2·#3: 한 단계 제품 A를 새 제품 B로 바꿔 분석 (실제 루틴은 그대로)."""
+import json
+from sqlalchemy import text
+
+
+def seed(db_session):
+    with db_session() as db:
+        db.execute(text(
+            "INSERT INTO product (product_id,goods_no,product_name,brand,category,ingredients_raw,functional_check_status,verification_status,product_version) VALUES "
+            "(1,'t1','테스트 토너','테스트','toner','정제수, 글리세린','unconfirmed','verified','v1'),"
+            "(4,'t4','나이아신 토너','테스트','toner','정제수, 나이아신아마이드(5%)','unconfirmed','verified','v1'),"
+            "(5,'t5','나이아신 크림','테스트','lotion/cream','정제수, 나이아신아마이드','unconfirmed','verified','v1')"))
+        db.execute(text("INSERT INTO ingredient (ingredient_id,standard_name) VALUES (1,'정제수'),(2,'글리세린'),(7,'나이아신아마이드')"))
+        db.execute(text(
+            "INSERT INTO product_ingredient VALUES (1,1,'정제수',1,'mapped'),(1,2,'글리세린',2,'mapped'),"
+            "(4,1,'정제수',1,'mapped'),(4,2,'나이아신아마이드(5%)',7,'mapped'),(5,1,'정제수',1,'mapped'),(5,2,'나이아신아마이드',7,'mapped')"))
+        # 열 순서: product_id, ingredient_order, raw_ingredient_name, ingredient_id, mapping_status
+        db.commit()
+
+
+def put_routine(client):
+    for pid in (1, 5):
+        assert client.post('/api/vanity', json={'product_id': pid, 'routine_types': ['main']}).status_code == 201
+
+
+def test_replace_makes_three_reports_and_keeps_routine(guest_client, db_session):
+    seed(db_session)
+    put_routine(guest_client)
+    res = guest_client.post('/api/analysis/replace', json={'routine_type': 'main', 'category': 'toner', 'new_product_id': 4})
+    assert res.status_code == 200
+    body = res.json()
+    assert body['analysis_type'] == 'replace'
+    assert body['replacement']['category'] == 'toner'
+    assert body['replacement']['before_product']['product_id'] == 1
+    assert body['replacement']['after_product']['product_id'] == 4
+    # #1 지금 루틴: 정제수만 같음 → ⚪ / #2 토너를 바꾸면 나이아신아마이드가 두 제품에 → 🟠 (결정표 J1)
+    assert body['routine_report']['result_status'] == 'no_overlap'
+    assert body['replaced_report']['result_status'] == 'overlap_found'
+    assert [p['product']['product_id'] for p in body['replaced_report']['products']] == [4, 5]
+    ing = body['replaced_report']['functional_overlap']['ingredients'][0]
+    assert ing['standard_name'] == '나이아신아마이드' and ing['product_ids'] == [4, 5]
+    assert ing['raw_names'][0] == {'product_id': 4, 'raw_ingredient_name': '나이아신아마이드(5%)'}
+    # #3 A·B 두 제품만, A가 기준
+    pair = body['pair_comparison']
+    assert pair['base_product_id'] == 1
+    assert [c['product']['product_id'] for c in pair['columns']] == [1, 4]
+    assert pair['shared_ingredient_ids'] == [1]
+    # 실제 루틴은 그대로
+    main = next(r for r in guest_client.get('/api/vanity').json()['routines'] if r['routine_type'] == 'main')
+    assert {s['category']: (s['product'] or {}).get('product_id') for s in main['steps']}['toner'] == 1
+    # 저장: replace, A·B 번호, 상태는 #2 것. 다시 볼 때 그대로
+    with db_session() as db:
+        row = db.execute(text("SELECT analysis_type, replaced_product_id, new_product_id, result_status FROM analysis_run")).one()
+    assert tuple(row) == ('replace', 1, 4, 'overlap_found')
+    assert guest_client.get(f"/api/analysis/{body['analysis_id']}").json() == body
+    assert guest_client.get(f"/analysis/{body['analysis_id']}").status_code == 200
+    # 내 기록 제목
+    title = guest_client.get('/api/history').json()['items'][0]['title']
+    assert title == '메인 루틴 분석 (테스트 토너 → 나이아신 토너)'
+
+
+def test_replace_invalid_requests(guest_client, db_session):
+    seed(db_session)
+    put_routine(guest_client)
+    post = lambda **b: guest_client.post('/api/analysis/replace', json={'routine_type': 'main', 'category': 'toner', 'new_product_id': 4, **b})
+    assert post(new_product_id=5).status_code == 422       # B 카테고리가 단계와 다름
+    assert post(new_product_id=1).status_code == 422       # B가 A와 같음
+    assert post(category='ampoule').status_code == 422     # 그 단계에 A가 없음
+    assert post(category='mask').status_code == 422        # 없는 단계
+    assert post(routine_type='sub1').status_code == 422    # 빈 루틴
+    assert post(new_product_id=999).status_code == 404     # 없는 제품
+    with db_session() as db:
+        assert db.execute(text("SELECT count(*) FROM analysis_run")).scalar_one() == 0
+
+
+def test_replace_pages(guest_client, db_session):
+    seed(db_session)
+    put_routine(guest_client)
+    # S-02-1: 루틴·단계를 다 고르면 같은 카테고리 검색으로
+    go = guest_client.get('/replace?routine_type=main&category=lotion/cream', follow_redirects=False)
+    assert go.status_code == 303
+    assert go.headers['location'] == '/search?purpose=replace&routine_type=main&category=lotion/cream'
+    # 검색 카드의 [이 제품으로 바꿔 분석하기] → 결과 주소로
+    res = guest_client.post('/analysis/replace', data={'routine_type': 'main', 'category': 'toner', 'new_product_id': 4}, follow_redirects=False)
+    assert res.status_code == 303 and res.headers['location'].startswith('/analysis/')
