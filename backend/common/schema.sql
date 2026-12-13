@@ -86,9 +86,12 @@ CREATE TABLE functional_cosmetics_claim (
     product_id              INTEGER NOT NULL REFERENCES product(product_id),
     functional_category_id  TEXT NOT NULL REFERENCES function(function_id),
     api_efficacy_text       TEXT NOT NULL,
+    spf                     TEXT,                 -- 자외선 차단(FT03) 줄만, 예 50+ (데이터 약속 v0.9 3-4)
+    pa                      TEXT,                 -- 자외선 차단(FT03) 줄만, 예 ++++
     -- 보고·심사 구분을 확인하지 못한 제품(원본 '심사/보고(판매처확인)')은 빈칸 (데이터 약속 v0.6 3-4)
     registration_status     TEXT CHECK (registration_status IN
                               ('reported', 'reviewed', 'reported_and_reviewed')),
+    mfds_report_no          TEXT,                 -- 식약처 보고번호·심사 품목번호, 여러 개면 | (데이터 약속 v0.9 3-4)
     active_ingredient       TEXT,
     is_estimated            BOOLEAN NOT NULL,
     source_id               INTEGER REFERENCES evidence_source(source_id),
@@ -98,6 +101,29 @@ CREATE TABLE functional_cosmetics_claim (
     reviewed_at             TEXT,
     taxonomy_version        TEXT NOT NULL,
     PRIMARY KEY (product_id, functional_category_id)
+);
+
+-- 태그 B: 성분 하나와 태그(GT01~GT05) 하나의 관계, 문헌 근거 (데이터 약속 v0.9 3-9, J-2)
+-- 화면에 어떻게 보일지(검토 상태별)는 아직 정하지 않음 (공통규칙 7장 "트랙 B 새 방식")
+CREATE TABLE ingredient_function (
+    ingredient_id        INTEGER NOT NULL REFERENCES ingredient(ingredient_id),
+    function_id          TEXT NOT NULL REFERENCES function(function_id),
+    evidence_summary     TEXT NOT NULL,            -- 논문 요약과 PMID. 근거가 약하면 앞에 [근거 약함]
+    source_id            INTEGER NOT NULL REFERENCES evidence_source(source_id),
+    verification_status  TEXT NOT NULL CHECK (verification_status IN
+                           ('not_reviewed', 'in_review', 'verified', 'rejected')),
+    reviewed_at          TEXT,
+    PRIMARY KEY (ingredient_id, function_id)
+);
+
+-- 태그 B: 제품 전성분에 위 성분이 있으면 한 줄 (데이터 약속 v0.9 3-10, J가 만들어 넣음)
+CREATE TABLE product_general_tag (
+    product_id           INTEGER NOT NULL REFERENCES product(product_id),
+    function_id          TEXT NOT NULL REFERENCES function(function_id),
+    ingredient_id        INTEGER NOT NULL REFERENCES ingredient(ingredient_id),
+    raw_ingredient_name  TEXT NOT NULL,            -- 전성분 원문 이름
+    PRIMARY KEY (product_id, function_id, ingredient_id),
+    FOREIGN KEY (ingredient_id, function_id) REFERENCES ingredient_function(ingredient_id, function_id)
 );
 
 -- 알레르기 유발 성분 25개 (allergens.csv, 데이터 약속 3-6). ingredient와 연결하지 않음
@@ -187,7 +213,7 @@ CREATE TABLE user_routine_item (
         REFERENCES user_vanity_product(user_id, product_id) ON DELETE CASCADE
 );
 
--- 통합 분석 기록 (재현용). 결과 전체를 result_json에 그대로 저장
+-- 루틴 분석 기록 (재현용). 결과 전체를 result_json에 그대로 저장
 -- 제품 번호는 기록으로만 남기고 product 표와 연결하지 않습니다 (DB를 다시 만들어도 기록이 남도록).
 CREATE TABLE analysis_run (
     analysis_id          INTEGER PRIMARY KEY,

@@ -1,6 +1,6 @@
 # 뷰티 아카이브 API 명세서
 
-> 문서 버전: **v2.1** · 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13, M) · 이전: v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
+> 문서 버전: **v2.3** · 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · 이전: v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
 > 함께 볼 문서: [`docs/01_공통규칙.md`](01_공통규칙.md) (코드값 1.5, 응답 규칙 3.4, 부록 A~D) · [`docs/planning/02_screen-design.md`](planning/02_screen-design.md) (화면 구성·흐름 원본) · [`docs/planning/01_mvp-scope.md`](planning/01_mvp-scope.md) (Must/Should)
 >
 > **표시**
@@ -28,7 +28,7 @@
 /docs·테스트 ──(JSON API)──> routes.py ──┘
 ```
 
-- **두 주소는 같은 `service.py` 함수를 부릅니다.** 그래서 JSON API의 응답 모양(4~7장)이 곧 **템플릿이 받는 데이터 모양**입니다. 예를 들어 통합 분석 화면 템플릿은 4-8의 `IntegratedResult`를 그대로 받아 그립니다.
+- **두 주소는 같은 `service.py` 함수를 부릅니다.** 그래서 JSON API의 응답 모양(4~7장)이 곧 **템플릿이 받는 데이터 모양**입니다. 예를 들어 루틴 분석 화면 템플릿은 4-8의 `IntegratedResult`를 그대로 받아 그립니다.
 - **버튼 동작은 HTML `<form>`으로 처리합니다.** 화장대 추가·삭제, 루틴 넣기·빼기, 프로필 저장, `분석하기`가 해당돼요. JavaScript 없이 동작하고, 처리 후 다음 화면으로 이동시킵니다(5장). 입문자가 가장 실수하기 어려운 방식입니다.
 
 ### 1-1. "누구의" 화장대·프로필인가
@@ -192,7 +192,7 @@
 
 ### 3-3. `ProductFacts` (제품 한 개의 사실 정보)
 
-제품 정보(4-2), 제품 간 비교 표(4-11)의 칸 하나, 통합 분석 #3의 칸 하나가 모두 이 모양입니다. **판정은 들어 있지 않고 데이터에 있는 사실만** 담습니다.
+제품 정보(4-2), 제품 간 비교 표(4-11)의 칸 하나, 루틴 분석 #3의 칸 하나가 모두 이 모양입니다. **판정은 들어 있지 않고 데이터에 있는 사실만** 담습니다.
 
 ```json
 {
@@ -260,7 +260,7 @@
 
 ### 3-4. `OverlapReport` (루틴 중복 분석 한 덩어리)
 
-통합 분석 #1(지금 루틴)과 #2(바꾼 루틴)가 같은 모양을 씁니다.
+루틴 분석 #1(지금 루틴)과 #2(바꾼 루틴)가 같은 모양을 씁니다.
 
 ```json
 {
@@ -328,12 +328,12 @@
 | 4-20 | `POST /api/vanity/delete` | 화장대에서 여러 개 골라 삭제 | `vanity` | Must (M2) |
 | 4-6 | `POST /api/routines/{routine_type}/items` | 루틴에 제품 넣기 (자리에 제품이 있으면 바꿀지 확인) | `vanity` | Must (M3) |
 | 4-7 | `DELETE /api/routines/{routine_type}/items/{product_id}` | 루틴에서 제품 빼기 | `vanity` | Must (M3) |
-| 4-8 | `POST /api/analysis/routine` | 통합 분석 #1: 고른 루틴 분석 | `analysis` | Must (M4, M5) |
-| 4-9 | `POST /api/analysis/replace` | 통합 분석 #1·#2·#3: 한 단계를 새 제품으로 바꿔 분석 | `analysis` | Should (S2) |
-| 4-10 | `GET /api/analysis/{analysis_id}` | 저장된 통합 분석 결과 다시 보기 | `analysis` | Must (M4) |
+| 4-8 | `POST /api/analysis/routine` | 루틴 분석 #1: 고른 루틴 분석 | `analysis` | Must (M4, M5) |
+| 4-9 | `POST /api/analysis/replace` | 루틴 분석 #1·#2·#3: 한 단계를 새 제품으로 바꿔 분석 | `analysis` | Should (S2) |
+| 4-10 | `GET /api/analysis/{analysis_id}` | 저장된 루틴 분석 결과 다시 보기 | `analysis` | Must (M4) |
 | 4-11 | `POST /api/compare` | 제품 간 비교 표 만들고 기록으로 저장 (기준 포함 최대 3개) | `analysis` | Must (M8) |
 | 4-18 | `GET /api/compare/{comparison_id}` | 저장된 비교 기록 다시 보기 | `analysis` | Must (M8) |
-| 4-19 | `GET /api/history` | 내 기록 목록 (통합 분석 + 제품 간 비교, 최근 50개) | `analysis` | Should |
+| 4-19 | `GET /api/history` | 내 기록 목록 (루틴 분석 + 제품 간 비교, 최근 50개) | `analysis` | Should |
 | 4-21 | `DELETE /api/history/{kind}/{id}` | 기록 삭제 | `analysis` | Should |
 | 4-12 | `GET /api/profile` | 프로필 조회 | `profile` | Must (M6) |
 | 4-13 | `PUT /api/profile` | 프로필 저장·수정 | `profile` | Must (M6) |
@@ -372,7 +372,7 @@
 
 ### 4-2. 제품 정보 `GET /api/products/{product_id}`
 
-이 API만 쓰는 화면은 없습니다 (PRD v5.4의 "새 제품 상세" 화면은 없어짐). 제품 간 비교 표(4-11)와 통합 분석 #3이 **같은 service 함수**로 제품 한 개의 정보를 만들고, 이 API는 `/docs` 확인·테스트용입니다. **분석을 실행하지 않습니다.**
+이 API만 쓰는 화면은 없습니다 (PRD v5.4의 "새 제품 상세" 화면은 없어짐). 제품 간 비교 표(4-11)와 루틴 분석 #3이 **같은 service 함수**로 제품 한 개의 정보를 만들고, 이 API는 `/docs` 확인·테스트용입니다. **분석을 실행하지 않습니다.**
 
 응답 `200`: `ProductFacts` (3-3)에 `in_vanity`(지금 사용자의 화장대에 있는지)를 더한 모양
 
@@ -544,7 +544,7 @@
 - **고른 루틴에서만** 빠지고 다른 루틴과 **화장대에는 남습니다.** 어느 루틴에도 없으면 그 외 보유 제품에 보입니다 (화면설계서 2-8).
 - 오류: 그 루틴에 없음 → `404 NOT_IN_ROUTINE`
 
-### 4-8. 통합 분석 #1: 고른 루틴 분석 `POST /api/analysis/routine`
+### 4-8. 루틴 분석 #1: 고른 루틴 분석 `POST /api/analysis/routine`
 
 화면: S-01에서 루틴을 고르고 `분석하기` → S-02
 
@@ -573,7 +573,8 @@
   "replaced_report": { "...OverlapReport: A 대신 B를 넣은 루틴 (#2)...": "" },
   "pair_comparison": {
     "base_product_id": 101,
-    "columns": [ { "...ProductFacts (A)...": "" }, { "...ProductFacts (B)...": "" } ]
+    "columns": [ { "...ProductFacts (A)...": "" }, { "...ProductFacts (B)...": "" } ],
+    "shared_ingredient_ids": [1, 7]
   },
   "data_version": "2026-12-10.1",
   "rule_version": "0.1.0"
@@ -587,13 +588,13 @@
 | `replacement` | `replace`일 때 바꾼 단계와 제품 A(원래 루틴 제품)·B(새 제품). `routine`이면 `null` |
 | `routine_report` | **#1** 지금 루틴의 중복 분석 (`OverlapReport`, 3-4) |
 | `replaced_report` | **#2** A 대신 B를 넣은 루틴의 중복 분석. `routine`이면 `null` |
-| `pair_comparison` | **#3** A와 B **두 제품만** 나란히 놓은 비교 (4-11의 비교 표와 같은 모양, A가 기준). 루틴의 다른 제품은 들어가지 않음. `routine`이면 `null` |
+| `pair_comparison` | **#3** A와 B **두 제품만** 나란히 놓은 비교 (4-11의 비교 표와 같은 모양, A가 기준). 루틴의 다른 제품은 들어가지 않음. `routine`이면 `null`. 🆕 v2.3 `shared_ingredient_ids`(A·B 둘 다에 있는 표준 성분 번호)도 4-11과 같이 넣어 🟡 색칠을 똑같이 함 — 루틴 분석 #3과 제품 간 비교는 보여 주는 항목이 같음 (공통규칙 4.3 이름 규칙). 계산은 `analysis/service.shared_ingredient_ids()` 하나를 같이 씀 |
 | `data_version`, `rule_version` | `backend/config.py`의 값 (AC-10) |
 
 - 분석할 때마다 `Analysis_Run`에 한 줄 저장하고, **결과 전체를 `result_json`에 함께 저장**합니다 (공통규칙 3.4). `Analysis_Run.result_status`에는 `routine`이면 #1의, `replace`면 #2의 `result_status`를 넣습니다. 다시 볼 때는 다시 계산하지 않고 저장된 것을 그대로 돌려줍니다 (4-10).
 - 루틴이 비어 있으면 오류가 아니라 `routine_report.result_status: "pending"` + `routine_empty`입니다. 다만 화면에서는 빈 루틴의 `분석하기`를 막습니다 (6장).
 
-### 4-9. 통합 분석 #1·#2·#3: 바꿔서 분석 `POST /api/analysis/replace` — Should (S2)
+### 4-9. 루틴 분석 #1·#2·#3: 바꿔서 분석 `POST /api/analysis/replace` — Should (S2)
 
 화면: S-02-1에서 루틴 → 단계 → 새 제품을 고르고 `이 제품으로 바꿔 분석하기` → S-02
 
@@ -616,7 +617,7 @@
   - 없는 제품 → `404 PRODUCT_NOT_FOUND`
   - 그 단계에 바꿀 제품(A)이 없음, B의 카테고리가 `category`와 다름, B가 A와 같은 제품 → `422 INVALID_REQUEST`
 
-### 4-10. 저장된 통합 분석 결과 `GET /api/analysis/{analysis_id}`
+### 4-10. 저장된 루틴 분석 결과 `GET /api/analysis/{analysis_id}`
 
 화면: 결과 주소(`/analysis/{analysis_id}`)에서 씀. 4-8·4-9로 분석한 결과를 **다시 계산하지 않고** 저장된 그대로 돌려줍니다.
 
@@ -704,7 +705,7 @@
 }
 ```
 
-- 통합 분석(`Analysis_Run`)과 제품 간 비교(`Comparison_Run`)를 **한 목록에 최근 순**으로 보냅니다. **최근 50개까지** 보냅니다 (✅ 12-10). 51번째부터는 목록에 나오지 않지만 지우지는 않습니다.
+- 루틴 분석(`Analysis_Run`)과 제품 간 비교(`Comparison_Run`)를 **한 목록에 최근 순**으로 보냅니다. **최근 50개까지** 보냅니다 (✅ 12-10). 51번째부터는 목록에 나오지 않지만 지우지는 않습니다.
 - `kind`: `analysis` / `comparison`. `title`은 화면에 그대로 쓰는 문구입니다.
 - 본인 기록만 보냅니다. 기록이 없으면 `items: []`.
 - 기록 지우기는 4-21입니다.
@@ -789,7 +790,7 @@
 
 ### 4-22. 내 정보 전체 지우기 `DELETE /api/me`
 
-응답 `204`. 지금 사용자(`User`)와 그 사용자의 **모든 데이터**(프로필, 화장대, 루틴, 통합 분석 기록, 비교 기록)를 지우고, 비회원 쿠키(회원이면 로그인 쿠키)도 지웁니다. 되돌릴 수 없습니다.
+응답 `204`. 지금 사용자(`User`)와 그 사용자의 **모든 데이터**(프로필, 화장대, 루틴, 루틴 분석 기록, 비교 기록)를 지우고, 비회원 쿠키(회원이면 로그인 쿠키)도 지웁니다. 되돌릴 수 없습니다.
 
 - 비회원에게는 이것이 "탈퇴"입니다. 다시 쓰려면 시작 화면에서 새로 동의합니다.
 - 한 번에 처리합니다. 일부만 지워지면 안 됩니다 (결정표 G3와 같은 방식).
@@ -864,16 +865,16 @@
 | S-01-1 제품 검색·등록 | `GET /search?purpose=vanity&q=` | 결과 카드의 추가 버튼이 `product_id`로 `POST /vanity/add` → `/vanity`, 루틴 미지정 | 4-1 | `features/products/search.html` | `products` | M1, M2 |
 | | `GET /vanity/add?product_id=` | 이전 링크 호환용 추가 확인. 제품 카드·추가 버튼만 표시하고 루틴 선택 없음. GET은 저장하지 않음 | 4-2, 4-3 | `features/vanity/add.html` | `vanity` | M2, M3 |
 | | `POST /vanity/add` | 화장대에만 추가 후 `/vanity`로 이동. 루틴은 비워 두며 전송된 `routine_types`도 적용하지 않음 | 4-4 | — | `vanity` | M2, M3 |
-| 통합 분석 진입 | `GET /analysis` | 메인·서브 1·서브 2 루틴을 조회해 분석할 루틴 선택. 조회만으로 분석·저장하지 않음 | 4-3 (`vanity/service.get_vanity`) | `features/analysis/home.html` | `analysis` | M4 진입 |
-| S-02 통합 분석 실행 | `POST /analysis/routine` | 분석·저장 후 `/analysis/{analysis_id}`로 **이동** | 4-8 | — | `analysis` | M4 |
+| 통합 분석 탭 → 루틴 분석 진입 | `GET /analysis` | 메인·서브 1·서브 2 루틴을 조회해 분석할 루틴 선택. 조회만으로 분석·저장하지 않음 | 4-3 (`vanity/service.get_vanity`) | `features/analysis/home.html` | `analysis` | M4 진입 |
+| S-02 루틴 분석 실행 | `POST /analysis/routine` | 분석·저장 후 `/analysis/{analysis_id}`로 **이동** | 4-8 | — | `analysis` | M4 |
 | S-02-1 교체할 제품 고르기 | `GET /replace?routine_type=&category=` | ① 루틴 고르기 ② 바꿀 단계 고르기 (둘 다 고르면 ③으로 이동) | 4-3 | `features/analysis/replace.html` | `analysis` | S2 |
 | | `GET /search?purpose=replace&routine_type=&category=&q=` | ③ 같은 카테고리 제품만 검색. 카드에 "이 제품으로 바꿔 분석하기" | 4-1 | `features/products/search.html` | `products` | S2 |
 | | `POST /analysis/replace` | 분석·저장 후 `/analysis/{analysis_id}`로 이동 | 4-9 | — | `analysis` | S2 |
-| S-02 통합 분석 결과 | `GET /analysis/{analysis_id}` | 저장된 결과. 새로고침·뒤로 가기·주소 다시 열기 모두 안전 | 4-10 | `features/analysis/result.html` | `analysis` | M4, M5 |
+| S-02 루틴 분석 결과 | `GET /analysis/{analysis_id}` | 저장된 결과. 새로고침·뒤로 가기·주소 다시 열기 모두 안전 | 4-10 | `features/analysis/result.html` | `analysis` | M4, M5 |
 | S-03 제품 간 비교 — 담기 | `GET /search?purpose=compare&base_product_id=&product_ids=&q=` | 기준 지정·제품 담기, 담은 목록, `비교하기` | 4-1 | `features/products/search.html` | `products` | M8 |
 | S-03-1 제품 간 비교 — 표 | `POST /compare` | 비교 표를 만들어 저장한 뒤 `/compare/{comparison_id}`로 **이동** | 4-11 | — | `analysis` | M8 |
 | | `GET /compare/{comparison_id}` | 저장된 비교 표. 새로고침·주소 다시 열기 안전 | 4-18 | `features/analysis/compare.html` | `analysis` | M8 |
-| S-04 내 기록 | `GET /history` | 통합 분석·제품 간 비교 기록 목록 (최근 순). 누르면 `/analysis/{id}` 또는 `/compare/{id}` | 4-19 | `features/analysis/history.html` | `analysis` | Should |
+| S-04 내 기록 | `GET /history` | 루틴 분석·제품 간 비교 기록 목록 (최근 순). 누르면 `/analysis/{id}` 또는 `/compare/{id}` | 4-19 | `features/analysis/history.html` | `analysis` | Should |
 | | `POST /history/{kind}/{id}/delete` | 기록 삭제. `confirmed`가 없으면 확인 화면("이 기록을 삭제할까요? 삭제하면 다시 볼 수 없어요." [삭제] [취소]), `confirmed=yes`면 삭제 후 `/history`로 이동 | 4-21 | `common/components/confirm.html` | `analysis` | Should |
 
 - **검색 화면 하나를 네 곳에서 재사용합니다.** `purpose` 값에 따라 결과 카드의 버튼만 바뀝니다:
@@ -885,8 +886,8 @@
 - 제품 간 비교에서 **지정한 기준과 담은 제품은 주소의 `base_product_id`, `product_ids` 값으로 계속 들고 다닙니다.** 검색어를 바꿔도 유지되고, JavaScript 없이 동작합니다.
 - **사용자 쿠키가 없으면** 사용자 정보가 필요한 화면 주소(`/home`, `/products/{id}`, `/me`, `/profile`, `/analysis`, `/vanity`, `/search`, 저장 결과 등)는 `/`(시작)로 보냅니다. `/privacy`는 동의 전에도 볼 수 있습니다. 쿠키가 있는 재방문 사용자가 `/`에 오면 `/home`으로 보냅니다.
 - HTML `<form>`은 `GET`과 `POST`만 보낼 수 있어서, 삭제·빼기·초기화는 `POST .../delete`, `.../remove`, `.../reset` 주소를 씁니다.
-- **통합 분석은 "실행(POST) → 결과 주소로 이동(GET)" 두 단계**입니다. POST 주소에서 결과 화면을 바로 그리면 새로고침할 때 "양식 다시 제출" 경고가 뜨고 분석이 또 실행되기 때문입니다. FastAPI에서는 `RedirectResponse(url, status_code=303)`로 이동시킵니다.
-- **제품 간 비교도 "실행(POST) → 결과 주소로 이동(GET)" 두 단계**입니다 (12-10부터 기록을 저장하므로 통합 분석과 같음).
+- **루틴 분석은 "실행(POST) → 결과 주소로 이동(GET)" 두 단계**입니다. POST 주소에서 결과 화면을 바로 그리면 새로고침할 때 "양식 다시 제출" 경고가 뜨고 분석이 또 실행되기 때문입니다. FastAPI에서는 `RedirectResponse(url, status_code=303)`로 이동시킵니다.
+- **제품 간 비교도 "실행(POST) → 결과 주소로 이동(GET)" 두 단계**입니다 (12-10부터 기록을 저장하므로 루틴 분석과 같음).
 - **확인 화면(`confirm.html`)은 아무것도 바꾸지 않습니다.** 확인 버튼이 같은 주소로 `replace=yes` 또는 `confirmed=yes`를 붙여 다시 보낼 때만 바뀝니다. [취소]는 서버가 정한 `cancel_url`로 가는 링크입니다 (화장대 삭제 `/vanity`, 루틴 교체 해당 루틴, 내 정보 삭제 `/me` 또는 `/profile`). JavaScript 없이 동작합니다.
 - 결과 화면에서 다른 사람의 결과이거나 없는 결과면 안내 화면에 "분석 결과를 찾을 수 없어요."(비교는 "비교 기록을 찾을 수 없어요.")를 보여줍니다.
 - 화면 담당 폴더는 공통규칙 3.1 표를 따릅니다. 첫 화면은 홈(`/home`, S-00-H)이고, 홈 화면 주소는 `backend/features/products/pages.py`에 둡니다 (`home` 폴더는 따로 만들지 않음, 12-13 H-6).
@@ -956,8 +957,8 @@
 | S-00-H 홈 | `features/home/home.html` | `items`(4-1 `items`, 기본 정렬 앞 24개), `vanity_product_ids`(이미 화장대에 있는 번호) (H-6) |
 | S-01-2 제품 상세 | `features/products/detail.html` | `product` = 4-2 응답 전체(카드는 `product.product`), `in_vanity`, `back_url`(`/search?purpose=explore`) (H-6). 4-2 응답을 펼치지 않고 감싸는 예외 |
 | 내 정보 메뉴 | `features/profile/me.html` | `profile` = 4-12 응답 전체(닉네임이 없으면 기본 안내) |
-| 통합 분석 진입 | `features/analysis/home.html` | 4-3 응답 펼침(`routines`, `other_products`, `vanity_count`), 현재 화면은 `routines` 사용 |
-| S-02 통합 분석 결과 | `features/analysis/result.html` | `result` = 저장된 4-10 `IntegratedResult` 전체 |
+| 통합 분석 탭 → 루틴 분석 진입 | `features/analysis/home.html` | 4-3 응답 펼침(`routines`, `other_products`, `vanity_count`), 현재 화면은 `routines` 사용 |
+| S-02 루틴 분석 결과 | `features/analysis/result.html` | `result` = 저장된 4-10 `IntegratedResult` 전체 |
 | S-03-1 비교 결과 | `features/analysis/compare.html` | `result` = 저장된 4-18 `ComparisonResult` 전체. 공통 비교 표에는 `columns = result.columns` 전달 |
 | S-00-1 프로필 | `features/profile/profile.html` | 4-12 응답 펼침(`nickname`, `skin_type`, `sensitivity`, `skin_concerns_agreed`, `skin_concerns`, `skin_concerns_other`, `updated_at`), `options`(4-15), `errors` |
 | S-01 내 화장대 | `features/vanity/vanity.html` | 4-3 응답 펼침(`routines`, `other_products`, `vanity_count`), `nickname`(4-12), `owned_groups`(보유 전체를 카테고리별로 묶음, 각 항목 `product`, `routine_types`). 🔶 (12-11 M) `routine`(지금 루틴 탭 `main`/`sub1`/`sub2`, 주소 `?routine=`), `mode`(`select`면 선택 삭제 화면 8-5, 아니면 `null`), `select_groups`(select일 때만: `[{category, items: [{product, routine_types}]}]`), `errors`(`product_ids`: "삭제할 제품을 골라 주세요"). 카테고리·루틴 한글 이름은 모든 템플릿에서 `CATEGORY_LABELS[...]`, `ROUTINE_LABELS[...]` |
@@ -971,9 +972,9 @@
 | 구분 | 프론트·백엔드 연결 | 현재 상태 |
 |---|---|---|
 | 모바일 상단·PC 상단 바 | `base.html`, `app.css`, `responsive.css`, `is_root_page`·`active_tab` | 모바일 심볼·제목·내 정보 한 줄 / PC 로고·상단 탭, 새 API·DB 필드 없음 |
-| 주 메뉴 4개(모바일 하단·PC 상단) | 홈 `/home`, 화장대 `/vanity`, 통합 분석 `/analysis`(제품 간 비교는 그 안의 하위 메뉴), 마이 아카이브 `/me` (H-6, 12-13) | 연결 완료 (12-11 4개 탭에서 바뀜) |
+| 주 메뉴 4개(모바일 하단·PC 상단) | 홈 `/home`, 화장대 `/vanity`, 통합 분석 `/analysis`(그 안에 [루틴 분석]·[제품 간 비교] 두 하위 메뉴), 마이 아카이브 `/me` (H-6, 12-13) | 연결 완료 (12-11 4개 탭에서 바뀜) |
 | 내 정보 → 내 프로필 | `profile/pages.py`: `/me` → `profile/service.get_profile`, 입력은 `/profile` | 연결 완료. 최초 시작 후 `/profile`로 가는 흐름 유지 |
-| 통합 분석 루틴 선택 | `analysis/pages.py`: `/analysis` → `vanity/service.get_vanity` | 연결 완료. 루틴 2개 이상일 때 실행 버튼, 부족하면 구성 안내 |
+| 루틴 분석 루틴 선택 | `analysis/pages.py`: `/analysis` → `vanity/service.get_vanity` | 연결 완료. 루틴 2개 이상일 때 실행 버튼, 부족하면 구성 안내 |
 | 공통 성분 분석 | `POST /analysis/routine` / `POST /api/analysis/routine` → 같은 `analysis/service.analyze_routine` | 구현. `Analysis_Run`에 결과 저장, 화면은 303으로 결과 주소 이동 |
 | 분석 결과 재조회 | `GET /analysis/{analysis_id}` / `GET /api/analysis/{analysis_id}` | 구현. 저장값 그대로 조회, 본인 기록만 접근 |
 | 제품 간 비교 | `POST /compare` / `POST /api/compare` → 같은 `analysis/service.compare` | 구현. 기준 포함 2~3개, `Comparison_Run` 저장 후 결과 화면 이동 |
@@ -1011,7 +1012,7 @@
 
 아래 결과 문구는 분석 규칙(3-4)과 함께 정해지므로 이 문서에 둡니다. 화면설계서 8-8이 이 표를 가리킵니다.
 
-**통합 분석 결과 문구 (공통규칙 1.4의 쓰지 않는 표현을 지킴)**
+**루틴 분석 결과 문구 (공통규칙 1.4의 쓰지 않는 표현을 지킴)**
 
 | 경우 | 문구 예시 |
 |---|---|
@@ -1076,6 +1077,8 @@
 
 | 버전 | 날짜 | 내용 | 작성 |
 |---|---|---|---|
+| v2.3 | 2026-12-13 | 루틴 분석 #3(`pair_comparison`)에도 `shared_ingredient_ids` 추가: 제품 간 비교와 보여 주는 항목이 같으므로 🟡 색칠도 같게. #3은 Should(S2)라 서버는 아직 없음, 만들 때 4-11과 같은 함수를 씀 | M |
+| v2.2 | 2026-12-13 | 이름 규칙 (M 결정, 공통규칙 4.3): "통합 분석"은 하단 탭 이름, 그 안의 기능은 "루틴 분석 #1·#2·#3"과 "제품 간 비교". 본문의 기능 이름을 바꿈. 주소·필드·스키마 이름(`/analysis`, `IntegratedResult` 등)은 그대로 | M |
 | v2.1 | 2026-12-13 | H-6 반영: 화면 주소 `GET /home`(S-00-H)·`GET /products/{product_id}`(S-01-2)·검색 `purpose=explore` 추가, 재방문 `/`·`POST /start` 이동을 `/home`으로(프로필 저장 후는 `/vanity` 그대로), 로그인 `return_to` 기본값 `/home`. 5-2에 홈·제품 상세 넘기는 값, 5-3 하단 탭. H-3 남은 것: `POST /start` 줄의 옛 `/profile` 이동 고침 5장 S-00 `GET /` 설명을 2단계 온보딩(로그인 화면 → STEP 1 기능 소개 → STEP 2 이용 동의)으로 맞춤(H-3). 3-3 `ingredient_names` 빈칸이면 `[]`·태그만, 그때 `is_estimated`는 `false`(J-5). | M |
 | v2.0 | 2026-12-13 | 제품 간 비교 표(카드 7) 기획 반영: 3-3 `fragrance_status`를 표준 성분 23번 기준으로(결정표 J4 c), `fragrance_names`(원문 이름)·`ingredients[].is_functional_ingredient`(고시 성분 11개) 추가, 오일류는 필드 없이 "준비 중", 함량은 원문 그대로. 4-11 `shared_ingredient_ids` 추가. 화면 문구에 향료 원문 이름·전성분 색칠 범례. 통합 분석(3-4)은 결정표 J1 팀 확인 후 반영 | M |
 | v1.9 | 2026-12-12 | 회원·비회원 피부 프로필 정책 승인 반영: 온보딩 약관 동의 후 화장대(`/vanity`) 직행, 피부 프로필 API(4-12~4-14) 회원 전용(`403 MEMBER_ONLY`) 지정, 비회원 `/profile` 접근 시 로그인 안내(`GET /auth/login-guide`) 리다이렉트, In-place Upgrade 데이터 보존 설계 명시 | H |

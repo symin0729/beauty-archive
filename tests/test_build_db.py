@@ -30,7 +30,8 @@ def test_builds_with_real_seed_folder(tmp_path):
     """저장소의 data/seed 그대로 만들 수 있어야 한다 (J의 CSV가 아직 없어도)."""
     db = tmp_path / "t.db"
     result = build_db.build(db)
-    assert result["functions.csv"] == 5
+    assert result["functions.csv"] == 10  # FT01~FT05 + 태그 B GT01~GT05 (J-2)
+    assert result["product_general_tags.csv"] > 0 and result["ingredient_functions.csv"] > 0
     assert result["profile_options.csv"] == 16
     conn = sqlite3.connect(db)
     tables = {r[0] for r in conn.execute("select name from sqlite_master where type='table'")}
@@ -71,9 +72,9 @@ def test_loads_data_contract_v06_shape(tmp_path):
     _write(seed / "products.csv", PRODUCTS_HEADER + _product(8, "G8", "토너 X", status="registered"))
     _write(seed / "functions.csv", "function_id,function_name,definition,taxonomy_version\nFT01,미백,,1.0\n")
     _write(seed / "functional_claims.csv",
-           "product_id,functional_category_id,api_efficacy_text,registration_status,active_ingredient,is_estimated,"
-           "source_id,mapping_status,verification_status,reviewed_at,taxonomy_version\n"
-           "8,FT01,피부의 미백에 도움,,나이아신아마이드,false,1,mapped,not_reviewed,,1.0\n")
+           "product_id,functional_category_id,api_efficacy_text,spf,pa,registration_status,mfds_report_no,"
+           "active_ingredient,is_estimated,source_id,mapping_status,verification_status,reviewed_at,taxonomy_version\n"
+           "8,FT01,피부의 미백에 도움,,,,,나이아신아마이드,false,1,mapped,not_reviewed,,1.0\n")
     _write(seed / "allergens.csv", "allergen_id,allergen_name,match_names,source_id\n"
            "1,시트로넬롤,시트로넬롤|시트로넬올,3\n")
     db = tmp_path / "t.db"
