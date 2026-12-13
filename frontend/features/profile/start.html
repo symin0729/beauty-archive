@@ -247,6 +247,14 @@
           동의하고 시작하기
         </button>
 
+        {# 카카오로 동의하고 시작하기 (필수 체크 후 활성화) #}
+        <button type="button" id="kakaoStartBtn" class="btn-kakao-submit u-mt-8" onclick="handleSocialLogin('카카오')" disabled>
+          <svg width="18" height="18" viewBox="0 0 22 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M11 0C4.925 0 0 3.86 0 8.623C0 11.666 2.015 14.331 5.093 15.823L4.05 19.646C3.96 19.982 4.338 20.244 4.634 20.052L9.227 17.027C9.808 17.108 10.4 17.149 11 17.149C17.075 17.149 22 13.289 22 8.623C22 3.86 17.075 0 11 0Z" fill="#181600"/>
+          </svg>
+          <span>카카오로 동의하고 시작하기</span>
+        </button>
+
         {# 하단 처리방침 링크 #}
         <div class="privacy-link-row">
           <a href="/privacy" class="privacy-external-link" target="_blank">개인정보 처리방침 전체 보기 &gt;</a>
@@ -966,6 +974,37 @@
     transform: scale(0.98);
   }
 
+  /* 카카오 제출 버튼 */
+  .btn-kakao-submit {
+    width: 100%;
+    height: 48px;
+    border-radius: 12px;
+    border: none;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    transition: all 0.2s ease;
+    background-color: #D1D5DB;
+    color: #FFFFFF;
+    cursor: not-allowed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .btn-kakao-submit.is-active {
+    background-color: #FEE500;
+    color: #181600;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(254, 229, 0, 0.35);
+  }
+
+  .btn-kakao-submit.is-active:active {
+    background-color: #E6CF00;
+    transform: scale(0.98);
+  }
+
   .privacy-link-row {
     text-align: center;
     margin-top: 14px;
@@ -1174,6 +1213,7 @@
       var ageConfirmed = document.getElementById('age_confirmed');
       var medicalConfirmed = document.getElementById('medical_confirmed');
       var submitBtn = document.getElementById('submitStartBtn');
+      var kakaoBtn = document.getElementById('kakaoStartBtn');
 
       if (!agreeTerms || !ageConfirmed || !submitBtn) return;
 
@@ -1183,6 +1223,15 @@
         submitBtn.classList.add('is-active');
       } else {
         submitBtn.classList.remove('is-active');
+      }
+
+      if (kakaoBtn) {
+        kakaoBtn.disabled = !canSubmit;
+        if (canSubmit) {
+          kakaoBtn.classList.add('is-active');
+        } else {
+          kakaoBtn.classList.remove('is-active');
+        }
       }
     }
 
@@ -1200,8 +1249,32 @@
     window.handleSocialLogin = function(provider) {
       if (provider === '구글' || provider === '네이버') {
         alert(provider + ' 로그인은 준비 중입니다.\n카카오 로그인 또는 [비회원으로 간편 시작]을 이용해 주세요.');
-      } else {
-        window.location.href = '/auth/login/kakao?return_to=/vanity';
+        return;
+      }
+      if (provider === '카카오') {
+        var agreeTerms = document.getElementById('agree_terms');
+        var ageConfirmed = document.getElementById('age_confirmed');
+        var isAgreed = agreeTerms && agreeTerms.checked && ageConfirmed && ageConfirmed.checked;
+        if (!isAgreed) {
+          // 동의 체크 없이 바로 로그인할 수 없음 (정책 P1·P2)
+          alert('카카오 계정으로 시작하려면 먼저 필수 이용 정책에 동의해 주세요.');
+          openStep2Screen();
+          return;
+        }
+
+        // 동의 확인 시 POST /start로 비회원 사용자 생성 후 카카오 로그인으로 연동
+        var formData = new FormData();
+        formData.append('agree_terms', 'on');
+        formData.append('age_confirmed', 'on');
+
+        fetch('/start', {
+          method: 'POST',
+          body: formData
+        }).then(function() {
+          window.location.href = '/auth/login/kakao?return_to=/home';
+        }).catch(function() {
+          window.location.href = '/auth/login/kakao?return_to=/home';
+        });
       }
     };
 
