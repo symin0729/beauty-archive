@@ -135,6 +135,10 @@ beauty-archive/
 ├─ .gitignore              .env, .venv, *.db 제외
 ├─ .env.example            환경변수 이름만 (실제 값은 .env에)
 ├─ main.py                 서버 시작점: 라우터 등록, /static 연결, 오류 처리 등록 (CORS 없음)
+├─ .githooks/              ── M 담당 ── Git 자동 알림 (설치: git config core.hooksPath .githooks)
+│                          pre-commit 충돌이력.md 기록·작업 기록 알림 · pre-push seed 검사 · post-merge 📢 새 소식·🗄️ DB 다시 만들기·✅ 처리된 요청·📬 요청
+├─ .github/                ── M 담당 ── GitHub 자동 검사 (팀작업방식 4장)
+│                          workflows/ci.yml seed 검사·테스트·📎 문서 연결 지도 댓글 · scripts/check_doc_links.py
 │
 ├─ backend/                ── M 담당 ──
 │  ├─ config.py            DB 주소, 데이터·규칙 버전
