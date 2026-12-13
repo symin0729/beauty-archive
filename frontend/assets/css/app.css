@@ -2385,3 +2385,26 @@ a, button, input, summary {
   stroke-width: 1.8;
   stroke-linecap: round;
 }
+
+/* 비교 표 전성분 강조 (M-9) */
+.ing-functional {
+  color: #6B21A8;
+  font-weight: 700;
+}
+.ing-shared {
+  background-color: #FEF08A;
+  border-radius: 2px;
+  padding: 0 2px;
+}
+
+/* 오일류 성분 목록 (M-15) */
+.oil-status-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+.oil-status-list p {
+  margin: 0;
+  line-height: 1.5;
+}
