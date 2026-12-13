@@ -54,7 +54,7 @@
   - 성분 아카이브 연동 대기 배지 및 비활성 액션 바 스타일링.
   - 카테고리별 둘러보기 세로 리스트 행(최소 높이 50px, hover 트랜지션) 스타일링.
 - `frontend/assets/css/responsive.css`:
-  - 모바일(<900px) 헤더 `.brand-strip` 중앙 정렬(`justify-content: center`).
+  - 모바일(<900px) 헤더 `.brand-strip` 좌측 정렬(`justify-content: flex-start`).
   - 390px 모바일 및 초소형(<=480px) 반응형 패딩, 폰트 및 최소 터치 영역(48dp) 보장.
 
 ---

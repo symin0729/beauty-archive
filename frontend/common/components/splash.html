@@ -49,31 +49,28 @@
 
   .splash-overlay .symbol-container {
     position: relative;
-    width: 60px;
-    height: 36px;
+    width: 65px;
+    height: 43px;
     margin: 0 auto;
-    display: flex;
-    justify-content: center;
-    align-items: center;
     isolation: isolate;
   }
 
   .splash-overlay .circle {
     position: absolute;
-    width: 36px;
-    height: 36px;
+    top: 0;
+    left: 50%;
+    width: 43px;
+    height: 43px;
     border-radius: 50%;
     mix-blend-mode: multiply;
   }
 
   .splash-overlay .circle-pink {
-    left: 6px;
     background-color: var(--brand-pink, #FFA3A1);
     animation: splashUnfoldLeft 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 
   .splash-overlay .circle-blue {
-    right: 6px;
     background-color: var(--brand-blue, #769FE5);
     animation: splashUnfoldRight 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
@@ -81,22 +78,30 @@
   @keyframes splashUnfoldLeft {
     0% {
       opacity: 0;
-      transform: translateX(10px) scale(0.92);
+      transform: translate(-50%, 0) scale(0.88);
+    }
+    15% {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
     }
     100% {
       opacity: 1;
-      transform: translateX(0) scale(1);
+      transform: translate(calc(-50% - 11px), 0) scale(1);
     }
   }
 
   @keyframes splashUnfoldRight {
     0% {
       opacity: 0;
-      transform: translateX(-10px) scale(0.92);
+      transform: translate(-50%, 0) scale(0.88);
+    }
+    15% {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
     }
     100% {
       opacity: 1;
-      transform: translateX(0) scale(1);
+      transform: translate(calc(-50% + 11px), 0) scale(1);
     }
   }
 

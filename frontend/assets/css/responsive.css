@@ -147,9 +147,9 @@
   .app-shell .brand-strip .mobile-account-link { display: inline-flex; gap: 6px; color: #505562; font-size: 13px; }
   .mobile-account-link svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
   
-  /* 홈 화면(S-00-H): 모바일 상단 바에서도 공식 영문 워드마크 노출 및 로고 중앙 정렬 */
+  /* 홈 화면(S-00-H): 모바일 상단 바에서도 공식 영문 워드마크 노출 및 로고 좌측 정렬 */
   .screen-home .brand-strip {
-    justify-content: center;
+    justify-content: flex-start;
   }
   .screen-home .brand-strip .brand-wordmark-image {
     display: block;
