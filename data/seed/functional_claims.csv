@@ -538,7 +538,6 @@
 739,FT02,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2026024291,아데노신,true,1,mapped,not_reviewed,,1.0
 740,FT01,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2026002529,나이아신아마이드,true,1,mapped,not_reviewed,,1.0
 740,FT02,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2026002529,아데노신,true,1,mapped,not_reviewed,,1.0
-742,FT01,피부의 미백에 도움을 준다.,,,reported,2020004177,나이아신아마이드,true,1,mapped,not_reviewed,,1.0
 743,FT01,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2023038635,나이아신아마이드,true,1,mapped,not_reviewed,,1.0
 743,FT02,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2023038635,아데노신,true,1,mapped,not_reviewed,,1.0
 745,FT01,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2025034235,나이아신아마이드,true,1,mapped,not_reviewed,,1.0
@@ -662,8 +661,6 @@
 994,FT01,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2021020994,나이아신아마이드,true,1,mapped,not_reviewed,,1.0
 994,FT02,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2021020994,아데노신,true,1,mapped,not_reviewed,,1.0
 995,FT01,피부의 미백에 도움을 준다.,,,reported_and_reviewed,201700577,나이아신아마이드,true,1,mapped,not_reviewed,,1.0
-998,FT01,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2024051965,나이아신아마이드,false,1,mapped,verified,2026-12-11,1.0
-998,FT02,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2024051965,아데노신,false,1,mapped,verified,2026-12-11,1.0
 1001,FT01,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2025034235,나이아신아마이드,true,1,mapped,not_reviewed,,1.0
 1001,FT02,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2025034235,아데노신,true,1,mapped,not_reviewed,,1.0
 1002,FT01,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2022001035,나이아신아마이드,true,1,mapped,not_reviewed,,1.0
@@ -1065,8 +1062,8 @@
 1498,FT02,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2026031231,아데노신,true,1,mapped,not_reviewed,,1.0
 1499,FT01,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2025025295,나이아신아마이드,true,1,mapped,not_reviewed,,1.0
 1499,FT02,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2025025295,아데노신,true,1,mapped,not_reviewed,,1.0
-1500,FT01,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2022012761,,false,1,mapped,verified,2026-12-11,1.0
-1500,FT02,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2022012761,,false,1,mapped,verified,2026-12-11,1.0
+1500,FT01,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2022012761,나이아신아마이드,false,1,mapped,verified,2026-12-11,1.0
+1500,FT02,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2022012761,아데노신,false,1,mapped,verified,2026-12-11,1.0
 1503,FT02,피부의 주름개선에 도움을 준다.,,,reported,2025080417,아데노신|레티놀,true,1,mapped,not_reviewed,,1.0
 1504,FT01,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2023018227,나이아신아마이드,true,1,mapped,not_reviewed,,1.0
 1504,FT02,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2023018227,아데노신,true,1,mapped,not_reviewed,,1.0
@@ -1331,8 +1328,6 @@
 1788,FT02,피부의 주름개선에 도움을 준다.,,,reported,2024020039,아데노신,true,1,mapped,not_reviewed,,1.0
 1789,FT01,피부의 미백에 도움을 준다.,,,reported,2024022825,나이아신아마이드|알부틴,true,1,mapped,not_reviewed,,1.0
 1790,FT01,피부의 미백에 도움을 준다.,,,reported,2024001402,나이아신아마이드,true,1,mapped,not_reviewed,,1.0
-1791,FT02,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2024034901|2024035286|2024035797|2024035800,아데노신,false,1,mapped,verified,2026-12-11,1.0
-1791,FT01,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2024034901|2024035286|2024035797|2024035800,나이아신아마이드|알부틴,true,1,mapped,verified,2026-12-11,1.0
 1792,FT01,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2023025815,나이아신아마이드,true,1,mapped,not_reviewed,,1.0
 1792,FT02,피부의 미백에 도움을 준다. 피부의 주름개선에 도움을 준다.,,,reported,2023025815,아데노신|레티놀,true,1,mapped,not_reviewed,,1.0
 1794,FT01,피부의 미백에 도움을 준다.,,,reported,2024038085,나이아신아마이드,true,1,mapped,not_reviewed,,1.0
