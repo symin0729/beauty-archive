@@ -64,6 +64,13 @@
 - [x] M-17 루틴 분석 #2·#3 화면 구현: 교체할 제품 고르기 `frontend/features/analysis/replace.html` 신설, 검색 카드 `이 제품으로 바꿔 분석하기` 버튼, 루틴 분석 홈 카드에 `바꿔서 분석하기` 링크 추가, 결과 화면 #2·#3(#3 비교 표 연동) 구현, 화면설계서 S-02-1 Must(M10) 동기화
 - [x] M-9·M-11 점검 및 완료: 비교 표 오일류 4줄/향료 원문/전성분 🟣·🟡 하이라이트 및 범례 표기, 제품 상세 향료 표기 문구("향료 표기 없음" 등) 및 화면설계서 동기화 재확인
 
+**제품 검색 UX 및 모바일 2열 쇼핑 그리드 개선 (12-14)**
+- [x] 검색 4가지 상태(초기, 자동완성, 결과, 빈 상태) 및 검색어 즉시 삭제(X) 버튼
+- [x] 검색창 하단 가로 스크롤 카테고리 칩 바 (선택 시 쿼리/자동완성 즉시 필터링)
+- [x] 모바일 2열 쇼핑 그리드 (`repeat(2, minmax(0, 1fr))`) 및 여백 없는 비율 유지 사진(`contain`/흰색 배경)
+- [x] 제자리 "+ 화장대에 추가" 비동기 처리 및 토스트 알림, 비교 바구니 단일화
+- [x] 산출물 보고서 작성 (`frontend/docs/제품검색_모바일UX개선_v1.0.md`) 및 화면설계서 v4.3 동기화
+
 ---
 
 ## 3. 화면설계서를 고칠 때
@@ -233,6 +240,7 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 날짜 | 작업명 | 수정 파일 | 주요 변경 내용 | 테스트 결과 | Git 상태 | 다른 담당자가 알아야 할 사항 |
 |---|---|---|---|---|---|---|
+| 12-14 | 제품 검색 UX 및 모바일 2열 그리드 개선 | `frontend/features/products/search.html`<br>`frontend/common/_macros.html`<br>`frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css`<br>`frontend/docs/제품검색_모바일UX개선_v1.0.md` | • 검색 4가지 상태(초기 차분한 상태, 250ms 디바운스 자동완성 드롭다운, 모바일 2열 쇼핑 그리드 결과, 로딩/빈 상태) 명확히 분리.<br>• 좁은 인라인 드롭다운 대신 검색창 하단 가로 스크롤 카테고리 칩 바 구현.<br>• 모바일 2열 그리드 제품 카드(여백 없는 비율 유지 사진, 2줄 말줄임 제목, 가격/용량) 및 제자리 AJAX "+ 화장대에 추가"(토스트 알림, 중복 클릭 방지, 화장대에 있어요 전환) 적용.<br>• 비교 바구니 중복 UI 제거(상단 고정 바구니 단일화).<br>• 기존 네비게이션 및 API 계약 100% 호환 유지 및 167개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (167 통과) | PR 생성 | **모두**: 검색 자동완성·카테고리 칩 바·모바일 2열 쇼핑 그리드 및 제자리 화장대 추가 반영 |
 | 12-14 | 홈 화면 헤더 로고 좌측 정렬 및 브랜드 심볼 원 오버랩 규격 로딩창 기준 동기화 | `frontend/assets/css/responsive.css`<br>`frontend/assets/img/brand/symbol/beauty-archive_symbol.svg`<br>`frontend/assets/img/brand/symbol/symbol_layered.svg`<br>`frontend/assets/img/brand/logo/beauty-archive_logo.svg`<br>`frontend/common/components/splash.html` | • 모바일 홈 화면 헤더 브랜드 로고/워드마크 좌측 정렬(`justify-content: flex-start`) 적용.<br>• 브랜드 심볼 원 오버랩 규격을 로딩창 화면(`start.html` / 화면설계서 7-7) 기준(65×43px, 원 지름 43px, 중심 거리 22px, 22:21:22 황금비율 오버랩)으로 동기화.<br>• 헤더/레이아웃 심볼 표시 크기(`width: 32px; height: 26px;`)는 늘리지 않고 기존 크기 유지.<br>• 167개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (167 통과) | 커밋 완료 | **공통**: 홈 화면 헤더 로고 좌측 정렬 및 심볼 원 오버랩 로딩창 규격 일치화 완료 |
 | 12-14 | 전체 제품 사진 여백 제거 및 칸 맞춤(cover) 규격 적용 | `frontend/assets/css/app.css`<br>`docs/planning/02_screen-design.md` | • 제품 사진이 상자보다 작아 보이던 문제 수정: 불필요한 안쪽 패딩 제거 및 `object-fit: cover` 적용으로 바깥 칸에 사진을 꽉 채움.<br>• 홈 추천 카드, 화장대/검색/루틴분석 공통 제품 카드, 제품 상세 사진에 일관 적용하고 깔끔한 흰색 바탕 및 은은한 테두리(`#ECEEF2`) 추가.<br>• 화면설계서(7-2 제품 카드, v4.2) 동기화 및 167개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (167 통과) | 커밋 완료 | **공통**: 전체 제품 카드 및 홈 둘러보기 사진 칸 맞춤 스타일 개선 완료 |
 | 12-14 | 홈 화면(S-00-H) 분석 기능 바로가기 카드 UI 개편 및 브랜드 공식 컬러 적용 | `frontend/features/home/home.html`<br>`frontend/assets/css/app.css` | • 첨부 시안 기반 상단 텍스트, 중앙 대형 일러스트 그래픽 박스, 하단 풀 너비 CTA 버튼 레이아웃 적용.<br>• 브랜드 공식 컬러(제품 비교: 블루 #356AE6·#EEF3FE, 루틴 분석: 퍼플 #766691·#F4EDF8) 일관 적용.<br>• 모바일(480px 이하) 2열 그리드 반응형 최적화 및 167개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (167 통과) | 미커밋 | **공통**: 홈 화면 분석 기능 바로가기 카드 신규 시안 적용 완료 |

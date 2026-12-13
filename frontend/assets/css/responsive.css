@@ -44,6 +44,7 @@
   .app-shell .page, .app-shell .page-header-root { padding-inline: 32px; }
   .app-shell .brand-strip { padding-inline: 32px; }
   .app-shell .product-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app-shell .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 }
 
 /* PC는 흰 상단 바의 브랜드·탭과 넓은 본문을 사용한다. */
@@ -66,11 +67,13 @@
   .app-shell .page-description { max-width: 760px; font-size: 15px; margin-bottom: 28px; }
   .app-shell .bottom-action-bar, .app-shell .bottom-action-bar.with-tab { position: static; transform: none; width: 100%; max-width: 420px; padding: 0; margin: 28px 0 0 auto; background: transparent; border: 0; }
   .app-shell .product-list { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+  .app-shell .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
   .app-shell .search-result { display: flex; flex-direction: column; margin: 0; }
   .app-shell .search-result .card-footer { margin-top: auto; padding-top: 16px; }
   .app-shell .search-result .product-card { margin-bottom: 16px; }
-  .app-shell .search-form { max-width: 680px; }
-  .app-shell .compare-basket { max-width: 680px; }
+  .app-shell .search-form, .app-shell .search-form-v2 { max-width: 720px; }
+  .app-shell .search-initial-state { max-width: 720px; }
+  .app-shell .compare-basket { max-width: 720px; }
   .app-shell .routine-board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 20px 0; }
   .app-shell .routine-step { padding: 0 18px; border-bottom: 0; border-right: 1px solid var(--color-border); min-width: 0; }
   .app-shell .routine-step:last-child { border: 0; }
