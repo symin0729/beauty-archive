@@ -70,7 +70,7 @@ python data/scripts/build_db.py
 - **검사만** 하고 싶으면 (데이터 담당이 PR 전에): `python data/scripts/check_seed.py`
 - `git config core.hooksPath .githooks`를 한 컴퓨터에서는 **푸시할 때 자동으로** 검사합니다 (`.githooks/pre-push`). 이번에 올릴 커밋에 `data/seed/*.csv`가 바뀌었을 때만 돌고, ❌ 오류면 푸시를 막습니다.
 - **다시 실행하면 DB를 새로 만듭니다.** 내가 테스트로 넣은 화장대·기록은 지워집니다 (개발용이라 괜찮음).
-- DB 파일(`*.db`)은 Git에 올리지 않습니다. seed CSV나 `schema.sql`이 바뀌었다는 공지("모두: DB 다시 만들기")가 오면 다시 실행합니다.
+- DB 파일(`*.db`)은 Git에 올리지 않습니다. seed CSV나 `schema.sql`이 바뀌었다는 공지("모두: DB 다시 만들기")가 오면 다시 실행합니다. Git hook을 설치했다면(`git config core.hooksPath .githooks`) 최신본을 받을 때 자동으로 다시 만들어집니다 (`docs/00_팀작업방식.md` 5장 "🗄️ DB를 다시 만들었다고 뜨면").
 
 ---
 

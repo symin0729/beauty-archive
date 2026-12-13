@@ -71,7 +71,8 @@ def test_raw_name_keeps_percent_and_order_by_product_count():
     c = _fact(3, ings=[ARB])
     result = functional_overlap([a, b, c])
     assert [i["standard_name"] for i in result["ingredients"]] == ["알부틴", "나이아신아마이드"]
-    assert result["ingredients"][1]["raw_names"] == {1: "나이아신아마이드(5%)", 2: "나이아신아마이드"}
+    assert result["ingredients"][1]["raw_names"] == [{"product_id": 1, "raw_ingredient_name": "나이아신아마이드(5%)"},
+                                                     {"product_id": 2, "raw_ingredient_name": "나이아신아마이드"}]
 
 
 def test_only_verified_tags_are_counted():

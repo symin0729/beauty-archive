@@ -3,8 +3,7 @@
 같은 기능성 태그(FT01~FT05)나 같은 기능성 고시 성분(11개)이 2개 이상 제품에 있는지 찾는다.
 판정 말("위험", "빼세요")은 만들지 않고 겹친 사실만 돌려준다.
 
-⚠️ 아직 분석 결과(overlap_report)에 연결하지 않았다. 결정표 J1(planning/05)이 정해지면
-🟠 판정 기준으로 쓸지, "기능성 중복" 칸만 채울지 정해서 연결한다.
+결정표 J1(12-13 팀 결정, planning/05): 이 결과가 루틴 분석 🟠 판정 기준이다 (service.overlap_report).
 - 태그는 검토 끝난(`verified`) 줄만 센다 (J-4 답 B, planning/05 질문 3). J가 12-14 오전까지 식약처 대조로
   검토 상태를 채운다(M-13). 제품 상세·비교 표에 보이는 태그는 그대로 두고, 여기서만 거른다.
 - 고시 성분은 전성분 기준이라 검토 상태와 상관없이 센다.
@@ -13,10 +12,10 @@
 from collections import defaultdict
 
 
-def functional_overlap(facts: list[dict], verified_tags: set[tuple[int, str]]) -> dict:
+def functional_overlap(facts: list[dict], verified_tags: set[tuple[int, str]] | None = None) -> dict:
     """제품 사실 정보(get_product_facts) 목록 → 겹치는 기능성 태그·성분.
 
-    verified_tags: 검토 끝난 (제품 번호, 기능 번호) — repository.select_verified_claims
+    verified_tags: 셀 태그의 (제품 번호, 기능 번호) — repository.select_verified_claims. None이면 모든 태그를 센다
 
     - 전성분이 없거나 검수가 끝나지 않은 제품은 overlap_report와 똑같이 빼고 센다.
     - 한 제품 안에서 같은 태그·성분이 여러 번 나와도 한 번으로 센다.
@@ -34,9 +33,9 @@ def functional_overlap(facts: list[dict], verified_tags: set[tuple[int, str]]) -
         if not fact["ingredients_raw"] or product["verification_status"] in ("unverifiable", "manual_review"):
             continue
         pid = product["product_id"]
-        for tag in fact["functional_tags"]:
+        for tag in fact.get("functional_tags", []):
             fid = tag["function_id"]
-            if (pid, fid) not in verified_tags:
+            if verified_tags is not None and (pid, fid) not in verified_tags:
                 continue
             tag_products[fid].add(pid)
             tag_names[fid] = tag["function_name"]
@@ -44,7 +43,7 @@ def functional_overlap(facts: list[dict], verified_tags: set[tuple[int, str]]) -
                 tag_sources[fid].add(tag["source_id"])
         for ing in fact["ingredients"]:
             iid = ing["ingredient_id"]
-            if not ing.get("is_functional_ingredient") or iid is None:
+            if not ing.get("is_functional_ingredient") or iid is None or ing.get("mapping_status") != "mapped":
                 continue
             ing_products[iid].add(pid)
             ing_names[iid] = ing["standard_name"]
@@ -59,7 +58,7 @@ def functional_overlap(facts: list[dict], verified_tags: set[tuple[int, str]]) -
 
     ingredients = [
         {"ingredient_id": iid, "standard_name": ing_names[iid], "product_ids": sorted(pids),
-         "raw_names": {p: ing_raw[iid][p] for p in sorted(pids)}}
+         "raw_names": [{"product_id": p, "raw_ingredient_name": ing_raw[iid][p]} for p in sorted(pids)]}
         for iid, pids in ing_products.items() if len(pids) >= 2
     ]
     ingredients.sort(key=lambda i: (-len(i["product_ids"]), i["standard_name"]))

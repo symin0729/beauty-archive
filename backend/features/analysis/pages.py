@@ -7,6 +7,8 @@ from backend.common.db import get_db
 from backend.common.templates import render
 from backend.features.analysis import service
 from backend.features.vanity import service as vanity_service
+from backend.config import ROUTINE_TYPES, ROUTINE_STEPS
+from urllib.parse import quote
 
 router = APIRouter(include_in_schema=False)
 
@@ -20,6 +22,26 @@ def analysis_home(request: Request, user_id: int = Depends(require_user_id), db:
 @router.post("/analysis/routine")
 def analyze(routine_type: str = Form(...), user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
     result = service.analyze_routine(db, user_id, routine_type)
+    return RedirectResponse(f"/analysis/{result['analysis_id']}", status_code=303)
+
+
+@router.get("/replace")
+def replace_page(request: Request, routine_type: str | None = None, category: str | None = None,
+                 user_id: int = Depends(require_user_id), db: Session = Depends(get_db)) -> Response:
+    """S-02-1 교체할 제품 고르기 (화면설계서 8-11): ① 루틴 ② 바꿀 단계(제품이 있는 단계만) → 둘 다 고르면
+    검색(/search?purpose=replace&routine_type=&category=)으로 보낸다. 화면(replace.html)은 H 담당 (요청 M-17)."""
+    if routine_type in ROUTINE_TYPES and category in ROUTINE_STEPS:
+        return RedirectResponse(f"/search?purpose=replace&routine_type={routine_type}&category={quote(category)}", status_code=303)
+    context = {**vanity_service.get_vanity(db, user_id),
+               "routine_type": routine_type if routine_type in ROUTINE_TYPES else None}
+    return render(request, "features/analysis/replace.html", context)
+
+
+@router.post("/analysis/replace")
+def analyze_replace(routine_type: str = Form(...), category: str = Form(...), new_product_id: int = Form(...),
+                    user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
+    """검색 카드의 "이 제품으로 바꿔 분석하기" → 4-9 계산·저장 → 결과 주소로."""
+    result = service.analyze_replace(db, user_id, routine_type, category, new_product_id)
     return RedirectResponse(f"/analysis/{result['analysis_id']}", status_code=303)
 
 

@@ -1,6 +1,6 @@
 # 뷰티 아카이브 API 명세서
 
-> 문서 버전: **v2.4** · 3-3 `oil_ingredients` 오일류 4줄(J-6, 2026-12-13, M) · 이전: v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
+> 문서 버전: **v2.6** · 4-9 루틴 분석 #2·#3 서버 만듦(2026-12-13, M) · 이전: v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
 > 함께 볼 문서: [`docs/01_공통규칙.md`](01_공통규칙.md) (코드값 1.5, 응답 규칙 3.4, 부록 A~D) · [`docs/planning/02_screen-design.md`](planning/02_screen-design.md) (화면 구성·흐름 원본) · [`docs/planning/01_mvp-scope.md`](planning/01_mvp-scope.md) (Must/Should)
 >
 > **표시**
@@ -281,7 +281,17 @@
       { "ingredient_id": 41, "standard_name": "나이아신아마이드", "product_ids": [101, 102] }
     ]
   },
-  "functional_overlap": { "status": "pending", "items": [] },
+  "functional_overlap": {
+    "status": "partial",
+    "items": [
+      { "function_id": "FT01", "function_name": "미백", "product_ids": [101, 102], "source_ids": [12, 13] }
+    ],
+    "ingredients": [
+      { "ingredient_id": 41, "standard_name": "나이아신아마이드", "product_ids": [101, 102],
+        "raw_names": [ { "product_id": 101, "raw_ingredient_name": "나이아신아마이드" },
+                       { "product_id": 102, "raw_ingredient_name": "나이아신아마이드(5%)" } ] }
+    ]
+  },
   "general_overlap": null,
   "missing": [
     { "product_id": 205, "reason": "ingredients_missing", "detail": "전성분 정보가 없어 비교하지 못했어요." }
@@ -293,30 +303,39 @@
 |---|---|
 | `products` | 분석한 루틴 제품 (루틴 단계 순서: 클렌저 → 토너 → 앰플 → 로션/크림 → 선케어). `included: false`면 `missing`에 이유가 있음 |
 | `result_status` | 전체 결과 상태 (아래 판정 규칙) |
-| `common_ingredients` | **공통 성분.** 같은 `ingredient_id`를 가진 제품 목록 (AC-04, AC-14). 2개 이상 제품에 있는 성분만 |
-| `functional_overlap` | **트랙 A 기능성 중복** (FT01~FT05). Should(S1) 전에는 `status: "pending"`, `items: []` |
+| `common_ingredients` | **공통 성분.** 같은 `ingredient_id`를 가진 제품 목록 (AC-04, AC-14). 2개 이상 제품에 있는 성분만. **🆕 v2.5: 판정(`result_status`)에는 쓰지 않음.** 화면은 아래에 접어서 보여 줌 |
+| `functional_overlap` | **🆕 v2.5 기능성 중복 = 판정 기준 (결정표 J1, Must).** `items`: 같은 기능성 태그(FT01~FT05)가 2개 이상 제품에 있음 / `ingredients`: 같은 기능성 고시 성분(11개, 공통규칙 1.5)이 2개 이상 제품에 있음. 둘 다 **제품 수 많은 순** (태그는 `function_id` 순, 성분은 가나다순) |
 | `general_overlap` | ⏸ **트랙 B.** 보류라 항상 `null` (AC-15) |
 | `missing` | 빠진 데이터 목록 (`MissingItem`). 비어 있지 않으면 화면에 반드시 보여줌 (AC-09) |
 
-`functional_overlap.items` 한 개의 모양 (Should, S1에서 확정)
+`functional_overlap` 안의 값 (v2.5)
 
-```json
-{ "function_id": "FT01", "function_name": "미백", "product_ids": [101, 102], "source_ids": [12, 13] }
-```
+| 필드 | 설명 |
+|---|---|
+| `items[].function_id`·`function_name` | 겹친 기능성 태그 |
+| `items[].product_ids` | 그 태그가 있는 제품 (2개 이상) |
+| `items[].source_ids` | 태그 근거 출처 번호 |
+| `ingredients[].ingredient_id`·`standard_name` | 겹친 고시 성분 (표준 성분 기준) |
+| `ingredients[].raw_names` | 제품별 **전성분 원문 이름** (함량 괄호 그대로). 화면에 "나이아신아마이드(5%)"처럼 보여 줌 |
+
+- 기능성 태그는 **검토 끝난(`verified`) 줄만** 셉니다 (결정표 J1·J-4 답 B). 서버 설정 `FUNCTIONAL_TAGS_VERIFIED_ONLY`(`backend/config.py`). 데이터 담당 검토(M-13)가 12-14 오전까지 안 끝나면 발표판은 이 설정을 끄고 모든 줄을 셉니다.
+- 고시 성분은 전성분 기준이라 검토 상태와 상관없이 셉니다. 미연결 성분(`mapping_status = unconfirmed`)은 세지 않습니다.
+- 한 제품 안에서 같은 태그·성분이 여러 번 나와도 한 번으로 셉니다.
+- 12-13 전에 저장된 결과는 `status: "pending"`, 빈 목록 그대로 다시 보여 줍니다 (결과 저장 원칙). `rule_version`이 `0.1.0`이면 예전 기준입니다.
 
 #### `result_status` 판정 규칙
 
 | 순서 | 조건 | `result_status` |
 |---|---|---|
 | 1 | 비교에 들어간(`included: true`) 제품이 2개 미만 | `pending` (`missing`에 `not_enough_products` 또는 `routine_empty`) |
-| 2 | `missing`이 하나라도 있음 (일부 제품 제외, 일부 성분 미매핑 등) | `partial` |
-| 3 | 모든 데이터가 갖춰졌고 공통 성분 또는 기능 중복이 있음 | `overlap_found` |
-| 4 | 모든 데이터가 갖춰졌고 겹치는 것이 없음 | `no_overlap` |
+| 2 | 분석에서 **뺀 제품**이 있음 (전성분 없음 `ingredients_missing`, 검수 안 끝남 `product_unverified`) | `partial` |
+| 3 | `functional_overlap`에 겹친 태그나 고시 성분이 있음 | `overlap_found` |
+| 4 | 겹친 기능성이 없음 (공통 성분은 있어도 됨) | `no_overlap` |
 
-- `common_ingredients.status`, `functional_overlap.status`도 같은 4가지 값을 각자 가집니다. 화면은 영역마다 이 값으로 배지를 보여줍니다.
-- **Should(S1) 전에는 전체 `result_status`를 공통 성분 기준으로만 판정합니다.** 기능 중복 계산이 아직 범위 밖이라 `functional_unverified`를 `missing`에 넣지 않습니다. S1을 시작할 때 이 줄을 지우고 기능성까지 포함해 판정합니다.
-- 성분 표준화가 덜 된 동안에는 `mapping_unconfirmed` 때문에 `partial`이 자주 나올 수 있습니다. 데이터가 부족한 걸 솔직하게 보여주는 것이므로 정상입니다.
-- `partial`이어도 찾은 중복은 `items`에 모두 보여줍니다. 그리고 확인하지 못한 범위(`missing`)를 따로 보여줍니다.
+- 🆕 **v2.5 (결정표 J1, 12-13 팀 결정):** 판정 기준을 "공통 성분"에서 **"같은 기능성 태그·고시 성분"**으로 바꿨습니다. 정제수처럼 거의 모든 제품에 있는 성분 때문에 루틴 거의 전부가 `overlap_found`였기 때문입니다 (planning/05). 규칙 버전 `0.2.0`.
+- `functional_overlap.status`는 `result_status`와 같습니다. `common_ingredients.status`는 `pending`·`partial`이면 같고, 아니면 공통 성분이 있으면 `overlap_found`, 없으면 `no_overlap`입니다.
+- **성분 미연결(`mapping_unconfirmed`)은 `missing`에만 적고 `partial`로 바꾸지 않습니다** (v2.5). 화면의 "확인하지 못한 것"에는 그대로 보여 줍니다 (AC-09).
+- `partial`이어도 찾은 겹침은 모두 보여줍니다. 그리고 확인하지 못한 범위(`missing`)를 따로 보여줍니다.
 
 ---
 
@@ -600,6 +619,8 @@
 
 ### 4-9. 루틴 분석 #1·#2·#3: 바꿔서 분석 `POST /api/analysis/replace` — Should (S2)
 
+> 🆕 **v2.6: 서버 만듦 (12-13).** #2는 #1과 같은 판정(3-4, 결정표 J1)이고, #3은 4-11과 같은 계산(`shared_ingredient_ids` 포함)을 씁니다. 화면(S-02-1 `replace.html`, 결과의 #2·#3)은 H.
+
 화면: S-02-1에서 루틴 → 단계 → 새 제품을 고르고 `이 제품으로 바꿔 분석하기` → S-02
 
 요청
@@ -620,6 +641,8 @@
 - 오류
   - 없는 제품 → `404 PRODUCT_NOT_FOUND`
   - 그 단계에 바꿀 제품(A)이 없음, B의 카테고리가 `category`와 다름, B가 A와 같은 제품 → `422 INVALID_REQUEST`
+- #2(`replaced_report`)의 제품 순서는 #1과 같고, A 자리에 B가 들어갑니다. 기능성 태그는 #1과 같은 기준(검토 끝난 줄만, 발표판 스위치)으로 셉니다.
+- 저장: `Analysis_Run`에 `analysis_type = replace`, `replaced_product_id`(A)·`new_product_id`(B), `result_status`는 #2의 상태. 내 기록 제목은 "메인 루틴 분석 (A 이름 → B 이름)".
 
 ### 4-10. 저장된 루틴 분석 결과 `GET /api/analysis/{analysis_id}`
 
@@ -871,7 +894,7 @@
 | | `POST /vanity/add` | 화장대에만 추가 후 `/vanity`로 이동. 루틴은 비워 두며 전송된 `routine_types`도 적용하지 않음 | 4-4 | — | `vanity` | M2, M3 |
 | 통합 분석 탭 → 루틴 분석 진입 | `GET /analysis` | 메인·서브 1·서브 2 루틴을 조회해 분석할 루틴 선택. 조회만으로 분석·저장하지 않음 | 4-3 (`vanity/service.get_vanity`) | `features/analysis/home.html` | `analysis` | M4 진입 |
 | S-02 루틴 분석 실행 | `POST /analysis/routine` | 분석·저장 후 `/analysis/{analysis_id}`로 **이동** | 4-8 | — | `analysis` | M4 |
-| S-02-1 교체할 제품 고르기 | `GET /replace?routine_type=&category=` | ① 루틴 고르기 ② 바꿀 단계 고르기 (둘 다 고르면 ③으로 이동) | 4-3 | `features/analysis/replace.html` | `analysis` | S2 |
+| S-02-1 교체할 제품 고르기 | `GET /replace?routine_type=&category=` | ① 루틴 고르기 ② 바꿀 단계 고르기 (둘 다 고르면 ③ `/search?purpose=replace&routine_type=&category=`로 303 이동, v2.6 서버 있음). 화면에 주는 값: 4-3 내 화장대 + 고른 `routine_type` | 4-3 | `features/analysis/replace.html` | `analysis` | S2 |
 | | `GET /search?purpose=replace&routine_type=&category=&q=` | ③ 같은 카테고리 제품만 검색. 카드에 "이 제품으로 바꿔 분석하기" | 4-1 | `features/products/search.html` | `products` | S2 |
 | | `POST /analysis/replace` | 분석·저장 후 `/analysis/{analysis_id}`로 이동 | 4-9 | — | `analysis` | S2 |
 | S-02 루틴 분석 결과 | `GET /analysis/{analysis_id}` | 저장된 결과. 새로고침·뒤로 가기·주소 다시 열기 모두 안전 | 4-10 | `features/analysis/result.html` | `analysis` | M4, M5 |
@@ -1020,11 +1043,12 @@
 
 | 경우 | 문구 예시 |
 |---|---|
-| `overlap_found` | "루틴 제품끼리 겹치는 성분이 있어요." |
+| `overlap_found` (v2.5) | "루틴 제품 N개에 같은 기능성 태그나 기능성 성분이 함께 있어요." (N = 겹친 태그·성분이 있는 제품 수) |
 | 공통 성분과 기능성이 **모두** 겹침 | "보유 제품과 성분 및 기능 분류가 겹치는 부분이 있습니다. 추가 구매가 필요한지 다시 확인해 보세요." (공통규칙 1.4) |
-| `no_overlap` | "보유 데이터 기준으로 겹치는 성분이 확인되지 않았어요." (모든 성분이 검증됐다는 뜻이 아님을 함께 표시) |
-| `partial` | "일부 제품·성분은 정보가 부족해 확인하지 못했어요. 확인한 범위의 결과예요." + 빠진 목록 |
-| `pending` | "정보가 부족해 판단을 보류했어요." + 이유 (`not_enough_products`, `routine_empty` 등) |
+| `no_overlap` (v2.5) | "같은 기능성 태그나 기능성 성분이 2개 이상 제품에 있지 않아요." (보유 데이터 기준임을 함께 표시) |
+| `partial` (v2.5) | "전성분 정보가 없는 제품이 있어, 확인한 제품 안에서 보여 드려요." + 빠진 목록 |
+| `pending` (v2.5) | "제품을 2개 이상 담으면 분석할 수 있어요." + 이유 (`not_enough_products`, `routine_empty` 등) |
+| 결과 화면 순서 (v2.5) | 결과 한 줄 → **겹치는 기능성**(`functional_overlap`: 태그 먼저, 성분 옆에 제품 이름·원문 이름) → 확인하지 못한 것 → **겹치는 성분 전체 (접기)**(`common_ingredients`) → 분석한 제품 → 만든 시각·버전 |
 | #2가 있을 때 | "토너를 ○○에서 △△로 바꾸면 이렇게 돼요." (사실만. "좋아져요", "추천" 금지) |
 
 ---
@@ -1081,6 +1105,8 @@
 
 | 버전 | 날짜 | 내용 | 작성 |
 |---|---|---|---|
+| v2.6 | 2026-12-13 | **4-9 루틴 분석 #2·#3 서버 만듦**: `POST /api/analysis/replace`(#1·#2·#3 한 번에 저장, 실제 루틴은 그대로), 화면 주소 `GET /replace`(둘 다 고르면 검색으로)·`POST /analysis/replace`(결과로 이동). 저장 칸·내 기록 제목(`before_product`·`after_product`). 화면은 H | M |
+| v2.5 | 2026-12-13 | **3-4 루틴 분석 판정 기준 바꿈 (결정표 J1, H·J·M 결정, planning/05):** `overlap_found` = 같은 기능성 태그(검토 끝난 줄만)·고시 성분 11개가 2개 이상 제품에, `partial` = 뺀 제품이 있을 때만(성분 미연결은 `missing`만), `functional_overlap`에 `items`(태그)·`ingredients`(고시 성분·원문 이름) 실제 값, 공통 성분은 판정에 안 씀. 6장 결과 문구·화면 순서. 규칙 버전 0.2.0 | M |
 | v2.4 | 2026-12-13 | 3-3 `oil_ingredients` 추가 (J-6): 오일류 4줄(오일/유지·에센셜 오일·실리콘·가용화제), 원문 이름·원문 순서, 전성분 없으면 `null`. 화면 문구 3줄. 공통규칙 7장 "오일류 데이터 모양" 닫음. 제품 상세·제품 간 비교·루틴 분석 #3 모두 ProductFacts라 같이 들어감 | M |
 | v2.3 | 2026-12-13 | 루틴 분석 #3(`pair_comparison`)에도 `shared_ingredient_ids` 추가: 제품 간 비교와 보여 주는 항목이 같으므로 🟡 색칠도 같게. #3은 Should(S2)라 서버는 아직 없음, 만들 때 4-11과 같은 함수를 씀 | M |
 | v2.2 | 2026-12-13 | 이름 규칙 (M 결정, 공통규칙 4.3): "통합 분석"은 하단 탭 이름, 그 안의 기능은 "루틴 분석 #1·#2·#3"과 "제품 간 비교". 본문의 기능 이름을 바꿈. 주소·필드·스키마 이름(`/analysis`, `IntegratedResult` 등)은 그대로 | M |
