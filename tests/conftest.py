@@ -63,3 +63,12 @@ def guest_client(client):
     res = client.post("/start", data={"agree_terms": "on", "age_confirmed": "on"}, follow_redirects=False)
     assert res.status_code == 303
     return client
+
+
+@pytest.fixture
+def member_client(client, db_session):
+    client.post("/start", data={"agree_terms": "on", "age_confirmed": "on"}, follow_redirects=False)
+    res = client.get("/auth/callback/kakao?code=test_kakao_user&return_to=/vanity", follow_redirects=False)
+    assert res.status_code == 303
+    return client
+
