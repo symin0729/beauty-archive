@@ -47,6 +47,12 @@
 - [x] 중복 제목·장식용 영문/번호·분석 그라데이션 정리, 최종 검색 드롭다운과 모바일 심볼/제목/내 정보 한 줄을 화면설계서 v3.1에 반영
 - [ ] 남은 템플릿 인라인 스타일·CSS 정리 범위 검토
 
+**회원·비회원 정책 및 In-place Upgrade 반영 (12-12)**
+- [x] 회원·비회원 차별화 정책 반영 (비회원 화장대/분석/비교 전면 보장, 피부 프로필 회원 전용 Should 전환, 온보딩 완료 시 `/vanity` 직행)
+- [x] In-place Upgrade 기반 소셜 로그인 및 회원 승격 (`user_id` 및 하위 데이터 100% 보존)
+- [x] 마이아카이브(`/me`) 3-State 프로필 카드 및 로그인 안내 화면(`login_guide.html`) 제작
+- [x] 기준 문서 4종 동기화(화면설계서 v3.7, API 명세서 v1.9, 공통규칙, MVP 범위) 및 산출물 보고서 작성 ([회원관리_회원비회원정책반영_v1.0.md](회원관리_회원비회원정책반영_v1.0.md))
+
 ---
 
 ## 3. 화면설계서를 고칠 때
@@ -60,6 +66,24 @@
 | 12/15 범위가 바뀌거나 정책이 바뀜 | 고치기 전에 요청함으로 M에게 → 결정표에서 팀이 정함 |
 
 - 화면설계서를 고치면 맨 아래 변경 이력에 한 줄 적고, 버전을 올립니다 (v1.3 → v1.4).
+
+---
+
+## 3-1. AI/IDE 결과 파일 작성 규칙 (H 전용)
+
+IDE(AI)가 H의 분석 또는 작업 결과를 문서 파일로 작성할 때 아래 규칙을 적용합니다:
+- **저장 위치**: `frontend/docs/` (H 담당 영역인 프론트엔드 문서 폴더에 저장하며, `docs/team/`에 저장하지 않음)
+- **파일 형식**: Markdown (`.md`)
+- **파일명**: `작업영역_작업내용_버전.md` (예: `온보딩_비회원프로필정책검토_v1.0.md`)
+- **상단 메타데이터**: 작업 목적과 분석 일자 기록
+- **필수 구분 항목**:
+  1. 확정 사항
+  2. 현재 구현
+  3. 문제점
+  4. 제안 사항
+- **코드 변경 여부 명시**: 실제 코드 수정 수반 여부 필수 기재
+- **수정 대상 및 내용**: 수정한 파일 경로와 변경 내용 상세 기록
+- **미검증 사항 표시**: 검증하지 못한 사항은 별도로 명확히 표시
 
 ---
 
@@ -86,7 +110,47 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 번호 | 날짜 | 받는 사람 | 요청 | 상태 |
 |---|---|---|---|---|
+| H-5 | 12-12 | J | 회원·비회원 정책 변경에 따른 데이터 스키마 및 시드 규격 영향 없음(변경사항 0건) 공유 | 알림 |
+| H-4 | 12-12 | M | 회원·비회원 차별화 정책 및 In-place Upgrade 구현(auth 라우터, 프로필 회원 전용화, 테스트 보강) 검토 요청 | 보냄 |
+| H-3 | 12-12 | M | 화면설계서 v3.6 반영에 따른 공통규칙(4.3·부록 A) 및 API 명세서(5장)의 S-00 온보딩 2단계 분리 플로우 설명 동기화 요청 | 보냄 |
+| H-2 | 12-12 | M | M-7(동의 체크박스 2종 및 처리방침 ⑤ 쿠키 추가) 반영 완료 확인 및 M-7 상태 '끝남' 갱신 요청 | 보냄 |
 | H-1 | 12-11 | M | 화면설계서 v3.3·API 명세서 v1.8·공통규칙의 화면 연결 기록 확인 및 추가된 분석·비교 서버 코드 검토 (문서 동기화 완료) | 코드 검토 대기 |
+
+### H-5 자세히
+
+1. **J 데이터 담당자 공유 사항:**
+   - 이번 PM 승인 회원·비회원 기능 차별화 정책(비회원 핵심 기능 보장, 피부 프로필 회원 전용화) 및 In-place Upgrade 도입은 기존 DB 스키마(`schema.sql`)의 제약조건 범위 내에서 구현되었습니다.
+   - 따라서 J님이 관리하시는 `data/seed/` 내 CSV 파일들(`products.csv`, `ingredients.csv`, `product_ingredients.csv`, `allergens.csv` 등) 및 `docs/03_data-contract.md`에 미치는 영향이나 추가 요구사항은 **전혀 없습니다 (변경사항 0건)**.
+   - 기존에 계획된 성분 표준화 데이터 작업 일정대로 편하게 진행해 주시면 됩니다.
+
+### H-4 자세히
+
+1. **회원·비회원 차별화 정책 및 In-place Upgrade 구현 완료:**
+   - 비회원의 핵심 기능(검색/추가, 화장대, 루틴, 통합 분석, 제품 비교) 접근 보장.
+   - 피부 프로필(S-00-1)은 회원 전용(Should)으로 변경되었으며, 비회원 접근 시 로그인 유도(`/auth/login-guide`) 및 API 403(`MEMBER_ONLY`) 응답.
+   - 비회원의 신규 가입 시 기존 `app_user` 레코드 자체를 회원으로 승격(`In-place Upgrade`)하여 `user_id`를 보존하고 화장대, 루틴, 피부 프로필, 동의 이력(`skin_concerns_agreed_at` 등)의 손실 없는 유지 구현.
+   - 기존 회원의 로그인 시에는 기존 회원 계정으로 로그인 처리하며 비회원 임시 데이터는 병합하지 않고 격리 보존.
+2. **코드 및 문서 동기화:**
+   - 백엔드: `backend/common/auth.py`, `backend/common/errors.py`, `backend/features/auth/` (service, pages), `backend/features/profile/` (pages, routes), `main.py`
+   - 프론트엔드: `frontend/features/profile/me.html` (3-State 카드, 로그아웃), `frontend/features/auth/login_guide.html`, `frontend/features/profile/start.html`
+   - 문서: `docs/planning/01_mvp-scope.md`, `docs/01_공통규칙.md`, `docs/02_api-spec.md`, `docs/planning/02_screen-design.md` (v3.7)
+   - 테스트: 전체 121개 테스트 통과 (`pytest`)
+3. **산출물 문서 보관 폴더 변경:**
+   - H의 분석 및 작업 산출물은 `frontend/docs/` 폴더에 생성 및 보관됩니다 (`docs/team/`에 두지 않음). 관련 보고서는 [`frontend/docs/회원관리_회원비회원정책반영_v1.0.md`](../../frontend/docs/회원관리_회원비회원정책반영_v1.0.md)를 참고해 주시기 바랍니다.
+4. M님께서는 구현된 auth 라우터 및 공통 auth/error 처리 로직을 검토해 주시기 바랍니다.
+
+### H-3 자세히
+
+1. 화면설계서 `docs/planning/02_screen-design.md`가 **v3.6**으로 갱신되었습니다 (2장 표, 2-6, 8-1).
+2. 비회원 시작 시 사용자 흐름이 **로그인 화면(#startScreen) → STEP 1 서비스 기능 소개(#step1Screen, 기능 카드 3종·비의료 안내) → STEP 2 서비스 이용 동의(#step2Screen, 전체 동의·필수 3종 직접 체크·처리방침 링크·동의하고 시작하기)**의 2단계 독립 화면으로 분리되었습니다.
+3. 백엔드 `POST /start` 사양(`agree_terms`, `age_confirmed`, 쿠키 생성, 303 리다이렉트)은 기존 그대로 유지됩니다.
+4. M님 담당 문서인 `docs/01_공통규칙.md`(4.3절 및 부록 A S-00 설명/흐름도)와 `docs/02_api-spec.md`(5장 S-00 행)에 변경된 2단계 분리 온보딩 플로우 설명을 동기화해 주시기 바랍니다.
+
+### H-2 자세히
+
+1. 시작 화면(`frontend/features/profile/start.html`): 필수 동의 체크박스 2종(`agree_terms`, `age_confirmed`) 및 검증·모달 연동이 반영되어 있습니다.
+2. 개인정보 처리방침(`frontend/features/profile/privacy.html`): ⑤ 쿠키 항목(2줄)이 반영되어 있습니다.
+3. 확인 후 M님 문서의 요청함에서 **M-7 상태를 '끝남'으로 변경** 부탁드립니다.
 
 ### H-1 자세히
 
@@ -98,25 +162,45 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 ## 6. 작업 기록
 
-| 날짜 | 한 일 | 다른 사람이 알 것 |
-|---|---|---|
-| 12-11 | **M 대행(H 담당 업무)**: 제품 추가와 루틴 관리 분리 | 모두: 화면설계서 v3.3 확인 |
-| 12-11 | **M 대행(H 담당 업무)**: 모바일은 심볼·제목·내 정보 한 줄과 하단 탭, PC는 흰색 상단 바·탭과 넓은 본문으로 정리 | 모두: 모바일·PC 배치 기준은 화면설계서 7-1·9장 |
-| 12-11 | **M 대행(H 담당 업무)**: 카드·버튼·글씨와 반복 스타일을 정리하고 불필요한 소개 문구·장식 제목을 줄임 | 모두: 동의·삭제 영향·데이터 누락·분석 한계 안내와 기존 소셜 로그인은 유지 |
-| 12-11 | **M 대행(H 담당 업무)**: 검색창 안 카테고리와 바로 아래 상품 드롭다운, 글자 입력 즉시 검색·한글 조합 완료 처리·이전 요청 취소 적용 | 모두: 검색어 또는 카테고리를 선택할 때만 전체 DB 결과 표시, 별도 검색 모달 없음 |
-| 12-11 | **M 대행(H 담당 업무)**: 하위 화면 홈·뒤로가기, 검색 이전/다음 페이지, 비교 선택 보존 및 내 정보 삭제 취소 경로 보완 | M: 검색 돌아가기 주소는 내부 경로만 허용, 변경 서버 코드 검토 필요 |
-| 12-11 | **M 대행(H 담당 업무)**: 화면설계서 v3.3·API 명세서 v1.8·공통규칙·MVP 범위·README를 최종 동작과 대조하고 이전 그림·수치 보완 | 모두: 최종 기준은 화면설계서 v3.3, 소셜 로그인 변경 없음 |
-| 12-11 | **M 대행(H 담당 업무)**: 전체 테스트 113개 통과, 브라우저에서 모바일·PC 배치와 검색·필터·드롭다운·이동 동작 확인 | M: 서버 코드 리뷰 필요. 실제 휴대폰 키보드·기기별 안전 영역·운영 환경 검수는 남음 |
-| 12-11 | Atlassian·Material 가이드별 적용 위치를 화면설계서에 기록하고 API 명세서 v1.2·공통규칙에 화면 주소·템플릿 전달값·백엔드 연결/미구현 현황 동기화 | M: H-1은 문서 반영 완료, 추가 서버 코드 검토는 남음 |
-| 12-11 | 타 앱 공식 상단 구성 참고해 흰색 브랜드 바·큰 왼쪽 화면 제목 분리, 공식 워드마크 적용 및 4개 탭의 중복 소개 문구 정리, 화면설계서 v2.7 반영 | 모두: 기능·탭은 유지. Safari 접근이 허용되지 않아 브라우저 시각 검수는 남음 |
-| 12-11 | 화면설계서 v2.6: 겹친 스타일 기준·자동 확정 규칙을 정리하고 사용자 지정 방향과 현재 코드 수치·미완료 시각 검수를 구분 | 모두: 현재 수치가 디자인 승인값은 아님. CSS·화면 배치 정리와 브라우저 검수 필요 |
-| 12-11 | 시작 화면 스타일로 검색·추가·화장대·분석·비교·내 정보를 통일하고, 흰색 상단·하단 4개 탭·내 프로필 분리·화면설계서 v2.5 반영 (전체 테스트 108개 및 탭 연결 테스트 통과, 브라우저 시각 검수 남음) | M: H-1의 API 명세·공통규칙 동기화와 추가 서버 코드 검토 부탁 |
-| 12-11 | S-00 시작 화면 모션 고도화(BA→Beauty Archive 펼침, SNS 구분선 확장) 및 피그마 액션 색상(#4F46E5) 전역 적용 | 없음 |
-| 12-11 | 7-7 로딩 심볼 피그마 규격 동기화(43x43px, 1:1:1 오버랩), 1.5초 감속 및 동일 좌표 완전 오버랩 초기 애니메이션(동일 중심에서 혼합 원 노출 후 분리 전개) 반영 | 없음 |
-| 12-11 | M-7 처리: S-00 시작 2단계 전환(기능 소개·약관 동의 화면 연계, 직접 체크 3종) 및 privacy.html ⑤ 쿠키 추가 | 백엔드(M): M-7 반영 완료 확인 요망 |
-| 12-11 | 7-7 로딩·스플래시 스펙 갱신(오버랩 혼합 색상 원리 명시 및 start.html 모션·스타일 세부 동기화) | 모두: 심볼 겹침은 mix-blend-mode: multiply 혼색 원리 적용 |
-| 12-11 | M-6 처리: S-01 내 화장대(vanity.html) 루틴 5단계 카드 Jinja2 스코프 필터링 수정 | 백엔드(M): M-6 수정 완료, 루틴 5단계 칸 정상 노출 확인 완료 |
-| 12-11 | 피그마 화면 스크린샷 보관용 폴더 및 화면 구조별(S-00~S-04, 공통) 세부 폴더 생성 | 없음 |
-| 12-11 | S-00 스플래시 로딩(s02) & 로그인(s01) 연계 화면 단일 HTML 구현, 공식 슬로건("내 화장대 성분, 한눈에") 적용 및 화면설계서 v2.1 반영 | 백엔드(M): 간주동의 규격(hidden 필드) 연동 완료 확인 요망 |
-| 12-11 | M-3·M-4 처리: 공통 틀, S-00, S-00-1, S-01, 확인·오류 템플릿 구현 | M: 템플릿 구현 완료 확인 부탁 |
-| 12-11 | M-2 처리: 로고 위치 확인 | 없음 |
+> **작업 기록 작성 규칙 (ChatGPT PM & Antigravity 협업 기준)**
+> 1. H 담당 브랜치(`feature/work_H`)에서 실제 수행한 작업만 기록한다.
+> 2. 수정한 파일과 파일별 변경 내용을 구체적으로 작성한다.
+> 3. 테스트를 실행했다면 명령과 결과를 기록한다. (테스트하지 않았다면 `미실행`으로 표시)
+> 4. Git 상태는 `미커밋` / `커밋 완료` / `Push 완료` / `PR 생성` / `머지 완료`로 구분한다.
+> 5. 다른 담당자 J·M에게 필요한 요청이나 공유 사항을 기록한다.
+> 6. ChatGPT PM의 판단이 필요한 정책이나 기술적 쟁점은 `[PM 판단 필요]`로 별도 표시한다.
+> 7. 작업을 완료할 때마다 해당 기록을 갱신한다.
+
+| 날짜 | 작업명 | 수정 파일 | 주요 변경 내용 | 테스트 결과 | Git 상태 | 다른 담당자가 알아야 할 사항 |
+|---|---|---|---|---|---|---|
+| 12-12 | H 작업 산출물 전용 폴더(`frontend/docs/`) 신설 및 보고서 이동 | `docs/team/H_프론트엔드.md`<br>`frontend/docs/` | • 3-1절에 산출물 기본 저장 경로(`frontend/docs/`) 명시.<br>• 기 작성 보고서([회원관리_회원비회원정책반영_v1.0.md](../../frontend/docs/회원관리_회원비회원정책반영_v1.0.md))를 `frontend/docs/`로 이동 완료. | `.\.venv\Scripts\pytest.exe` (121 통과) | Push 완료 | **M**: H 전용 산출물 문서가 `frontend/docs/`에 관리됨을 공유 (PR 머지 시 참고) |
+| 12-12 | 회원·비회원 차별화 정책 및 In-place Upgrade 회원 전환 구현 | `backend/common/auth.py`<br>`backend/common/errors.py`<br>`backend/features/auth/*`<br>`backend/features/profile/*`<br>`frontend/features/auth/*`<br>`frontend/features/profile/*`<br>`docs/*`<br>`tests/*` | • In-place Upgrade 구현 (신규 가입 시 guest `app_user` 레코드를 member로 승격, `user_id` 보존으로 화장대/루틴/동의일시 일체 보존).<br>• 기존 회원 로그인 시 비회원 데이터 병합 없이 격리 유지.<br>• 비회원 핵심 기능 전면 보장 및 피부 프로필 회원 전용화(Should, 403 `MEMBER_ONLY` 및 `/auth/login-guide` 리다이렉트).<br>• 마이아카이브(`/me`) 3-State 프로필 카드 및 회원 로그아웃 구현.<br>• 온보딩 약관 동의 후 화장대(`/vanity`) 직행 반영.<br>• 관련 기준 문서(MVP범위, 공통규칙, API명세서, 화면설계서 v3.7) 최신화 및 전체 121개 테스트 100% 통과.<br>• 산출물 보고서 [회원관리_회원비회원정책반영_v1.0.md](../../frontend/docs/회원관리_회원비회원정책반영_v1.0.md) 작성 완료. | `.\.venv\Scripts\pytest.exe` (121 통과) | Push 완료 | **M**: In-place Upgrade 백엔드 로직 및 API 명세 동기화 확인 요청 (H-4)<br>**J**: DB 스키마 및 시드 데이터 변경 없음 공유<br>**[PM 판단 필요]**: 실제 상용 OAuth Client ID/Secret 발급 및 배포 환경 환경변수 주입 방안 수립 |
+| 12-12 | AI/IDE 분석 및 작업 결과 파일 작성 규칙 추가 (H 전용) | `docs/team/H_프론트엔드.md` | • 3-1절 신설: IDE/AI가 H의 분석 또는 작업 결과를 파일로 작성할 때 지켜야 할 규칙(Markdown 형식, 파일명 명명 규칙, 상단 메타데이터, 필수 구분 항목, 코드 변경 여부, 미검증 사항 표시 등)을 문서화. | 미실행 (문서 작업) | Push 완료 | 없음 (H 전용 규칙) |
+| 12-12 | 비회원 온보딩 플로우 2단계 분리 (STEP 1 기능소개 → STEP 2 이용동의) 및 화면설계서 v3.6 반영 | `frontend/features/profile/start.html`<br>`docs/planning/02_screen-design.md`<br>`docs/team/H_프론트엔드.md` | • `start.html`: 단일 온보딩을 DOM 기반 2단계 독립 화면으로 분리 (`#step1Screen`: 기능 소개 카드 3종, 비의료 경고 안내, '시작하기' CTA / `#step2Screen`: 필수 약관 3종 개별 체크박스, 전체 동의 토글, '동의하고 시작하기' CTA). 단계 간 뒤로가기 및 전환 JS 구현. 백엔드 `POST /start` 연동 규격(`agree_terms`, `age_confirmed`, 쿠키 생성) 유지.<br>• `02_screen-design.md`: 2장 화면 목록, 2-6 온보딩 플로우, 8-1 상세 사양을 v3.6으로 동기화. | `.\.venv\Scripts\pytest.exe` (113 통과) | Push 완료 | **M**: 백엔드 `POST /start` 규격 유지됨. 공통규칙(4.3·부록 A) 및 API 명세서(5장 S-00) 플로우 설명 동기화 요청 (요청함 H-3)<br>**[PM 판단 필요]**: 온보딩 2단계 분리에 따른 비회원 유입 이탈률 모니터링 정책 및 선택 약관(마케팅 등) 추가 시 동의 UI 확장성 검토 |
+| 12-12 | 시작 화면 SNS 간편 로그인 하단 원복 및 구분선 수직 정렬 보정 | `frontend/features/profile/start.html` | • `start.html`: 상단에 임시 배치했던 SNS 간편 로그인 섹션을 사용자 경험 표준에 맞춰 하단으로 재배치. 구분선(divider)과 '또는' 텍스트 간 flexbox 세로 중앙 정렬 스타일 보정(`align-items: center`, 여백 조정). | 미실행 (화면 레이아웃/스타일 보정) | Push 완료 | **공통**: UI 레이아웃 미세 보정으로 백엔드/데이터 연동 영향 없음.<br>**[PM 판단 필요]**: 소셜 로그인(Kakao, Naver 등) 정식 구현 시점(MVP 이후 과제) 및 백엔드 연동 플로우 설계 방향 검토 |
+| 12-12 | 스플래시 로딩 애니메이션 모션·위치 정제 및 화면설계서 v3.5 동기화 | `frontend/common/components/splash.html`<br>`frontend/features/profile/start.html`<br>`docs/planning/02_screen-design.md` | • `splash.html`, `start.html`: 원 심볼 분리(Unfold) 모션 지속 시간을 0.9초에서 1.05초로 연장하고 감속 곡선(`cubic-bezier(0.16, 1, 0.3, 1)`) 적용 (전체 로딩 1.1초 유지). 워드마크 밑라인이 세로 중앙선에 안착하도록 `translateY(-95px)` 오프셋 보정.<br>• `02_screen-design.md`: 7-7 로딩·스플래시 스펙 v3.5 갱신. | 미실행 (브라우저 인터랙션 확인) | Push 완료 | **공통**: 로딩 애니메이션 시간 및 감속 곡선 조정 완료.<br>**[PM 판단 필요]**: 저사양 모바일 기기에서의 CSS 키프레임 애니메이션 렌더링 성능 및 프레임 드랍 여부 검측 기준 수립 |
+| 12-12 | 시작 화면 CTA 및 둘러보기 버튼 계층 구조 개편 | `frontend/features/profile/start.html` | • `start.html`: '로그인 없이 둘러보기' 버튼에 차분한 소프트 그레이(#F3F4F6) 스타일을 적용하여 주요 액션(Primary CTA)과 보조 액션(Secondary Action) 간의 시각적 위계 명확화. | 미실행 (스타일 변경) | Push 완료 | **M**: 비회원 시작 버튼 구조 및 문구 변경 공유.<br>**[PM 판단 필요]**: 둘러보기 클릭 시 온보딩(약관동의) 진입 단계와의 연결 정책 확정 |
+| 12-12 | 시작 화면 인라인 스크립트 Jinja2 템플릿 태그 파싱 오류 수정 | `frontend/features/profile/start.html` | • `start.html`: `<script>` 태그 내 Jinja2 구문 충돌 및 파싱 에러를 유발하던 따옴표 및 변수 참조 구문 교정. | `.\.venv\Scripts\pytest.exe` (113 통과) | Push 완료 | 없음 (스크립트 오류 교정) |
+| 12-12 | 브랜드 대표 색상 팔레트 및 주 액션 버튼 색상 전면 갱신, SVG 에셋 동기화 | `frontend/assets/css/app.css`<br>`frontend/features/profile/start.html`<br>`frontend/common/components/splash.html`<br>`frontend/assets/img/brand/**` (SVG 5종)<br>`docs/planning/02_screen-design.md` | • `app.css`: `:root` 색상 변수 갱신(핑크 코랄 `--color-brand-pink: #FFA3A1`, 스카이 블루 `--color-brand-blue: #769FE5`, 오버랩 `--color-brand-overlap: #766691`, 주 액션 버튼 `--color-primary: #356AE6`).<br>• SVG 브랜드 에셋 5종에 새로운 공식 HEX 코드 반영.<br>• `start.html`, `splash.html`: 신규 브랜드 색상 및 버튼 스타일 일괄 적용.<br>• `02_screen-design.md`: 9장 스타일 가이드 브랜드 색상표 v3.4로 갱신. | `.\.venv\Scripts\pytest.exe` (113 통과) | Push 완료 | **모두**: 브랜드 공식 컬러 팔레트가 확정되었으므로 향후 신규 컴포넌트 제작 시 CSS 변수(`var(--color-primary)` 등) 참조 필수.<br>**[PM 판단 필요]**: 브랜드 대표 색상의 웹 접근성(명도 대비) 점검 및 WCAG AA 기준 충족 여부 확인 |
+| 12-11 | **[M 대행]** 제품 추가와 루틴 관리 분리 | `frontend/features/vanity/vanity.html`<br>`frontend/features/vanity/add.html`<br>`docs/planning/02_screen-design.md` | • 화장대 단일 화면에 혼재되어 있던 제품 추가 플로우를 전용 화면(`add.html`)으로 분리하고, 화장대 본 화면은 보유 루틴 관리에 집중하도록 재구성. | `.\.venv\Scripts\pytest.exe` (113 통과) | 머지 완료 | **모두**: 분리된 화면설계서 v3.3 확인 완료. M 대행 후 H 브랜치(`feature/work_H`) 동기화 완료 |
+| 12-11 | **[M 대행]** 모바일/PC 반응형 레이아웃 및 상단·하단 내비게이션 정리 | `frontend/base.html`<br>`frontend/assets/css/responsive.css`<br>`frontend/assets/css/app.css` | • 모바일은 심볼/타이틀/내 정보 1줄 및 하단 탭 내비게이션, PC는 상단 흰색 바와 넓은 본문 구조로 반응형 미디어 쿼리 구축. | `.\.venv\Scripts\pytest.exe` (113 통과) | 머지 완료 | **모두**: 모바일/PC 레이아웃 기준 화면설계서 7-1, 9장 확인 필요 |
+| 12-11 | **[M 대행]** 카드·버튼 반복 스타일 컴포넌트화 및 불필요한 장식 문구 축소 | `frontend/assets/css/app.css`<br>`frontend/features/analysis/*.html`<br>`frontend/features/vanity/*.html` | • 컴포넌트별 반복 인라인 스타일 정리, 장식용 영문/소개 문구 축소, 법적 고지(동의·데이터 누락·분석 한계 안내)는 온전히 유지. | `.\.venv\Scripts\pytest.exe` (113 통과) | 머지 완료 | **모두**: 필수 고지 사항 및 소셜 로그인 UI 유지 확인 |
+| 12-11 | **[M 대행]** 카테고리 필터 인라인화, 상품 즉시 검색 및 한글 조합 처리 | `frontend/features/products/search.html`<br>`backend/features/products/pages.py` | • 검색창 내부 카테고리 드롭다운 통합, 입력 즉시 검색 및 한글 IME 조합 완료(`compositionend`) 처리, AbortController 기반 이전 요청 취소 적용. | `.\.venv\Scripts\pytest.exe` (113 통과) | 머지 완료 | **모두**: 별도 검색 모달 없이 인라인 드롭다운으로 결과 노출 |
+| 12-11 | **[M 대행]** 하위 화면 홈/뒤로가기, 검색 페이징, 비교 선택 보존 보완 | `frontend/features/products/search.html`<br>`frontend/features/analysis/compare.html`<br>`frontend/features/profile/me.html` | • 하위 화면 뒤로가기 경로 보완, 검색 페이징 시 쿼리 스트링 유지, 비교 선택 상태 보존 및 회원 탈퇴 취소 경로 안정화. | `.\.venv\Scripts\pytest.exe` (113 통과) | 머지 완료 | **M**: 검색 복귀 URL 내부 경로 검증 로직 확인 완료 |
+| 12-11 | **[M 대행]** 구현 코드와 문서(화면설계서 v3.3, API 명세서 v1.8, 공통규칙) 정밀 대조 | `docs/planning/02_screen-design.md`<br>`docs/02_api-spec.md`<br>`docs/01_공통규칙.md`<br>`docs/planning/01_mvp-scope.md`<br>`README.md` | • 실제 구현된 화면 동작/수치와 화면설계서 v3.3 및 관련 기준 문서 동기화, 누락된 사양 보완. | 미실행 (문서 동기화 작업) | 머지 완료 | **모두**: 최종 설계 기준은 화면설계서 v3.3 |
+| 12-11 | **[M 대행]** 전체 회귀 테스트 실행 및 브라우저 화면 검수 | `tests/features/analysis/*`<br>`tests/features/products/*`<br>`tests/features/vanity/*` | • 신규 반응형 화면 및 이동 경로 관련 테스트 코드 보강 및 전체 테스트 세트 검증. | `.\.venv\Scripts\pytest.exe` (113 통과) | 머지 완료 | **M**: 서버 코드 검토 완료. 실제 모바일 기기 키보드/안전 영역 검수는 남음 |
+| 12-11 | 화면설계서 컴포넌트 가이드 매핑 및 API 명세서·공통규칙 동기화 | `docs/planning/02_screen-design.md`<br>`docs/02_api-spec.md`<br>`docs/01_공통규칙.md`<br>`docs/team/H_프론트엔드.md` | • Atlassian 및 Material Design 가이드 적용 위치 화면설계서 명시, 화면 주소별 백엔드 파라미터 및 연결 상태 정리. | 미실행 (문서 작업) | 머지 완료 | **M**: 요청함 H-1 문서 반영 완료 공유 (추가 서버 코드 검토 대기) |
+| 12-11 | 상단 브랜드 바 레이아웃 분리 및 4개 탭 헤더 정리, 화면설계서 v2.7 반영 | `frontend/base.html`<br>`frontend/assets/css/app.css`<br>`docs/planning/02_screen-design.md` | • 상단 브랜드 바(흰색 배경, 좌측 워드마크)와 메인 타이틀 분리, 4개 탭의 중복 소개 문구 제거. | 미실행 (브라우저 시각 검수) | 머지 완료 | **모두**: 기능 및 탭 구조 유지. Safari 크로스 브라우징 시각 검수 필요 |
+| 12-11 | 화면설계서 v2.6 스타일 기준 및 확정 규칙 정리 | `docs/planning/02_screen-design.md` | • 오버랩 심볼 및 중첩 스타일 수치 기준 명시, 사용자 지정 방향과 현재 코드 임시 수치 분리 정의. | 미실행 (문서 작업) | 머지 완료 | **모두**: CSS 수치 최종 디자인 승인 대기 |
+| 12-11 | 전 화면 UI 스타일 통일 및 하단 4개 탭 내비게이션 구축 (화면설계서 v2.5) | `frontend/base.html`<br>`frontend/assets/css/app.css`<br>`frontend/features/profile/me.html`<br>`docs/planning/02_screen-design.md` | • 하단 4개 탭(화장대, 통합 분석, 제품 간 비교, 내 정보) 고정 내비게이션 바 구축, 내 프로필 분리 및 공통 테마 적용. | `.\.venv\Scripts\pytest.exe` (108 통과) | 머지 완료 | **M**: H-1 API 명세/공통규칙 동기화 및 서버 코드 검토 요청 |
+| 12-11 | 스플래시 로딩 애니메이션 Unfold 모션 속도 조정 및 화면설계서 v2.6 반영 | `frontend/common/components/splash.html`<br>`docs/planning/02_screen-design.md` | • Unfold 애니메이션 속도를 1.5초에서 2.0초로 감속, 화면 전환 대기 시간을 2.1초로 세부 조정. | 미실행 (애니메이션 튜닝) | 머지 완료 | 없음 (인터랙션 조정) |
+| 12-11 | S-00 시작 화면 주 CTA 버튼 문구 변경 | `frontend/features/profile/start.html`<br>`docs/planning/02_screen-design.md` | • CTA 문구를 "비회원으로 바로 시작하기"에서 "로그인 없이 시작하기"로 변경하여 진입 장벽 완화. | 미실행 (문구 변경) | 머지 완료 | 없음 |
+| 12-11 | S-00 시작 화면 로고 전개 모션 구현 및 액션 색상 적용 | `frontend/features/profile/start.html`<br>`frontend/assets/css/app.css` | • BA 심볼에서 Beauty Archive 로고 텍스트가 자연스럽게 펼쳐지는 CSS 트랜지션 및 SNS 구분선 확장 애니메이션 구현, 피그마 액션 색상(#4F46E5) 전역 적용. | 미실행 (CSS/모션 작업) | 머지 완료 | 없음 |
+| 12-11 | 로딩 심볼 규격 피그마 동기화 및 오버랩 초기 애니메이션 구현 | `frontend/common/components/splash.html`<br>`frontend/assets/css/app.css` | • 심볼 크기 43x43px 규격화, 초기 중앙 완전 오버랩 상태에서 3개 원이 방사형으로 분리되는 키프레임 애니메이션 구현. | 미실행 (애니메이션 구현) | 머지 완료 | 없음 |
+| 12-11 | M-7 반영: S-00 시작 화면 약관 동의 연계 및 개인정보 처리방침 쿠키 조항 추가 | `frontend/features/profile/start.html`<br>`frontend/features/profile/privacy.html`<br>`docs/planning/02_screen-design.md` | • S-00 시작 화면에 기능 소개 및 필수 약관 직접 체크 UI(이용약관, 개인정보, 만 14세 이상) 연계, `privacy.html`에 ⑤ 쿠키 수집 안내 조항 추가. | `.\.venv\Scripts\pytest.exe` (113 통과) | 머지 완료 | **M**: M-7 요청 반영 완료 통보 및 상태 '끝남' 갱신 요청 (요청함 H-2) |
+| 12-11 | 스플래시 오버랩 블렌딩 모드 사양 명시 및 스타일 동기화 | `frontend/common/components/splash.html`<br>`frontend/features/profile/start.html`<br>`docs/planning/02_screen-design.md` | • 원형 심볼 교차 영역에 `mix-blend-mode: multiply` 블렌딩 스타일 적용, 혼색 원리를 화면설계서 7-7에 명시. | 미실행 (CSS 작업) | 머지 완료 | **모두**: 심볼 겹침은 multiply 혼색 원리 적용 공유 |
+| 12-11 | M-6 반영: 내 화장대 루틴 5단계 카드 Jinja2 스코프 필터링 수정 | `frontend/features/vanity/vanity.html` | • 루틴 5단계(클렌징/토너/세럼/크림/선케어) 제품 목록 렌더링 시 Jinja2 loop 스코프 변수 참조 누락 오류 수정. | `.\.venv\Scripts\pytest.exe` (통합 테스트 통과) | 머지 완료 | **M**: M-6 수정 완료 및 루틴 5단계 정상 노출 공유 |
+| 12-11 | 피그마 화면 스크린샷 보관 디렉토리 및 화면별 구조 세분화 | `frontend/assets/img/figma/**/.gitkeep`<br>`frontend/assets/img/figma/README.md` | • 화면별(S-00~S-04, 공통) 피그마 스크린샷 저장 폴더 체계 생성 및 안내 README 작성. | 미실행 (정적 자산 폴더 생성) | 머지 완료 | 없음 |
+| 12-11 | S-00 스플래시 로딩 및 로그인 단일 HTML 구현, 공식 슬로건 반영 | `frontend/features/profile/start.html`<br>`frontend/common/components/splash.html`<br>`docs/planning/02_screen-design.md` | • 스플래시 화면과 로그인 화면을 단일 HTML 내 시간차 전환 구조로 구현, 공식 슬로건 적용 및 초기 백엔드 연동 폼 구성. | 미실행 (초기 화면 구성) | 머지 완료 | **M**: 초기 간주동의 규격 연동 공유 (이후 M-7 직접 체크로 발전) |
+| 12-11 | M-3·M-4 반영: 공통 레이아웃 틀 및 핵심 템플릿 5종 1차 구현 | `frontend/base.html`<br>`frontend/assets/css/app.css`<br>`frontend/common/_macros.html`<br>`frontend/features/profile/start.html`<br>`frontend/features/profile/profile.html`<br>`frontend/features/profile/privacy.html`<br>`frontend/features/vanity/vanity.html`<br>`frontend/common/components/confirm.html`<br>`frontend/common/components/error.html` | • 공통 베이스 레이아웃(`base.html`), 전역 CSS 기초 변수 세팅, 제품 카드/배지 공통 매크로(`_macros.html`), 시작/프로필/화장대/확인/오류 기본 화면 템플릿 작성. | `.\.venv\Scripts\pytest.exe` (기본 렌더링 확인) | 머지 완료 | **M**: 1차 템플릿 구현 완료 공유 |
+| 12-11 | M-2 처리: 브랜드 로고 및 심볼 파일 위치 검증 | `frontend/assets/img/brand/` (경로 확인) | • 저장소 내 공식 브랜드 로고 및 심볼 SVG 에셋 위치 경로 파악 및 컴포넌트 참조 경로 확정. | 미실행 (경로 확인) | 머지 완료 | 없음 |

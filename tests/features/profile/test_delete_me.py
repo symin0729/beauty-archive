@@ -3,7 +3,7 @@
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from backend.common.auth import GUEST_COOKIE
+from backend.common.auth import GUEST_COOKIE, MEMBER_COOKIE
 from main import app
 
 GOOD = {"skin_type": "dry", "sensitivity": "normal"}
@@ -45,14 +45,14 @@ def _counts(Session, user_id: int) -> dict[str, int]:
         }
 
 
-def test_api_deletes_everything_and_cookie(guest_client, db_session):
-    guest_client.put("/api/profile", json=GOOD)
+def test_api_deletes_everything_and_cookie(member_client, db_session):
+    member_client.put("/api/profile", json=GOOD)
     user_id = _fill_user_data(db_session)
     assert all(_counts(db_session, user_id).values())  # 표마다 1줄 이상 있음
 
-    res = guest_client.delete("/api/me")
+    res = member_client.delete("/api/me")
     assert res.status_code == 204
-    assert GUEST_COOKIE in res.headers["set-cookie"] and "Max-Age=0" in res.headers["set-cookie"]
+    assert MEMBER_COOKIE in res.headers["set-cookie"] and "Max-Age=0" in res.headers["set-cookie"]
     assert _counts(db_session, user_id) == {t: 0 for t in USER_TABLES}
     with db_session() as db:  # 제품 같은 기초 데이터는 그대로
         assert db.execute(text("SELECT COUNT(*) FROM product")).scalar_one() == 2
@@ -67,11 +67,12 @@ def test_same_cookie_after_delete_is_no_user(guest_client):
     assert res.json()["error"]["code"] == "NO_USER"
 
 
-def test_other_users_are_kept(client, guest_client, db_session):
+def test_other_users_are_kept(client, member_client, db_session):
     other = TestClient(app)
     other.post("/start", data={"agree_terms": "on", "age_confirmed": "on"})
+    other.get("/auth/callback/kakao?code=other_user&return_to=/vanity")
     other.put("/api/profile", json=GOOD)
-    guest_client.delete("/api/me")
+    member_client.delete("/api/me")
     assert other.get("/api/profile").json()["skin_type"] == "dry"
 
 

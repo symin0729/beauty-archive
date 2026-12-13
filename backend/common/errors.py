@@ -22,6 +22,7 @@ ERRORS: dict[str, tuple[int, str]] = {
     "ROUTINE_STEP_OCCUPIED": (409, "이 단계에 이미 다른 제품이 있어요. 바꿀까요?"),
     "CATEGORY_NOT_IN_ROUTINE": (422, "이 제품은 루틴 단계에 넣을 수 없어요. 그 외 보유 제품으로 보관돼요."),
     "NO_USER": (401, "처음 화면에서 시작해 주세요."),
+    "MEMBER_ONLY": (403, "로그인이 필요한 기능이에요."),
     "INVALID_REQUEST": (422, "입력한 값을 다시 확인해 주세요."),
     "ANALYSIS_NOT_FOUND": (404, "분석 결과를 찾을 수 없어요."),
     "COMPARISON_NOT_FOUND": (404, "비교 기록을 찾을 수 없어요."),
@@ -58,6 +59,8 @@ def _json(error: AppError) -> JSONResponse:
 def _page(request: Request, error: AppError) -> Response:
     if error.code == "NO_USER":
         return RedirectResponse("/", status_code=303)
+    if error.code == "MEMBER_ONLY":
+        return RedirectResponse(f"/auth/login-guide?return_to={request.url.path}", status_code=303)
     if (FRONTEND_DIR / ERROR_TEMPLATE).exists():
         return templates.TemplateResponse(
             request,

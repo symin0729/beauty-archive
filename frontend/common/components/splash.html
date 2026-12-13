@@ -43,7 +43,7 @@
     top: 50%;
     left: 0;
     width: 100%;
-    transform: translateY(-70px);
+    transform: translateY(-95px);
     text-align: center;
   }
 
@@ -68,14 +68,14 @@
 
   .splash-overlay .circle-pink {
     left: 6px;
-    background-color: rgba(247, 202, 201, 0.85);
-    animation: splashUnfoldLeft 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    background-color: var(--brand-pink, #FFA3A1);
+    animation: splashUnfoldLeft 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 
   .splash-overlay .circle-blue {
     right: 6px;
-    background-color: rgba(146, 168, 209, 0.85);
-    animation: splashUnfoldRight 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    background-color: var(--brand-blue, #769FE5);
+    animation: splashUnfoldRight 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 
   @keyframes splashUnfoldLeft {
@@ -110,11 +110,11 @@
   }
 
   .splash-overlay .char-pink {
-    color: #F7CAC9;
+    color: var(--brand-pink, #FFA3A1);
   }
 
   .splash-overlay .char-blue {
-    color: #92A8D1;
+    color: var(--brand-blue, #769FE5);
   }
 
   .splash-overlay .splash-footer {
