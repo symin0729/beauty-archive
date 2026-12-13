@@ -49,6 +49,7 @@ def test_connected_flow_and_snapshot(member_client, db_session):
     assert page.status_code == 200 and 'facts-table' in page.text
     saved = member_client.get('/api/compare/1').json()
     assert [c['product']['product_id'] for c in saved['columns']] == [1,2]
+    assert saved['shared_ingredient_ids'] == [1]  # 정제수만 두 제품에 (글리세린은 토너에만)
     with db_session() as db:
         db.execute(text("UPDATE product SET ingredients_raw='바뀐 전성분' WHERE product_id=1"))
         db.commit()
@@ -59,6 +60,14 @@ def test_connected_flow_and_snapshot(member_client, db_session):
     other.post('/start', data={'agree_terms':'on','age_confirmed':'on'})
     assert other.get('/api/compare/1').status_code == 404
     assert other.get('/analysis/1').status_code == 404
+
+
+def test_shared_ingredient_ids_counts_products_not_rows():
+    """4-11 v2.0: 2개 이상 제품에 있는 번호만, 한 제품 안 중복은 한 번, 미연결 제외, 작은 번호 순."""
+    from backend.features.analysis.service import shared_ingredient_ids
+    col = lambda *ids: {"ingredients": [{"ingredient_id": i} for i in ids]}
+    assert shared_ingredient_ids([col(5, 5, 1, None), col(9, None), col(1, 9)]) == [1, 9]
+    assert shared_ingredient_ids([col(5, 5), col(None)]) == []
 
 
 def test_missing_data_and_invalid_selection(guest_client, db_session):

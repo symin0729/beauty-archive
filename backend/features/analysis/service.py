@@ -14,10 +14,23 @@ from backend.features.analysis import repository
 def compare(db: Session, user_id: int, base_product_id: int, product_ids: list[int]) -> dict:
     if not 1 <= len(product_ids) <= 2 or len(set(product_ids)) != len(product_ids) or base_product_id in product_ids:
         raise AppError("INVALID_REQUEST")
-    result = {"created_at": now_iso(), "base_product_id": base_product_id,
-              "columns": [products.get_product_facts(db, pid) for pid in [base_product_id, *product_ids]],
+    columns = [products.get_product_facts(db, pid) for pid in [base_product_id, *product_ids]]
+    result = {"created_at": now_iso(), "base_product_id": base_product_id, "columns": columns,
+              "shared_ingredient_ids": shared_ingredient_ids(columns),
               "data_version": DATA_VERSION, "rule_version": RULE_VERSION}
     return repository.save(db, "comparison", user_id, result)
+
+
+def shared_ingredient_ids(columns: list[dict]) -> list[int]:
+    """4-11 v2.0: 비교한 제품 중 2개 이상에 들어 있는 표준 성분 번호, 작은 번호 순 (전성분 🟡 색칠).
+
+    한 제품 안에서 같은 번호가 두 번 나와도 한 번으로 센다. 미연결 성분(번호 없음)은 넣지 않는다.
+    """
+    counts: dict[int, int] = defaultdict(int)
+    for col in columns:
+        for iid in {i["ingredient_id"] for i in col["ingredients"] if i["ingredient_id"] is not None}:
+            counts[iid] += 1
+    return sorted(iid for iid, n in counts.items() if n >= 2)
 
 
 def overlap_report(facts: list[dict]) -> dict:

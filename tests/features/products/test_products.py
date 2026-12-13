@@ -108,6 +108,20 @@ def test_product_facts(client, products):
     assert body["in_vanity"] is False
 
 
+def test_blank_active_ingredient_shows_tag_only(client, products, db_session):
+    """J-5: 인정 성분을 확인할 수 없어 빈칸인 줄은 태그만. 성분명 [], 추정 표시 끔."""
+    with db_session() as db:
+        db.execute(text(
+            "INSERT INTO functional_cosmetics_claim (product_id, functional_category_id, api_efficacy_text, registration_status, "
+            "active_ingredient, is_estimated, source_id, mapping_status, verification_status, taxonomy_version) VALUES "
+            "(8, 'FT01', '미백', NULL, '', 1, 1, 'mapped', 'not_reviewed', '1.0')"
+        ))
+        db.commit()
+    tags = {t["function_id"]: t for t in client.get("/api/products/8").json()["functional_tags"]}
+    assert tags["FT01"]["ingredient_names"] == [] and tags["FT01"]["is_estimated"] is False
+    assert tags["FT02"]["is_estimated"] is True  # 성분이 있는 줄은 그대로
+
+
 def test_facts_without_ingredients(client, products):
     body = client.get("/api/products/310").json()
     assert body["ingredients_raw"] is None and body["ingredients"] == [] and body["allergens"] == []
@@ -119,7 +133,37 @@ def test_facts_without_mapping_still_lists_ingredients(client, products):
     body = client.get("/api/products/15").json()
     assert [i["mapping_status"] for i in body["ingredients"]] == ["unconfirmed", "unconfirmed"]
     assert body["fragrance_status"] == "not_listed"
-    assert client.get("/api/products/500").json()["fragrance_status"] == "not_listed"  # 조합향료는 지금 규칙상 아님 ❓
+    # 성분 연결이 없는 제품은 원문이 정확히 "향료"일 때만 (예전 규칙). 조합향료는 연결이 있어야 listed
+    assert client.get("/api/products/500").json()["fragrance_status"] == "not_listed"
+
+
+def test_fragrance_by_standard_ingredient(client, products, db_session):
+    """결정표 J4 c: 표준 성분 `향료`(23번)에 연결된 성분이 있으면 listed, 이름은 원문 그대로·원문 순서."""
+    with db_session() as db:
+        db.execute(text("INSERT INTO ingredient (ingredient_id, standard_name) VALUES (23, '향료')"))
+        db.execute(text(
+            "INSERT INTO product_ingredient (product_id, ingredient_order, raw_ingredient_name, ingredient_id, mapping_status) "
+            "VALUES (500, 1, '조합향료', 23, 'mapped')"
+        ))
+        db.commit()
+    body = client.get("/api/products/500").json()
+    assert body["fragrance_status"] == "listed" and body["fragrance_names"] == ["조합향료"]
+    assert client.get("/api/products/8").json()["fragrance_names"] == ["향료"]  # 미연결이지만 원문이 "향료"
+    assert client.get("/api/products/15").json()["fragrance_names"] == []
+    assert client.get("/api/products/310").json()["fragrance_names"] == []  # 전성분 없음
+
+
+def test_functional_ingredient_flag(client, products, db_session):
+    """비교 표 🟣: 기능성 고시 성분 11개(표준 이름)면 true, 그 밖·미연결은 false."""
+    with db_session() as db:
+        db.execute(text("INSERT INTO ingredient (ingredient_id, standard_name) VALUES (7, '나이아신아마이드')"))
+        db.execute(text(
+            "INSERT INTO product_ingredient (product_id, ingredient_order, raw_ingredient_name, ingredient_id, mapping_status) "
+            "VALUES (8, 5, '나이아신아마이드(5%)', 7, 'mapped')"
+        ))
+        db.commit()
+    flags = {i["raw_ingredient_name"]: i["is_functional_ingredient"] for i in client.get("/api/products/8").json()["ingredients"]}
+    assert flags == {"정제수": False, "1,2-헥산다이올": False, "리날룰(0.01%)": False, "향료": False, "나이아신아마이드(5%)": True}
 
 
 def test_unknown_product(client, products):
@@ -210,3 +254,62 @@ def test_search_page_replace_filters_category(guest_client, products, seen):
     guest_client.get("/search", params={"purpose": "replace", "q": "토너", "category": "toner", "routine_type": "main"})
     ctx = seen["context"]
     assert ctx["total"] == 2 and ctx["category"] == "toner" and ctx["routine_type"] == "main"
+
+
+# ── 홈·제품 상세 화면 주소 (H-6) ───────────────────────────
+
+
+def test_home_needs_user(client, products):
+    res = client.get("/home", follow_redirects=False)
+    assert res.status_code == 303 and res.headers["location"] == "/"
+
+
+def test_home_page(guest_client, db_session, products, seen):
+    with db_session() as db:
+        uid = db.execute(text("SELECT MAX(user_id) FROM app_user")).scalar_one()
+        db.execute(text("INSERT INTO user_vanity_product (user_id, product_id, added_at) VALUES (:u, 8, 'now')"), {"u": uid})
+        db.commit()
+    assert guest_client.get("/home").status_code == 200
+    ctx = seen["context"]
+    assert seen["template"] == "features/home/home.html"
+    assert len(ctx["items"]) == 4  # 가짜 제품 4개 전부 (24개 이하)
+    assert ctx["vanity_product_ids"] == [8]
+
+
+def test_home_page_renders(guest_client, products):
+    html = guest_client.get("/home").text
+    assert "독도 토너" in html and 'href="/products/8"' in html
+
+
+def test_product_detail_page(guest_client, products, seen):
+    assert guest_client.get("/products/8").status_code == 200
+    ctx = seen["context"]
+    assert seen["template"] == "features/products/detail.html"
+    assert ctx["product"]["product"]["product_name"] == "독도 토너"
+    assert ctx["in_vanity"] is False and ctx["back_url"] == "/search?purpose=explore"
+
+
+def test_product_detail_page_renders(guest_client, products):
+    html = guest_client.get("/products/8").text
+    assert "독도 토너" in html and "리날룰" in html
+
+
+def test_product_detail_unknown_is_404(guest_client, products):
+    assert guest_client.get("/products/9999").status_code == 404
+
+
+def test_product_detail_needs_user(client, products):
+    res = client.get("/products/8", follow_redirects=False)
+    assert res.status_code == 303 and res.headers["location"] == "/"
+
+
+def test_search_page_explore(guest_client, db_session, products, seen):
+    with db_session() as db:
+        uid = db.execute(text("SELECT MAX(user_id) FROM app_user")).scalar_one()
+        db.execute(text("INSERT INTO user_vanity_product (user_id, product_id, added_at) VALUES (:u, 8, 'now')"), {"u": uid})
+        db.commit()
+    guest_client.get("/search", params={"purpose": "explore", "q": "토너"})
+    ctx = seen["context"]
+    assert ctx["purpose"] == "explore"  # compare로 바뀌지 않음
+    assert ctx["vanity_product_ids"] == [8]
+    assert "action_urls" not in ctx

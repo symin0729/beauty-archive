@@ -11,6 +11,7 @@
 import hashlib
 import hmac
 import os
+import secrets
 
 from fastapi import Depends, Request
 from sqlalchemy import text
@@ -18,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from backend.common.db import get_db
 from backend.common.errors import AppError
+from backend.config import APP_ENV
 
 # 비회원 쿠키 (API 명세서 1-1, 2026-12-11 M 결정)
 GUEST_COOKIE = "ba_guest"
@@ -27,7 +29,14 @@ GUEST_COOKIE_MAX_AGE = 60 * 60 * 24 * 365  # 1년
 MEMBER_COOKIE = "ba_member"
 MEMBER_COOKIE_MAX_AGE = 60 * 60 * 24 * 30  # 30일
 
-AUTH_SECRET = os.getenv("AUTH_SECRET", "beauty-archive-auth-secret-key-2026")
+# 회원 쿠키 서명 키. 코드에 기본값을 두지 않는다 (공통규칙 AI 작업 규칙 "하지 않는 것" 8, H-4 검토).
+# - 배포(production): .env에 AUTH_SECRET이 없으면 서버가 켜지지 않는다. 키를 아는 사람은 누구든 회원 쿠키를 만들 수 있기 때문.
+# - 개발: 없으면 서버를 켤 때마다 새 무작위 키를 쓴다 (서버를 다시 켜면 회원 로그인이 풀림, 비회원은 그대로).
+AUTH_SECRET = os.getenv("AUTH_SECRET") or ""
+if not AUTH_SECRET:
+    if APP_ENV == "production":
+        raise RuntimeError("배포(APP_ENV=production)에서는 .env에 AUTH_SECRET을 꼭 넣어야 합니다 (.env.example 참고).")
+    AUTH_SECRET = secrets.token_hex(32)
 
 
 def hash_token(token: str) -> str:

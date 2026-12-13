@@ -1,6 +1,10 @@
 """products 기능의 화면 주소 (공통규칙 3.2, API 명세서 5장, 화면설계서 8-6·8-9·8-11).
 
-`GET /search` 하나를 세 곳에서 쓴다. `purpose`에 따라 결과 카드의 버튼만 바뀐다.
+- `GET /home`                  홈 (S-00-H): 검색창·카테고리·등록된 제품 둘러보기 (H-6)
+- `GET /products/{product_id}` 제품 상세 (S-01-2): 4-2 ProductFacts를 그대로 보여 줌 (H-6)
+
+`GET /search` 하나를 네 곳에서 쓴다. `purpose`에 따라 결과 카드의 버튼만 바뀐다.
+- `explore` 홈에서 하는 일반 제품 탐색: 화장대에 추가·비교 담기 (H-6)
 - `vanity`  화장대에 추가 (S-01-1)
 - `compare` 제품 간 비교 담기 (S-03). 기준·담은 제품은 주소 값으로 들고 다닌다. `purpose`가 없으면 이것
 - `replace` 바꿔 넣을 새 제품 고르기 (S-02-1, Should). `category`로 결과를 거른다
@@ -22,7 +26,10 @@ from backend.features.vanity import service as vanity_service
 router = APIRouter(include_in_schema=False)
 
 SEARCH_TEMPLATE = "features/products/search.html"
-PURPOSES = ("vanity", "replace", "compare")
+HOME_TEMPLATE = "features/home/home.html"
+DETAIL_TEMPLATE = "features/products/detail.html"
+PURPOSES = ("vanity", "replace", "compare", "explore")
+HOME_SIZE = 24  # 홈 "등록된 제품 둘러보기" 개수 (H-6: 20~24건)
 COMPARE_MAX = 3  # 기준 포함 최대 3개 (화면설계서 8-9)
 
 
@@ -30,6 +37,36 @@ def _url(params: dict) -> str:
     """/search 주소 만들기. 빈 값은 빼고, 목록은 같은 이름을 여러 번 (예: product_ids=1&product_ids=2)."""
     clean = {k: v for k, v in params.items() if v not in (None, "", [])}
     return "/search?" + urlencode(clean, doseq=True)
+
+
+@router.get("/home")
+def home_page(
+    request: Request,
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    """S-00-H 홈. 동의 전이면 require_user_id가 NO_USER → `/`로 보낸다."""
+    result = service.search_products(db, page=1, size=HOME_SIZE)  # 검색어 없음 = 기본 정렬 전체 목록의 앞부분
+    return render(request, HOME_TEMPLATE, {
+        "items": result["items"],
+        "vanity_product_ids": vanity_service.product_ids(db, user_id),
+    })
+
+
+@router.get("/products/{product_id}")
+def product_detail_page(
+    request: Request,
+    product_id: int,
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    """S-01-2 제품 상세. 없는 제품이면 PRODUCT_NOT_FOUND(404) 공통 안내 화면."""
+    facts = service.get_product_facts(db, product_id)
+    return render(request, DETAIL_TEMPLATE, {
+        "product": facts,  # 4-2 응답 그대로. 템플릿은 product.product(카드)·product.ingredients 등을 읽음
+        "in_vanity": product_id in vanity_service.product_ids(db, user_id),
+        "back_url": "/search?purpose=explore",
+    })
 
 
 @router.get("/search")
@@ -70,7 +107,7 @@ def search_page(
         "purpose": purpose,
         "has_more": page * result["size"] < result["total"],
         "next_page_url": _url({**keep, **compare_keep, "page": page + 1}),
-        "vanity_product_ids": vanity_service.product_ids(db, user_id) if purpose == "vanity" else [],
+        "vanity_product_ids": vanity_service.product_ids(db, user_id) if purpose in ("vanity", "explore") else [],
         "category": keep["category"],
         "routine_type": keep["routine_type"],
     }

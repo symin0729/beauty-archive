@@ -14,9 +14,19 @@ from backend.features.products.ingredient_text import split_ingredients
 DEFAULT_SIZE = 20
 MAX_SIZE = 50
 
-# 향료 표기 판정에 쓰는 이름 (공통규칙 2.5.2: 전성분에 "향료"가 한 성분으로 정확히 적혀 있으면 listed)
-# ❓ `향료(0.05%)`, `조합향료`를 넣을지는 M이 정하는 중 (데이터 약속 6장 #8). 정해지면 여기만 바꾼다.
+# 향료 표기 (공통규칙 2.5.2, 결정표 J4 c, API 명세서 v2.0 3-3):
+# 표준 성분 `향료`(23번, 별칭 조합향료·향로·향료료)에 연결된 성분이 있으면 listed. 이름은 전성분 원문 그대로 보여 준다.
+# 번호 대신 표준 이름으로 찾는다 (데이터 담당이 번호를 다시 매겨도 그대로 동작).
+FRAGRANCE_STANDARD_NAME = "향료"
+# 표준 성분에 연결되지 않은 제품(성분 연결 줄이 없음)만 원문 이름으로 대신 본다 (예전 규칙)
 FRAGRANCE_NAMES = {"향료"}
+
+# 식약처 기능성 고시 성분 중 표준 성분 이름과 그대로 맞는 11개 (공통규칙 2.5 트랙 A, API 명세서 v2.0 3-3).
+# 비교 표 전성분 🟣 색칠에 쓴다. 결정표 J1 M 제안과 같은 목록이라, J1이 바뀌면 여기만 바꾼다.
+FUNCTIONAL_INGREDIENT_NAMES = frozenset({
+    "나이아신아마이드", "아데노신", "알부틴", "레티놀", "레티닐팔미테이트", "살리실릭애씨드",
+    "아스코빌글루코사이드", "에칠아스코빌에텔", "알파-비사보롤", "징크옥사이드", "티타늄디옥사이드",
+})
 
 
 def search_products(
@@ -44,12 +54,29 @@ def get_summaries(db: Session, product_ids: list[int]) -> list[dict]:
     return [found[pid] for pid in product_ids if pid in found]
 
 
-def fragrance_status(ingredients_raw: str | None) -> str:
-    """향료 표기 (공통규칙 1.5·2.5.2): listed / not_listed / unknown(전성분 없음)."""
-    parts = split_ingredients(ingredients_raw)
-    if not parts:
-        return "unknown"
-    return "listed" if any(p.strip() in FRAGRANCE_NAMES for p in parts) else "not_listed"
+def fragrance_info(ingredients: list[dict], ingredients_raw: str | None) -> tuple[str, list[str]]:
+    """향료 표기 (공통규칙 1.5·2.5.2): (listed / not_listed / unknown, 원문 이름 목록).
+
+    표준 성분 `향료`에 연결된 성분이 있으면 listed, 이름은 원문 순서대로. 전성분이 없으면 unknown.
+    표준 성분에 연결되지 않은 성분은 원문이 정확히 "향료"일 때만 센다 (연결 전 데이터를 위한 예전 규칙).
+    """
+    if not split_ingredients(ingredients_raw):
+        return "unknown", []
+    names = [
+        i["raw_ingredient_name"]
+        for i in ingredients
+        if i["standard_name"] == FRAGRANCE_STANDARD_NAME
+        or (i["ingredient_id"] is None and i["raw_ingredient_name"].strip() in FRAGRANCE_NAMES)
+    ]
+    return ("listed" if names else "not_listed"), names
+
+
+def _mark_functional(ingredients: list[dict]) -> list[dict]:
+    """성분마다 기능성 고시 성분인지 표시 (is_functional_ingredient). 미연결 성분은 false."""
+    return [
+        {**i, "is_functional_ingredient": i["ingredient_id"] is not None and i["standard_name"] in FUNCTIONAL_INGREDIENT_NAMES}
+        for i in ingredients
+    ]
 
 
 def _ingredients(db: Session, product_id: int, ingredients_raw: str | None) -> list[dict]:
@@ -81,7 +108,8 @@ def _functional_tags(db: Session, product_id: int, check_status: str) -> list[di
                 "function_id": row["function_id"],
                 "function_name": row["function_name"],
                 "ingredient_names": sorted(names),
-                "is_estimated": bool(row["is_estimated"]),
+                # J-5: 성분 칸이 빈칸이면 태그만 보여 줌. "추정"은 성분명에 붙는 표시라 성분이 없으면 끔
+                "is_estimated": bool(row["is_estimated"]) and bool(names),
                 "source_id": row["source_id"],
             }
         )
@@ -96,16 +124,19 @@ def get_product_facts(db: Session, product_id: int) -> dict:
     raw = row["ingredients_raw"] or None
     summary_keys = ("product_id", "product_name", "brand", "category", "volume", "image_url", "verification_status")
     source = repository.select_source(db, row["source_id"])
+    ingredients = _mark_functional(_ingredients(db, product_id, raw)) if raw else []
+    fragrance, fragrance_names = fragrance_info(ingredients, raw)
     return {
         "product": {k: row[k] for k in summary_keys},
         "product_version": row["product_version"],
         "ingredients_raw": raw,
-        "ingredients": _ingredients(db, product_id, raw) if raw else [],
+        "ingredients": ingredients,
         "functional_check_status": row["functional_check_status"],
         "functional_checked_at": row["functional_checked_at"],
         "functional_tags": _functional_tags(db, product_id, row["functional_check_status"]),
         "allergens": repository.select_allergens(db, product_id) if raw else [],
-        "fragrance_status": fragrance_status(raw),
+        "fragrance_status": fragrance,
+        "fragrance_names": fragrance_names,
         "general_tags": None,  # ⏸ 트랙 B 자리. 화면에 "준비 중"
         "source": {"source_url": source["source_url"], "accessed_at": source["accessed_at"]} if source else None,
     }
