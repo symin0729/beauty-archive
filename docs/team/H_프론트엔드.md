@@ -121,12 +121,25 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 번호 | 날짜 | 받는 사람 | 요청 | 상태 |
 |---|---|---|---|---|
+| H-7 | 12-13 | J, M | 태그 B(J-3) PM 검토 결과 공유: MVP 내 실제 태그 노출 보류 및 기존 '준비 중' 유지, 루틴 분석 미포함 (J 신규 매핑 보류, M API 보류 유지) | 알림 |
 | H-6 | 12-13 | M | 홈 화면 신설 및 하단 내비게이션 개편에 따른 백엔드 API/라우트 변경 요청 (GET /home, GET /products/{product_id}, 첫 진입/온보딩 /home 리다이렉트, 검색 purpose=explore 지원) | 끝남 |
 | H-5 | 12-12 | J | 회원·비회원 정책 변경에 따른 데이터 스키마 및 시드 규격 영향 없음(변경사항 0건) 공유 | 알림 |
 | H-4 | 12-12 | M | 회원·비회원 차별화 정책 및 In-place Upgrade 구현(auth 라우터, 프로필 회원 전용화, 테스트 보강) 검토 요청 | 끝남 |
 | H-3 | 12-12 | M | 화면설계서 v3.6 반영에 따른 공통규칙(4.3·부록 A) 및 API 명세서(5장)의 S-00 온보딩 2단계 분리 플로우 설명 동기화 요청 | 끝남 |
 | H-2 | 12-12 | M | M-7(동의 체크박스 2종 및 처리방침 ⑤ 쿠키 추가) 반영 완료 확인 및 M-7 상태 '끝남' 갱신 요청 | 끝남 |
 | H-1 | 12-11 | M | 화면설계서 v3.3·API 명세서 v1.8·공통규칙의 화면 연결 기록 확인 및 추가된 분석·비교 서버 코드 검토 (문서 동기화 완료) | 끝남 |
+
+### H-7 자세히
+
+1. **태그 B(J-3) PM 검토 결과:**
+   - 현재 PRD v5.6, 기존 API 명세서, MVP 고정 범위를 기준으로 검토한 결과, 이번 MVP에서는 트랙 B(원료적 효능 태그)의 실제 노출 및 분석 연동을 **보류**합니다.
+   - 트랙 B는 성분별 판정 기준과 데이터 검증 방식이 확정되지 않았으므로 현재 정의된 태그 체계만으로 실제 효능 정보를 표시하지 않습니다 (영구 폐기가 아닌 MVP 기간 구현/노출 보류).
+2. **담당자별 진행 방향:**
+   - **프론트엔드(H)**: 제품 상세 및 제품 간 비교 표에서 기존의 "준비 중" UI를 그대로 유지합니다. 태그 B 관련 신규 프론트엔드 구현은 진행하지 않습니다.
+   - **데이터(J)**: 기존 데이터 보관 상태를 유지하며, 신규 태그 매핑 작업은 진행하지 않습니다 (J-3 완료 처리 불필요, 보류 상태로 유지).
+   - **백엔드(M)**: 기존 API 보류 정책(`general_tags` 및 `general_overlap`의 `null` 반환)을 유지하며, 루틴 분석에도 포함하지 않습니다. `docs/planning/06_tag-b-display.md`에 본 PM 결정 사항을 반영해 주시면 됩니다.
+3. **다음 우선순위:**
+   - 12/15 마감 대비 실제 모바일 기기/브라우저 환경 검수, Safe Area 및 키보드 동작 확인, 시연 시나리오 완결성에 집중합니다.
 
 ### H-6 자세히
 
@@ -204,6 +217,8 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 날짜 | 작업명 | 수정 파일 | 주요 변경 내용 | 테스트 결과 | Git 상태 | 다른 담당자가 알아야 할 사항 |
 |---|---|---|---|---|---|---|
+| 12-13 | 태그 B(J-3) PM 검토 결과 공유(H-7 등록) | `docs/team/H_프론트엔드.md` | • 태그 B(원료적 효능) MVP 노출 보류 및 기존 '준비 중' 유지, 루틴 분석 미포함 결정 요청함(H-7) 등록.<br>• J(데이터) 신규 매핑 보류, M(백엔드) API 보류 정책 유지 요청. | - | 커밋 완료 | **J, M**: H-7 확인 부탁 (태그 B MVP 보류) |
+| 12-13 | M-11·M-9 처리: 화면설계서 v4.0 동기화 및 제품 상세·비교 표 고도화 | `docs/planning/02_screen-design.md`<br>`frontend/features/products/detail.html`<br>`frontend/common/components/comparison_table.html`<br>`frontend/assets/css/app.css` | • 화면설계서 v4.0: S-00-H(홈)·S-01-2(제품 상세) 추가 및 2·6·7·8장 메인/화장대 구조 분리 정리.<br>• 제품 상세: 향료 표기(공통규칙 2.5.2 준수: 무향료 추정 배제) 수정 및 오일류 4줄 상태 카드 반영.<br>• 비교 표: 향료 원문명, 오일류 4줄 행, 전성분 기능성(🟣 보라 굵게)/공통(🟡 노랑 배경) 강조 및 범례 반영.<br>• 전체 167개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (167 통과) | 머지 완료 | **M**: M-11, M-9, M-15 반영 완료 확인 부탁 |
 | 12-13 | M-16·M-17·M-18·M-9 처리: 루틴 분석 결과 새 기준(기능성 중복 상단·공통 성분 접기), 루틴 분석 #2·#3 화면(replace.html·검색 버튼·비교 표 연동), 화면설계서 충돌 및 버전 정리(v4.0) | `docs/planning/02_screen-design.md`<br>`frontend/features/analysis/result.html`<br>`frontend/features/analysis/replace.html`<br>`frontend/features/analysis/home.html`<br>`frontend/features/products/search.html`<br>`docs/team/H_프론트엔드.md` | • M-18: 화면설계서 상단 및 변경 이력 내 `<!-- 충돌확인필요 -->` 제거, 문서 버전 v4.0으로 최신화.<br>• M-16: 루틴 분석 결과 화면(S-02)을 결정표 J1/API spec v2.5 기준으로 전면 개편. 겹치는 기능성(`functional_overlap`) 상단 배치, 공통 성분 `<details>` 접기 처리, 4종 히어로 문구 및 v0.1.0 레거시 안내 처리.<br>• M-17: 루틴 분석 #2·#3(Must M10) 화면 구현. `replace.html` 신규 제작(루틴 선택 → 단계 선택), 검색 카드에 [이 제품으로 바꿔 분석하기] 버튼 연동, 통합 분석 홈 루틴 카드에 [바꿔서 분석하기] 링크 추가, 결과 화면에 #2 새 루틴 및 #3 A vs B 비교 표 컴포넌트(`comparison_table.html`) 연동.<br>• M-9·M-11: 비교 표 오일류 4줄, 향료 원문 표기, 전성분 하이라이트(🟣/🟡) 및 제품 상세 향료 표기 문구 정합성 재점검 완료.<br>• DB 리빌드(`build_db.py`) 및 전체 167개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (167 통과) | PR 생성 | **M**: M-9, M-11, M-16, M-17, M-18 요청 사항 프론트엔드 및 화면설계서 전면 반영 완료. 확인 후 PR 머지 부탁 |
 | 12-13 | M-12·M-15 처리: 이름 통일(루틴 분석·제품 간 비교) 및 오일류 4줄(비교 표·상세) 반영, 05 결정 기록 H 찬성(👍) 완료 | `docs/planning/05_analysis-rule-comparison.md`<br>`docs/planning/02_screen-design.md`<br>`frontend/common/components/comparison_table.html`<br>`frontend/features/products/detail.html`<br>`frontend/features/analysis/home.html`<br>`frontend/features/profile/start.html`<br>`frontend/assets/css/app.css` | • 05_analysis-rule-comparison.md 5장 결정 기록 H 칸 4개 👍 찬성 완료 (M 의견 일치).<br>• M-12 반영: 탭 이름은 '통합 분석', 기능 이름은 '루틴 분석 #1·#2·#3' 및 '제품 간 비교'로 화면설계서(8-8, 8-8-1 등) 및 템플릿 문구 전면 통일.<br>• M-15 반영: 제품 간 비교 표 및 제품 상세 화면에 오일류 4줄(`oil`, `essential_oil`, `silicone`, `solubilizer`) 렌더링 및 누락 시 예외 안내 처리. 화면설계서 S-01-2, S-03-1 사양 갱신.<br>• 비교 표 향료 원문 표기, 전성분 기능성(🟣)/공통(🟡) 하이라이트 및 범례 표기 반영.<br>• DB 리빌드(`build_db.py`) 및 전체 160개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (160 통과) | PR 생성 (#42) | **M**: 요청 사항(M-9, M-10, M-11, M-12, M-15) 프론트엔드 템플릿 및 화면설계서 반영 완료. 확인 부탁 |
 | 12-13 | M-10 처리: 시작 화면 카카오 버튼 동의 후에만 연동 및 로그인 후 /home 이동 | `frontend/features/profile/start.html`<br>`docs/planning/02_screen-design.md` | • 카카오 로그인 클릭 시 필수 동의 2종(`agree_terms`, `age_confirmed`) 직접 체크 후에만 로그인 진행되도록 보완.<br>• 미체크 시 STEP 2 동의 화면 유도, 체크 시 `POST /start` 비회원 생성 후 `/auth/login/kakao?return_to=/home` 이동.<br>• STEP 2 동의 화면 내 [카카오로 동의하고 시작하기] 활성화 연동.<br>• 화면설계서 v3.9 8-1 동기화 및 전체 147개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (147 통과) | 미커밋 | **M**: M-10 확인 부탁 |
