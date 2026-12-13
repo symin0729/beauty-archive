@@ -6,4 +6,4 @@
 5,카카오 선물하기 상품정보 제공고시,https://gift.kakao.com,retailer_page,,,기능성 표기 재확인
 6,브랜드 공식몰 상품정보 제공고시,,brand_page,,,기능성 표기 재확인
 7,대한화장품협회(KCIA) 성분사전,https://kcia.or.kr/cid/,manual,,,표준 성분명·영문명·배합목적. 1.5에 맞는 코드가 없어 임시로 manual
-8,성분 효능 문헌 (CIR·PubMed·DOI),,literature,,,⏸ 트랙 B 근거. 성분별 링크는 ingredients.source_note
+8,성분 효능 문헌 (CIR·PubMed·DOI),,literature,,,트랙 B 근거. 성분별 논문은 ingredient_functions.evidence_summary
