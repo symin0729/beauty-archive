@@ -15,7 +15,7 @@ def _users(Session):
 def test_start_creates_guest_and_cookie(client, db_session):
     res = client.post("/start", data={"agree_terms": "on", "age_confirmed": "on"}, follow_redirects=False)
     assert res.status_code == 303
-    assert res.headers["location"] == "/profile"
+    assert res.headers["location"] == "/vanity"
 
     cookie = res.headers["set-cookie"]
     assert cookie.startswith(f"{GUEST_COOKIE}=")

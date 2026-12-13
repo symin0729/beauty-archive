@@ -13,47 +13,47 @@ def seed_products(db_session):
         db.commit()
 
 
-def test_connected_flow_and_snapshot(guest_client, db_session):
+def test_connected_flow_and_snapshot(member_client, db_session):
     seed_products(db_session)
     # 프로필은 내 정보의 하위 메뉴, 검색 → 루틴 선택 → 화장대.
-    assert '내 프로필' in guest_client.get('/me').text
-    assert 'href="/profile"' in guest_client.get('/me').text
-    assert '내 프로필' in guest_client.get('/profile').text
-    home = guest_client.get('/analysis')
+    assert '내 프로필' in member_client.get('/me').text
+    assert 'href="/profile"' in member_client.get('/me').text
+    assert '내 프로필' in member_client.get('/profile').text
+    home = member_client.get('/analysis')
     assert home.status_code == 200 and '루틴에 제품을 2개 이상 추가하세요.' in home.text
     assert home.text.count('class="tab-label"') == 4
     assert '제품 간 비교</span>' in home.text
     for pid in (1, 2):
-        assert guest_client.get('/search?purpose=vanity').status_code == 200
-        assert 'name="routine_types"' not in guest_client.get(f'/vanity/add?product_id={pid}').text
-        assert guest_client.post('/vanity/add', data={'product_id':pid}, follow_redirects=False).status_code == 303
-        assert guest_client.post('/routines/main/add', data={'product_id':pid}, follow_redirects=False).status_code == 303
-    assert '이 루틴 분석하기' in guest_client.get('/vanity').text
-    assert '메인 루틴 분석하기' in guest_client.get('/analysis').text
+        assert member_client.get('/search?purpose=vanity').status_code == 200
+        assert 'name="routine_types"' not in member_client.get(f'/vanity/add?product_id={pid}').text
+        assert member_client.post('/vanity/add', data={'product_id':pid}, follow_redirects=False).status_code == 303
+        assert member_client.post('/routines/main/add', data={'product_id':pid}, follow_redirects=False).status_code == 303
+    assert '이 루틴 분석하기' in member_client.get('/vanity').text
+    assert '메인 루틴 분석하기' in member_client.get('/analysis').text
     # AC-06: 조회만으로 계산·저장이 일어나지 않는다.
     with db_session() as db:
         assert db.execute(text('SELECT count(*) FROM analysis_run')).scalar_one() == 0
-    response = guest_client.post('/analysis/routine', data={'routine_type':'main'}, follow_redirects=False)
+    response = member_client.post('/analysis/routine', data={'routine_type':'main'}, follow_redirects=False)
     assert response.status_code == 303
-    assert '공통 성분' in guest_client.get(response.headers['location']).text
-    analysis = guest_client.get('/api/analysis/1').json()
+    assert '공통 성분' in member_client.get(response.headers['location']).text
+    analysis = member_client.get('/api/analysis/1').json()
     assert analysis['routine_report']['result_status'] == 'overlap_found'
     assert analysis['routine_report']['common_ingredients']['items'][0]['product_ids'] == [1,2]
     assert analysis['routine_report']['functional_overlap']['status'] == 'pending'
     # 비교 선택 상태가 검색 후에도 남고 결과가 실제 템플릿으로 그려진다.
-    selected = guest_client.get('/search?purpose=compare&base_product_id=1&product_ids=2')
+    selected = member_client.get('/search?purpose=compare&base_product_id=1&product_ids=2')
     assert selected.status_code == 200 and 'name="base_product_id" value="1"' in selected.text
-    response = guest_client.post('/compare', data={'base_product_id':1,'product_ids':2}, follow_redirects=False)
+    response = member_client.post('/compare', data={'base_product_id':1,'product_ids':2}, follow_redirects=False)
     assert response.status_code == 303
-    page = guest_client.get(response.headers['location'])
+    page = member_client.get(response.headers['location'])
     assert page.status_code == 200 and 'facts-table' in page.text
-    saved = guest_client.get('/api/compare/1').json()
+    saved = member_client.get('/api/compare/1').json()
     assert [c['product']['product_id'] for c in saved['columns']] == [1,2]
     with db_session() as db:
         db.execute(text("UPDATE product SET ingredients_raw='바뀐 전성분' WHERE product_id=1"))
         db.commit()
-    assert guest_client.get('/api/compare/1').json() == saved
-    assert guest_client.get('/api/analysis/1').json() == analysis
+    assert member_client.get('/api/compare/1').json() == saved
+    assert member_client.get('/api/analysis/1').json() == analysis
     # AC-22: 다른 사용자에게는 없는 결과와 같은 404.
     other = TestClient(app)
     other.post('/start', data={'agree_terms':'on','age_confirmed':'on'})
