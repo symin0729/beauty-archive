@@ -80,17 +80,18 @@
 
   {# 3. 주의 성분 및 알레르기 유발 성분 #}
   {% set allergen_items = allergens if allergens is defined else (product.allergens if product is defined and product.allergens is defined else []) %}
-  {% set frag = fragrance_status if fragrance_status is defined else (product.fragrance_status if product is defined else 'none') %}
+  {% set frag = fragrance_status if fragrance_status is defined else (product.fragrance_status if product is defined else 'unknown') %}
+  {% set frag_names = fragrance_names if fragrance_names is defined else (product.fragrance_names if product is defined and product.fragrance_names is defined else []) %}
   <section class="card product-detail-section">
     <div class="section-heading">
       <h3>향료 및 알레르기 유발 성분</h3>
     </div>
     <div class="fragrance-status-row">
-      <span class="muted text-small">향료 첨가 여부:</span>
+      <span class="muted text-small">향료 표기:</span>
       <strong>
-        {% if frag == 'listed' or frag == 'added' %}향료 표기
-        {% elif frag == 'not_listed' or frag == 'none' %}미표기 (무향료 추정)
-        {% else %}미확인{% endif %}
+        {% if frag == 'listed' or frag == 'added' %}향료 표기 있음{% if frag_names %} · {{ frag_names|join(', ') }}{% endif %}
+        {% elif frag == 'not_listed' or frag == 'none' %}향료 표기 없음
+        {% else %}정보 없음{% endif %}
       </strong>
     </div>
 
@@ -108,7 +109,25 @@
     {% endif %}
   </section>
 
-  {# 4. 전성분 목록 #}
+  {# 4. 오일류 성분 #}
+  {% set oil_data = product.oil_ingredients if product is defined and product.oil_ingredients is defined else (oil_ingredients if oil_ingredients is defined else none) %}
+  <section class="card product-detail-section">
+    <div class="section-heading">
+      <h3>오일류 성분</h3>
+    </div>
+    {% if oil_data is not none and oil_data %}
+      <div class="oil-status-list">
+        <p class="text-small"><strong>오일/유지</strong> &middot; {{ oil_data.oil|join(', ') if oil_data.oil else '표기 없음' }}</p>
+        <p class="text-small"><strong>에센셜 오일</strong> &middot; {{ oil_data.essential_oil|join(', ') if oil_data.essential_oil else '표기 없음' }}</p>
+        <p class="text-small"><strong>실리콘</strong> &middot; {{ oil_data.silicone|join(', ') if oil_data.silicone else '표기 없음' }}</p>
+        <p class="text-small"><strong>가용화제</strong> &middot; {{ oil_data.solubilizer|join(', ') if oil_data.solubilizer else '표기 없음' }}</p>
+      </div>
+    {% else %}
+      <p class="text-small muted">전성분 정보가 없어 확인할 수 없어요.</p>
+    {% endif %}
+  </section>
+
+  {# 5. 전성분 목록 #}
   {% set ing_items = ingredients if ingredients is defined else (product.ingredients if product is defined and product.ingredients is defined else []) %}
   {% set ing_raw = ingredients_raw if ingredients_raw is defined else (product.ingredients_raw if product is defined else '') %}
   <section class="card product-detail-section">
