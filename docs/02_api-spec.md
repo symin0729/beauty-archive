@@ -1,6 +1,6 @@
 # 뷰티 아카이브 API 명세서
 
-> 문서 버전: **v2.6** · 4-9 루틴 분석 #2·#3 서버 만듦(2026-12-13, M) · 이전: v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
+> 문서 버전: **v2.7** · 4-9 루틴 분석 #2·#3을 Must(M10)로(2026-12-13, M) · 이전: v2.6 4-9 루틴 분석 #2·#3 서버 만듦 · v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
 > 함께 볼 문서: [`docs/01_공통규칙.md`](01_공통규칙.md) (코드값 1.5, 응답 규칙 3.4, 부록 A~D) · [`docs/planning/02_screen-design.md`](planning/02_screen-design.md) (화면 구성·흐름 원본) · [`docs/planning/01_mvp-scope.md`](planning/01_mvp-scope.md) (Must/Should)
 >
 > **표시**
@@ -352,7 +352,7 @@
 | 4-6 | `POST /api/routines/{routine_type}/items` | 루틴에 제품 넣기 (자리에 제품이 있으면 바꿀지 확인) | `vanity` | Must (M3) |
 | 4-7 | `DELETE /api/routines/{routine_type}/items/{product_id}` | 루틴에서 제품 빼기 | `vanity` | Must (M3) |
 | 4-8 | `POST /api/analysis/routine` | 루틴 분석 #1: 고른 루틴 분석 | `analysis` | Must (M4, M5) |
-| 4-9 | `POST /api/analysis/replace` | 루틴 분석 #1·#2·#3: 한 단계를 새 제품으로 바꿔 분석 | `analysis` | Should (S2) |
+| 4-9 | `POST /api/analysis/replace` | 루틴 분석 #1·#2·#3: 한 단계를 새 제품으로 바꿔 분석 | `analysis` | Must (M10) |
 | 4-10 | `GET /api/analysis/{analysis_id}` | 저장된 루틴 분석 결과 다시 보기 | `analysis` | Must (M4) |
 | 4-11 | `POST /api/compare` | 제품 간 비교 표 만들고 기록으로 저장 (기준 포함 최대 3개) | `analysis` | Must (M8) |
 | 4-18 | `GET /api/compare/{comparison_id}` | 저장된 비교 기록 다시 보기 | `analysis` | Must (M8) |
@@ -617,7 +617,7 @@
 - 분석할 때마다 `Analysis_Run`에 한 줄 저장하고, **결과 전체를 `result_json`에 함께 저장**합니다 (공통규칙 3.4). `Analysis_Run.result_status`에는 `routine`이면 #1의, `replace`면 #2의 `result_status`를 넣습니다. 다시 볼 때는 다시 계산하지 않고 저장된 것을 그대로 돌려줍니다 (4-10).
 - 루틴이 비어 있으면 오류가 아니라 `routine_report.result_status: "pending"` + `routine_empty`입니다. 다만 화면에서는 빈 루틴의 `분석하기`를 막습니다 (6장).
 
-### 4-9. 루틴 분석 #1·#2·#3: 바꿔서 분석 `POST /api/analysis/replace` — Should (S2)
+### 4-9. 루틴 분석 #1·#2·#3: 바꿔서 분석 `POST /api/analysis/replace` — Must (M10, 12-13 S2에서 옮김)
 
 > 🆕 **v2.6: 서버 만듦 (12-13).** #2는 #1과 같은 판정(3-4, 결정표 J1)이고, #3은 4-11과 같은 계산(`shared_ingredient_ids` 포함)을 씁니다. 화면(S-02-1 `replace.html`, 결과의 #2·#3)은 H.
 
@@ -894,9 +894,9 @@
 | | `POST /vanity/add` | 화장대에만 추가 후 `/vanity`로 이동. 루틴은 비워 두며 전송된 `routine_types`도 적용하지 않음 | 4-4 | — | `vanity` | M2, M3 |
 | 통합 분석 탭 → 루틴 분석 진입 | `GET /analysis` | 메인·서브 1·서브 2 루틴을 조회해 분석할 루틴 선택. 조회만으로 분석·저장하지 않음 | 4-3 (`vanity/service.get_vanity`) | `features/analysis/home.html` | `analysis` | M4 진입 |
 | S-02 루틴 분석 실행 | `POST /analysis/routine` | 분석·저장 후 `/analysis/{analysis_id}`로 **이동** | 4-8 | — | `analysis` | M4 |
-| S-02-1 교체할 제품 고르기 | `GET /replace?routine_type=&category=` | ① 루틴 고르기 ② 바꿀 단계 고르기 (둘 다 고르면 ③ `/search?purpose=replace&routine_type=&category=`로 303 이동, v2.6 서버 있음). 화면에 주는 값: 4-3 내 화장대 + 고른 `routine_type` | 4-3 | `features/analysis/replace.html` | `analysis` | S2 |
-| | `GET /search?purpose=replace&routine_type=&category=&q=` | ③ 같은 카테고리 제품만 검색. 카드에 "이 제품으로 바꿔 분석하기" | 4-1 | `features/products/search.html` | `products` | S2 |
-| | `POST /analysis/replace` | 분석·저장 후 `/analysis/{analysis_id}`로 이동 | 4-9 | — | `analysis` | S2 |
+| S-02-1 교체할 제품 고르기 | `GET /replace?routine_type=&category=` | ① 루틴 고르기 ② 바꿀 단계 고르기 (둘 다 고르면 ③ `/search?purpose=replace&routine_type=&category=`로 303 이동, v2.6 서버 있음). 화면에 주는 값: 4-3 내 화장대 + 고른 `routine_type` | 4-3 | `features/analysis/replace.html` | `analysis` | M10 |
+| | `GET /search?purpose=replace&routine_type=&category=&q=` | ③ 같은 카테고리 제품만 검색. 카드에 "이 제품으로 바꿔 분석하기" | 4-1 | `features/products/search.html` | `products` | M10 |
+| | `POST /analysis/replace` | 분석·저장 후 `/analysis/{analysis_id}`로 이동 | 4-9 | — | `analysis` | M10 |
 | S-02 루틴 분석 결과 | `GET /analysis/{analysis_id}` | 저장된 결과. 새로고침·뒤로 가기·주소 다시 열기 모두 안전 | 4-10 | `features/analysis/result.html` | `analysis` | M4, M5 |
 | S-03 제품 간 비교 — 담기 | `GET /search?purpose=compare&base_product_id=&product_ids=&q=` | 기준 지정·제품 담기, 담은 목록, `비교하기` | 4-1 | `features/products/search.html` | `products` | M8 |
 | S-03-1 제품 간 비교 — 표 | `POST /compare` | 비교 표를 만들어 저장한 뒤 `/compare/{comparison_id}`로 **이동** | 4-11 | — | `analysis` | M8 |
@@ -1105,6 +1105,7 @@
 
 | 버전 | 날짜 | 내용 | 작성 |
 |---|---|---|---|
+| v2.7 | 2026-12-13 | 4-9 루틴 분석 #2·#3·교체할 제품 고르기를 **Should(S2) → Must(M10)** (MVP 범위 v1.0). 4장 목록·5장 화면 주소 표 범위 표시 | M |
 | v2.6 | 2026-12-13 | **4-9 루틴 분석 #2·#3 서버 만듦**: `POST /api/analysis/replace`(#1·#2·#3 한 번에 저장, 실제 루틴은 그대로), 화면 주소 `GET /replace`(둘 다 고르면 검색으로)·`POST /analysis/replace`(결과로 이동). 저장 칸·내 기록 제목(`before_product`·`after_product`). 화면은 H | M |
 | v2.5 | 2026-12-13 | **3-4 루틴 분석 판정 기준 바꿈 (결정표 J1, H·J·M 결정, planning/05):** `overlap_found` = 같은 기능성 태그(검토 끝난 줄만)·고시 성분 11개가 2개 이상 제품에, `partial` = 뺀 제품이 있을 때만(성분 미연결은 `missing`만), `functional_overlap`에 `items`(태그)·`ingredients`(고시 성분·원문 이름) 실제 값, 공통 성분은 판정에 안 씀. 6장 결과 문구·화면 순서. 규칙 버전 0.2.0 | M |
 | v2.4 | 2026-12-13 | 3-3 `oil_ingredients` 추가 (J-6): 오일류 4줄(오일/유지·에센셜 오일·실리콘·가용화제), 원문 이름·원문 순서, 전성분 없으면 `null`. 화면 문구 3줄. 공통규칙 7장 "오일류 데이터 모양" 닫음. 제품 상세·제품 간 비교·루틴 분석 #3 모두 ProductFacts라 같이 들어감 | M |
