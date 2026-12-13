@@ -41,6 +41,8 @@
   {% elif purpose == 'explore' %}
     {% if p.product_id in vanity_product_ids|default([]) %}<span class="pill">화장대에 있어요</span>{% else %}<button class="btn btn-secondary btn-sm" type="submit" name="product_id" value="{{ p.product_id }}" formaction="/vanity/add" formmethod="post" data-add-to-vanity>+ 화장대에 추가</button>{% endif %}
     <a class="btn btn-outline btn-sm" href="/search?purpose=compare&base_product_id={{ p.product_id }}">비교에 담기</a>
+  {% elif purpose == 'replace' %}
+    <button class="btn btn-primary" type="submit" name="new_product_id" value="{{ p.product_id }}" formaction="/analysis/replace" formmethod="post">이 제품으로 바꿔 분석하기</button>
   {% else %}<span class="muted">교체 분석은 준비 중이에요.</span>{% endif %}
   </div></article>
 {% else %}<div class="empty-state"><img src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="" class="empty-state-symbol">{% if q or category %}<p>찾는 제품이 아직 등록되지 않았어요.</p><span class="muted">검색어나 카테고리를 바꿔 보세요.</span>{% else %}<p>검색어를 입력하거나 카테고리를 선택하세요.</p>{% endif %}</div>{% endfor %}
