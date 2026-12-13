@@ -1,6 +1,6 @@
 # 뷰티 아카이브 API 명세서
 
-> 문서 버전: **v1.9** · 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11, 사용자 요청) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
+> 문서 버전: **v2.0** · 제품 간 비교 표 필드 추가(2026-12-13, M) · 이전: v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
 > 함께 볼 문서: [`docs/01_공통규칙.md`](01_공통규칙.md) (코드값 1.5, 응답 규칙 3.4, 부록 A~D) · [`docs/planning/02_screen-design.md`](planning/02_screen-design.md) (화면 구성·흐름 원본) · [`docs/planning/01_mvp-scope.md`](planning/01_mvp-scope.md) (Must/Should)
 >
 > **표시**
@@ -200,9 +200,10 @@
   "product_version": "2026-12-08",
   "ingredients_raw": "정제수, 글라이콜릭애씨드(7%), 다마스크장미꽃수, 향료, ...",
   "ingredients": [
-    { "ingredient_order": 1, "raw_ingredient_name": "정제수", "ingredient_id": 1, "standard_name": "정제수", "mapping_status": "mapped" },
-    { "ingredient_order": 2, "raw_ingredient_name": "글라이콜릭애씨드(7%)", "ingredient_id": 57, "standard_name": "글라이콜릭애씨드", "mapping_status": "mapped" },
-    { "ingredient_order": 3, "raw_ingredient_name": "○○추출물", "ingredient_id": null, "standard_name": null, "mapping_status": "unconfirmed" }
+    { "ingredient_order": 1, "raw_ingredient_name": "정제수", "ingredient_id": 1, "standard_name": "정제수", "mapping_status": "mapped", "is_functional_ingredient": false },
+    { "ingredient_order": 2, "raw_ingredient_name": "글라이콜릭애씨드(7%)", "ingredient_id": 57, "standard_name": "글라이콜릭애씨드", "mapping_status": "mapped", "is_functional_ingredient": false },
+    { "ingredient_order": 3, "raw_ingredient_name": "나이아신아마이드", "ingredient_id": 7, "standard_name": "나이아신아마이드", "mapping_status": "mapped", "is_functional_ingredient": true },
+    { "ingredient_order": 4, "raw_ingredient_name": "○○추출물", "ingredient_id": null, "standard_name": null, "mapping_status": "unconfirmed", "is_functional_ingredient": false }
   ],
   "functional_check_status": "registered",
   "functional_checked_at": "2026-12-08",
@@ -214,6 +215,7 @@
     { "allergen_id": 3, "allergen_name": "리날룰", "raw_ingredient_name": "리날룰" }
   ],
   "fragrance_status": "listed",
+  "fragrance_names": ["향료"],
   "general_tags": null,
   "source": { "source_url": "https://www.oliveyoung.co.kr/...", "accessed_at": "2026-12-08" }
 }
@@ -229,11 +231,15 @@
 | `functional_tags[].ingredient_names` | 그 태그의 기능성 인정 성분 (`Functional_Cosmetics_Claim.active_ingredient`). **가나다순**으로 정렬해서 보냄 |
 | `functional_tags[].is_estimated` | `true`면 인정 성분을 전성분과 고시 성분 대조로 추정한 값. 화면에 "추정" 표시 |
 | `allergens` | 전성분에서 **이름이 정확히 일치해** 찾은 식약처 고시 알레르기 유발 성분 (`Product_Allergen`). 못 찾으면 `[]` |
-| `fragrance_status` | 향료 표기 (공통규칙 1.5, 2.5.2): `listed` / `not_listed` / `unknown` |
+| `ingredients[].is_functional_ingredient` | 🆕 v2.0. 그 성분이 **식약처 기능성 고시 성분 11개**(목록은 공통규칙 2.5 트랙 A) 중 하나인지. `ingredient_id`로 판단, 미연결 성분은 `false`. 비교 표 전성분의 🟣 색칠에 씀. 목록은 결정표 J1 M 제안과 같아서, J1이 바뀌면 함께 바뀔 수 있음 |
+| `fragrance_status` | 향료 표기 (공통규칙 1.5, 2.5.2): `listed` / `not_listed` / `unknown`. **v2.0: 표준 성분 `향료`(23번)에 연결된 성분이 있으면 `listed`** (결정표 J4 c) |
+| `fragrance_names` | 🆕 v2.0. 23번 `향료`로 연결된 성분의 **전성분 원문 이름** 목록, 원문 순서. 예: `["조합향료"]`, `["향료(0.05%)"]`. `listed`가 아니면 `[]` |
 | `general_tags` | ⏸ 트랙 B(원료적 효능) 자리. 지금은 항상 `null`이고 화면에 **"준비 중"** 표시 |
 
 - 회피 성분은 등록 방식이 정해지지 않아 필드를 두지 않습니다 (공통규칙 7장). 화면에는 자리만 둡니다.
-- 전성분이 없는 제품은 `ingredients_raw: null`, `ingredients: []`, `allergens: []`, `fragrance_status: "unknown"`입니다 (오류 아님).
+- 전성분이 없는 제품은 `ingredients_raw: null`, `ingredients: []`, `allergens: []`, `fragrance_status: "unknown"`, `fragrance_names: []`입니다 (오류 아님).
+- **오일류**(오일·실리콘·가용화제)는 비교 표에 행을 두지만 **필드는 아직 없습니다** (v2.0). 데이터 모양을 데이터 담당과 정하는 중이라 (❓ 공통규칙 7장), 화면에는 **"준비 중"**으로 표시합니다. 정해지면 필드를 추가하고 버전을 올립니다.
+- **함량**은 따로 필드를 두지 않습니다. `raw_ingredient_name`에 원문 그대로 들어 있습니다 (예: `글라이콜릭애씨드(7%)`). 계산·추정하지 않습니다.
 
 **화면 문구 (공통규칙 1.4, 1.5, 2.5.1, 2.5.2)**
 
@@ -245,10 +251,12 @@
 | `is_estimated = true` | 성분명 옆에 "(추정)" |
 | `allergens`가 있음 | "식약처 고시 알레르기 유발 성분 표시: 리날룰, 벤질알코올" |
 | `allergens`가 `[]` | "전성분 표기에서 고시 알레르기 유발 성분을 찾지 못했어요. 일정 함량 이하는 표기되지 않을 수 있어요." **"없음", "안전"으로 쓰지 않음** |
-| `fragrance_status = listed` | "향료 표기 있음" |
+| `fragrance_status = listed` | "향료 표기 있음 · " + `fragrance_names`를 쉼표로 (예: "향료 표기 있음 · 조합향료"). 원문 그대로, 표준 이름으로 바꾸지 않음 (v2.0) |
 | `fragrance_status = not_listed` | "향료 표기 없음" **"향료 프리", "무향"으로 쓰지 않음** |
 | `fragrance_status = unknown` | "전성분 정보가 없어 확인할 수 없어요." |
 | `general_tags = null` | "원료적 효능 정보는 준비 중이에요." |
+| 오일류 (v2.0, 필드 없음) | "오일류 성분 정보는 준비 중이에요." |
+| 비교 표 전성분 색칠 (v2.0) | `is_functional_ingredient = true` → 🟣 **보라 + 굵게**. 4-11 `shared_ingredient_ids`에 있는 `ingredient_id` → 🟡 **노랑 배경**. 둘 다면 둘 다. 표 아래에 범례 "🟣 기능성 성분 · 🟡 다른 비교 제품에도 있음". 색만으로 구분하지 않음 (굵게 / 배경). 순서는 원문 그대로 |
 
 ### 3-4. `OverlapReport` (루틴 중복 분석 한 덩어리)
 
@@ -644,12 +652,14 @@
     { "...ProductFacts (B)...": "" },
     { "...ProductFacts (C)...": "" }
   ],
+  "shared_ingredient_ids": [1, 7, 112],
   "data_version": "2026-12-10.1",
   "rule_version": "0.1.0"
 }
 ```
 
 - `columns`는 **기준 제품이 맨 앞**, 그다음은 요청한 순서입니다.
+- 🆕 v2.0 `shared_ingredient_ids`: 비교한 제품 중 **2개 이상에 들어 있는 표준 성분 번호**(`ingredient_id`) 목록, 작은 번호 순. 미연결 성분은 넣지 않습니다. 전성분 🟡 색칠에 씁니다 (3-3 화면 문구). "겹친다"는 판정이 아니라 사실 표시이고, 배지나 결과 상태는 두지 않습니다. 저장된 기록(4-18)에도 그대로 들어 있습니다.
 - **만들 때 기록으로 저장합니다** (✅ 12-10, 이전에는 저장하지 않았음). 결과 전체를 `Comparison_Run.result_json`에 저장하고, 4-18로 그대로 다시 봅니다.
 - **어느 제품이 낫다는 판정이나 추천을 넣지 않습니다** (공통규칙 1.4). 제품별 사실만 나란히 보여줍니다.
 - 오류
@@ -1060,6 +1070,7 @@
 
 | 버전 | 날짜 | 내용 | 작성 |
 |---|---|---|---|
+| v2.0 | 2026-12-13 | 제품 간 비교 표(카드 7) 기획 반영: 3-3 `fragrance_status`를 표준 성분 23번 기준으로(결정표 J4 c), `fragrance_names`(원문 이름)·`ingredients[].is_functional_ingredient`(고시 성분 11개) 추가, 오일류는 필드 없이 "준비 중", 함량은 원문 그대로. 4-11 `shared_ingredient_ids` 추가. 화면 문구에 향료 원문 이름·전성분 색칠 범례. 통합 분석(3-4)은 결정표 J1 팀 확인 후 반영 | M |
 | v1.9 | 2026-12-12 | 회원·비회원 피부 프로필 정책 승인 반영: 온보딩 약관 동의 후 화장대(`/vanity`) 직행, 피부 프로필 API(4-12~4-14) 회원 전용(`403 MEMBER_ONLY`) 지정, 비회원 `/profile` 접근 시 로그인 안내(`GET /auth/login-guide`) 리다이렉트, In-place Upgrade 데이터 보존 설계 명시 | H |
 | v1.8 | 2026-12-11 | HTML 검색에서 루틴 없이 화장대에 바로 추가, 보유 전체 owned_groups에서 루틴 관리. GET 추가는 호환용 확인, JSON API 계약 유지 | M 대행(H 담당 업무) |
 | v1.7 | 2026-12-11 | 글자 입력 즉시 검색·한글 조합 완료 처리, 화면 문구 간결화(화면설계서 v3.2). API·DB 계약 동일 | M 대행(H 담당 업무) |
