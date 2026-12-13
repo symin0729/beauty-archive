@@ -46,6 +46,8 @@ SEED_FILES: list[tuple[str, str]] = [
     ("product_general_tags.csv", "product_general_tag"),  # 태그 B 제품별 (3-10). ingredient_function 뒤
     ("allergens.csv", "allergen"),
     ("product_allergens.csv", "product_allergen"),
+    ("ingredient_oil_types.csv", "ingredient_oil_type"),  # 오일류 (데이터 약속 v0.10 3-11)
+    ("product_oil_ingredients.csv", "product_oil_ingredient"),  # 제품별 오일류 (3-12)
     ("profile_options.csv", "profile_option"),
 ]
 

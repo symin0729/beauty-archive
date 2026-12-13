@@ -70,6 +70,24 @@ def test_shared_ingredient_ids_counts_products_not_rows():
     assert shared_ingredient_ids([col(5, 5), col(None)]) == []
 
 
+def test_overlap_counts_same_ingredient_twice_in_one_product_once():
+    """J-7: 한 제품에 같은 성분이 두 번(예: 티타늄디옥사이드 + 티타늄디옥사이드(CI 77891))이어도 한 번으로 센다."""
+    def fact(pid, *ings):
+        return {"product": {"product_id": pid, "verification_status": "verified"}, "product_version": "v1",
+                "ingredients_raw": "있음",
+                "ingredients": [{"ingredient_id": i, "standard_name": n, "raw_ingredient_name": r, "mapping_status": "mapped"}
+                                for i, n, r in ings]}
+    tio2 = (96, "티타늄디옥사이드", "티타늄디옥사이드")
+    tio2_ci = (96, "티타늄디옥사이드", "티타늄디옥사이드(CI 77891)")
+    water = (1, "정제수", "정제수")
+    # 한 제품 안에서만 두 번 → 겹침 아님
+    alone = overlap_report([fact(1, tio2, tio2_ci, water), fact(2, water)])
+    assert [i["ingredient_id"] for i in alone["common_ingredients"]["items"]] == [1]
+    # 두 제품에 있으면 제품 번호는 한 번씩
+    both = overlap_report([fact(1, tio2, tio2_ci), fact(2, tio2)])
+    assert both["common_ingredients"]["items"] == [{"ingredient_id": 96, "standard_name": "티타늄디옥사이드", "product_ids": [1, 2]}]
+
+
 def test_missing_data_and_invalid_selection(guest_client, db_session):
     seed_products(db_session)
     for body in ({'base_product_id':1,'product_ids':[1]}, {'base_product_id':1,'product_ids':[2,2]}, {'base_product_id':1,'product_ids':[]}):

@@ -32,6 +32,7 @@ def test_builds_with_real_seed_folder(tmp_path):
     result = build_db.build(db)
     assert result["functions.csv"] == 10  # FT01~FT05 + 태그 B GT01~GT05 (J-2)
     assert result["product_general_tags.csv"] > 0 and result["ingredient_functions.csv"] > 0
+    assert result["ingredient_oil_types.csv"] > 0 and result["product_oil_ingredients.csv"] > 0  # J-6
     assert result["profile_options.csv"] == 16
     conn = sqlite3.connect(db)
     tables = {r[0] for r in conn.execute("select name from sqlite_master where type='table'")}

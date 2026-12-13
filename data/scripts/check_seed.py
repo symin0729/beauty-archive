@@ -55,6 +55,7 @@ class Col:
 
 CATEGORIES = ("cleanser", "toner", "ampoule", "lotion/cream", "suncare")
 MAPPING = ("mapped", "unconfirmed")
+OIL_TYPES = ("oil", "essential_oil", "silicone", "solubilizer")  # 공통규칙 1.5 oil_type (J-6)
 
 # 파일 이름 → (열 목록, 같으면 안 되는 열 묶음들). 열 순서는 데이터 약속 3장 그대로.
 SPECS: dict[str, tuple[list[Col], list[tuple[str, ...]]]] = {
@@ -177,6 +178,25 @@ SPECS: dict[str, tuple[list[Col], list[tuple[str, ...]]]] = {
         ],
         [("product_id", "allergen_id")],
     ),
+    # 오일류 (데이터 약속 v0.10 3-11·3-12, J-6)
+    "ingredient_oil_types.csv": (
+        [
+            Col("ingredient_id", True, "int", ref=("ingredients.csv", "ingredient_id")),
+            Col("oil_type", True, "code", OIL_TYPES),
+            Col("kcia_definition"),
+            Col("source_id", True, "int", ref=("sources.csv", "source_id")),
+        ],
+        [("ingredient_id",)],
+    ),
+    "product_oil_ingredients.csv": (
+        [
+            Col("product_id", True, "int", ref=("products.csv", "product_id")),
+            Col("oil_type", True, "code", OIL_TYPES),
+            Col("ingredient_id", True, "int", ref=("ingredient_oil_types.csv", "ingredient_id")),
+            Col("raw_ingredient_name", True),
+        ],
+        [("product_id", "ingredient_id")],
+    ),
     "profile_options.csv": (
         [
             Col("field", True, "code", ("skin_type", "sensitivity", "skin_concerns")),
@@ -192,7 +212,8 @@ SPECS: dict[str, tuple[list[Col], list[tuple[str, ...]]]] = {
 ORDER = [
     "sources.csv", "products.csv", "ingredients.csv", "product_ingredients.csv", "functions.csv",
     "functional_claims.csv", "ingredient_functions.csv", "product_general_tags.csv",
-    "allergens.csv", "product_allergens.csv", "profile_options.csv",
+    "allergens.csv", "product_allergens.csv", "ingredient_oil_types.csv", "product_oil_ingredients.csv",
+    "profile_options.csv",
 ]
 
 
@@ -385,6 +406,23 @@ def _extra_checks(report: Report, data: dict[str, list[dict[str, str]]], taxonom
             if "product_ingredients.csv" in data and (not got or r.get("raw_ingredient_name", "") not in got):
                 report.error("product_general_tags.csv",
                              "이 제품 전성분(product_ingredients.csv)에 이 성분이 이 원문 이름으로 없어요 (약속 3-10)", where)
+
+    # 3-12: 제품별 오일류 줄은 종류가 3-11과 같고, 그 제품 전성분에 그 원문 이름으로 있어야 함
+    if "product_oil_ingredients.csv" in data:
+        oil_types = {r.get("ingredient_id", ""): r.get("oil_type", "") for r in data.get("ingredient_oil_types.csv", [])}
+        oil_names: dict[tuple[str, str], set[str]] = defaultdict(set)
+        for r in data.get("product_ingredients.csv", []):
+            oil_names[(r.get("product_id", ""), r.get("ingredient_id", ""))].add(r.get("raw_ingredient_name", ""))
+        for line_no, r in enumerate(data["product_oil_ingredients.csv"], start=2):
+            where = f"{line_no}번째 줄 '{r.get('product_id')}/{r.get('ingredient_id')}'"
+            want = oil_types.get(r.get("ingredient_id", ""))
+            if want and r.get("oil_type") and r.get("oil_type") != want:
+                report.error("product_oil_ingredients.csv",
+                             "oil_type이 ingredient_oil_types.csv의 같은 성분과 달라요 (약속 3-12)", f"{where} '{want}'")
+            got = oil_names.get((r.get("product_id", ""), r.get("ingredient_id", "")))
+            if "product_ingredients.csv" in data and (not got or r.get("raw_ingredient_name", "") not in got):
+                report.error("product_oil_ingredients.csv",
+                             "이 제품 전성분(product_ingredients.csv)에 이 성분이 이 원문 이름으로 없어요 (약속 3-12)", where)
 
     for line_no, r in enumerate(data.get("functions.csv", []), start=2):
         v = r.get("taxonomy_version", "")

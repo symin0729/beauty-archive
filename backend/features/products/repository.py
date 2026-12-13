@@ -96,6 +96,22 @@ def select_allergens(db: Session, product_id: int) -> list[dict]:
     return [dict(r) for r in rows]
 
 
+def select_oil_ingredients(db: Session, product_id: int) -> list[dict]:
+    """제품별 오일류 성분 (데이터 약속 v0.10 3-12), 전성분 원문 순서대로 (같은 성분은 처음 나온 자리)."""
+    rows = db.execute(
+        text(
+            "SELECT po.oil_type, po.raw_ingredient_name, MIN(pi.ingredient_order) AS first_order "
+            "FROM product_oil_ingredient po LEFT JOIN product_ingredient pi "
+            "ON pi.product_id = po.product_id AND pi.ingredient_id = po.ingredient_id "
+            "WHERE po.product_id = :pid "
+            "GROUP BY po.oil_type, po.ingredient_id, po.raw_ingredient_name "
+            "ORDER BY first_order, po.ingredient_id"
+        ),
+        {"pid": product_id},
+    ).mappings().all()
+    return [dict(r) for r in rows]
+
+
 def select_source(db: Session, source_id: int | None) -> dict | None:
     if source_id is None:
         return None
