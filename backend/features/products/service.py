@@ -71,6 +71,19 @@ def fragrance_info(ingredients: list[dict], ingredients_raw: str | None) -> tupl
     return ("listed" if names else "not_listed"), names
 
 
+OIL_TYPES = ("oil", "essential_oil", "silicone", "solubilizer")  # 공통규칙 1.5 oil_type, 화면 4줄 순서
+
+
+def _oil_ingredients(db: Session, product_id: int, ingredients_raw: str | None) -> dict[str, list[str]] | None:
+    """v2.4 오일류 4줄 (J-6): 종류별 전성분 원문 이름, 원문 순서. 전성분이 없으면 None."""
+    if not ingredients_raw:
+        return None
+    result: dict[str, list[str]] = {t: [] for t in OIL_TYPES}
+    for row in repository.select_oil_ingredients(db, product_id):
+        result[row["oil_type"]].append(row["raw_ingredient_name"])
+    return result
+
+
 def _mark_functional(ingredients: list[dict]) -> list[dict]:
     """성분마다 기능성 고시 성분인지 표시 (is_functional_ingredient). 미연결 성분은 false."""
     return [
@@ -137,6 +150,7 @@ def get_product_facts(db: Session, product_id: int) -> dict:
         "allergens": repository.select_allergens(db, product_id) if raw else [],
         "fragrance_status": fragrance,
         "fragrance_names": fragrance_names,
+        "oil_ingredients": _oil_ingredients(db, product_id, raw),
         "general_tags": None,  # ⏸ 트랙 B 자리. 화면에 "준비 중"
         "source": {"source_url": source["source_url"], "accessed_at": source["accessed_at"]} if source else None,
     }

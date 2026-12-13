@@ -52,6 +52,15 @@ class SourceInfo(BaseModel):
     accessed_at: str | None
 
 
+class OilIngredients(BaseModel):
+    """v2.4 오일류 4줄 (공통규칙 1.5 oil_type): 종류별 전성분 원문 이름, 원문 순서. 없으면 []."""
+
+    oil: list[str] = []
+    essential_oil: list[str] = []
+    silicone: list[str] = []
+    solubilizer: list[str] = []
+
+
 class ProductFacts(BaseModel):
     """3-3 제품 한 개의 사실 정보 (판정 없음)"""
 
@@ -65,6 +74,7 @@ class ProductFacts(BaseModel):
     allergens: list[AllergenItem]
     fragrance_status: str
     fragrance_names: list[str] = []  # v2.0: 23번 `향료`로 연결된 성분의 원문 이름, 원문 순서
+    oil_ingredients: OilIngredients | None = None  # v2.4: 전성분이 없으면 null (예전 저장 기록도 null)
     general_tags: None = None
     source: SourceInfo | None
 

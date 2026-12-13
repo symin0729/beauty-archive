@@ -144,6 +144,23 @@ CREATE TABLE product_allergen (
     PRIMARY KEY (product_id, allergen_id)
 );
 
+-- 오일류 성분 사전: 성분 하나에 종류 하나 (데이터 약속 v0.10 3-11, J-6). 좋다·나쁘다 판정 없음 (공통규칙 1.4)
+CREATE TABLE ingredient_oil_type (
+    ingredient_id    INTEGER PRIMARY KEY REFERENCES ingredient(ingredient_id),
+    oil_type         TEXT NOT NULL CHECK (oil_type IN ('oil', 'essential_oil', 'silicone', 'solubilizer')),
+    kcia_definition  TEXT,                     -- KCIA 성분사전 "기원 및 정의" 원문 (없으면 빈칸)
+    source_id        INTEGER NOT NULL REFERENCES evidence_source(source_id)
+);
+
+-- 제품별 오일류 성분: 위 성분이 제품 전성분에 있으면 한 줄 (데이터 약속 v0.10 3-12, J가 만들어 넣음)
+CREATE TABLE product_oil_ingredient (
+    product_id           INTEGER NOT NULL REFERENCES product(product_id),
+    oil_type             TEXT NOT NULL CHECK (oil_type IN ('oil', 'essential_oil', 'silicone', 'solubilizer')),
+    ingredient_id        INTEGER NOT NULL REFERENCES ingredient_oil_type(ingredient_id),
+    raw_ingredient_name  TEXT NOT NULL,        -- 전성분 원문 이름
+    PRIMARY KEY (product_id, ingredient_id)
+);
+
 -- 프로필 선택지와 한글 라벨 (profile_options.csv, M이 만듦, 데이터 약속 3-8)
 CREATE TABLE profile_option (
     field  TEXT NOT NULL CHECK (field IN ('skin_type', 'sensitivity', 'skin_concerns')),

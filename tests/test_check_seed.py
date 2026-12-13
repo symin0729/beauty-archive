@@ -205,3 +205,35 @@ def test_claims_new_columns_are_not_warned(tmp_path):
     build_db.build(db, seed_dir=seed)
     with sqlite3.connect(db) as conn:
         assert conn.execute("SELECT mfds_report_no FROM functional_cosmetics_claim").fetchone() == ("2025062423",)
+
+
+# ── J-6: 오일류 파일 2개 (데이터 약속 v0.10 3-11·3-12) ─────────────────────
+
+OIL_TYPES_CSV = ("ingredient_id,oil_type,kcia_definition,source_id\n"
+                 "10,oil,정의,7\n")
+OIL_SOURCES = SOURCES + "7,KCIA 성분사전,,manual,,,\n"
+PRODUCT_OILS = "product_id,oil_type,ingredient_id,raw_ingredient_name\n"
+
+
+def _oil_seed(tmp_path, rows):
+    return _seed(tmp_path, sources__csv=OIL_SOURCES, ingredient_oil_types__csv=OIL_TYPES_CSV,
+                 product_oil_ingredients__csv=PRODUCT_OILS + rows)
+
+
+def test_oil_files_pass_and_load_into_db(tmp_path):
+    seed = _oil_seed(tmp_path, "1,oil,10,정제수\n")
+    report = _check(seed)
+    assert report.ok, report.text()
+    db = tmp_path / "t.db"
+    counts = build_db.build(db, seed_dir=seed)
+    assert counts["ingredient_oil_types.csv"] == 1 and counts["product_oil_ingredients.csv"] == 1
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT oil_type, raw_ingredient_name FROM product_oil_ingredient").fetchone() == ("oil", "정제수")
+
+
+def test_oil_rules(tmp_path):
+    report = _check(_oil_seed(tmp_path, "1,silicone,10,정제수\n2,oil,10,정제수\n1,wax,10,정제수\n"))
+    text = _problems(report.errors)
+    assert "ingredient_oil_types.csv의 같은 성분과 달라요" in text   # 10번은 oil인데 silicone
+    assert "전성분(product_ingredients.csv)에 이 성분이" in text      # 2번 제품 전성분엔 정제수가 없음
+    assert "wax" in text                                            # 정해진 코드가 아님

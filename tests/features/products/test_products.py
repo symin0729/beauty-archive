@@ -153,6 +153,28 @@ def test_fragrance_by_standard_ingredient(client, products, db_session):
     assert client.get("/api/products/310").json()["fragrance_names"] == []  # 전성분 없음
 
 
+def test_oil_ingredients_four_rows(client, products, db_session):
+    """v2.4 J-6: 오일류 4줄, 종류별 원문 이름·전성분 원문 순서. 전성분이 없으면 null."""
+    with db_session() as db:
+        db.execute(text("INSERT INTO evidence_source (source_id, source_name, source_type) VALUES (7, 'KCIA', 'manual')"))
+        db.execute(text("INSERT INTO ingredient (ingredient_id, standard_name) VALUES (37, '스쿠알란'), (60, '다이메티콘'), (70, '라벤더오일')"))
+        db.execute(text(
+            "INSERT INTO product_ingredient (product_id, ingredient_order, raw_ingredient_name, ingredient_id, mapping_status) VALUES "
+            "(15, 3, '라벤더오일', 70, 'mapped'), (15, 4, '다이메티콘', 60, 'mapped'), (15, 5, '스쿠알란', 37, 'mapped')"
+        ))
+        db.execute(text("INSERT INTO ingredient_oil_type (ingredient_id, oil_type, source_id) VALUES (37, 'oil', 7), (60, 'silicone', 7), (70, 'essential_oil', 7)"))
+        db.execute(text(
+            "INSERT INTO product_oil_ingredient (product_id, oil_type, ingredient_id, raw_ingredient_name) VALUES "
+            "(15, 'silicone', 60, '다이메티콘'), (15, 'oil', 37, '스쿠알란'), (15, 'essential_oil', 70, '라벤더오일')"
+        ))
+        db.commit()
+    assert client.get("/api/products/15").json()["oil_ingredients"] == {
+        "oil": ["스쿠알란"], "essential_oil": ["라벤더오일"], "silicone": ["다이메티콘"], "solubilizer": []}
+    assert client.get("/api/products/8").json()["oil_ingredients"] == {
+        "oil": [], "essential_oil": [], "silicone": [], "solubilizer": []}  # 전성분은 있지만 오일류 없음
+    assert client.get("/api/products/310").json()["oil_ingredients"] is None  # 전성분 없음
+
+
 def test_functional_ingredient_flag(client, products, db_session):
     """비교 표 🟣: 기능성 고시 성분 11개(표준 이름)면 true, 그 밖·미연결은 false."""
     with db_session() as db:
