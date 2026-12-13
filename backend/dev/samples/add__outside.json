@@ -1,0 +1,15 @@
+{
+  "_설명": "5단계 밖 카테고리: 체크박스 끄고 '이 제품은 루틴 단계에 넣을 수 없어요. 그 외 보유 제품으로 보관돼요.'",
+  "product": {
+    "product_id": 900,
+    "product_name": "수분 시트 마스크",
+    "brand": "아누아",
+    "category": "mask",
+    "volume": "250ml",
+    "image_url": null,
+    "verification_status": "verified"
+  },
+  "already_in_vanity": false,
+  "can_use_routine": false,
+  "slots": []
+}

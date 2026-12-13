@@ -1,0 +1,1226 @@
+{# S-00 서비스 시작 및 로딩 화면 (화면설계서 8-1, 7-7 연계 시안). 관리: H #}
+{% extends "base.html" %}
+
+{% block title %}Beauty Archive{% endblock %}
+
+{% block content %}
+<div class="start-viewport">
+  {# ========================================== #}
+  {# 1. 스플래시 로딩 화면 (#loadingScreen) #}
+  {# ========================================== #}
+  <div id="loadingScreen" class="screen-layer loading-layer{% if errors %} fade-out u-hidden{% endif %}">
+    <div class="brand-fixed-hero">
+      <div class="symbol-container">
+        <div class="circle circle-pink"></div>
+        <div class="circle circle-blue"></div>
+      </div>
+      <h1 class="brand-wordmark">
+        <span class="char-lead char-pink">B</span><span class="char-expand">eauty</span><span class="word-space">
+        </span><span class="char-lead char-blue">A</span><span class="char-expand">rchive</span>
+      </h1>
+    </div>
+    <div class="loading-footer">
+      &copy; 2026 ROUTINERS
+    </div>
+  </div>
+
+  {# ========================================== #}
+  {# 2. 서비스 시작 / 로그인 화면 (#startScreen)   #}
+  {# ========================================== #}
+  <div id="startScreen" class="screen-layer start-layer{% if errors %} is-active{% endif %}">
+    {# 로고 및 타이틀 블록: 로딩 화면과 100% 동일한 위치 고정 #}
+    <div class="brand-fixed-hero">
+      <div class="symbol-container">
+        <div class="circle circle-pink static-circle"></div>
+        <div class="circle circle-blue static-circle"></div>
+      </div>
+      <h1 class="brand-wordmark">
+        <span class="char-lead char-pink">B</span><span class="char-expand">eauty</span><span class="word-space"> </span><span class="char-lead char-blue">A</span><span class="char-expand">rchive</span>
+      </h1>
+      {# 슬로건 (공식 문구 확정 반영) #}
+      <p class="brand-slogan">내 화장대 성분, 한눈에</p>
+    </div>
+
+    {# 하단 액션 영역 #}
+    <div class="start-bottom-action-box">
+      {% if errors %}
+      <div class="form-errors-banner">
+        {% if errors.agree_terms %}
+          <p class="form-error-msg">{{ errors.agree_terms }}</p>
+        {% endif %}
+        {% if errors.age_confirmed %}
+          <p class="form-error-msg">{{ errors.age_confirmed }}</p>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      {# 구분선 #}
+      <div class="sns-divider-wrap">
+        <span class="sns-divider-text">SNS 계정으로 간편 시작</span>
+      </div>
+
+      {# 소셜 아이콘 3종 (카카오, 구글, 네이버) #}
+      <div class="sns-icon-group">
+        {# 카카오 #}
+        <button type="button" class="sns-circle-btn kakao-btn" onclick="handleSocialLogin('카카오')" title="카카오로 시작하기" aria-label="카카오 로그인">
+          <svg width="22" height="20" viewBox="0 0 22 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M11 0C4.925 0 0 3.86 0 8.623C0 11.666 2.015 14.331 5.093 15.823L4.05 19.646C3.96 19.982 4.338 20.244 4.634 20.052L9.227 17.027C9.808 17.108 10.4 17.149 11 17.149C17.075 17.149 22 13.289 22 8.623C22 3.86 17.075 0 11 0Z" fill="#181600"/>
+          </svg>
+        </button>
+
+        {# 구글 #}
+        <button type="button" class="sns-circle-btn google-btn" onclick="handleSocialLogin('구글')" title="구글로 시작하기" aria-label="구글 로그인">
+          <svg width="20" height="20" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
+            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/>
+          </svg>
+        </button>
+
+        {# 네이버 #}
+        <button type="button" class="sns-circle-btn naver-btn" onclick="handleSocialLogin('네이버')" title="네이버로 시작하기" aria-label="네이버 로그인">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M16.273 12.845L7.382 0H0v24h7.727V11.155L16.618 24H24V0h-7.727v12.845z" fill="#FFFFFF"/>
+          </svg>
+        </button>
+      </div>
+
+      {# 비회원 시작 버튼 (약관 동의 화면으로 전환) #}
+      <div class="start-cta-form">
+        <button type="button" id="start-btn" class="btn-guest-cta" onclick="openIntroTermsScreen()">
+          비회원으로 간편 시작
+        </button>
+      </div>
+    </div>
+  </div>
+
+  {# ========================================== #}
+  {# 3. STEP 1. 서비스 기능 소개 화면 (#step1Screen) #}
+  {# ========================================== #}
+  <div id="step1Screen" class="screen-layer intro-step-layer">
+    {# 상단 헤더 (로그인 화면으로 뒤로가기) #}
+    <div class="terms-top-nav">
+      <button type="button" class="btn-back-icon" onclick="closeStep1Screen()" aria-label="뒤로가기">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+    </div>
+
+    {# 메인 컨텐츠 스크롤 영역 #}
+    <div class="intro-step-content">
+      {# 브랜드 히어로 영역 #}
+      <div class="intro-hero-box">
+        <div class="symbol-container symbol-intro-size">
+          <div class="circle circle-pink static-circle circle-intro-size"></div>
+          <div class="circle circle-blue static-circle circle-intro-size"></div>
+        </div>
+        <h2 class="brand-wordmark brand-wordmark-intro">
+          <span class="char-pink">B</span>eauty <span class="char-blue">A</span>rchive
+        </h2>
+        <p class="brand-slogan brand-slogan-intro">내 화장대 성분, 한눈에</p>
+      </div>
+
+      {# 3대 핵심 기능 소개 카드 #}
+      <div class="feature-cards-wrap">
+        <div class="feature-card">
+          <div class="feature-badge">1</div>
+          <div class="feature-info">
+            <h3 class="feature-title">내 화장대와 루틴 관리</h3>
+            <p class="feature-desc">보유 제품 등록과 메인·서브 루틴 구성</p>
+          </div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-badge">2</div>
+          <div class="feature-info">
+            <h3 class="feature-title">통합 분석</h3>
+            <p class="feature-desc">함께 쓰는 제품에 겹치는 성분 확인</p>
+          </div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-badge">3</div>
+          <div class="feature-info">
+            <h3 class="feature-title">제품 간 비교</h3>
+            <p class="feature-desc">기준 제품 포함 최대 3개 전성분·표기 비교</p>
+          </div>
+        </div>
+      </div>
+
+      {# 비의료 정보 및 저장 안내 박스 #}
+      <div class="medical-notice-box">
+        정보 제공 목적의 서비스이며 의학적 진단·처방이 아닙니다. 데이터 누락 시 확인 가능한 범위만 안내하며, 비회원은 현재 브라우저에 저장됩니다.
+      </div>
+
+      {# 하단 CTA: 시작하기 #}
+      <div class="step-cta-wrap">
+        <button type="button" class="btn-step-cta" onclick="openStep2Screen()">
+          시작하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  {# ========================================== #}
+  {# 4. STEP 2. 서비스 이용 동의 화면 (#step2Screen) #}
+  {# ========================================== #}
+  <div id="step2Screen" class="screen-layer intro-step-layer terms-agreement-layer{% if errors %} is-active{% endif %}">
+    {# 상단 헤더 (STEP 1 화면으로 뒤로가기) #}
+    <div class="terms-top-nav">
+      <button type="button" class="btn-back-icon" onclick="closeStep2Screen()" aria-label="뒤로가기">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+    </div>
+
+    {# 메인 컨텐츠 스크롤 영역 #}
+    <div class="intro-step-content terms-step-content">
+      {# 상단 헤더 (제목 및 안내 문구) #}
+      <div class="terms-header-box">
+        <h2 class="terms-main-title">서비스 이용을 위한 필수 확인</h2>
+        <p class="terms-sub-desc">뷰티 아카이브 서비스 이용을 위해 필수 정책에 동의해 주세요.</p>
+      </div>
+
+      {# 약관 동의 폼 #}
+      <form method="post" action="/start" id="terms-form" class="terms-form-wrap">
+        {% if errors %}
+        <div class="form-errors-banner u-mb-14">
+          {% if errors.agree_terms %}
+          <p class="form-error-msg">{{
+            errors.agree_terms }}</p>
+          {% endif %}
+          {% if errors.age_confirmed %}
+          <p class="form-error-msg">{{
+            errors.age_confirmed }}</p>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="terms-agreement-card">
+          {# 1. 전체 동의 #}
+          <div class="check-all-row">
+            <label class="custom-check-label check-all-label">
+              <input type="checkbox" id="checkAllTerms" onchange="toggleAllTerms(this)">
+              <span class="custom-check-box"></span>
+              <span class="check-text-main">이용 안내 및 필수 정책에 모두 동의합니다</span>
+            </label>
+          </div>
+
+          {# 2. 개별 항목 리스트 #}
+          <div class="check-items-list">
+            <div class="check-item-row">
+              <label class="custom-check-label">
+                <input type="checkbox" name="agree_terms" id="agree_terms" value="on" class="req-term-check"
+                  onchange="handleSingleTermChange()">
+                <span class="custom-check-box"></span>
+                <span class="check-text">[필수] 서비스 이용을 위한 정보 수집·이용에 동의해요</span>
+              </label>
+              <button type="button" class="legal-detail-btn" onclick="openStartModal('termsModal')">자세히</button>
+            </div>
+
+            <div class="check-item-row">
+              <label class="custom-check-label">
+                <input type="checkbox" name="age_confirmed" id="age_confirmed" value="on" class="req-term-check"
+                  onchange="handleSingleTermChange()">
+                <span class="custom-check-box"></span>
+                <span class="check-text">[필수] 만 14세 이상이에요</span>
+              </label>
+            </div>
+
+            <div class="check-item-row">
+              <label class="custom-check-label">
+                <input type="checkbox" id="medical_confirmed" class="req-term-check"
+                  onchange="handleSingleTermChange()">
+                <span class="custom-check-box"></span>
+                <span class="check-text">[필수] 비의료 정보 서비스임을 확인해요</span>
+              </label>
+              <button type="button" class="legal-detail-btn" onclick="openStartModal('medicalModal')">자세히</button>
+            </div>
+          </div>
+        </div>
+
+        {# 시작하기 제출 버튼 (모두 체크 시 활성화) #}
+        <button type="submit" id="submitStartBtn" class="btn-start-submit" disabled>
+          동의하고 시작하기
+        </button>
+
+        {# 하단 처리방침 링크 #}
+        <div class="privacy-link-row">
+          <a href="/privacy" class="privacy-external-link" target="_blank">개인정보 처리방침 전체 보기 &gt;</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{# ========================================== #}
+{# 3. 약관 및 고지 상세 모달 #}
+{# ========================================== #}
+<div id="termsModal" class="modal-backdrop" onclick="closeStartModalOnBackdrop(event, 'termsModal')">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title">이용약관 및 개인정보 수집 안내</h2>
+      <button type="button" class="modal-close-btn" onclick="closeStartModal('termsModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p><strong>① 수집하는 정보</strong></p>
+      <ul>
+        <li>기기 구분값 (쿠키 저장 무작위 식별자)</li>
+        <li>입력 프로필: 닉네임(선택), 피부 타입, 민감도</li>
+        <li>화장대 등록 제품 목록 및 루틴 구성 데이터</li>
+      </ul>
+      <p class="u-mt-10"><strong>② 이용 목적</strong></p>
+      <ul>
+        <li>내 화장대 보관 및 성분 비교·분석 결과 제공</li>
+        <li>광고 제공 또는 제3자 제공을 일체 하지 않습니다.</li>
+      </ul>
+      <p class="u-mt-10"><strong>③ 처리방침 상세</strong></p>
+      <p><a href="/privacy" class="link-privacy-detail" target="_blank">개인정보 처리방침 전체 보기 &gt;</a></p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary modal-confirm-btn"
+        onclick="closeStartModal('termsModal')">확인</button>
+    </div>
+  </div>
+</div>
+
+<div id="medicalModal" class="modal-backdrop" onclick="closeStartModalOnBackdrop(event, 'medicalModal')">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title">비의료 정보 고지</h2>
+      <button type="button" class="modal-close-btn" onclick="closeStartModal('medicalModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p><strong>뷰티 아카이브(Beauty Archive) 서비스는 비의료 정보 서비스입니다.</strong></p>
+      <p class="u-mt-8">제공되는 모든 성분 정보와 분석 결과는 화장품 전성분 공시 데이터에 기반한 단순 비교·참고용 정보이며, 의학적 진단·치료·처방을 대신할 수 없습니다.
+      </p>
+      <p class="u-mt-8">피부 질환이나 이상 증상이 있는 경우 반드시 전문 의료진과 상담해 주시기 바랍니다.</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary modal-confirm-btn"
+        onclick="closeStartModal('medicalModal')">확인</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* 기본 틀 리셋 및 뷰포트 고정 */
+  .page-container {
+    padding: 0 !important;
+  }
+
+  .page {
+    padding: 0 !important;
+  }
+
+  .start-viewport {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background-color: var(--color-bg-page, #FAF8F5);
+  }
+
+  /* 화면 레이어 공통 */
+  .screen-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background-color: var(--color-bg-page, #FAF8F5);
+  }
+
+  /* 1. 로딩 화면 */
+  .loading-layer {
+    z-index: 100;
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 0.25s ease-out;
+  }
+
+  .loading-layer.fade-out {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* 2. 로그인 화면 */
+  .start-layer {
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  /* 로고 & 타이틀 블록: 로딩과 로그인 화면의 위치 100% 일치 (글씨 밑라인 끝이 화면 세로 정중앙선 위에 안착 -95px) */
+  .brand-fixed-hero {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    transform: translateY(-95px);
+    text-align: center;
+    pointer-events: none;
+  }
+
+  /* 원 심볼 컨테이너 (피그마 001로딩창.png 실측: 65x43px) */
+  .symbol-container {
+    position: relative;
+    width: 65px;
+    height: 43px;
+    margin: 0 auto;
+    isolation: isolate;
+  }
+
+  .circle {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 43px;
+    height: 43px;
+    border-radius: 50%;
+    mix-blend-mode: multiply;
+  }
+
+  /* 왼쪽 핑크 코랄: 피그마 기준 1:1:1 황금비율 오버랩 전개 (1.05초 유려한 감속 전개) */
+  .circle-pink {
+    background-color: var(--brand-pink, #FFA3A1);
+    animation: unfoldLeft 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  /* 오른쪽 스카이 블루: 피그마 기준 1:1:1 황금비율 오버랩 전개 (1.05초 유려한 감속 전개) */
+  .circle-blue {
+    background-color: var(--brand-blue, #769FE5);
+    animation: unfoldRight 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  /* 로그인 화면의 정적 원 (100% 동일한 안착 위치 유지) */
+  .circle-pink.static-circle {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: translate(calc(-50% - 11px), 0) scale(1) !important;
+  }
+
+  .circle-blue.static-circle {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: translate(calc(-50% + 11px), 0) scale(1) !important;
+  }
+
+  /* 펼쳐지기 (Unfold) 키프레임: 완전히 겹쳐진 동일 좌표에서 시작하여 양옆으로 퍼짐 */
+  @keyframes unfoldLeft {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, 0) scale(0.88);
+    }
+
+    15% {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    100% {
+      opacity: 1;
+      transform: translate(calc(-50% - 11px), 0) scale(1);
+    }
+  }
+
+  @keyframes unfoldRight {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, 0) scale(0.88);
+    }
+
+    15% {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    100% {
+      opacity: 1;
+      transform: translate(calc(-50% + 11px), 0) scale(1);
+    }
+  }
+
+  /* 브랜드 워드마크 타이틀 (28px, Bold 800, 자간 -1.2px, 피그마 실측 간격 18px, 차콜 #1F2937) */
+  .brand-wordmark {
+    margin: 18px 0 0;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -1.2px;
+    color: #1F2937;
+    line-height: 1.2;
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+  }
+
+  .char-lead {
+    display: inline-block;
+  }
+
+  .char-pink {
+    color: var(--brand-pink, #FFA3A1);
+  }
+
+  .char-blue {
+    color: var(--brand-blue, #769FE5);
+  }
+
+  /* 브랜드 워드마크: 처음부터 제자리에 정적으로 안정감 있게 노출 */
+  .char-expand {
+    display: inline-block;
+    max-width: none;
+    opacity: 1;
+  }
+
+  .word-space {
+    display: inline-block;
+    width: 7px;
+  }
+
+  /* 로딩 하단 카피라이트 (하단 고정 26px, 11~12px, 회색 #9CA3AF) */
+  .loading-footer {
+    position: absolute;
+    bottom: 26px;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #9CA3AF;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+  }
+
+  /* 슬로건 (s01) */
+  .brand-slogan {
+    margin-top: 8px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #666666;
+    letter-spacing: -0.2px;
+    opacity: 0;
+    transition: opacity 0.4s ease 0.1s;
+  }
+
+  .start-layer.is-active .brand-slogan {
+    opacity: 1;
+  }
+
+  /* 하단 액션 컨테이너 */
+  .start-bottom-action-box {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    padding: 0 24px 28px;
+    box-sizing: border-box;
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.15s, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.15s;
+    pointer-events: auto;
+  }
+
+  .start-layer.is-active .start-bottom-action-box {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* 비회원 둘러보기 버튼 (시안 1: 소프트 그레이 채움 스타일) */
+  .btn-guest-cta {
+    width: 100%;
+    height: 52px;
+    background-color: #F1F3F5;
+    color: #495057;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 14px;
+    border: none;
+    cursor: pointer;
+    box-shadow: none;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn-guest-cta:active {
+    background-color: #E9ECEF;
+    transform: scale(0.985);
+  }
+
+  /* SNS 구분선 (실선으로 양쪽 확장 및 텍스트 세로 중앙 정렬) */
+  .sns-divider-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 0 16px;
+    padding: 0 8px;
+  }
+
+  .sns-divider-wrap::before,
+  .sns-divider-wrap::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background-color: #E2E4E8;
+  }
+
+  .sns-divider-text {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    font-size: 12px;
+    line-height: 1;
+    color: #9CA3AF;
+    letter-spacing: -0.2px;
+    white-space: nowrap;
+    transform: translateY(1px);
+  }
+
+  /* 소셜 아이콘 버튼 그룹 */
+  .sns-icon-group {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 18px;
+  }
+
+  .sns-circle-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    padding: 0;
+  }
+
+  .sns-circle-btn:active {
+    transform: scale(0.92);
+  }
+
+  .kakao-btn {
+    background-color: #FEE500;
+  }
+
+  .google-btn {
+    background-color: #FFFFFF;
+    border: 1px solid #E5E5E5;
+  }
+
+  .naver-btn {
+    background-color: #03C75A;
+  }
+
+  /* 법적 고지 텍스트 */
+  .legal-notice-row {
+    text-align: center;
+    font-size: 11.5px;
+    color: #8E8E93;
+    line-height: 1.5;
+    letter-spacing: -0.2px;
+  }
+
+  .legal-modal-link {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #3B558D;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  /* 3. STEP 1 & STEP 2 레이어 공통 */
+  .intro-step-layer {
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background-color: var(--color-bg-page, #FAF8F5);
+    transform: translateX(100%);
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .intro-step-layer.is-active {
+    transform: translateX(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* STEP 2 약관 동의 레이어 (STEP 1 위에 적층) */
+  .terms-agreement-layer {
+    z-index: 210;
+  }
+
+  .terms-top-nav {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px 4px;
+    min-height: 44px;
+  }
+
+  .btn-back-icon {
+    background: none;
+    border: none;
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    padding: 0;
+    margin-left: -8px;
+    cursor: pointer;
+    color: #4B5563;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    transition: background-color 0.15s ease;
+  }
+
+  .btn-back-icon:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+  }
+
+  .intro-step-content {
+    padding: 4px 20px 32px;
+    max-width: 440px;
+    width: 100%;
+    margin: 0 auto;
+    box-sizing: border-box;
+  }
+
+  .intro-hero-box {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  /* 3대 기능 카드 리스트 */
+  .feature-cards-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .feature-card {
+    background: #FFFFFF;
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    border-radius: 14px;
+    padding: 13px 15px;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+  }
+
+  .feature-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    background-color: #EBF1FB;
+    color: #3B558D;
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .feature-info {
+    flex: 1;
+  }
+
+  .feature-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #1F2937;
+    margin: 0 0 2px;
+    letter-spacing: -0.3px;
+  }
+
+  .feature-desc {
+    font-size: 12px;
+    color: #6B7280;
+    margin: 0;
+    letter-spacing: -0.2px;
+    line-height: 1.35;
+  }
+
+  /* 비의료 안내 박스 */
+  .medical-notice-box {
+    background-color: #EFEFEF;
+    border-radius: 14px;
+    padding: 13px 15px;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: #4B5563;
+    margin-bottom: 16px;
+    letter-spacing: -0.2px;
+  }
+
+  /* STEP 1 하단 CTA 버튼 */
+  .step-cta-wrap {
+    margin-top: 20px;
+  }
+
+  .btn-step-cta {
+    width: 100%;
+    height: 48px;
+    background-color: var(--color-action, #356AE6);
+    color: var(--color-action-text, #FFFFFF);
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(53, 106, 230, 0.25);
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn-step-cta:active {
+    background-color: var(--color-action-hover, #2854BF);
+    transform: scale(0.98);
+  }
+
+  /* STEP 2 약관 영역 헤더 */
+  .terms-header-box {
+    margin: 8px 0 20px;
+    padding: 0 2px;
+  }
+
+  .terms-main-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--color-text-primary, #1F2120);
+    margin: 0 0 6px;
+    letter-spacing: -0.4px;
+    line-height: 1.35;
+  }
+
+  .terms-sub-desc {
+    font-size: 13.5px;
+    color: #6B7280;
+    margin: 0;
+    line-height: 1.45;
+    letter-spacing: -0.2px;
+  }
+
+  /* 동의 카드 영역 */
+  .terms-agreement-card {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+  }
+
+  .check-all-row {
+    padding-bottom: 10px;
+    border-bottom: 1px solid #F3F4F6;
+    margin-bottom: 10px;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+  }
+
+  .check-items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .check-item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 48px;
+  }
+
+  .custom-check-label {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+    user-select: none;
+    flex: 1;
+  }
+
+  .custom-check-label input[type="checkbox"] {
+    display: none;
+  }
+
+  .custom-check-box {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    border: 1.5px solid #D1D5DB;
+    background: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+  }
+
+  .custom-check-box::after {
+    content: "";
+    display: none;
+    width: 5px;
+    height: 9px;
+    border: solid #FFFFFF;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    margin-top: -2px;
+  }
+
+  .custom-check-label input[type="checkbox"]:checked+.custom-check-box {
+    background-color: var(--brand-blue, #769FE5);
+    border-color: var(--brand-blue, #769FE5);
+  }
+
+  .custom-check-label input[type="checkbox"]:checked+.custom-check-box::after {
+    display: block;
+  }
+
+  .check-text-main {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1F2937;
+    letter-spacing: -0.3px;
+  }
+
+  .check-text {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #4B5563;
+    letter-spacing: -0.3px;
+    line-height: 1.35;
+  }
+
+  .legal-detail-btn {
+    background: none;
+    border: none;
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 8px;
+    font-size: 11.5px;
+    color: #9CA3AF;
+    text-decoration: underline;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .legal-detail-btn:hover {
+    color: #4B5563;
+  }
+
+  /* 시작하기 버튼 */
+  .btn-start-submit {
+    width: 100%;
+    height: 48px;
+    border-radius: 12px;
+    border: none;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    transition: all 0.2s ease;
+    background-color: #D1D5DB;
+    color: #FFFFFF;
+    cursor: not-allowed;
+  }
+
+  .btn-start-submit.is-active {
+    background-color: var(--color-action, #356AE6);
+    color: var(--color-action-text, #FFFFFF);
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(53, 106, 230, 0.3);
+  }
+
+  .btn-start-submit.is-active:active {
+    background-color: var(--color-action-hover, #2854BF);
+    transform: scale(0.98);
+  }
+
+  .privacy-link-row {
+    text-align: center;
+    margin-top: 14px;
+  }
+
+  .privacy-external-link {
+    font-size: 12px;
+    color: #9CA3AF;
+    text-decoration: none;
+  }
+
+  .privacy-external-link:hover {
+    text-decoration: underline;
+    color: #6B7280;
+  }
+
+  /* 모달 레이아웃 */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-backdrop.is-open {
+    display: flex;
+  }
+
+  .modal-card {
+    background: #FFFFFF;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 360px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    overflow: hidden;
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid #F0F0F0;
+  }
+
+  .modal-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1F2120;
+    margin: 0;
+  }
+
+  .modal-close-btn {
+    background: none;
+    border: none;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    line-height: 1;
+    color: #888888;
+    cursor: pointer;
+    margin-right: -8px;
+    border-radius: 8px;
+  }
+
+  .modal-body {
+    padding: 16px 20px;
+    overflow-y: auto;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #444444;
+  }
+
+  .modal-body ul {
+    padding-left: 18px;
+    margin: 6px 0 0;
+  }
+
+  .modal-body li {
+    margin-bottom: 4px;
+  }
+
+  .link-privacy-detail {
+    color: #3B558D;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .link-privacy-detail:hover {
+    text-decoration: underline;
+  }
+
+  .modal-footer {
+    padding: 12px 20px 16px;
+    border-top: 1px solid #F0F0F0;
+  }
+
+  .modal-confirm-btn {
+    width: 100%;
+    height: 42px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var loadingScreen = document.getElementById('loadingScreen');
+    var startScreen = document.getElementById('startScreen');
+
+    function runTransition() {
+      if (!loadingScreen || !startScreen) return;
+
+      // 1.1초(1100ms) 대기 후 전환 시작 (심볼 오버랩 안착 후 자연스럽게 시작 화면으로 전환)
+      setTimeout(function () {
+        // startScreen 하단 UI 및 슬로건 활성화
+        startScreen.classList.add('is-active');
+
+        // loadingScreen 0.25초간 페이드아웃
+        loadingScreen.classList.add('fade-out');
+
+        // 0.25초(250ms) 후 display: none 처리
+        setTimeout(function () {
+          loadingScreen.style.display = 'none';
+        }, 250);
+      }, 1100);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', runTransition);
+    } else {
+      runTransition();
+    }
+
+    // STEP 1, STEP 2 화면 열기/닫기
+    var step1Screen = document.getElementById('step1Screen');
+    var step2Screen = document.getElementById('step2Screen');
+
+    window.openStep1Screen = function () {
+      if (!step1Screen) return;
+      step1Screen.classList.add('is-active');
+    };
+
+    window.closeStep1Screen = function () {
+      if (!step1Screen) return;
+      step1Screen.classList.remove('is-active');
+    };
+
+    window.openStep2Screen = function () {
+      if (!step2Screen) return;
+      step2Screen.classList.add('is-active');
+      checkAllTermRequirements();
+    };
+
+    window.closeStep2Screen = function () {
+      if (!step2Screen) return;
+      step2Screen.classList.remove('is-active');
+    };
+
+    // 하위 호환성 유지
+    window.openIntroTermsScreen = window.openStep1Screen;
+    window.closeIntroTermsScreen = window.closeStep1Screen;
+
+    window.toggleAllTerms = function (masterCheck) {
+      var isChecked = masterCheck.checked;
+      var reqChecks = document.querySelectorAll('.req-term-check');
+      for (var i = 0; i < reqChecks.length; i++) {
+        reqChecks[i].checked = isChecked;
+      }
+      checkAllTermRequirements();
+    };
+
+    window.handleSingleTermChange = function () {
+      var reqChecks = document.querySelectorAll('.req-term-check');
+      var allChecked = true;
+      for (var i = 0; i < reqChecks.length; i++) {
+        if (!reqChecks[i].checked) {
+          allChecked = false;
+          break;
+        }
+      }
+      var checkAll = document.getElementById('checkAllTerms');
+      if (checkAll) {
+        checkAll.checked = allChecked;
+      }
+      checkAllTermRequirements();
+    };
+
+    function checkAllTermRequirements() {
+      var agreeTerms = document.getElementById('agree_terms');
+      var ageConfirmed = document.getElementById('age_confirmed');
+      var medicalConfirmed = document.getElementById('medical_confirmed');
+      var submitBtn = document.getElementById('submitStartBtn');
+
+      if (!agreeTerms || !ageConfirmed || !submitBtn) return;
+
+      var canSubmit = agreeTerms.checked && ageConfirmed.checked && (!medicalConfirmed || medicalConfirmed.checked);
+      submitBtn.disabled = !canSubmit;
+      if (canSubmit) {
+        submitBtn.classList.add('is-active');
+      } else {
+        submitBtn.classList.remove('is-active');
+      }
+    }
+
+    // 서버 오류(422) 발생 시 약관 동의 화면 즉시 노출
+    var hasServerErrors = document.querySelector('.form-errors-banner') !== null;
+    if (hasServerErrors) {
+      if (step1Screen) step1Screen.classList.add('is-active');
+      if (step2Screen) {
+        step2Screen.classList.add('is-active');
+        checkAllTermRequirements();
+      }
+    }
+
+    // 소셜 로그인 클릭 시 MVP 정책 안내
+    window.handleSocialLogin = function(provider) {
+      if (provider === '구글' || provider === '네이버') {
+        alert(provider + ' 로그인은 준비 중입니다.\n카카오 로그인 또는 [비회원으로 간편 시작]을 이용해 주세요.');
+      } else {
+        window.location.href = '/auth/login/kakao?return_to=/vanity';
+      }
+    };
+
+    // 모달 핸들러
+    window.openStartModal = function (id) {
+      var modal = document.getElementById(id);
+      if (modal) modal.classList.add('is-open');
+    };
+
+    window.closeStartModal = function (id) {
+      var modal = document.getElementById(id);
+      if (modal) modal.classList.remove('is-open');
+    };
+
+    window.closeStartModalOnBackdrop = function (event, id) {
+      if (event.target && event.target.id === id) {
+        closeStartModal(id);
+      }
+    };
+  })();
+</script>
+{% endblock %}

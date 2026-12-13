@@ -1,0 +1,137 @@
+{# S-00-H 홈 화면: 제품 탐색 및 발견, 검색 진입점, 카테고리별 탐색, 등록된 제품 목록 #}
+{% extends "base.html" %}
+{% import "common/_macros.html" as ui %}
+{% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'home' %}
+{% set is_root_page = true %}
+{% block title %}홈 — Beauty Archive{% endblock %}
+{% block page_title %}홈{% endblock %}
+{% block content %}
+<div class="home-container">
+  {# 1. 검색창 영역 #}
+  <section class="home-search-section" aria-label="제품 검색">
+    <form method="get" action="/search" class="home-search-form">
+      <input type="hidden" name="purpose" value="explore">
+      <div class="home-search-box">
+        <label for="home-search-input" class="sr-only">브랜드 또는 제품명 검색</label>
+        <svg class="home-search-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.5"/>
+          <path d="m16 16 5 5"/>
+        </svg>
+        <input 
+          id="home-search-input" 
+          name="q" 
+          type="search" 
+          placeholder="브랜드 또는 제품명을 검색해 보세요" 
+          autocomplete="off"
+        >
+        <button type="submit" class="home-search-submit">검색</button>
+      </div>
+    </form>
+  </section>
+
+  {# 2. 카테고리별 탐색 #}
+  <section class="home-category-section" aria-label="카테고리 탐색">
+    <div class="section-heading">
+      <h2>카테고리별 탐색</h2>
+    </div>
+    <div class="home-category-grid">
+      <a href="/search?purpose=explore&category=cleanser" class="category-chip">
+        <span class="category-chip-icon">🫧</span>
+        <span class="category-chip-label">클렌저</span>
+      </a>
+      <a href="/search?purpose=explore&category=toner" class="category-chip">
+        <span class="category-chip-icon">💧</span>
+        <span class="category-chip-label">토너</span>
+      </a>
+      <a href="/search?purpose=explore&category=ampoule" class="category-chip">
+        <span class="category-chip-icon">✨</span>
+        <span class="category-chip-label">앰플</span>
+      </a>
+      <a href="/search?purpose=explore&category=lotion%2Fcream" class="category-chip">
+        <span class="category-chip-icon">🧴</span>
+        <span class="category-chip-label">로션/크림</span>
+      </a>
+      <a href="/search?purpose=explore&category=suncare" class="category-chip">
+        <span class="category-chip-icon">☀️</span>
+        <span class="category-chip-label">선케어</span>
+      </a>
+    </div>
+  </section>
+
+  {# 3. 제품 둘러보기 (기존 DB 데이터 연동 대비) #}
+  <section class="home-products-section" aria-label="등록된 제품 목록">
+    <div class="section-heading">
+      <h2>등록된 제품 둘러보기</h2>
+      <a href="/search?purpose=explore" class="text-link">전체 검색 <span aria-hidden="true">&rsaquo;</span></a>
+    </div>
+
+    {% if items and items|length > 0 %}
+    <div class="home-product-list">
+      {% for p in items %}
+      <article class="card home-product-card">
+        <div class="home-product-top">
+          {{ ui.product_card(p) }}
+        </div>
+        <div class="card-footer home-card-footer">
+          {% if p.product_id in vanity_product_ids|default([]) %}
+            <span class="pill">화장대에 있어요</span>
+          {% else %}
+            <form method="post" action="/vanity/add" class="home-action-form">
+              <input type="hidden" name="product_id" value="{{ p.product_id }}">
+              <button type="submit" class="btn btn-secondary btn-sm">+ 화장대에 추가</button>
+            </form>
+          {% endif %}
+          <a href="/search?purpose=compare&base_product_id={{ p.product_id }}" class="btn btn-outline btn-sm">비교 담기</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    {# 백엔드에서 items가 아직 전달되지 않거나 비어있을 때 안내 상태 #}
+    <div class="card home-intro-card">
+      <div class="home-intro-content">
+        <img src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="" class="home-intro-symbol" width="40" height="32">
+        <h3>관심 있는 화장품을 찾아보세요</h3>
+        <p class="muted">
+          상단 검색창이나 카테고리를 눌러 원하는 제품의 성분을 확인하고, 내 화장대나 제품 비교에 담아보세요.
+        </p>
+        <div class="home-intro-actions">
+          <a href="/search?purpose=explore" class="btn btn-primary">화장품 검색하기</a>
+          <a href="/search?purpose=explore&category=toner" class="btn btn-secondary">토너 카테고리 둘러보기</a>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </section>
+
+  {# 4. 빠른 기능 안내 배너 #}
+  <section class="home-shortcuts-section" aria-label="주요 서비스 바로가기">
+    <div class="section-heading">
+      <h2>자주 찾는 기능</h2>
+    </div>
+    <div class="home-shortcuts-grid">
+      <a href="/vanity" class="shortcut-card card">
+        <div class="shortcut-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="4"/><path d="M4 12h16M12 5v15M8 8v1m8 6v1"/></svg>
+        </div>
+        <div class="shortcut-info">
+          <strong>내 화장대 관리</strong>
+          <span class="muted">보유 화장품 등록 및 루틴 구성</span>
+        </div>
+        <span class="shortcut-arrow" aria-hidden="true">&rsaquo;</span>
+      </a>
+
+      <a href="/analysis" class="shortcut-card card">
+        <div class="shortcut-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 20h16M7 16v-5m5 5V5m5 11V8"/></svg>
+        </div>
+        <div class="shortcut-info">
+          <strong>통합 분석</strong>
+          <span class="muted">루틴 성분 중복 분석 &amp; 제품 비교</span>
+        </div>
+        <span class="shortcut-arrow" aria-hidden="true">&rsaquo;</span>
+      </a>
+    </div>
+  </section>
+</div>
+{% endblock %}

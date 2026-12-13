@@ -1,0 +1,156 @@
+{
+  "_설명": "API 명세서 4-3 응답 그대로 펼침 + nickname(4-12). 화면설계서 8-4. + routine(지금 루틴 탭), mode, errors 🔶",
+  "nickname": "민지",
+  "routines": [
+    {
+      "routine_type": "main",
+      "steps": [
+        {
+          "category": "cleanser",
+          "product": {
+            "product_id": 101,
+            "product_name": "약산성 클렌징 젤",
+            "brand": "라운드랩",
+            "category": "cleanser",
+            "volume": "200ml",
+            "image_url": "https://example.com/products/101.jpg",
+            "verification_status": "verified"
+          }
+        },
+        {
+          "category": "toner",
+          "product": {
+            "product_id": 102,
+            "product_name": "1025 독도 토너",
+            "brand": "라운드랩",
+            "category": "toner",
+            "volume": "500ml",
+            "image_url": "https://example.com/products/102.jpg",
+            "verification_status": "verified"
+          }
+        },
+        {
+          "category": "ampoule",
+          "product": null
+        },
+        {
+          "category": "lotion/cream",
+          "product": {
+            "product_id": 103,
+            "product_name": "레드 블레미쉬 클리어 수딩 크림",
+            "brand": "닥터지",
+            "category": "lotion/cream",
+            "volume": "70ml",
+            "image_url": null,
+            "verification_status": "verified"
+          }
+        },
+        {
+          "category": "suncare",
+          "product": null
+        }
+      ],
+      "count": 3
+    },
+    {
+      "routine_type": "sub1",
+      "steps": [
+        {
+          "category": "cleanser",
+          "product": null
+        },
+        {
+          "category": "toner",
+          "product": {
+            "product_id": 104,
+            "product_name": "어성초 77 수딩 토너",
+            "brand": "아누아",
+            "category": "toner",
+            "volume": "250ml",
+            "image_url": "https://example.com/products/104.jpg",
+            "verification_status": "verified"
+          }
+        },
+        {
+          "category": "ampoule",
+          "product": null
+        },
+        {
+          "category": "lotion/cream",
+          "product": null
+        },
+        {
+          "category": "suncare",
+          "product": null
+        }
+      ],
+      "count": 1
+    },
+    {
+      "routine_type": "sub2",
+      "steps": [
+        {
+          "category": "cleanser",
+          "product": null
+        },
+        {
+          "category": "toner",
+          "product": null
+        },
+        {
+          "category": "ampoule",
+          "product": null
+        },
+        {
+          "category": "lotion/cream",
+          "product": null
+        },
+        {
+          "category": "suncare",
+          "product": null
+        }
+      ],
+      "count": 0
+    }
+  ],
+  "other_products": [
+    {
+      "category": "toner",
+      "items": [
+        {
+          "product": {
+            "product_id": 105,
+            "product_name": "글리코릭 애시드 7% 엑스폴리에이팅 토너",
+            "brand": "디오디너리",
+            "category": "toner",
+            "volume": "240ml",
+            "image_url": "https://example.com/products/105.jpg",
+            "verification_status": "verified"
+          },
+          "added_at": "2026-12-11T10:30:00+09:00"
+        }
+      ]
+    },
+    {
+      "category": "mist",
+      "items": [
+        {
+          "product": {
+            "product_id": 106,
+            "product_name": "아쿠아 미스트",
+            "brand": "이니스프리",
+            "category": "mist",
+            "volume": "100ml",
+            "image_url": "https://example.com/products/106.jpg",
+            "verification_status": "verified"
+          },
+          "added_at": "2026-12-10T21:00:00+09:00"
+        }
+      ]
+    }
+  ],
+  "vanity_count": 6,
+  "routine": "main",
+  "mode": null,
+  "errors": {}
+}

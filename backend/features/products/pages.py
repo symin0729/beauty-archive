@@ -1,0 +1,142 @@
+"""products 기능의 화면 주소 (공통규칙 3.2, API 명세서 5장, 화면설계서 8-6·8-9·8-11).
+
+- `GET /home`                  홈 (S-00-H): 검색창·카테고리·등록된 제품 둘러보기 (H-6)
+- `GET /products/{product_id}` 제품 상세 (S-01-2): 4-2 ProductFacts를 그대로 보여 줌 (H-6)
+
+`GET /search` 하나를 네 곳에서 쓴다. `purpose`에 따라 결과 카드의 버튼만 바뀐다.
+- `explore` 홈에서 하는 일반 제품 탐색: 화장대에 추가·비교 담기 (H-6)
+- `vanity`  화장대에 추가 (S-01-1)
+- `compare` 제품 간 비교 담기 (S-03). 기준·담은 제품은 주소 값으로 들고 다닌다. `purpose`가 없으면 이것
+- `replace` 바꿔 넣을 새 제품 고르기 (S-02-1, Should). `category`로 결과를 거른다
+"""
+
+from urllib.parse import urlencode
+
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import Response
+from sqlalchemy.orm import Session
+
+from backend.common.auth import require_user_id
+from backend.common.db import get_db
+from backend.config import CATEGORY_LABELS
+from backend.common.templates import render
+from backend.features.products import service
+from backend.features.vanity import service as vanity_service
+
+router = APIRouter(include_in_schema=False)
+
+SEARCH_TEMPLATE = "features/products/search.html"
+HOME_TEMPLATE = "features/home/home.html"
+DETAIL_TEMPLATE = "features/products/detail.html"
+PURPOSES = ("vanity", "replace", "compare", "explore")
+HOME_SIZE = 24  # 홈 "등록된 제품 둘러보기" 개수 (H-6: 20~24건)
+COMPARE_MAX = 3  # 기준 포함 최대 3개 (화면설계서 8-9)
+
+
+def _url(params: dict) -> str:
+    """/search 주소 만들기. 빈 값은 빼고, 목록은 같은 이름을 여러 번 (예: product_ids=1&product_ids=2)."""
+    clean = {k: v for k, v in params.items() if v not in (None, "", [])}
+    return "/search?" + urlencode(clean, doseq=True)
+
+
+@router.get("/home")
+def home_page(
+    request: Request,
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    """S-00-H 홈. 동의 전이면 require_user_id가 NO_USER → `/`로 보낸다."""
+    result = service.search_products(db, page=1, size=HOME_SIZE)  # 검색어 없음 = 기본 정렬 전체 목록의 앞부분
+    return render(request, HOME_TEMPLATE, {
+        "items": result["items"],
+        "vanity_product_ids": vanity_service.product_ids(db, user_id),
+    })
+
+
+@router.get("/products/{product_id}")
+def product_detail_page(
+    request: Request,
+    product_id: int,
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    """S-01-2 제품 상세. 없는 제품이면 PRODUCT_NOT_FOUND(404) 공통 안내 화면."""
+    facts = service.get_product_facts(db, product_id)
+    return render(request, DETAIL_TEMPLATE, {
+        "product": facts,  # 4-2 응답 그대로. 템플릿은 product.product(카드)·product.ingredients 등을 읽음
+        "in_vanity": product_id in vanity_service.product_ids(db, user_id),
+        "back_url": "/search?purpose=explore",
+    })
+
+
+@router.get("/search")
+def search_page(
+    request: Request,
+    q: str | None = None,
+    purpose: str | None = None,
+    page: int = Query(1, ge=1),
+    category: str | None = None,
+    routine_type: str | None = None,
+    base_product_id: int | None = None,
+    product_ids: list[int] = Query([]),
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    purpose = purpose if purpose in PURPOSES else "compare"
+    q = (q or "").strip()
+    category = category if category in CATEGORY_LABELS else None
+
+    # 비교 담기: 기준과 겹치거나 같은 번호 두 번, 칸 수를 넘는 것은 버린다
+    picked: list[int] = []
+    if purpose == "compare":
+        for pid in product_ids:
+            if pid != base_product_id and pid not in picked and len(picked) < COMPARE_MAX - 1:
+                picked.append(pid)
+
+    # 검색 전에는 전체 카탈로그를 나열하지 않는다. 화장대 목록과 검색 결과를 구분한다.
+    result = service.search_products(
+        db, q=q or None, category=category, page=page, size=service.DEFAULT_SIZE
+    ) if q or category else {"items": [], "total": 0, "page": page, "size": service.DEFAULT_SIZE}
+    keep = {"purpose": purpose, "q": q, "category": category,
+            "routine_type": routine_type if purpose == "replace" else None}
+    compare_keep = {"base_product_id": base_product_id, "product_ids": picked} if purpose == "compare" else {}
+
+    context: dict = {
+        **result,  # 4-1 응답 펼침: items, total, page, size
+        "q": q,
+        "purpose": purpose,
+        "has_more": page * result["size"] < result["total"],
+        "next_page_url": _url({**keep, **compare_keep, "page": page + 1}),
+        "vanity_product_ids": vanity_service.product_ids(db, user_id) if purpose in ("vanity", "explore") else [],
+        "category": keep["category"],
+        "routine_type": keep["routine_type"],
+    }
+
+    if purpose == "compare":
+        base = service.get_summaries(db, [base_product_id]) if base_product_id else []
+        context["base_product"] = base[0] if base else None
+        context["compare_products"] = service.get_summaries(db, picked)
+        can_add = context["base_product"] is not None and len(picked) < COMPARE_MAX - 1
+        context["can_add"] = can_add
+        context["compare_ready"] = context["base_product"] is not None and len(picked) >= 1
+        # 카드 버튼 주소: 기준이 없으면 "기준으로 지정", 있으면 "비교에 담기" (이미 담은 제품은 없음)
+        chosen = set(picked) | ({base_product_id} if base_product_id else set())
+        actions = {}
+        for item in result["items"]:
+            pid = item["product_id"]
+            if pid in chosen:
+                continue
+            if context["base_product"] is None:
+                actions[pid] = _url({**keep, "base_product_id": pid, "product_ids": picked})
+            elif can_add:
+                actions[pid] = _url({**keep, "base_product_id": base_product_id, "product_ids": picked + [pid]})
+        context["action_urls"] = actions
+        # [빼기] 주소
+        removes = {}
+        if base_product_id:
+            removes[base_product_id] = _url({**keep, "product_ids": picked})
+        for pid in picked:
+            removes[pid] = _url({**keep, "base_product_id": base_product_id, "product_ids": [p for p in picked if p != pid]})
+        context["remove_urls"] = removes
+
+    return render(request, SEARCH_TEMPLATE, context)

@@ -1,0 +1,121 @@
+"""products 기능의 DB 읽기 (공통규칙 3.2). 규칙 판단은 service.py에서 한다."""
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+SUMMARY_COLUMNS = "product_id, product_name, brand, category, volume, image_url, verification_status"
+
+
+def _like(word: str) -> str:
+    """LIKE 검색어. %, _ 같은 특수 글자는 글자 그대로 찾도록 막는다."""
+    return "%" + word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+
+def search(
+    db: Session, words: list[str], brand: str | None, category: str | None, limit: int, offset: int
+) -> tuple[list[dict], int]:
+    """검색어 낱말이 **모두** 제품명이나 브랜드에 들어 있는 제품. (목록, 전체 개수)"""
+    where = []
+    params: dict = {"limit": limit, "offset": offset}
+    for i, word in enumerate(words):
+        where.append(f"(product_name LIKE :w{i} ESCAPE '\\' OR brand LIKE :w{i} ESCAPE '\\')")
+        params[f"w{i}"] = _like(word)
+    if brand:
+        where.append("brand = :brand")
+        params["brand"] = brand
+    if category:
+        where.append("category = :category")
+        params["category"] = category
+    cond = " WHERE " + " AND ".join(where) if where else ""
+    total = db.execute(text(f"SELECT COUNT(*) FROM product{cond}"), params).scalar_one()
+    rows = db.execute(
+        text(f"SELECT {SUMMARY_COLUMNS} FROM product{cond} ORDER BY brand, product_name, product_id LIMIT :limit OFFSET :offset"),
+        params,
+    ).mappings().all()
+    return [dict(r) for r in rows], total
+
+
+def select_summaries(db: Session, product_ids: list[int]) -> dict[int, dict]:
+    """번호 → 제품 카드 정보. 없는 번호는 빠진다."""
+    if not product_ids:
+        return {}
+    marks = ", ".join(f":p{i}" for i in range(len(product_ids)))
+    params = {f"p{i}": pid for i, pid in enumerate(product_ids)}
+    rows = db.execute(
+        text(f"SELECT {SUMMARY_COLUMNS} FROM product WHERE product_id IN ({marks})"), params
+    ).mappings().all()
+    return {r["product_id"]: dict(r) for r in rows}
+
+
+def select_product(db: Session, product_id: int) -> dict | None:
+    row = db.execute(
+        text(
+            f"SELECT {SUMMARY_COLUMNS}, ingredients_raw, functional_check_status, functional_checked_at, "
+            "source_id, product_version FROM product WHERE product_id = :pid"
+        ),
+        {"pid": product_id},
+    ).mappings().first()
+    return dict(row) if row else None
+
+
+def select_ingredients(db: Session, product_id: int) -> list[dict]:
+    """제품-성분 연결, 전성분 원문 순서대로."""
+    rows = db.execute(
+        text(
+            "SELECT pi.ingredient_order, pi.raw_ingredient_name, pi.ingredient_id, i.standard_name, pi.mapping_status "
+            "FROM product_ingredient pi LEFT JOIN ingredient i ON i.ingredient_id = pi.ingredient_id "
+            "WHERE pi.product_id = :pid ORDER BY pi.ingredient_order"
+        ),
+        {"pid": product_id},
+    ).mappings().all()
+    return [dict(r) for r in rows]
+
+
+def select_functional_claims(db: Session, product_id: int) -> list[dict]:
+    rows = db.execute(
+        text(
+            "SELECT c.functional_category_id AS function_id, f.function_name, c.active_ingredient, "
+            "c.is_estimated, c.source_id "
+            "FROM functional_cosmetics_claim c JOIN function f ON f.function_id = c.functional_category_id "
+            "WHERE c.product_id = :pid ORDER BY c.functional_category_id"
+        ),
+        {"pid": product_id},
+    ).mappings().all()
+    return [dict(r) for r in rows]
+
+
+def select_allergens(db: Session, product_id: int) -> list[dict]:
+    rows = db.execute(
+        text(
+            "SELECT pa.allergen_id, a.allergen_name, pa.raw_ingredient_name "
+            "FROM product_allergen pa JOIN allergen a ON a.allergen_id = pa.allergen_id "
+            "WHERE pa.product_id = :pid ORDER BY pa.allergen_id"
+        ),
+        {"pid": product_id},
+    ).mappings().all()
+    return [dict(r) for r in rows]
+
+
+def select_oil_ingredients(db: Session, product_id: int) -> list[dict]:
+    """제품별 오일류 성분 (데이터 약속 v0.10 3-12), 전성분 원문 순서대로 (같은 성분은 처음 나온 자리)."""
+    rows = db.execute(
+        text(
+            "SELECT po.oil_type, po.raw_ingredient_name, MIN(pi.ingredient_order) AS first_order "
+            "FROM product_oil_ingredient po LEFT JOIN product_ingredient pi "
+            "ON pi.product_id = po.product_id AND pi.ingredient_id = po.ingredient_id "
+            "WHERE po.product_id = :pid "
+            "GROUP BY po.oil_type, po.ingredient_id, po.raw_ingredient_name "
+            "ORDER BY first_order, po.ingredient_id"
+        ),
+        {"pid": product_id},
+    ).mappings().all()
+    return [dict(r) for r in rows]
+
+
+def select_source(db: Session, source_id: int | None) -> dict | None:
+    if source_id is None:
+        return None
+    row = db.execute(
+        text("SELECT source_url, accessed_at FROM evidence_source WHERE source_id = :sid"), {"sid": source_id}
+    ).mappings().first()
+    return dict(row) if row else None

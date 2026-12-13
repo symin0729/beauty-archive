@@ -1,0 +1,27 @@
+{# S-07 공통 오류·알림 화면 #}
+{% extends "base.html" %}
+
+{% set show_header = true %}
+{% block title %}알림 — Beauty Archive{% endblock %}
+{% block page_title %}알림{% endblock %}
+{% set hide_bottom_tabs = true %}
+{% set back_url = "/vanity" %}
+
+{% block content %}
+<div class="error-container">
+  <div class="card error-card">
+    <div class="error-icon-box">
+      <img src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="Beauty Archive" class="error-symbol">
+    </div>
+
+    <p class="error-message">{{ message }}</p>
+
+    <div class="error-actions">
+      {% if code == "ANALYSIS_FAILED" or code == "INTERNAL_ERROR" %}
+        <button type="button" class="btn btn-primary btn-block" onclick="location.reload();">다시 시도</button>
+      {% endif %}
+      <a href="/vanity" class="btn btn-secondary btn-block">내 화장대로</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

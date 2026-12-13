@@ -18,8 +18,31 @@ load_dotenv(BASE_DIR / ".env")
 DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'beauty_archive.db'}"
 
 # 분석 결과에 붙는 버전 (API 명세서 4-8, 4-11 예시와 같은 형식)
-DATA_VERSION = "2026-12-10.1"
+DATA_VERSION = "2026-12-13.2"  # 12-13 J-6: 오일류 파일 2개 (.1: J-2 태그 B·기능성 새 칸)
 RULE_VERSION = "0.1.0"
+# 태그 체계 버전 (FT01~FT05). 태그가 바뀌면 올리고, data/seed/functions.csv·functional_claims.csv와 같게 맞춘다.
+# 🔶 첫 값 "1.0"은 M 제안 (공통규칙 1.6)
+TAXONOMY_VERSION = "1.0"
+# 정책 동의 문구 버전 (화면설계서 2-6-1). 문구를 바꾸면 새 날짜로 올리고 다시 동의를 받는다.
+TERMS_VERSION = "2026-12-10"
+# 개인정보 처리방침 문의처 (화면설계서 8-2, 정책 문서 2-6). 12-11 M: 🔶 예시 주소로 넣어 둠.
+# 실제 팀 메일이 생기면 여기 한 줄만 바꾼다. example.com은 예시 전용 주소라 메일이 가지 않는다.
+PRIVACY_CONTACT: str | None = "beautyarchive.team@example.com"
+
+# 루틴 (공통규칙 1.5, 12-10 확정). 순서가 화면·응답 순서다.
+ROUTINE_TYPES = ("main", "sub1", "sub2")
+ROUTINE_LABELS = {"main": "메인 루틴", "sub1": "서브 루틴 1", "sub2": "서브 루틴 2"}
+ROUTINE_STEPS = ("cleanser", "toner", "ampoule", "lotion/cream", "suncare")  # 제품 category 값 그대로
+CATEGORY_LABELS = {"cleanser": "클렌저", "toner": "토너", "ampoule": "앰플", "lotion/cream": "로션/크림", "suncare": "선케어"}
+
+# 실행 환경. 배포 서버의 .env에는 APP_ENV=production 을 적는다.
+APP_ENV = os.getenv("APP_ENV", "dev")
+# 개발용 화면 미리보기(/dev/preview)는 배포가 아닐 때만 켠다 (backend/dev/preview.py)
+DEV_PREVIEW_ENABLED = APP_ENV != "production"
+# 모의 소셜 로그인(code 값을 그대로 회원 번호로 씀)은 개발에서만. 배포에서 켜면 남의 계정으로 로그인할 수 있음 (H-4 검토)
+MOCK_LOGIN_ENABLED = APP_ENV != "production"
+# 지금 받는 소셜 로그인 제공자 (12-10 결정: 카카오)
+SOCIAL_PROVIDERS = ("kakao",)
 
 # 화면 템플릿과 정적 파일 위치 (공통규칙 4.1)
 FRONTEND_DIR = BASE_DIR / "frontend"

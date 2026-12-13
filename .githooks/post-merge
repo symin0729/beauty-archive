@@ -1,0 +1,124 @@
+#!/bin/sh
+# 최신본을 받은 뒤(git pull, git merge) 터미널에 두 가지를 보여 준다.
+# 1. 📢 새 소식: 이번에 받은 것 중 **다른 사람이 작업 기록에 새로 적은 줄** (진행 상황 공유)
+#    - docs/team/*.md 작업 기록 표(| 12-11 | 한 일 | 다른 사람이 알 것 |)에서 이번 pull로 새로 생긴 줄만
+#    - "다른 사람이 알 것"에 나(이니셜)나 "모두"가 있으면 👉 표시
+# 2. 📬 나에게 온 요청: 요청함 표에서 받는 사람이 나(또는 "모두")이고 상태가 "끝남"이 아닌 줄
+# - 나 = 지금 브랜치 이름 feature/work_<이니셜> 의 이니셜 (H, J, M)
+# - 화면에 보여 주기만 하고 아무 파일도 바꾸지 않는다.
+# 설치(저장소마다 한 번, pre-commit과 같음): git config core.hooksPath .githooks
+# 직접 실행해 보기: sh .githooks/post-merge
+#   다른 사람 입장: BA_ME=H sh .githooks/post-merge
+#   새 소식을 어느 커밋부터 볼지: BA_SINCE=HEAD~3 sh .githooks/post-merge  (기본: pull 바로 전 = ORIG_HEAD)
+
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+cd "$ROOT" || exit 0
+
+ME="$BA_ME"
+if [ -z "$ME" ]; then
+  BRANCH=$(git symbolic-ref --short -q HEAD)
+  case "$BRANCH" in
+    feature/work_*) ME=${BRANCH#feature/work_} ;;
+    *) exit 0 ;;
+  esac
+fi
+
+TAB=$(printf '\t')
+LINE="━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+# ── 1. 📢 새 소식 (다른 사람 작업 기록에 이번에 새로 생긴 줄) ──
+SINCE="${BA_SINCE:-ORIG_HEAD}"
+NEWS=""   # 한 줄에 소식 하나: 이니셜<TAB>날짜<TAB>한 일<TAB>알 것<TAB>파일<TAB>줄
+if git rev-parse -q --verify "$SINCE" >/dev/null 2>&1; then
+  ADDED=$(git diff --no-color -U0 "$SINCE" HEAD -- docs/team/ 2>/dev/null | awk '
+    /^\+\+\+ b\// { file = substr($0, 7); next }
+    /^\+\| *[0-9][0-9]?-[0-9][0-9]? *\|/ { print file "\t" substr($0, 2) }')
+  NEWS=$(printf '%s\n' "$ADDED" | while IFS="$TAB" read -r FILE ROWTEXT; do
+    [ -n "$FILE" ] || continue
+    WHO=$(basename "$FILE"); WHO=${WHO%%_*}
+    [ "$WHO" = "$ME" ] && continue   # 내가 적은 건 빼기
+    ROWNO=$(grep -nF -- "$ROWTEXT" "$FILE" 2>/dev/null | head -1 | cut -d: -f1)
+    printf '%s\n' "$ROWTEXT" | awk -F'|' -v who="$WHO" -v file="$FILE" -v row="$ROWNO" '
+      function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); gsub(/\*\*/, "", s); return s }
+      { print who "\t" trim($2) "\t" trim($3) "\t" trim($4) "\t" file "\t" row }'
+  done)
+fi
+
+if [ -n "$NEWS" ]; then
+  NCOUNT=$(printf '%s\n' "$NEWS" | grep -c .)
+  echo ""
+  echo "$LINE"
+  echo "📢 새 소식 ${NCOUNT}개 (이번에 받은 다른 사람 작업 기록)"
+  echo "$LINE"
+  printf '%s\n' "$NEWS" | while IFS="$TAB" read -r WHO DAY DID NOTE FILE ROWNO; do
+    [ -n "$WHO" ] || continue
+    MARK="  "
+    case "$NOTE" in *"$ME"*|*모두*) MARK="👉" ;; esac
+    echo ""
+    echo "$MARK ${WHO}님 · $DAY · $DID"
+    case "$NOTE" in ""|없음) ;; *) echo "     알 것: $NOTE" ;; esac
+    [ -n "$ROWNO" ] && echo "     자세히: $FILE:$ROWNO"
+  done
+  echo ""
+  echo "  👉 표시는 나(또는 모두)에게 하는 말이에요. AI에게 \"새 소식 중 내가 할 일 알려줘\"라고 하면 정리해 줘요."
+  echo "$LINE"
+  echo ""
+fi
+
+# ── 2. 📬 나에게 온 요청 ──
+LIST=""   # 한 줄에 요청 하나: 번호<TAB>날짜<TAB>보낸 사람<TAB>내용<TAB>파일<TAB>줄
+for FILE in docs/team/*.md; do
+  [ -f "$FILE" ] || continue
+  NAME=$(basename "$FILE")
+  FROM=${NAME%%_*}
+  ROWS=$(awk -F'|' -v me="$ME" -v from="$FROM" -v file="$FILE" '
+    function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+    /^\| *[A-Z]-[0-9]+ *\|/ {
+      id = trim($2); day = trim($3); to = trim($4); req = trim($5); state = trim($6)
+      if (index(to, me) == 0 && index(to, "모두") == 0) next
+      if (index(state, "끝남") > 0) next
+      gsub(/\*\*/, "", req)
+      sub(/ *\(아래 "[^"]*"\)/, "", req)
+      sub(/, *아래 .*\)$/, ")", req)
+      print id "\t" day "\t" from "\t" req "\t" file "\t" NR
+    }' "$FILE")
+  [ -n "$ROWS" ] && LIST="$LIST$ROWS
+"
+done
+
+[ -n "$LIST" ] || exit 0
+
+COUNT=$(printf '%s' "$LIST" | grep -c .)
+IDS=$(printf '%s' "$LIST" | cut -f1 | paste -sd, - | sed 's/,/, /g')
+FILES=$(printf '%s' "$LIST" | cut -f5 | sort -u | paste -sd, - | sed 's/,/, /g')
+
+echo ""
+echo "$LINE"
+echo "📬 ${ME}님께 온 요청이 ${COUNT}개 있어요 (아직 끝나지 않은 것)"
+echo "$LINE"
+
+N=0
+printf '%s' "$LIST" | while IFS="$TAB" read -r ID DAY FROM REQ FILE ROW; do
+  [ -n "$ID" ] || continue
+  N=$((N + 1))
+  DETAIL=$(grep -n "^### $ID 자세히" "$FILE" | head -1 | cut -d: -f1)
+  echo ""
+  echo "[$N] $ID  ·  ${FROM}님이 보냄  ·  $DAY"
+  echo "    무엇: $REQ"
+  if [ -n "$DETAIL" ]; then
+    echo "    자세히 읽기: $FILE:$DETAIL   (\"### $ID 자세히\" 부분)"
+  else
+    echo "    자세히 읽기: $FILE:$ROW   (요청함 표의 $ID 줄)"
+  fi
+done
+
+echo ""
+echo "👉 이렇게 하세요"
+echo "  1. AI에게 아래 문장을 그대로 붙여 넣으세요."
+echo "     \"$FILES 에서 나에게 온 요청 $IDS 의 '자세히' 부분을 읽고, 내가 할 일을 한 단계씩 쉽게 알려줘\""
+echo "  2. 하나를 끝내면 AI에게: \"(번호) 처리했다고 내 작업 기록에 적어줘\"  (예: $(printf '%s' "$LIST" | head -1 | cut -f1) 처리)"
+echo "  3. 이 목록을 다시 보고 싶으면 AI에게: \"나에게 온 요청 보여줘\""
+echo "  ※ 파일은 VS Code 등에서 위 '자세히 읽기' 경로를 Ctrl(Mac은 Cmd)+클릭하면 그 줄로 바로 열려요."
+echo "$LINE"
+echo ""
+exit 0

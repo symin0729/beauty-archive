@@ -1,0 +1,17 @@
+field,code,label,order
+skin_type,dry,건성,1
+skin_type,oily,지성,2
+skin_type,combination,복합성,3
+skin_type,normal,중성,4
+sensitivity,sensitive,민감성,1
+sensitivity,normal,일반 피부,2
+sensitivity,unknown,잘 모르겠음,3
+skin_concerns,acne,여드름·트러블,1
+skin_concerns,sebum,피지·블랙헤드,2
+skin_concerns,dehydration,속건조,3
+skin_concerns,pigmentation,잡티·색소침착,4
+skin_concerns,wrinkle,주름·탄력,5
+skin_concerns,pore,모공,6
+skin_concerns,skin_tone,피부톤,7
+skin_concerns,dead_skin,각질,8
+skin_concerns,other,기타(직접 입력),9

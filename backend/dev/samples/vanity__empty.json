@@ -1,0 +1,89 @@
+{
+  "_설명": "화장대가 비어 있을 때 (vanity_count 0). 닉네임도 없음. 화면설계서 8-4 예외 표. + routine(지금 루틴 탭), mode, errors 🔶",
+  "nickname": null,
+  "routines": [
+    {
+      "routine_type": "main",
+      "steps": [
+        {
+          "category": "cleanser",
+          "product": null
+        },
+        {
+          "category": "toner",
+          "product": null
+        },
+        {
+          "category": "ampoule",
+          "product": null
+        },
+        {
+          "category": "lotion/cream",
+          "product": null
+        },
+        {
+          "category": "suncare",
+          "product": null
+        }
+      ],
+      "count": 0
+    },
+    {
+      "routine_type": "sub1",
+      "steps": [
+        {
+          "category": "cleanser",
+          "product": null
+        },
+        {
+          "category": "toner",
+          "product": null
+        },
+        {
+          "category": "ampoule",
+          "product": null
+        },
+        {
+          "category": "lotion/cream",
+          "product": null
+        },
+        {
+          "category": "suncare",
+          "product": null
+        }
+      ],
+      "count": 0
+    },
+    {
+      "routine_type": "sub2",
+      "steps": [
+        {
+          "category": "cleanser",
+          "product": null
+        },
+        {
+          "category": "toner",
+          "product": null
+        },
+        {
+          "category": "ampoule",
+          "product": null
+        },
+        {
+          "category": "lotion/cream",
+          "product": null
+        },
+        {
+          "category": "suncare",
+          "product": null
+        }
+      ],
+      "count": 0
+    }
+  ],
+  "other_products": [],
+  "vanity_count": 0,
+  "routine": "main",
+  "mode": null,
+  "errors": {}
+}

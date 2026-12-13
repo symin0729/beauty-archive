@@ -1,0 +1,132 @@
+{# 7-7 로딩 및 스플래시 화면 컴포넌트 (화면설계서 7-7, H 시안 반영). 관리: H #}
+<div id="splash-overlay" class="splash-overlay">
+  <div class="brand-fixed-hero">
+    <div class="symbol-container">
+      <div class="circle circle-pink"></div>
+      <div class="circle circle-blue"></div>
+    </div>
+    <h1 class="brand-wordmark">
+      <span class="char-pink">B</span>eauty <span class="char-blue">A</span>rchive
+    </h1>
+  </div>
+  <div class="splash-footer">
+    &copy; 2026 ROUTINERS
+  </div>
+</div>
+
+<style>
+  .splash-overlay {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    height: 100vh;
+    height: 100dvh;
+    background-color: var(--color-bg-page, #FAF8F5);
+    z-index: 9999;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.25s ease-out, visibility 0.25s;
+    box-shadow: 0 0 16px rgba(0, 0, 0, 0.04);
+  }
+
+  .splash-overlay.fade-out {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .splash-overlay .brand-fixed-hero {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    transform: translateY(-95px);
+    text-align: center;
+  }
+
+  .splash-overlay .symbol-container {
+    position: relative;
+    width: 60px;
+    height: 36px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    isolation: isolate;
+  }
+
+  .splash-overlay .circle {
+    position: absolute;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    mix-blend-mode: multiply;
+  }
+
+  .splash-overlay .circle-pink {
+    left: 6px;
+    background-color: var(--brand-pink, #FFA3A1);
+    animation: splashUnfoldLeft 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .splash-overlay .circle-blue {
+    right: 6px;
+    background-color: var(--brand-blue, #769FE5);
+    animation: splashUnfoldRight 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes splashUnfoldLeft {
+    0% {
+      opacity: 0;
+      transform: translateX(10px) scale(0.92);
+    }
+    100% {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+  }
+
+  @keyframes splashUnfoldRight {
+    0% {
+      opacity: 0;
+      transform: translateX(-10px) scale(0.92);
+    }
+    100% {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+  }
+
+  .splash-overlay .brand-wordmark {
+    margin: 14px 0 0;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.6px;
+    color: #1F2120;
+    line-height: 1.2;
+  }
+
+  .splash-overlay .char-pink {
+    color: var(--brand-pink, #FFA3A1);
+  }
+
+  .splash-overlay .char-blue {
+    color: var(--brand-blue, #769FE5);
+  }
+
+  .splash-overlay .splash-footer {
+    position: absolute;
+    bottom: 28px;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #8E8E93;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+  }
+</style>

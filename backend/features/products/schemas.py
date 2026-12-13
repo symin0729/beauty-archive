@@ -1,0 +1,85 @@
+"""products 기능의 응답 모양 (공통규칙 3.2, API 명세서 3-1·3-3·4-1). `/docs`에 그대로 나온다."""
+
+from pydantic import BaseModel
+
+
+class ProductSummary(BaseModel):
+    """3-1 제품 카드용"""
+
+    product_id: int
+    product_name: str
+    brand: str
+    category: str
+    volume: str | None
+    image_url: str | None
+    verification_status: str | None
+
+
+class ProductSearch(BaseModel):
+    """4-1 제품 검색 결과"""
+
+    items: list[ProductSummary]
+    total: int
+    page: int
+    size: int
+
+
+class IngredientItem(BaseModel):
+    ingredient_order: int
+    raw_ingredient_name: str
+    ingredient_id: int | None
+    standard_name: str | None
+    mapping_status: str
+    is_functional_ingredient: bool = False  # v2.0: 기능성 고시 성분 11개 중 하나 (비교 표 🟣 색칠)
+
+
+class FunctionalTag(BaseModel):
+    function_id: str
+    function_name: str
+    ingredient_names: list[str]
+    is_estimated: bool
+    source_id: int | None
+
+
+class AllergenItem(BaseModel):
+    allergen_id: int
+    allergen_name: str
+    raw_ingredient_name: str
+
+
+class SourceInfo(BaseModel):
+    source_url: str | None
+    accessed_at: str | None
+
+
+class OilIngredients(BaseModel):
+    """v2.4 오일류 4줄 (공통규칙 1.5 oil_type): 종류별 전성분 원문 이름, 원문 순서. 없으면 []."""
+
+    oil: list[str] = []
+    essential_oil: list[str] = []
+    silicone: list[str] = []
+    solubilizer: list[str] = []
+
+
+class ProductFacts(BaseModel):
+    """3-3 제품 한 개의 사실 정보 (판정 없음)"""
+
+    product: ProductSummary
+    product_version: str | None
+    ingredients_raw: str | None
+    ingredients: list[IngredientItem]
+    functional_check_status: str
+    functional_checked_at: str | None
+    functional_tags: list[FunctionalTag]
+    allergens: list[AllergenItem]
+    fragrance_status: str
+    fragrance_names: list[str] = []  # v2.0: 23번 `향료`로 연결된 성분의 원문 이름, 원문 순서
+    oil_ingredients: OilIngredients | None = None  # v2.4: 전성분이 없으면 null (예전 저장 기록도 null)
+    general_tags: None = None
+    source: SourceInfo | None
+
+
+class ProductDetail(ProductFacts):
+    """4-2 = ProductFacts + 지금 사용자의 화장대에 있는지"""
+
+    in_vanity: bool

@@ -1,0 +1,14 @@
+{
+  "_설명": "검색 결과가 없을 때: '찾는 제품이 아직 등록되지 않았어요.'",
+  "items": [],
+  "total": 0,
+  "page": 1,
+  "size": 20,
+  "q": "없는제품",
+  "purpose": "vanity",
+  "has_more": false,
+  "next_page_url": "/search?purpose=vanity&q=%EB%9D%BC%EC%9A%B4%EB%93%9C%EB%9E%A9&page=2",
+  "vanity_product_ids": [],
+  "category": null,
+  "routine_type": null
+}

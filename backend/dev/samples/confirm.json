@@ -1,0 +1,10 @@
+{
+  "_설명": "내 정보 전체 지우기 확인 화면 (화면설계서 7-4, API 명세서 5-2 확인 화면). [모두 지우기]는 action 주소로 hidden 값을 붙여 POST, [취소]는 cancel_url 링크.",
+  "message": "내 정보를 모두 지울까요? 프로필, 화장대 제품 12개, 루틴, 분석·비교 기록이 모두 지워지고 되돌릴 수 없어요.",
+  "action": "/me/delete",
+  "confirm_label": "모두 지우기",
+  "hidden": [
+    { "name": "confirmed", "value": "yes" }
+  ],
+  "cancel_url": "/profile"
+}

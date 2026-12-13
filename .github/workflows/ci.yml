@@ -1,0 +1,47 @@
+# 자동 검사 (CI)
+# PR을 올리거나 고칠 때, develop·main에 합쳐질 때 GitHub가 알아서 돌린다.
+# 하는 일: Python 3.11 준비 → requirements.txt 설치 → seed 검사 → 테스트 전체
+# 결과는 PR 화면에 ✅ / ❌ 로 보인다. ❌면 "Details"를 눌러 어느 단계에서 멈췄는지 본다.
+# 안내: docs/00_팀작업방식.md 4장 "PR에 자동 검사 결과가 뜨면"
+
+name: 자동 검사
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+# 같은 PR에 새로 올리면 앞의 검사는 멈추고 최신 것만 돌린다
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: seed 검사 + 테스트
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v4
+
+      - name: Python 3.11 준비
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: 패키지 설치 (requirements.txt)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: seed 검사 (data/scripts/check_seed.py)
+        run: python data/scripts/check_seed.py
+
+      - name: 테스트 전체 (pytest)
+        run: python -m pytest -q

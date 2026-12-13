@@ -1,0 +1,144 @@
+{# S-01-2 제품 상세 화면: 제품 기본 정보, 기능성 정보, 알레르기 유발 성분, 전성분 목록 #}
+{% extends "base.html" %}
+{% import "common/_macros.html" as ui %}
+{% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'home' %}
+{% set p = product.product if (product is defined and product.product is defined) else (product if (product is defined and product.product_name is defined) else (p if p is defined else none)) %}
+{% set in_vanity = in_vanity if in_vanity is defined else (product.in_vanity if (product is defined and product.in_vanity is defined) else false) %}
+{% block title %}{{ p.product_name if p else '제품 상세' }} — Beauty Archive{% endblock %}
+{% block page_title %}제품 상세{% endblock %}
+{% block content %}
+{% if p %}
+<div class="product-detail-layout">
+  {# 1. 제품 상단 요약 카드 #}
+  <section class="card product-detail-hero">
+    <div class="product-detail-hero-body">
+      <img 
+        class="product-detail-img" 
+        src="{{ p.image_url if p.image_url else '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" 
+        alt="{{ p.product_name }}"
+        onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'"
+      >
+      <div class="product-detail-hero-info">
+        <div class="product-brand">{{ p.brand }}</div>
+        <h2 class="product-detail-name">{{ p.product_name }}</h2>
+        <div class="product-meta">
+          {{ ui.category_name(p.category) }}{% if p.volume %} &middot; {{ p.volume }}{% endif %}
+        </div>
+      </div>
+    </div>
+
+    {# 액션 버튼 (화장대 추가 / 비교 담기) #}
+    <div class="product-detail-actions">
+      {% if in_vanity %}
+        <span class="pill pill-in-vanity">내 화장대에 있어요</span>
+      {% else %}
+        <form method="post" action="/vanity/add" class="product-detail-add-form">
+          <input type="hidden" name="product_id" value="{{ p.product_id }}">
+          <button type="submit" class="btn btn-primary btn-block">+ 내 화장대에 추가</button>
+        </form>
+      {% endif %}
+      <a href="/search?purpose=compare&base_product_id={{ p.product_id }}" class="btn btn-secondary btn-block">이 제품으로 비교하기</a>
+    </div>
+  </section>
+
+  {# 2. 기능성 성분 정보 #}
+  {% set funcs = functional_tags if functional_tags is defined else (product.functional_tags if product is defined and product.functional_tags is defined else []) %}
+  <section class="card product-detail-section">
+    <div class="section-heading">
+      <h3>보고된 기능성 정보</h3>
+      {% set f_status = functional_check_status if functional_check_status is defined else (product.functional_check_status if product is defined else '') %}
+      {% if f_status == 'registered' or f_status == 'confirmed' %}
+        <span class="pill pill-success">보고 완료</span>
+      {% elif f_status == 'not_registered' %}
+        <span class="pill">해당 없음</span>
+      {% elif f_status == 'unconfirmed' %}
+        <span class="pill">확인 전</span>
+      {% endif %}
+    </div>
+    {% if funcs and funcs|length > 0 %}
+      <ul class="functional-tag-list">
+        {% for tag in funcs %}
+        <li class="functional-tag-item">
+          <div class="functional-tag-header">
+            <strong>{{ tag.function_name }}</strong>
+            {% if tag.is_estimated %}
+              <span class="pill pill-subtle">성분 기반 추정</span>
+            {% endif %}
+          </div>
+          {% if tag.ingredient_names %}
+          <div class="functional-tag-ingredients muted text-small">
+            관련 성분: {{ tag.ingredient_names|join(', ') }}
+          </div>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="text-small muted">등록된 식약처 고시 기능성 정보가 없어요.</p>
+    {% endif %}
+  </section>
+
+  {# 3. 주의 성분 및 알레르기 유발 성분 #}
+  {% set allergen_items = allergens if allergens is defined else (product.allergens if product is defined and product.allergens is defined else []) %}
+  {% set frag = fragrance_status if fragrance_status is defined else (product.fragrance_status if product is defined else 'none') %}
+  <section class="card product-detail-section">
+    <div class="section-heading">
+      <h3>향료 및 알레르기 유발 성분</h3>
+    </div>
+    <div class="fragrance-status-row">
+      <span class="muted text-small">향료 첨가 여부:</span>
+      <strong>
+        {% if frag == 'listed' or frag == 'added' %}향료 표기
+        {% elif frag == 'not_listed' or frag == 'none' %}미표기 (무향료 추정)
+        {% else %}미확인{% endif %}
+      </strong>
+    </div>
+
+    {% if allergen_items and allergen_items|length > 0 %}
+    <div class="allergen-alert-box">
+      <p class="allergen-alert-title">식약처 고시 알레르기 유발 성분 ({{ allergen_items|length }}건)</p>
+      <ul class="allergen-list">
+        {% for a in allergen_items %}
+        <li>{{ a.allergen_name }} <span class="muted text-small">({{ a.raw_ingredient_name }})</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% else %}
+    <p class="text-small muted" style="margin-top: 8px;">검출된 식약처 고시 알레르기 성분이 없어요.</p>
+    {% endif %}
+  </section>
+
+  {# 4. 전성분 목록 #}
+  {% set ing_items = ingredients if ingredients is defined else (product.ingredients if product is defined and product.ingredients is defined else []) %}
+  {% set ing_raw = ingredients_raw if ingredients_raw is defined else (product.ingredients_raw if product is defined else '') %}
+  <section class="card product-detail-section">
+    <div class="section-heading">
+      <h3>전성분 ({{ ing_items|length if ing_items else (ing_raw.split(',')|length if ing_raw else 0) }}개)</h3>
+    </div>
+    {% if ing_items and ing_items|length > 0 %}
+    <ol class="ingredients-list">
+      {% for item in ing_items %}
+      <li class="ingredient-item">
+        <span class="ingredient-order">{{ item.ingredient_order }}</span>
+        <span class="ingredient-name">{{ item.raw_ingredient_name }}</span>
+        {% if item.standard_name and item.standard_name != item.raw_ingredient_name %}
+          <span class="ingredient-standard muted text-small">({{ item.standard_name }})</span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% elif ing_raw %}
+    <p class="ingredients-raw text-small">{{ ing_raw }}</p>
+    {% else %}
+    <p class="text-small muted">등록된 전성분 정보가 없어요.</p>
+    {% endif %}
+  </section>
+</div>
+{% else %}
+<div class="empty-state">
+  <img src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="" class="empty-state-symbol">
+  <p>제품 정보를 찾을 수 없어요.</p>
+  <a href="/search" class="btn btn-primary" style="margin-top: 16px;">제품 검색으로 돌아가기</a>
+</div>
+{% endif %}
+{% endblock %}
