@@ -139,13 +139,25 @@
 .search-category-row select { max-width: 240px; font-size: 14px; height: 48px; }
 .search-feedback { min-height: 20px; margin-top: 10px; font-size: 13px; color: #626773; }
 
-/* 모바일 최상위 화면은 심볼과 내 정보만 남긴다. PC 브랜드는 그대로 둔다. */
+/* 모바일 최상위 화면은 심볼과 내 정보만 남긴다. PC 브랜드는 그대로 둔다. (홈 화면은 영문 워드마크 노출) */
 .app-shell .brand-strip .mobile-account-link { display: none; }
 @media (max-width: 899px) {
   .app-shell .brand-strip { justify-content: space-between; height: 56px; min-height: 56px; }
   .app-shell .brand-strip .brand-wordmark-image { display: none; }
   .app-shell .brand-strip .mobile-account-link { display: inline-flex; gap: 6px; color: #505562; font-size: 13px; }
   .mobile-account-link svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  
+  /* 홈 화면(S-00-H): 모바일 상단 바에서도 공식 영문 워드마크(B 핑크 #FFA3A1, A 블루 #769FE5) 노출 */
+  .screen-home .brand-strip .brand-wordmark-image {
+    display: block;
+    width: 118px;
+    height: auto;
+  }
+}
+@media (max-width: 360px) {
+  .screen-home .brand-strip .brand-wordmark-image {
+    width: 104px;
+  }
 }
 
 /* 카테고리와 입력칸을 하나의 검색창으로 묶고 바로 아래에 상품을 펼친다. */
@@ -205,11 +217,11 @@
 
 /* ─── 홈 및 상세 화면 반응형 보완 (관리: H) ───────────────────────── */
 @media (min-width: 900px) {
-  .home-shortcuts-grid { grid-template-columns: repeat(2, 1fr); }
-  .home-category-grid { gap: 12px; }
-  .category-chip { padding: 16px 8px; }
-  .category-chip-icon { font-size: 24px; }
-  .category-chip-label { font-size: 13px; }
+  .home-category-grid { gap: 14px; }
+  .category-icon-box { border-radius: 18px; }
+  .category-label { font-size: 13px; }
+  .home-product-card-scroll { flex: 0 0 190px; width: 190px; }
+  .home-archive-card { flex: 0 0 230px; width: 230px; }
   .product-detail-hero-body { gap: 24px; }
   .product-detail-img { width: 120px; height: 120px; }
   .product-detail-actions { flex-direction: row; }
@@ -218,7 +230,6 @@
 }
 
 @media (max-width: 480px) {
-  .category-chip-label { font-size: 11px; }
-  .category-chip { padding: 10px 2px; }
+  .category-label { font-size: 11px; }
   .mobile-account-link span { display: none; }
 }
