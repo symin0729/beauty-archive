@@ -14,6 +14,20 @@
 .app-shell-detail .header-title { font-size: 18px; }
 .app-shell .bottom-tab, .app-shell .bottom-action-bar { max-width: none; }
 .app-shell .bottom-action-bar { padding-inline: 20px; }
+
+/* 가상 키보드 활성화 시 모바일 하단 탭 및 고정 액션바 숨김 (공통 정책) */
+@media (max-width: 899px) {
+  body.keyboard-open .bottom-tab,
+  body.keyboard-open .bottom-action-bar {
+    display: none !important;
+  }
+}
+
+.form-input,
+.app-shell .search-combobox input[type="search"] {
+  scroll-margin-top: 72px;
+  scroll-margin-bottom: 72px;
+}
 .app-shell:has(.bottom-action-bar.with-tab) .page { padding-bottom: calc(172px + env(safe-area-inset-bottom, 0px)); }
 .app-shell:has(.bottom-action-bar:not(.with-tab)) .page { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
 .app-shell .form-input { font-size: 16px; }
