@@ -52,12 +52,14 @@ def archive_data(db_session):
             "(20, 'oil', '스쿠알렌에 수소를 첨가한 탄화수소이다.', 7)"
         ))
 
-        # 6. 트랙 A: 기능성화장품 인정 (미백: 확정, 주름: 추정)
+        # 6. 트랙 A: 기능성화장품 인정 (미백: 확정/verified, 주름: 추정/verified, 자외선: rejected, 미검토: in_review)
         db.execute(text(
             "INSERT INTO functional_cosmetics_claim (product_id, functional_category_id, api_efficacy_text, active_ingredient, is_estimated, "
             "mapping_status, verification_status, taxonomy_version) VALUES "
             "(1, 'FT01', '피부의 미백에 도움을 준다.', '나이아신아마이드', 0, 'mapped', 'verified', '1.0'), "
-            "(2, 'FT02', '피부의 주름개선에 도움을 준다.', '나이아신아마이드', 1, 'mapped', 'verified', '1.0')"
+            "(2, 'FT02', '피부의 주름개선에 도움을 준다.', '나이아신아마이드', 1, 'mapped', 'verified', '1.0'), "
+            "(3, 'FT03', '자외선으로부터 피부를 보호한다.', '나이아신아마이드', 0, 'mapped', 'rejected', '1.0'), "
+            "(3, 'FT01', '피부의 미백에 도움을 준다.', '나이아신아마이드', 0, 'mapped', 'in_review', '1.0')"
         ))
 
         # 7. 기능 마스터 (GT01: 보습, GT02: 피부장벽)
@@ -102,12 +104,13 @@ def test_api_ingredient_detail_tracks_and_cas(client, archive_data):
     assert res["cas_no"] == "98-92-0"
     assert "니코틴아마이드" in res["aliases"]
 
-    # 트랙 A: 확정 1건, 추정 1건
+    # 트랙 A: verified 상태인 확정 1건, 추정 1건만 조회 (rejected, in_review는 제외)
     track_a = res["track_a"]
     assert len(track_a) == 2
     claims = {t["function_name"]: t["is_estimated"] for t in track_a}
     assert claims["미백"] == 0
     assert claims["주름 개선"] == 1
+    assert "자외선 차단" not in claims
 
     # 트랙 B: verified 1건만 노출, rejected는 절대 노출되지 않음
     track_b = res["track_b"]

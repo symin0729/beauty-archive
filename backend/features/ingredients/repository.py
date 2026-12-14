@@ -97,7 +97,7 @@ def select_track_a(db: Session, standard_name: str) -> list[dict]:
            OR fcc.active_ingredient LIKE :pat1 
            OR fcc.active_ingredient LIKE :pat2 
            OR fcc.active_ingredient LIKE :pat3)
-          AND fcc.verification_status != 'rejected'
+          AND fcc.verification_status = 'verified'
     """
     rows = db.execute(
         text(sql),

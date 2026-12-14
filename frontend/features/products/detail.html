@@ -64,10 +64,18 @@
         <li class="functional-tag-item">
           <div class="functional-tag-header">
             <strong>{{ tag.function_name }}</strong>
+            {% if tag.spf or tag.pa %}
+              <span class="pill pill-subtle">{% if tag.spf %}SPF{{ tag.spf }}{% endif %}{% if tag.spf and tag.pa %} {% endif %}{% if tag.pa %}PA{{ tag.pa }}{% endif %}</span>
+            {% endif %}
             {% if tag.is_estimated %}
               <span class="pill pill-subtle">성분 기반 추정</span>
             {% endif %}
           </div>
+          {% if tag.mfds_report_nos %}
+          <div class="functional-tag-meta text-small muted" style="margin-top: 2px;">
+            식약처 보고번호 {{ tag.mfds_report_nos|join(', ') }}
+          </div>
+          {% endif %}
           {% if tag.ingredient_names %}
           <div class="functional-tag-ingredients muted text-small">
             관련 성분: {{ tag.ingredient_names|join(', ') }}

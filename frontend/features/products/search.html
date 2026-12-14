@@ -118,6 +118,25 @@
           <span class="muted search-results-count" role="status">{{ total }}개</span>
         </div>
 
+        {% if purpose == 'explore' and ingredient_items and ingredient_items|length > 0 %}
+        <section class="search-ingredient-section card" aria-label="성분 검색 결과" style="margin-bottom: var(--space-4, 16px); padding: var(--space-3, 12px) var(--space-4, 16px); background: var(--color-bg-subtle, #f8fafc); border: 1px solid var(--color-border-subtle, #e2e8f0); border-radius: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span style="font-size: 13px; font-weight: 600; color: var(--color-text-main, #1e293b);">성분 검색 결과 ({{ ingredient_total }}개)</span>
+            {% if ingredient_search_url %}
+            <a href="{{ ingredient_search_url }}" class="text-link" style="font-size: 12px; color: var(--color-primary, #356AE6); text-decoration: none;">성분 더 보기 →</a>
+            {% endif %}
+          </div>
+          <div class="search-ingredient-chips" style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin;">
+            {% for ing in ingredient_items %}
+            <a href="/ingredients/{{ ing.ingredient_id }}" class="pill" style="white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: #fff; border: 1px solid var(--color-border-subtle, #cbd5e1); border-radius: 20px; font-size: 12px; color: var(--color-text-main, #334155);">
+              <strong>{{ ing.standard_name }}</strong>
+              <span class="muted" style="font-size: 11px; color: var(--color-text-muted, #64748b);">제품 {{ ing.product_count }}개</span>
+            </a>
+            {% endfor %}
+          </div>
+        </section>
+        {% endif %}
+
         <div class="product-list product-grid" id="product-grid">
           {% for p in items if q or category %}
           <article class="card search-result">
@@ -141,6 +160,11 @@
                 <span>{{ ui.category_name(p.category) }}</span>
                 {% if p.volume %}<span> · {{ p.volume }}</span>{% endif %}
               </div>
+              {% if p.matched_ingredient %}
+              <div class="grid-card-matched-ingredient" style="margin-top: 4px;">
+                <span class="pill pill-subtle" style="font-size: 11px; color: var(--color-primary, #356AE6); background: #eff6ff; border: 1px solid #dbeafe; border-radius: 4px; padding: 2px 6px; display: inline-block;">{{ p.matched_ingredient }} 포함</span>
+              </div>
+              {% endif %}
             </div>
             <div class="card-footer grid-card-action">
               {% if purpose == 'vanity' %}
