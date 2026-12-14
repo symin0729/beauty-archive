@@ -243,6 +243,7 @@
   .product-detail-actions { flex-direction: row; }
   .product-detail-actions form { flex: 1; }
   .product-detail-actions .btn { flex: 1; }
+  .product-detail-actions .pill-in-vanity { flex: 1; text-align: center; }
 }
 
 @media (max-width: 480px) {

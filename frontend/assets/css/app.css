@@ -3037,6 +3037,160 @@ a, button, input, summary {
   margin-top: 4px;
 }
 
+/* ─── 태그 B (원료적 효능) ────────────────────────── */
+.pill-track-b {
+  background: #F0F4FF;
+  color: #2D55B8;
+  border: 1px solid #D6E3FF;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.track-b-disclaimer {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  margin-top: 10px;
+}
+
+.track-b-disclaimer-icon {
+  font-size: 14px;
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+
+.track-b-disclaimer p {
+  margin: 0;
+  color: #475569;
+  line-height: 1.45;
+  font-size: 12.5px;
+}
+
+.track-b-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.track-b-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 13px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.track-b-chip:hover {
+  background: #F1F5F9;
+  border-color: #CBD5E1;
+}
+
+.track-b-chip.is-active {
+  background: #2563EB;
+  border-color: #2563EB;
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.2);
+}
+
+.track-b-chip-count {
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.track-b-panels {
+  margin-top: 12px;
+}
+
+.track-b-panel {
+  display: none;
+  padding: 14px;
+  background: #F8FAFC;
+  border: 1px solid #EDF2F7;
+  border-radius: 10px;
+}
+
+.track-b-panel.is-active {
+  display: block;
+}
+
+.track-b-panel-header {
+  font-size: 13px;
+  color: #1E293B;
+  margin-bottom: 10px;
+}
+
+.track-b-ingredient-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.track-b-ingredient-item {
+  padding: 10px 12px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+}
+
+.track-b-ing-main {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.track-b-ing-name {
+  font-weight: 600;
+  font-size: 13px;
+  color: #0F172A;
+}
+
+.track-b-paper-link {
+  font-size: 12px;
+  color: #2563EB;
+  text-decoration: none;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 6px;
+  background: #EFF6FF;
+  border-radius: 4px;
+  transition: background 0.15s ease;
+}
+
+.track-b-paper-link:hover {
+  background: #DBEAFE;
+  text-decoration: underline;
+}
+
+.track-b-evidence-text {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #64748B;
+  line-height: 1.5;
+}
+
 .fragrance-status-row {
   display: flex;
   align-items: center;
@@ -3065,6 +3219,30 @@ a, button, input, summary {
   font-size: 13px;
   color: #7F1D1D;
   line-height: 1.5;
+}
+
+.allergen-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.allergen-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: #FEE2E2;
+  color: #991B1B;
+  border-radius: 6px;
+  font-size: 12px;
+  border: 1px solid #FECACA;
+}
+
+.allergen-raw-name {
+  color: #B91C1C;
+  font-size: 11px;
 }
 
 .ingredients-list {

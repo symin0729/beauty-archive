@@ -17,6 +17,7 @@
         class="product-detail-img" 
         src="{{ p.image_url if p.image_url else '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" 
         alt="{{ p.product_name }}"
+        loading="lazy"
         onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'"
       >
       <div class="product-detail-hero-info">
@@ -79,6 +80,81 @@
     {% endif %}
   </section>
 
+  {# 2-1. 원료적 효능 (태그 B) #}
+  {% set g_tags = general_tags if general_tags is defined else (product.general_tags if product is defined and product.general_tags is defined else none) %}
+  <section class="card product-detail-section track-b-section">
+    <div class="section-heading">
+      <h3>원료적 효능</h3>
+      <span class="pill pill-track-b">문헌 근거</span>
+    </div>
+    <div class="track-b-disclaimer">
+      <span class="track-b-disclaimer-icon">ℹ️</span>
+      <p class="text-small">원료(성분) 자체의 효능 정보예요. 이 제품의 효과를 뜻하지는 않아요.</p>
+    </div>
+
+    {% if g_tags is not none %}
+      {% if g_tags and g_tags|length > 0 %}
+        <div class="track-b-chips" role="tablist" aria-label="원료적 효능 태그">
+          {% for tag in g_tags %}
+          <button 
+            type="button" 
+            class="track-b-chip{% if loop.first %} is-active{% endif %}" 
+            data-tag-target="track-b-panel-{{ tag.function_id }}"
+            aria-selected="{% if loop.first %}true{% else %}false{% endif %}"
+          >
+            <span class="track-b-chip-name">{{ tag.function_name }}</span>
+            <span class="track-b-chip-count">{{ tag.ingredients|length if tag.ingredients is defined else tag.ingredient_names|length }}</span>
+          </button>
+          {% endfor %}
+        </div>
+
+        <div class="track-b-panels">
+          {% for tag in g_tags %}
+          <div 
+            id="track-b-panel-{{ tag.function_id }}" 
+            class="track-b-panel{% if loop.first %} is-active{% endif %}"
+          >
+            <div class="track-b-panel-header">
+              <strong>{{ tag.function_name }} 관련 연구가 있는 성분</strong>
+            </div>
+            <ul class="track-b-ingredient-list">
+              {% if tag.ingredients is defined and tag.ingredients %}
+                {% for ing in tag.ingredients %}
+                <li class="track-b-ingredient-item">
+                  <div class="track-b-ing-main">
+                    <span class="track-b-ing-name">{{ ing.raw_ingredient_name }}</span>
+                    {% if ing.source_url %}
+                    <a href="{{ ing.source_url }}" target="_blank" rel="noopener noreferrer" class="track-b-paper-link" title="PubMed 문헌 새 창으로 열기">
+                      문헌 보기 (PubMed) ↗
+                    </a>
+                    {% endif %}
+                  </div>
+                  {% if ing.evidence_summary %}
+                  <p class="track-b-evidence-text text-small muted">{{ ing.evidence_summary }}</p>
+                  {% endif %}
+                </li>
+                {% endfor %}
+              {% else %}
+                {% for ing_name in tag.ingredient_names %}
+                <li class="track-b-ingredient-item">
+                  <div class="track-b-ing-main">
+                    <span class="track-b-ing-name">{{ ing_name }}</span>
+                  </div>
+                </li>
+                {% endfor %}
+              {% endif %}
+            </ul>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-small muted" style="margin-top: 12px;">검토된 원료적 효능 성분이 없어요.</p>
+      {% endif %}
+    {% else %}
+      <p class="text-small muted" style="margin-top: 12px;">전성분 정보가 없어 확인할 수 없어요.</p>
+    {% endif %}
+  </section>
+
   {# 3. 주의 성분 및 알레르기 유발 성분 #}
   {% set allergen_items = allergens if allergens is defined else (product.allergens if product is defined and product.allergens is defined else []) %}
   {% set frag = fragrance_status if fragrance_status is defined else (product.fragrance_status if product is defined else 'unknown') %}
@@ -99,14 +175,19 @@
     {% if allergen_items and allergen_items|length > 0 %}
     <div class="allergen-alert-box">
       <p class="allergen-alert-title">식약처 고시 알레르기 유발 성분 ({{ allergen_items|length }}건)</p>
-      <ul class="allergen-list">
+      <div class="allergen-chips">
         {% for a in allergen_items %}
-        <li>{{ a.allergen_name }} <span class="muted text-small">({{ a.raw_ingredient_name }})</span></li>
+        <span class="allergen-chip">
+          <strong>{{ a.allergen_name }}</strong>
+          {% if a.raw_ingredient_name and a.raw_ingredient_name != a.allergen_name %}
+            <span class="allergen-raw-name">({{ a.raw_ingredient_name }})</span>
+          {% endif %}
+        </span>
         {% endfor %}
-      </ul>
+      </div>
     </div>
     {% else %}
-    <p class="text-small muted" style="margin-top: 8px;">검출된 식약처 고시 알레르기 성분이 없어요.</p>
+    <p class="text-small muted" style="margin-top: 8px;">전성분 기준 알레르기 유발 성분 표기 없음</p>
     {% endif %}
   </section>
 
@@ -193,6 +274,32 @@
     } catch (_) {}
 
     // 3. 그 외(직접 방문, 외부 링크 등)는 서버에서 검증된 safe back_url(기본 /search?purpose=explore)로 이동
+  });
+
+  // 4. 원료적 효능 태그 칩 클릭/탭 전환 인터랙션
+  const trackBChips = document.querySelectorAll('.track-b-chip');
+  trackBChips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      const targetId = chip.getAttribute('data-tag-target');
+      const targetPanel = document.getElementById(targetId);
+      if (!targetPanel) return;
+
+      const isAlreadyActive = chip.classList.contains('is-active');
+
+      trackBChips.forEach(function (c) {
+        c.classList.remove('is-active');
+        c.setAttribute('aria-selected', 'false');
+      });
+      document.querySelectorAll('.track-b-panel').forEach(function (p) {
+        p.classList.remove('is-active');
+      });
+
+      if (!isAlreadyActive) {
+        chip.classList.add('is-active');
+        chip.setAttribute('aria-selected', 'true');
+        targetPanel.classList.add('is-active');
+      }
+    });
   });
 })();
 </script>
