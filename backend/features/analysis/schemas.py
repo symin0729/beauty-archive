@@ -60,7 +60,7 @@ class RawName(BaseModel):
 
 
 class FunctionalIngredientOverlap(BaseModel):
-    """같은 기능성 고시 성분(11개)이 2개 이상 제품에 있음. raw_names는 제품별 전성분 원문(함량 포함)"""
+    """같은 기능성 고시 성분(공통규칙 2.5, 기능성 데이터 주성분 기준)이 2개 이상 제품에 있음. raw_names는 제품별 전성분 원문(함량 포함)"""
     ingredient_id: int
     standard_name: str
     product_ids: list[int]

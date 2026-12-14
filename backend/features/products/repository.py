@@ -122,6 +122,20 @@ def select_ingredients(db: Session, product_id: int) -> list[dict]:
     return [dict(r) for r in rows]
 
 
+def select_active_ingredient_texts(db: Session) -> list[str]:
+    """모든 제품의 기능성 주성분 칸(active_ingredient, `|` 구분) 값. 빈칸과 식약처 대조에서 취소된(rejected) 줄은 뺀다."""
+    return list(db.execute(text(
+        "SELECT DISTINCT active_ingredient FROM functional_cosmetics_claim "
+        "WHERE COALESCE(active_ingredient, '') <> '' AND COALESCE(verification_status, '') <> 'rejected'"
+    )).scalars().all())
+
+
+def select_ingredient_names(db: Session) -> list[dict]:
+    """성분 사전의 표준 이름과 다른 표기 (기능성 주성분 이름 맞추기용)."""
+    rows = db.execute(text("SELECT standard_name, aliases FROM ingredient")).mappings().all()
+    return [dict(r) for r in rows]
+
+
 def select_functional_claims(db: Session, product_id: int) -> list[dict]:
     rows = db.execute(
         text(
@@ -164,18 +178,20 @@ def select_oil_ingredients(db: Session, product_id: int) -> list[dict]:
 
 
 def select_general_tags(db: Session, product_id: int) -> list[dict]:
-    """제품별 태그 B (데이터 약속 3-9·3-10). **검토 끝난(`verified`) 성분-태그만**, 태그 번호 → 전성분 원문 순서."""
+    """제품별 태그 B (데이터 약속 3-9·3-10). **검토 끝난(`verified`) 성분-태그만**, 태그 번호 → 전성분 원문 순서.
+
+    v3.4: 성분-태그마다 문헌 근거 요약(`evidence_summary`)도 함께.
+    """
     rows = db.execute(
         text(
-            "SELECT pg.function_id, f.function_name, pg.ingredient_id, i.standard_name, pg.raw_ingredient_name, "
-            "inf.evidence_summary, MIN(pi.ingredient_order) AS first_order "
+            "SELECT pg.function_id, f.function_name, pg.raw_ingredient_name, inf.evidence_summary, "
+            "MIN(pi.ingredient_order) AS first_order "
             "FROM product_general_tag pg "
             "JOIN ingredient_function inf ON inf.ingredient_id = pg.ingredient_id AND inf.function_id = pg.function_id "
             "JOIN function f ON f.function_id = pg.function_id "
-            "LEFT JOIN ingredient i ON i.ingredient_id = pg.ingredient_id "
             "LEFT JOIN product_ingredient pi ON pi.product_id = pg.product_id AND pi.ingredient_id = pg.ingredient_id "
             "WHERE pg.product_id = :pid AND inf.verification_status = 'verified' "
-            "GROUP BY pg.function_id, f.function_name, pg.ingredient_id, i.standard_name, pg.raw_ingredient_name, inf.evidence_summary "
+            "GROUP BY pg.function_id, f.function_name, pg.ingredient_id, pg.raw_ingredient_name, inf.evidence_summary "
             "ORDER BY pg.function_id, first_order, pg.ingredient_id"
         ),
         {"pid": product_id},

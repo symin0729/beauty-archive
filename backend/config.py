@@ -19,7 +19,7 @@ DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'beauty_arch
 
 # 분석 결과에 붙는 버전 (API 명세서 4-8, 4-11 예시와 같은 형식)
 DATA_VERSION = "2026-12-13.2"  # 12-13 J-6: 오일류 파일 2개 (.1: J-2 태그 B·기능성 새 칸)
-RULE_VERSION = "0.2.0"  # 12-13 J1: 루틴 분석 🟠 = 같은 기능성 태그·고시 성분, 🟡 = 제외된 제품이 있을 때만
+RULE_VERSION = "0.3.0"  # 12-14: 고시 성분을 식약처 기능성 데이터 주성분 기준으로 (공통규칙 2.5). 0.2.0(12-13 J1): 🟠 = 같은 기능성 태그·고시 성분 11개, 🟡 = 제외된 제품이 있을 때만
 # 루틴 분석 기능성 태그를 검토 끝난(verified) 줄만 셀지 (J-4 답 B). J M-13이 12-14 오전까지 안 끝나면
 # 발표판은 False(모든 줄 세기)로 바꾸고, 끝나면 True로 되돌린다 (planning/05 질문 3)
 FUNCTIONAL_TAGS_VERIFIED_ONLY = True

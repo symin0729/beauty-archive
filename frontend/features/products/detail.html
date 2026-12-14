@@ -103,7 +103,7 @@
             aria-selected="{% if loop.first %}true{% else %}false{% endif %}"
           >
             <span class="track-b-chip-name">{{ tag.function_name }}</span>
-            <span class="track-b-chip-count">{{ tag.ingredients|length if tag.ingredients is defined else tag.ingredient_names|length }}</span>
+            <span class="track-b-chip-count">{{ tag.evidences|length if tag.evidences is defined else (tag.ingredients|length if tag.ingredients is defined else tag.ingredient_names|length) }}</span>
           </button>
           {% endfor %}
         </div>
@@ -118,7 +118,18 @@
               <strong>{{ tag.function_name }} 관련 연구가 있는 성분</strong>
             </div>
             <ul class="track-b-ingredient-list">
-              {% if tag.ingredients is defined and tag.ingredients %}
+              {% if tag.evidences is defined and tag.evidences %}
+                {% for ev in tag.evidences %}
+                <li class="track-b-ingredient-item">
+                  <div class="track-b-ing-main">
+                    <span class="track-b-ing-name">{{ ev.raw_ingredient_name }}</span>
+                  </div>
+                  {% if ev.evidence_summary %}
+                  <p class="track-b-evidence-text text-small muted">{{ ev.evidence_summary }}</p>
+                  {% endif %}
+                </li>
+                {% endfor %}
+              {% elif tag.ingredients is defined and tag.ingredients %}
                 {% for ing in tag.ingredients %}
                 <li class="track-b-ingredient-item">
                   <div class="track-b-ing-main">

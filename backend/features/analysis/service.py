@@ -39,7 +39,7 @@ def overlap_report(facts: list[dict], verified_tags: set[tuple[int, str]] | None
     """AC-04·AC-09·AC-14: 제품별 중복 제거, 미매핑·제외 범위를 보존.
 
     결정표 J1 (12-13 팀 결정, planning/05):
-    - 🟠 overlap_found = 같은 기능성 태그 또는 같은 고시 성분 11개가 2개 이상 제품에 있음 (functional.py)
+    - 🟠 overlap_found = 같은 기능성 태그 또는 같은 고시 성분(공통규칙 2.5)이 2개 이상 제품에 있음 (functional.py)
     - 🟡 partial = 전성분이 없거나 검수가 안 끝나 분석에서 뺀 제품이 있음. 성분 미연결은 missing에만 적음
     - 공통 성분(정제수 등)은 판정에 쓰지 않고 common_ingredients에 그대로 보여 줌 (화면은 접기)
     - verified_tags: 셀 기능성 태그. None이면 모든 태그 (analyze_routine이 설정에 따라 넘김)

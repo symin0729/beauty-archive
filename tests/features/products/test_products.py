@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy import text
 
 from backend.features.products.ingredient_text import split_ingredients, strip_marks
+from backend.features.products.service import functional_ingredient_names
 
 
 @pytest.fixture
@@ -201,7 +202,8 @@ def test_general_tags_verified_only(client, products, db_session):
         ))
         db.execute(text(
             "INSERT INTO ingredient_function (ingredient_id, function_id, evidence_summary, source_id, verification_status) VALUES "
-            "(6, 'GT01', '근거', 8, 'verified'), (12, 'GT01', '근거', 8, 'verified'), (12, 'GT02', '근거', 8, 'verified'), "
+            "(6, 'GT01', '히알루론산 근거', 8, 'verified'), (12, 'GT01', '판테놀 보습 근거', 8, 'verified'), "
+            "(12, 'GT02', '판테놀 장벽 근거', 8, 'verified'), "
             "(40, 'GT03', '[근거 약함] 근거', 8, 'rejected')"
         ))
         db.execute(text(
@@ -215,17 +217,21 @@ def test_general_tags_verified_only(client, products, db_session):
             "function_id": "GT01",
             "function_name": "보습",
             "ingredient_names": ["판테놀", "소듐하이알루로네이트(1%)"],
+            "evidences": [
+                {"raw_ingredient_name": "판테놀", "evidence_summary": "판테놀 보습 근거"},
+                {"raw_ingredient_name": "소듐하이알루로네이트(1%)", "evidence_summary": "히알루론산 근거"},
+            ],
             "ingredients": [
                 {
                     "ingredient_id": 12,
                     "raw_ingredient_name": "판테놀",
-                    "evidence_summary": "근거",
+                    "evidence_summary": "판테놀 보습 근거",
                     "source_url": "https://pubmed.ncbi.nlm.nih.gov/28503966/",
                 },
                 {
                     "ingredient_id": 6,
                     "raw_ingredient_name": "소듐하이알루로네이트(1%)",
-                    "evidence_summary": "근거",
+                    "evidence_summary": "히알루론산 근거",
                     "source_url": "https://pubmed.ncbi.nlm.nih.gov/23467280/",
                 },
             ],
@@ -234,21 +240,22 @@ def test_general_tags_verified_only(client, products, db_session):
             "function_id": "GT02",
             "function_name": "피부장벽",
             "ingredient_names": ["판테놀"],
+            "evidences": [{"raw_ingredient_name": "판테놀", "evidence_summary": "판테놀 장벽 근거"}],
             "ingredients": [
                 {
                     "ingredient_id": 12,
                     "raw_ingredient_name": "판테놀",
-                    "evidence_summary": "근거",
+                    "evidence_summary": "판테놀 장벽 근거",
                     "source_url": "https://pubmed.ncbi.nlm.nih.gov/28503966/",
                 },
             ],
         },
-    ]  # GT03 진정은 rejected라 안 보임
+    ]  # GT03 진정은 rejected라 근거도 안 보임 (v3.4: 태그마다 같은 성분이라도 그 태그의 근거)
     assert client.get("/api/products/310").json()["general_tags"] is None  # 전성분 없음
 
 
 def test_functional_ingredient_flag(client, products, db_session):
-    """비교 표 🟣: 기능성 고시 성분 11개(표준 이름)면 true, 그 밖·미연결은 false."""
+    """비교 표 🟣: 식약처 기능성 데이터 주성분 칸에 나온 성분(표준 이름)이면 true, 그 밖·미연결은 false."""
     with db_session() as db:
         db.execute(text("INSERT INTO ingredient (ingredient_id, standard_name) VALUES (7, '나이아신아마이드')"))
         db.execute(text(
@@ -258,6 +265,26 @@ def test_functional_ingredient_flag(client, products, db_session):
         db.commit()
     flags = {i["raw_ingredient_name"]: i["is_functional_ingredient"] for i in client.get("/api/products/8").json()["ingredients"]}
     assert flags == {"정제수": False, "1,2-헥산다이올": False, "리날룰(0.01%)": False, "향료": False, "나이아신아마이드(5%)": True}
+
+
+def test_functional_ingredient_names_from_data(products, db_session):
+    """12-14: 기능성 고시 성분 목록은 주성분 칸에서 만든다. 띄어쓰기 무시, 표기 차이 짝, 다른 표기, 취소(rejected) 줄은 뺌."""
+    with db_session() as db:
+        db.execute(text(
+            "INSERT INTO ingredient (ingredient_id, standard_name, aliases) VALUES "
+            "(134, '디에칠아미노하이드록시벤조일헥실벤조에이트', NULL), (121, '3-O-에틸아스코빅애씨드', NULL), "
+            "(50, '에칠헥실트리아존', NULL), (51, '옥토크릴렌', NULL), (52, '호모살레이트', '호모살리실레이트')"
+        ))
+        db.execute(text(
+            "INSERT INTO functional_cosmetics_claim (product_id, functional_category_id, api_efficacy_text, active_ingredient, "
+            "is_estimated, source_id, mapping_status, verification_status, taxonomy_version) VALUES "
+            "(15, 'FT03', '자외선 차단', '디에칠아미노하이드록시벤조일헥실 벤조에이트|3-O-에칠아스코베이트|호모살리실레이트', 0, 1, 'mapped', 'verified', '1.0'), "
+            "(500, 'FT03', '자외선 차단', '옥토크릴렌', 0, 1, 'mapped', 'rejected', '1.0')"
+        ))
+        db.commit()
+        names = functional_ingredient_names(db)
+    # 아데노신·나이아신아마이드(제품 8 주성분)는 이 가짜 성분 사전에 없어서 빠짐. 에칠헥실트리아존은 주성분 칸에 없어서 빠짐
+    assert names == {"디에칠아미노하이드록시벤조일헥실벤조에이트", "3-O-에틸아스코빅애씨드", "호모살레이트"}
 
 
 def test_unknown_product(client, products):
