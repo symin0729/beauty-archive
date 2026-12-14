@@ -48,3 +48,36 @@ def test_search_ux_elements(guest_client, db_session):
     assert r_cmp_with_base.status_code == 200
     assert '비교에 담기' in r_cmp_with_base.text
 
+
+def test_suncare_quick_chip_markup(guest_client):
+    r = guest_client.get('/search?purpose=explore')
+    assert r.status_code == 200
+    # Option A: suncare category chip must not contain data-quick-query="선케어"
+    assert 'data-quick-category="suncare"' in r.text
+    assert 'data-quick-query="선케어"' not in r.text
+
+
+def test_product_detail_back_url_safety(guest_client, db_session):
+    from urllib.parse import quote
+    from tests.features.analysis.test_flow import seed_products
+    seed_products(db_session)
+
+    # 1. Safe internal back_url is preserved
+    safe_url = '/search?purpose=explore&category=suncare&page=2'
+    r_safe = guest_client.get(f'/products/1?back_url={quote(safe_url)}')
+    assert r_safe.status_code == 200
+    assert '/search?purpose=explore' in r_safe.text
+    assert 'category=suncare' in r_safe.text
+
+    # 2. Open redirect attempts are rejected and fallback to /search?purpose=explore
+    r_evil1 = guest_client.get('/products/1?back_url=https://evil.com')
+    assert r_evil1.status_code == 200
+    assert 'evil.com' not in r_evil1.text
+    assert 'href="/search?purpose=explore"' in r_evil1.text
+
+    r_evil2 = guest_client.get('/products/1?back_url=//evil.com/hack')
+    assert r_evil2.status_code == 200
+    assert 'evil.com' not in r_evil2.text
+    assert 'href="/search?purpose=explore"' in r_evil2.text
+
+

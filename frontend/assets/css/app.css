@@ -1928,11 +1928,11 @@ a, button, input, summary {
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 48px;
+  min-height: 44px;
   background: #FFFFFF;
   border: 1.5px solid #E2E4EB;
   border-radius: 9999px;
-  padding: 0 16px;
+  padding: 0 6px 0 16px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -1942,26 +1942,24 @@ a, button, input, summary {
   box-shadow: 0 0 0 3px rgba(53, 106, 230, 0.12);
 }
 
-.home-search-icon {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: var(--color-action, #356AE6);
-  stroke-width: 2;
-  stroke-linecap: round;
-  flex-shrink: 0;
-  margin-right: 10px;
-}
-
 .home-search-box input[type="search"] {
   flex: 1;
   border: none;
   outline: none;
   background: transparent;
   font-size: 14px;
+  line-height: 1.4;
   color: var(--color-text);
   font-family: inherit;
-  padding: 12px 0;
+  padding: 10px 0;
+  -webkit-appearance: none;
+}
+
+.home-search-box input[type="search"]::-webkit-search-decoration,
+.home-search-box input[type="search"]::-webkit-search-cancel-button,
+.home-search-box input[type="search"]::-webkit-search-results-button,
+.home-search-box input[type="search"]::-webkit-search-results-decoration {
+  display: none;
 }
 
 .home-search-box input[type="search"]::placeholder {
@@ -1983,12 +1981,17 @@ a, button, input, summary {
   cursor: pointer;
   padding: 0;
   flex-shrink: 0;
+  margin-left: 8px;
   transition: background-color 0.15s ease, transform 0.1s ease;
 }
 
 .home-search-submit-btn:hover {
   background: var(--color-action-hover, #2854BF);
   transform: scale(1.04);
+}
+
+.home-search-submit-btn:active {
+  transform: scale(0.96);
 }
 
 .home-search-submit-btn svg {

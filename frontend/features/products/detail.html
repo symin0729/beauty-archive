@@ -2,6 +2,7 @@
 {% extends "base.html" %}
 {% import "common/_macros.html" as ui %}
 {% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'home' %}
+{% set back_url = back_url|default('/search?purpose=explore', true) %}
 {% set p = product.product if (product is defined and product.product is defined) else (product if (product is defined and product.product_name is defined) else (p if p is defined else none)) %}
 {% set in_vanity = in_vanity if in_vanity is defined else (product.in_vanity if (product is defined and product.in_vanity is defined) else false) %}
 {% block title %}{{ p.product_name if p else '제품 상세' }} — Beauty Archive{% endblock %}
@@ -160,4 +161,39 @@
   <a href="/search" class="btn btn-primary" style="margin-top: 16px;">제품 검색으로 돌아가기</a>
 </div>
 {% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const backBtn = document.querySelector('.header-back');
+  if (!backBtn) return;
+
+  backBtn.addEventListener('click', function (e) {
+    // 1. 동일 origin의 /search 페이지에서 진입한 경우 브라우저 히스토리 뒤로가기로 자연스럽게 복귀
+    if (document.referrer) {
+      try {
+        const refUrl = new URL(document.referrer);
+        if (refUrl.origin === location.origin && refUrl.pathname === '/search') {
+          e.preventDefault();
+          history.back();
+          return;
+        }
+      } catch (_) {}
+    }
+
+    // 2. sessionStorage에 동일 서비스 내 직전 검색 URL이 안전하게 저장된 경우 복귀
+    try {
+      const savedUrl = sessionStorage.getItem('beauty_archive_search_url');
+      if (savedUrl && savedUrl.startsWith('/search')) {
+        e.preventDefault();
+        location.assign(savedUrl);
+        return;
+      }
+    } catch (_) {}
+
+    // 3. 그 외(직접 방문, 외부 링크 등)는 서버에서 검증된 safe back_url(기본 /search?purpose=explore)로 이동
+  });
+})();
+</script>
 {% endblock %}

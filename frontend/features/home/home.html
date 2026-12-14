@@ -13,10 +13,6 @@
       <input type="hidden" name="purpose" value="explore">
       <div class="home-search-box">
         <label for="home-search-input" class="sr-only">제품명, 브랜드, 성분을 검색해 보세요</label>
-        <svg class="home-search-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="10.5" cy="10.5" r="6.5"/>
-          <path d="m16 16 5 5"/>
-        </svg>
         <input 
           id="home-search-input" 
           name="q" 
@@ -24,9 +20,10 @@
           placeholder="제품명, 브랜드, 성분을 검색해 보세요" 
           autocomplete="off"
         >
-        <button type="submit" class="home-search-submit-btn" aria-label="검색">
+        <button type="submit" class="home-search-submit-btn" aria-label="검색" title="검색">
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2" fill="none"/>
+            <path d="m16 16 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
           </svg>
         </button>
       </div>

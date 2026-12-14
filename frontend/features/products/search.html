@@ -122,7 +122,7 @@
           {% for p in items if q or category %}
           <article class="card search-result">
             <div class="grid-card-img-wrap">
-              <a href="/products/{{ p.product_id }}" aria-label="{{ p.product_name }} 상세 보기" class="grid-card-img-link">
+              <a href="/products/{{ p.product_id }}{% if current_url %}?back_url={{ current_url|urlencode }}{% endif %}" aria-label="{{ p.product_name }} 상세 보기" class="grid-card-img-link" data-detail-link>
                 <img 
                   class="grid-card-img" 
                   src="{{ p.image_url if p.image_url else '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" 
@@ -134,7 +134,7 @@
             </div>
             <div class="grid-card-content">
               <div class="grid-card-brand">{{ p.brand }}</div>
-              <a href="/products/{{ p.product_id }}" class="grid-card-name-link">
+              <a href="/products/{{ p.product_id }}{% if current_url %}?back_url={{ current_url|urlencode }}{% endif %}" class="grid-card-name-link" data-detail-link>
                 <h4 class="grid-card-name">{{ p.product_name }}</h4>
               </a>
               <div class="grid-card-meta">
@@ -193,7 +193,7 @@
             <button type="button" class="tag-chip" data-quick-query="라운드랩">라운드랩</button>
             <button type="button" class="tag-chip" data-quick-query="독도 토너">독도 토너</button>
             <button type="button" class="tag-chip" data-quick-query="수분 크림">수분 크림</button>
-            <button type="button" class="tag-chip" data-quick-query="선케어" data-quick-category="suncare">선케어</button>
+            <button type="button" class="tag-chip" data-quick-category="suncare">선케어</button>
           </div>
         </div>
       {% endif %}
@@ -241,6 +241,7 @@
   let debounceTimer = null;
   let activeIndex = -1;
   let currentController = null;
+  let latestRequestSeq = 0;
   let composing = false;
 
   function showToast(message, isError) {
@@ -297,6 +298,12 @@
   }
 
   async function fetchSuggestions(val) {
+    if (val.length < 2) {
+      closeSuggestions();
+      return;
+    }
+
+    const thisSeq = ++latestRequestSeq;
     if (currentController) {
       currentController.abort();
     }
@@ -318,8 +325,10 @@
         signal: currentController.signal,
         headers: { 'Accept': 'application/json' }
       });
+      if (thisSeq !== latestRequestSeq) return;
       if (!res.ok) throw new Error('fetch error');
       const data = await res.json();
+      if (thisSeq !== latestRequestSeq) return;
       loading.hidden = true;
 
       const items = data.items || [];
@@ -350,7 +359,7 @@
         list.appendChild(li);
       });
     } catch (err) {
-      if (err.name !== 'AbortError') {
+      if (err.name !== 'AbortError' && thisSeq === latestRequestSeq) {
         loading.hidden = true;
         empty.textContent = '추천 검색어를 불러올 수 없어요.';
         empty.hidden = false;
@@ -384,26 +393,26 @@
     composing = false;
     updateTrailingSlot();
     const val = query.value.trim();
-    if (val) {
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(function () { fetchSuggestions(val); }, 200);
+    clearTimeout(debounceTimer);
+    if (val.length >= 2) {
+      debounceTimer = setTimeout(function () { fetchSuggestions(val); }, 250);
     } else {
       closeSuggestions();
     }
   });
 
-  query.addEventListener('input', function () {
+  query.addEventListener('input', function (e) {
     updateTrailingSlot();
-    if (composing) return;
+    if (composing || (e && e.isComposing)) return;
     const val = query.value.trim();
-    if (!val) {
-      closeSuggestions();
-      return;
-    }
     clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(function () {
-      fetchSuggestions(val);
-    }, 250);
+    if (val.length >= 2) {
+      debounceTimer = setTimeout(function () {
+        fetchSuggestions(val);
+      }, 250);
+    } else {
+      closeSuggestions();
+    }
   });
 
   query.addEventListener('keydown', function (e) {
@@ -453,15 +462,27 @@
     });
   });
 
-  document.querySelectorAll('[data-quick-query]').forEach(function (btn) {
+  document.querySelectorAll('[data-quick-query], [data-quick-category]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       const qVal = btn.getAttribute('data-quick-query');
       const catVal = btn.getAttribute('data-quick-category');
       if (qVal) {
         query.value = qVal;
         submittedQuery = qVal.trim();
+      } else {
+        query.value = '';
+        submittedQuery = '';
       }
-      if (catVal && categorySelect) categorySelect.value = catVal;
+      if (catVal && categorySelect) {
+        categorySelect.value = catVal;
+        categoryChips.forEach(function (c) {
+          if (c.getAttribute('data-category') === catVal) {
+            c.classList.add('active');
+          } else {
+            c.classList.remove('active');
+          }
+        });
+      }
       updateTrailingSlot();
       closeSuggestions();
       form.submit();
@@ -480,6 +501,42 @@
     updateTrailingSlot();
     closeSuggestions();
   });
+
+  // 상세 페이지 이동 시 검색 상태 및 스크롤 위치 보존
+  document.addEventListener('click', function (e) {
+    const link = e.target.closest('[data-detail-link]');
+    if (!link) return;
+    try {
+      sessionStorage.setItem('beauty_archive_search_url', location.pathname + location.search);
+      sessionStorage.setItem('beauty_archive_search_scroll', String(window.scrollY));
+    } catch (_) {}
+  });
+
+  // 제품 목록 렌더링 완료 후 직전 스크롤 위치 복원
+  function restoreScrollPosition() {
+    try {
+      const savedUrl = sessionStorage.getItem('beauty_archive_search_url');
+      const savedScroll = sessionStorage.getItem('beauty_archive_search_scroll');
+      if (savedUrl && savedScroll && savedUrl === (location.pathname + location.search)) {
+        const scrollY = parseInt(savedScroll, 10);
+        if (!isNaN(scrollY) && scrollY > 0) {
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              window.scrollTo({ top: scrollY, behavior: 'instant' });
+            });
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', restoreScrollPosition);
+  } else {
+    restoreScrollPosition();
+  }
+
+  // 화장대에 추가 비동기 처리 및 중복 클릭 방지 (In-place feedback)
 
   // 화장대에 추가 비동기 처리 및 중복 클릭 방지 (In-place feedback)
   document.addEventListener('click', async function (e) {

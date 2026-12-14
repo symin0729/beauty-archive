@@ -211,8 +211,38 @@ def test_general_tags_verified_only(client, products, db_session):
         ))
         db.commit()
     assert client.get("/api/products/15").json()["general_tags"] == [
-        {"function_id": "GT01", "function_name": "보습", "ingredient_names": ["판테놀", "소듐하이알루로네이트(1%)"]},
-        {"function_id": "GT02", "function_name": "피부장벽", "ingredient_names": ["판테놀"]},
+        {
+            "function_id": "GT01",
+            "function_name": "보습",
+            "ingredient_names": ["판테놀", "소듐하이알루로네이트(1%)"],
+            "ingredients": [
+                {
+                    "ingredient_id": 12,
+                    "raw_ingredient_name": "판테놀",
+                    "evidence_summary": "근거",
+                    "source_url": "https://pubmed.ncbi.nlm.nih.gov/28503966/",
+                },
+                {
+                    "ingredient_id": 6,
+                    "raw_ingredient_name": "소듐하이알루로네이트(1%)",
+                    "evidence_summary": "근거",
+                    "source_url": "https://pubmed.ncbi.nlm.nih.gov/23467280/",
+                },
+            ],
+        },
+        {
+            "function_id": "GT02",
+            "function_name": "피부장벽",
+            "ingredient_names": ["판테놀"],
+            "ingredients": [
+                {
+                    "ingredient_id": 12,
+                    "raw_ingredient_name": "판테놀",
+                    "evidence_summary": "근거",
+                    "source_url": "https://pubmed.ncbi.nlm.nih.gov/28503966/",
+                },
+            ],
+        },
     ]  # GT03 진정은 rejected라 안 보임
     assert client.get("/api/products/310").json()["general_tags"] is None  # 전성분 없음
 

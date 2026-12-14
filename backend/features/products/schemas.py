@@ -64,12 +64,22 @@ class OilIngredients(BaseModel):
     solubilizer: list[str] = []
 
 
+class GeneralTagIngredient(BaseModel):
+    """v4.3 태그 B 성분 상세: 성분 ID, 원문 성분명, 문헌 근거 요약, 논문 링크"""
+
+    ingredient_id: int | None = None
+    raw_ingredient_name: str
+    evidence_summary: str | None = None
+    source_url: str | None = None
+
+
 class GeneralTag(BaseModel):
     """v3.0 태그 B (원료적 효능): 성분에 연구가 있다는 정보. 제품 효과가 아님 (공통규칙 1.4)"""
 
     function_id: str  # GT01~GT05
     function_name: str
     ingredient_names: list[str]  # 전성분 원문 이름, 원문 순서
+    ingredients: list[GeneralTagIngredient] = []  # v4.3: 각 성분별 근거 요약 및 문헌 링크
 
 
 class ProductFacts(BaseModel):
