@@ -1,0 +1,86 @@
+{
+  "_설명": "검색 전 처음 화면: 기능성 고시 성분·알레르기 유발 성분 묶음 (묶음은 앞 4개만 줄여 둠). API 명세서 5-2 /ingredients",
+  "items": [],
+  "total": 0,
+  "page": 1,
+  "size": 20,
+  "q": "",
+  "has_more": false,
+  "next_page_url": "/ingredients?q=&page=2",
+  "functional_ingredients": [
+    {
+      "ingredient_id": 7,
+      "standard_name": "나이아신아마이드",
+      "english_name": "Niacinamide",
+      "product_count": 786,
+      "is_functional_ingredient": true,
+      "allergen_name": null,
+      "oil_type": null
+    },
+    {
+      "ingredient_id": 11,
+      "standard_name": "아데노신",
+      "english_name": "Adenosine",
+      "product_count": 705,
+      "is_functional_ingredient": true,
+      "allergen_name": null,
+      "oil_type": null
+    },
+    {
+      "ingredient_id": 87,
+      "standard_name": "살리실릭애씨드",
+      "english_name": "Salicylic Acid",
+      "product_count": 106,
+      "is_functional_ingredient": true,
+      "allergen_name": null,
+      "oil_type": null
+    },
+    {
+      "ingredient_id": 96,
+      "standard_name": "티타늄디옥사이드",
+      "english_name": "Titanium Dioxide",
+      "product_count": 102,
+      "is_functional_ingredient": true,
+      "allergen_name": null,
+      "oil_type": null
+    }
+  ],
+  "allergen_ingredients": [
+    {
+      "ingredient_id": 38,
+      "standard_name": "리모넨",
+      "english_name": "Limonene",
+      "product_count": 265,
+      "is_functional_ingredient": false,
+      "allergen_name": "리모넨",
+      "oil_type": null
+    },
+    {
+      "ingredient_id": 43,
+      "standard_name": "리날룰",
+      "english_name": "Linalool",
+      "product_count": 233,
+      "is_functional_ingredient": false,
+      "allergen_name": "리날룰",
+      "oil_type": null
+    },
+    {
+      "ingredient_id": 97,
+      "standard_name": "시트로넬올",
+      "english_name": "Citronellol",
+      "product_count": 99,
+      "is_functional_ingredient": false,
+      "allergen_name": "시트로넬올",
+      "oil_type": null
+    },
+    {
+      "ingredient_id": 125,
+      "standard_name": "시트랄",
+      "english_name": "Citral",
+      "product_count": 89,
+      "is_functional_ingredient": false,
+      "allergen_name": "시트랄",
+      "oil_type": null
+    }
+  ]
+}

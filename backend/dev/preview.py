@@ -34,6 +34,8 @@ SCREENS = {
     "add": ("넣을 루틴 고르기", "features/vanity/add.html", "8-7"),
     "search": ("S-01-1·S-03 제품 검색", "features/products/search.html", "8-6·8-9"),
     "confirm": ("공통 확인 화면", "common/components/confirm.html", "7-4"),
+    "ingredients": ("성분 검색 (Should S9)", "features/ingredients/search.html", "H가 정함"),
+    "ingredient": ("성분 상세 (Should S9)", "features/ingredients/detail.html", "H가 정함"),
 }
 
 
