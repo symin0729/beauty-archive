@@ -20,6 +20,7 @@ from backend.common.auth import require_user_id
 from backend.common.db import get_db
 from backend.config import CATEGORY_LABELS
 from backend.common.templates import render
+from backend.features.ingredients import service as ingredients_service
 from backend.features.products import service
 from backend.features.vanity import service as vanity_service
 
@@ -50,6 +51,7 @@ def home_page(
     return render(request, HOME_TEMPLATE, {
         "items": result["items"],
         "vanity_product_ids": vanity_service.product_ids(db, user_id),
+        "featured_ingredients": ingredients_service.featured_ingredients(db),  # 성분 아카이브 카드 (S9, H-8)
     })
 
 

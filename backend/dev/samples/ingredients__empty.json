@@ -1,0 +1,12 @@
+{
+  "_설명": "검색 결과가 없을 때: '찾는 성분이 아직 등록되지 않았어요.'",
+  "items": [],
+  "total": 0,
+  "page": 1,
+  "size": 20,
+  "q": "없는성분",
+  "has_more": false,
+  "next_page_url": "/ingredients?q=%EC%97%86%EB%8A%94%EC%84%B1%EB%B6%84&page=2",
+  "functional_ingredients": [],
+  "allergen_ingredients": []
+}
