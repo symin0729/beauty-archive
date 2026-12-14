@@ -15,7 +15,13 @@ def save(db: Session, kind: str, user_id: int, result: dict) -> dict:
     values = {"user_id": user_id, "product_ids": json.dumps(ids), "result_json": "{}",
               "data_version": result["data_version"], "rule_version": result["rule_version"], "created_at": result["created_at"]}
     if kind == "analysis":
-        values.update(analysis_type="routine", routine_type=result["routine_type"], result_status=result["routine_report"]["result_status"])
+        replace = result.get("analysis_type") == "replace"
+        report = result["replaced_report"] if replace else result["routine_report"]  # API 4-8: replace면 #2의 상태
+        values.update(analysis_type="replace" if replace else "routine", routine_type=result["routine_type"],
+                      result_status=report["result_status"])
+        if replace:
+            values.update(replaced_product_id=result["replacement"]["before_product"]["product_id"],
+                          new_product_id=result["replacement"]["after_product"]["product_id"])
     else:
         values["base_product_id"] = result["base_product_id"]
     columns = ", ".join(values)
@@ -64,3 +70,16 @@ def delete(db: Session, kind: str, user_id: int, record_id: int) -> bool:
     )
     db.commit()
     return result.rowcount > 0
+
+
+def select_verified_claims(db: Session, product_ids: list[int]) -> set[tuple[int, str]]:
+    """검토 끝난(`verified`) 기능성 줄의 (제품 번호, 기능 번호). 루틴 분석 기능성 중복에서만 쓴다 (J-4 B)."""
+    if not product_ids:
+        return set()
+    marks = ", ".join(f":p{i}" for i in range(len(product_ids)))
+    rows = db.execute(
+        text(f"SELECT product_id, functional_category_id FROM functional_cosmetics_claim "
+             f"WHERE verification_status = 'verified' AND product_id IN ({marks})"),
+        {f"p{i}": pid for i, pid in enumerate(product_ids)},
+    ).all()
+    return {(r[0], r[1]) for r in rows}

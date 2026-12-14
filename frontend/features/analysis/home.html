@@ -43,6 +43,7 @@
   {% endif %}{% endfor %}
   {% if routine.count >= 2 %}
   <form action="/analysis/routine" method="post"><input type="hidden" name="routine_type" value="{{ routine.routine_type }}"><button class="btn btn-primary">{{ ROUTINE_LABELS[routine.routine_type] }} 분석하기</button></form>
+  <a class="btn btn-secondary u-mt-8" href="/replace?routine_type={{ routine.routine_type }}" style="display: block; text-align: center;">바꿔서 분석하기</a>
   {% else %}
   <p class="routine-empty">분석하려면 제품 1개를 더 추가하세요.</p>
   <a class="btn btn-secondary" href="/vanity?routine={{ routine.routine_type }}">루틴 구성하기</a>
@@ -62,7 +63,7 @@
       <h2>제품 간 비교하기</h2>
     </div>
     <p class="compare-entry-desc">
-      관심 있는 제품 2~3개의 성분 중복, 알레르기 유발 성분, 주의 성분을 한눈에 비교해 보세요.
+      관심 있는 제품 2~3개의 기능성, 알레르기, 향료, 오일류, 전성분을 나란히 비교해 보세요.
     </p>
     <div class="compare-entry-actions">
       <a class="btn btn-primary" href="/search?purpose=compare">비교할 제품 찾기 &amp; 담기</a>

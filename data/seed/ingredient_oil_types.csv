@@ -3,6 +3,7 @@
 37,oil,이 원료는 포화된 분지형 탄화수소이며 상어 간유 혹은 다른 천연 오일에 수소첨가하여 얻는다. 분자구조식 시성식 C30H62,7
 56,oil,이 원료는 해바라기 (Helianthus annuus)의 씨를 압착하여 얻은 오일이다.,7
 69,oil,이 원료는 세틸알코올과 2-에틸헥사노익애씨드의 에스터이다. 다음의 구조를 갖는다. 분자구조식 시성식 C24H48O2,7
+98,oil,이 원료는 마카다미아 Macadamia ternifolia의 씨에서 얻은 고정유(불휘발성 오일)이다.,7
 100,oil,이 원료는 사막 관목인 호호바 (Simmondsia Chinensis) 씨에서 추출하거나 압착하여 만든 불휘발성 오일에서 얻은 물질이다.,7
 114,oil,이 원료는 시어버터나무 Butyrospermum Parkii에서 추출한 것이다.,7
 120,oil,이 원료는 2-에틸헥실알코올과 팔미틱애씨드의 에스터이다. 주로 다음의 구조를 갖는다. 분자구조식 시성식 C24H48O2,7
@@ -22,6 +23,8 @@
 333,oil,이 원료는 카프릴릭 및 카프릭애씨드의 부틸렌글라이콜다이에스터의 혼합물이다.,7
 349,oil,이 원료는 쌀 (Oryza sativa)의 겨에서 얻은 오일이다.,7
 358,oil,이 원료는 아이소프로필알코올과 팔미틱애씨드의 에스터이다. 주로 다음의 구조를 갖는다. 분자구조식 시성식 C19H38O2,7
+368,oil,이 원료는 동백나무 Camellia Japonica의 씨에서 얻은 고정유(불휘발성 오일)이다.,7
+376,oil,이 원료는 퀸즈랜드넛 Macadamia integrifolia의 씨에서 얻은 고정유(불휘발성 오일)이다.,7
 377,oil,이 원료는 포도 (Vitis vinifera)의 씨를 압착하여 얻은 불휘발성 오일이다.,7
 384,oil,이 원료는 드럼스틱(Moringa oleifera)의 씨를 압착하여 얻은 오일이다.,7
 386,oil,이 원료는 주로 다음의 구조를 갖는 아이소프로필알코올과 미리스틱애씨드의 에스터이다. 분자구조식 시성식 C17H34O2,7
@@ -29,8 +32,10 @@
 445,oil,이 원료는 차나무(녹차) Camellia Sinensis의 씨로 부터 압축하여 얻은 오일이다.,7
 461,oil,이 원료는 주로 다음의 구조를 갖는 2-에틸헥실알코올과 스테아릭애씨드의 에스터이다. 분자구조식 시성식 C26H52O2,7
 465,oil,이 원료는 벤조익애씨드와 C12-15알코올의 에스터이다. R은 C12-15의 알킬 그룹이다. 분자구조식,7
+486,oil,이 원료는 아보카도(Persea gratissima)의 과육에서 압착하여 얻은 고정유이다.,7
 495,oil,이 원료는 다음의 구조를 갖는 유기화합물이다. 분자구조식 시성식 C18H36O2,7
 525,oil,"이 원료는 호호바오일, 하이드로제네이티드호호바오일 또는 이들 혼합물을 에스터교환반응(트랜스에스터화/인터에스터화)하여 얻은 에스터의 복합 혼합물이다.",7
+529,oil,이 원료는 살구나무(Apricot) Prunus armeniaca에서 얻은 커넬(속씨)을 압착하여 얻은 고정유(불휘발성 오일)이다.,7
 536,oil,이 원료는 잇꽃 (Carthamus tinctorius)의 씨에서 얻은 유성의 액이다.,7
 566,oil,이 원료는 비타민나무 Hippophae rhamnoides의 열매를 압착하여 얻은 오일이다.,7
 568,oil,이 원료는 주로 세틸알코올과 팔미틱애씨드의 에스터이다. 분자구조식 시성식 C32H64O2,7
@@ -43,6 +48,7 @@
 622,oil,이 원료는 바오밥나무 Adansonia digitata의 씨를 압착하여 얻은 오일이다.,7
 645,oil,이 원료는 식물성오일을 수소첨가하여 얻은 것이다.,7
 647,oil,이 원료는 다음의 구조를 갖는 지방족 알코올이다. 분자구조식 시성식 C16H34O,7
+670,oil,이 원료는 아르간 Argania spinosa의 커넬을 압착하여 얻은 고정유(불휘발성 오일)이다,7
 678,oil,이 원료는 오일팜(Palm) Elaeis guineensis에서 얻은 천연의 오일이다.,7
 689,oil,이 원료는 해바라기씨오일 지방산의 정제 회수과정에서 검화되지 않은 해바라기씨오일의 분획이다.,7
 704,oil,이 원료는 석유에서 얻은 탄화수소의 액상 혼합물이다.,7
@@ -50,9 +56,11 @@
 734,oil,"이 원료는 산, 효소 혹은 다른 방법으로 호호바에스터를 가수분해한 것이다.",7
 772,oil,이 원료는 헥실데카놀과 2-에틸헥사노익애씨드의 에스터이다. 분자구조식 시성식 C24H48O2,7
 774,oil,이 원료는 탄소수 13-15개의 알케인류 혼합물이다,7
+806,oil,이 원료는 코코넛야자(Coconut) Cocos nucifera의 씨를 압착하여 얻은 고정유(불휘발성 오일)이다.,7
 816,oil,이 원료는 호동 Calophyllum inophyllum의 씨를 압착하여 얻은 불휘발성 오일이다.,7
 819,oil,이 원료는 다음의 구조를 갖는 네오펜틸글라이콜과 데카노익애씨드의 다이에스터이다. 분자구조식 시성식 C25H48O4,7
 832,oil,이 원료는 스위트아몬드 (Prunus amygdalus dulcis)의 커넬에서 얻은 오일이다.,7
+856,oil,이 원료는 피마자 Ricinus communis의 씨로부터 얻은 고정유(불휘발성 오일)이다.,7
 863,oil,이 원료는 탄소 18-21개인 알킬사슬을 갖은 알케인의 혼합물이다.,7
 927,oil,이 원료는 다음의 구조를 갖는 카프릭애씨드와 프로필렌글라이콜의 다이에스터이다. 분자구조식 시성식 C23H44O4,7
 933,oil,이 원료는 알킬사슬에 15~19 개의 탄소를 갖는 알케인의 혼합물이다.,7
@@ -62,6 +70,8 @@
 1009,oil,이 원료는 탄소 13또는 14개인 알킬 사슬을 갖는 가지사슬형 지방족 탄화수소의 혼합물이다.,7
 1010,oil,이 원료는 대두 (Glycine max) 또는 돌콩 (Glycine soja) 중 검정콩을 압착하여 얻은 오일이다.,7
 1028,oil,이 원료는 로즈힙 Rosa canina의 열매에서 얻은 오일이다.,7
+1040,oil,이 원료는 비타민나무 Hippophae rhamnoides에서 얻은 고정유(불휘발성 오일)이다.,7
+1067,oil,이 원료는 에키움 플란타기네움 Echium plantagineum의 씨에서 얻은 고정유(불휘발성 오일)이다.,7
 1068,oil,이 원료는 다음의 구조를 갖는 유기화합물이다. 분자구조식,7
 1071,oil,이 원료는 유채(Rapeseed) Brassica campestris의 씨에서 추출된 오일이다.,7
 1084,oil,"이 원료는 카프릴릭애씨드, 카프릭애씨드 및 석시닉애씨드와 글리세린의 트라이에스터 혼합물이다.",7
@@ -90,6 +100,7 @@
 1350,oil,이 원료는 주로 다음의 구조를 갖는 에스터이다. 분자구조식 시성식 C52H102O4,7
 1351,oil,이 원료는 주로 아이소스테아릴알코올과 네오펜타노익애씨드의 에스터이다. 분자구조식 시성식 C23H46O2,7
 1352,oil,이 원료는 다음의 구조를 갖는 아이소트라이데실알코올과 아이소노나노익애씨드의 에스터이다. 분자구조식 시성식 C22H44O2,7
+1355,oil,이 원료는 양까막까치밥나무(Black Currant) Ribes nigrum의 씨에서 얻은 고정유(불휘발성 오일)이다.,7
 1362,oil,이 원료는 옥수수 (Zea Mays)의 배아에서 얻은 오일이다.,7
 1364,oil,이 원료는 올리브오일 지방산의 정제 회수에서 검화되지 않은 올리브오일의 분획이다.,7
 1365,oil,이 원료는 올리브오일과 피이지-8의 트랜스에스터화반응으로 얻은 복합 혼합물이다.,7
@@ -118,11 +129,13 @@
 1650,oil,이 원료는 Haematococcus pluvialis 에서 생성된 오일이다.,7
 1653,oil,이 원료는 다음의구조를 갖는 유기화합물이다. 분자구조식 시성식 C16H34O2,7
 1670,oil,이 원료는 검양옻나무 Rhus succedanea열매의 중과피에서 얻은 왁스이다.,7
+1677,oil,이 원료는 귀리(Oat) Avena sativa의 커넬을 압착하여 얻은 고정유(불휘발성 오일)이다.,7
 1678,oil,이 원료는 그린와틀(Acacia decurrens)의 꽃에서 얻은 왁스이다.,7
 1702,oil,이 원료는 라우릴알코올과 시트릭애씨드의 다이에스터이다. 주로 다음의 구조를 갖는다. 분자구조식 시성식 C30H56O7,7
 1708,oil,이 원료는 다음의 구조를 갖는 유기화합물이다. 분자구조식 시성식 C28H40O4,7
 1709,oil,이 원료는 다음의 구조를 갖는 유기화합물이다. 분자구조식 시성식 C17H34O3,7
 1719,oil,이 원료는 돌콩(Soybean) Glycine Soja 지방산의 정제 회수과정에서 검화되지 않은 콩의 분획이다.,7
+1722,oil,이 원료는 땅콩(Peanut) Arachis hypogaea의 재배품종의 하나 또는 그 이상의 커넬에서 얻은 정제된 고정유(불휘발성 오일)이다.,7
 1727,oil,이 원료는 라우릴알코올과 락틱애씨드의 에스터이다. 주로 다음의 구조를 갖는다. 분자구조식 시성식 C15H30O3,7
 1743,oil,이 원료는 마룰라 Sclerocarya birrea의 씨를 압착하여 얻은 오일이다.,7
 1760,oil,이 원료는 밀 (Triticum vulgare)의 배아를 압착 또는 추출하여 얻은 오일이다.,7
@@ -144,9 +157,11 @@
 1909,oil,이 원료는 카카오 (Cacao) Theobroma cacao의 씨에서 얻은 지방이다.,7
 1913,oil,"이 원료는 카프릴릭애씨드, 카프릭애씨드, 미리스틱애씨드 및 스테아릭애씨드와 글리세린의 트라이에스터 혼합물이다.",7
 1915,oil,이 원료는 칸데릴라(Candelilla) Euphorbia cerifera(=Euphorbia antisyphilitica)에서 추출한 왁스이다.,7
+1945,oil,이 원료는 패션프룻 Passiflora edulis의 씨를 압착하여 얻은 고정유(불휘발성 오일)이다.,7
 1990,oil,이 원료는 피마자오일을 수소첨가하여 얻은 최종산물이다.,7
 2048,oil,이 원료는 탄소 11-13개인 알킬사슬을 갖는 가지사슬형 지방족 탄화수소의 혼합물이다.,7
 2049,oil,이 원료는 탄소 13-16개인 알킬 사슬을 갖는 가지사슬형 지방족 탄화수소의 혼합물이다.,7
+2100,oil,이 원료는 기름골 Cyperus esculentus의 덩이줄기에서 얻은 고정유(불휘발성 오일)이다.,7
 2140,oil,이 원료는 다음의 구조를 갖는 2-에틸헥실알코올과 석시닉애씨드의 다이에스터이다. 분자구조식 시성식 C20H38O4,7
 2142,oil,이 원료는 펜타에리스리톨의 다이머를 가진 폴리하이드록시스테아릭애씨드의 트라이에스터이다.,7
 2143,oil,"이 원료는 6-하이드록시스테아릭애씨드, 스테아릭애씨드, 로신에서 유도된 애씨드 및 펜타에리스리톨 다이머의 헥사에스터이다.",7
@@ -180,6 +195,7 @@
 2682,oil,이 원료는 다음의 구조를 갖는 올틸도데카놀과 시트릭애씨드의 트라이에스터이다. R은 옥실도데실라디칼을 나타낸다 분자구조식 시성식 C66H128O7,7
 2714,oil,이 원료는 펜타에리트리톨과 스테아릭애씨드의 다이에스터이다. RCO-는 스테아릭애씨드라디칼이다. 분자구조식 시성식 C41H80O6,7
 2718,oil,이 원료는 펜타에리스리톨과 카프릴릭 및 카프릭애씨드 혼합물의 테트라에스터이다.,7
+2771,oil,이 원료는 퐁감 Pongamia glabra의 씨로부터 압착하여 고정유(불휘발성 오일)이다.,7
 2814,oil,이 원료는 데실알코올과 하이드로제네이티드올리브오일의 반응으로 얻은 에스터의 복합 혼합물이다.,7
 2815,oil,이 원료는 코코넛 Cocos nucifera 오일을 수소첨가하여 얻은 것이다.,7
 2817,oil,이 원료는 하이드로제네이티드팜글리세라이드의 시트릭애씨드에스터이다.,7
@@ -187,7 +203,6 @@
 2820,oil,이 원료는 팜커넬오일을 수소첨가하여 얻은 것이다.,7
 2848,oil,이 원료는 해바라기 교배종의 씨에서 얻은 오일로 해바라기씨오일과는 다르게 대부분 올레익애씨드로 구성되어 있다.,7
 2858,oil,이 원료는 헥실데칸올과 라우릭애씨드의 에스터이다. 분자구조식 시성식 C28H56O2,7
-98,essential_oil,이 원료는 마카다미아 Macadamia ternifolia의 씨에서 얻은 고정유(불휘발성 오일)이다.,7
 144,essential_oil,이 원료는 로즈마리(Rosemary) Rosmarinus officinalis의 꽃의 상단부 및 잎에서 얻은 에센셜오일(정유)이다.,7
 156,essential_oil,이 원료는 베르가모트 (Bergamot) Citrus aurantium bergamia의 열매에서 추출한 소랄렌-프리 휘발성 오일이다.,7
 177,essential_oil,이 원료는 잘익은 오렌지 Citrus Aurantium Dulcis 열매의 신선한 껍질을 압착하여 얻은 휘발성 오일이다.,7
@@ -197,33 +212,26 @@
 325,essential_oil,이 원료는 광곽향 Pogostemon patchouli의 전초에서 얻은 휘발성 오일이다.,7
 327,essential_oil,이 원료는 라임(Lime) Citrus aurantifolia 전초에서 얻은 휘발성 오일이다.,7
 346,essential_oil,이 원료는 레몬(Lemon) Citrus Limon의 껍질에서 얻은 휘발성 오일이다.,7
-368,essential_oil,이 원료는 동백나무 Camellia Japonica의 씨에서 얻은 고정유(불휘발성 오일)이다.,7
 375,essential_oil,이 원료는 유칼립투스 (Eucalyptus globulus) 및 다른 Eucalyptus 종의 신선한 잎에서 얻은 휘발성 오일이다.,7
-376,essential_oil,이 원료는 퀸즈랜드넛 Macadamia integrifolia의 씨에서 얻은 고정유(불휘발성 오일)이다.,7
 390,essential_oil,이 원료는 멕시칸주니퍼 Juniperus mexicana의 전초에서 얻은 휘발성오일이다.,7
 432,essential_oil,이 원료는 다마스크장미 Rosa damascena의 꽃에서 얻은 휘발성오일이다.,7
 433,essential_oil,이 원료는 라반딘 Lavandula hybrida에서 얻은 에센셜오일(정유)이다.,7
 468,essential_oil,이 원료는 리씨 Litsea cubeba 열매에서 추출한 휘발성 오일이다.,7
 477,essential_oil,이 원료는 클레리(Clary) Salvia Sclarea의 전초에서 얻은 휘발성오일이다.,7
-486,essential_oil,이 원료는 아보카도(Persea gratissima)의 과육에서 압착하여 얻은 고정유이다.,7
 497,essential_oil,이 원료는 필리핀오렌지(Mandarin Orange) Citrus nobilis의 껍질에서 얻은 오일이다.,7
 513,essential_oil,이 원료는 스피어민트 Mentha viridis(=Mentha spicata)의 잎에서 얻은 휘발성 오일이다.,7
 517,essential_oil,이 원료는 자몽 (Citrus paradisi)의 껍질을 압착하여 얻은 휘발성 오일이다.,7
-529,essential_oil,이 원료는 살구나무(Apricot) Prunus armeniaca에서 얻은 커넬(속씨)을 압착하여 얻은 고정유(불휘발성 오일)이다.,7
 530,essential_oil,이 원료는 살비아(Sage) Salvia Officinalis에서 얻은 에센셜오일(정유)이다.,7
 550,essential_oil,이 원료는 불가리스쑥 Artemisia vulgaris의 전초에서 얻은 휘발성 오일이다.,7
 600,essential_oil,이 원료는 아틀라스시다 Cedrus atlantica의 나무껍질에서 얻은 휘발성 오일이다.,7
 636,essential_oil,이 원료는 캐모마일 Anthemis nobilis의 꽃을 건조시켜 증류한 휘발성 오일이다.,7
 654,essential_oil,이 원료는 당근(Carrot) Daucus Carota Sativa의 씨에서 얻은 휘발성 오일이다.,7
-670,essential_oil,이 원료는 아르간 Argania spinosa의 커넬을 압착하여 얻은 고정유(불휘발성 오일)이다,7
 694,essential_oil,이 원료는 구주소나무 Pinus sylvestris의 바늘잎에서 얻은 휘발성 오일이다.,7
 705,essential_oil,이 원료는 발삼아미리스 Amyris balsamifera의 껍질을 증류하여 얻은 휘발성 오일이다.,7
 717,essential_oil,이 원료는 일랑일랑 (Cananga odorata)의 꽃에서 추출한 휘발성 오일이다.,7
-806,essential_oil,이 원료는 코코넛야자(Coconut) Cocos nucifera의 씨를 압착하여 얻은 고정유(불휘발성 오일)이다.,7
 812,essential_oil,이 원료는 페퍼민트 (Mentha piperita)의 전초에서 얻은 휘발성 오일이다.,7
 817,essential_oil,이 원료는 갈바눔(Galbanum) Ferula galbaniflua의 수지에서 얻은 에센셜오일(정유)이다.,7
 836,essential_oil,이 원료는 연필향나무 Juniperus virginiana의 전초에서 얻은 휘발성 오일이다.,7
-856,essential_oil,이 원료는 피마자 Ricinus communis의 씨로부터 얻은 고정유(불휘발성 오일)이다.,7
 884,essential_oil,이 원료는 바질(Basil) Ocimum basilicum에서 얻은 휘발성 오일이다.,7
 886,essential_oil,이 원료는 베티버 Vetiveria zizanioides의 뿌리에서 얻은 휘발성오일이다.,7
 894,essential_oil,이 원료는 소두구 (Elettaria cardamomum)의 잘 익은 씨를 건조시켜 얻은 휘발성 오일이다.,7
@@ -233,9 +241,7 @@
 957,essential_oil,이 원료는 분비나무 Abies sibirica의 바늘잎과 가지에서 얻은 휘발성 오일이다.,7
 982,essential_oil,이 원료는 콘민트 Mentha arvensis의 잎에서 유래한 오일이다.,7
 994,essential_oil,이 원료는 편백 (Chamaecyparis obtusa)의 지상부를 압착하여 얻은 오일이다.,7
-1040,essential_oil,이 원료는 비타민나무 Hippophae rhamnoides에서 얻은 고정유(불휘발성 오일)이다.,7
 1053,essential_oil,이 원료는 신선한 시트로넬라 (Cymbopogon nardus)를 건조시켜 직접 수증기 증류하여 얻은 에센셜 오일이다.,7
-1067,essential_oil,이 원료는 에키움 플란타기네움 Echium plantagineum의 씨에서 얻은 고정유(불휘발성 오일)이다.,7
 1072,essential_oil,이 원료는 유향나무 Boswellia carterii에서 얻은 휘발성 오일이다.,7
 1139,essential_oil,이 원료는 레몬향티트리 Leptospermum petersonii의 잎으로 부터 얻은 휘발성 오일이다.,7
 1166,essential_oil,이 원료는 생강 (Zingiber officinale)의 뿌리줄기를 건조하여 얻은 오일이다.,7
@@ -246,7 +252,6 @@
 1245,essential_oil,이 원료는 필리핀 오렌지(Mandarin Orange) Citrus nobilis의 전초에서 얻은 휘발성 오일이다.,7
 1258,essential_oil,이 원료는 후추 (Piper nigrum)의 성숙한 열매를 건조시켜 증류한 휘발성 오일이다.,7
 1299,essential_oil,이 원료는 마트리카리아(Matricaria) Matricaria recutita의 꽃에서 얻은 휘발성오일이다.,7
-1355,essential_oil,이 원료는 양까막까치밥나무(Black Currant) Ribes nigrum의 씨에서 얻은 고정유(불휘발성 오일)이다.,7
 1368,essential_oil,이 원료는 육계 Cinnamomum cassia의 잎과 잔가지를 수증기 증류하여 얻은 휘발성 오일이다.,7
 1375,essential_oil,이 원료는 커먼자스민(Jasmine) Jasminum officinale에서 얻은 휘발성 오일이다.,7
 1378,essential_oil,이 원료는 타임(Thyme) Thymus vulgaris의 전초에서 얻은 휘발성 오일이다.,7
@@ -255,18 +260,14 @@
 1557,essential_oil,이 원료는 오렌지 (Citrus aurantium dulcis)의 꽃에서 얻은 휘발성 오일이다.,7
 1572,essential_oil,이 원료는 유자 Citrus junos의 껍질에서 얻은 휘발성 오일이다.,7
 1574,essential_oil,이 원료는 육두구 (Myristica fragrans)의 커넬에서 추출한 오일이다.,7
-1677,essential_oil,이 원료는 귀리(Oat) Avena sativa의 커넬을 압착하여 얻은 고정유(불휘발성 오일)이다.,7
 1690,essential_oil,이 원료는 녹나무(Camphor) Cinnamomum camphora의 나무껍질에서 얻은 휘발성 오일이다.,7
 1698,essential_oil,이 원료는 니아울리나무 Melaleuca Viridiflora의 잎에서 얻은 휘발성 오일이다.,7
 1714,essential_oil,이 원료는 단향(Sandalwood) Santalum album의 심재에서 얻은 휘발성 오일이다.,7
-1722,essential_oil,이 원료는 땅콩(Peanut) Arachis hypogaea의 재배품종의 하나 또는 그 이상의 커넬에서 얻은 정제된 고정유(불휘발성 오일)이다.,7
 1732,essential_oil,이 원료는 레몬그라스 Cymbopogon citratus의 잎에서 얻은 휘발성 오일이다.,7
 1737,essential_oil,이 원료는 로즈우드(Rosewood) Aniba rosaeodora의 목부에서 얻은 휘발성 오일이다.,7
 1744,essential_oil,이 원료는 마조람 Origanum majorana의 잎을 증류하여 얻은 휘발성 오일이며 주로 테르펜류로 구성되어 있다.,7
 1784,essential_oil,이 원료는 비터오렌지 Citrus aurantium amara의 꽃에서 얻은 휘발성 오일이다.,7
 1928,essential_oil,이 원료는 클로브 (Eugenia caryophyllus)의 잎을 수증기 증류하여 얻은 휘발성 오일이다.,7
-1945,essential_oil,이 원료는 패션프룻 Passiflora edulis의 씨를 압착하여 얻은 고정유(불휘발성 오일)이다.,7
-2100,essential_oil,이 원료는 기름골 Cyperus esculentus의 덩이줄기에서 얻은 고정유(불휘발성 오일)이다.,7
 2146,essential_oil,이 원료는 당귤나무 Citrus sinensis의 열매껍질을 압착하여 얻은 에센셜오일(정유)이다.,7
 2162,essential_oil,이 원료는 두송 Juniperus Communis의 열매에서 얻은 휘발성 오일이다.,7
 2189,essential_oil,이 원료는 레몬머틀 Backhousia citriodora의 잎으로 부터 얻어진 휘발성 오일이다.,7
@@ -280,7 +281,6 @@
 2663,essential_oil,이 원료는 탄제린(Tangerine) Citrus tangerina 의 껍질에서 얻은 휘발성오일이다.,7
 2687,essential_oil,이 원료는 트루구아이악 Bulnesia Sarmientoi의 목부에서 얻어지는 휘발성 오일이다.,7
 2734,essential_oil,이 원료는 포트마리골드 Calendula Officinalis의 꽃을 증류하여 얻은 휘발성 오일이다.,7
-2771,essential_oil,이 원료는 퐁감 Pongamia glabra의 씨로부터 압착하여 고정유(불휘발성 오일)이다.,7
 53,silicone,이 원료는 트라이메틸셀록시 단위로 끝이 막힌 완전 메틸화된 선형 실록세인 중합체 혼합물이다. 분자구조식 시성식 (C2H6OSi)xC4H12Si,7
 129,silicone,이 원료는 다음의 구조를 갖는 실록세인중합체이다. 분자구조식,7
 136,silicone,이 원료는 몇개의 메틸그룹이 비닐그룹으로 대체된 다이메티콘의 유도체이다. 비닐그룹은 실록세인 사슬 말단 또는 실록세인 사슬에서 늘어져서 발견된다.,7

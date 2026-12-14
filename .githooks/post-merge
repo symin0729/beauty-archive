@@ -1,11 +1,15 @@
 #!/bin/sh
-# 최신본을 받은 뒤(git pull, git merge) 터미널에 두 가지를 보여 준다.
+# 최신본을 받은 뒤(git pull, git merge) 아래 네 가지를 한다.
 # 1. 📢 새 소식: 이번에 받은 것 중 **다른 사람이 작업 기록에 새로 적은 줄** (진행 상황 공유)
 #    - docs/team/*.md 작업 기록 표(| 12-11 | 한 일 | 다른 사람이 알 것 |)에서 이번 pull로 새로 생긴 줄만
 #    - "다른 사람이 알 것"에 나(이니셜)나 "모두"가 있으면 👉 표시
-# 2. 📬 나에게 온 요청: 요청함 표에서 받는 사람이 나(또는 "모두")이고 상태가 "끝남"이 아닌 줄
+# 2. 🗄️ DB 다시 만들기: 이번에 받은 것에 seed CSV·schema.sql·DB 스크립트가 있으면 build_db.py를 자동 실행
+#    - 개발용 DB를 지우고 새로 만든다 (테스트로 넣은 화장대·기록도 지워짐). seed 검사 오류면 기존 DB는 그대로
+#    - 끄기: git config ba.autodb off  (끄면 실행 대신 "다시 만들기 필요" 안내만)
+# 3. ✅ 처리된 내 요청: 내 요청함에서 "끝남"이 아닌데, 받은 사람 작업 기록에 "<번호> 처리"가 있는 것
+# 4. 📬 나에게 온 요청: 요청함 표에서 받는 사람이 나(또는 "모두")이고 상태가 "끝남"이 아닌 줄
 # - 나 = 지금 브랜치 이름 feature/work_<이니셜> 의 이니셜 (H, J, M)
-# - 화면에 보여 주기만 하고 아무 파일도 바꾸지 않는다.
+# - 1·3·4는 화면에 보여 주기만 한다. 2는 개발용 DB 파일(과 build_db.py가 만드는 product_allergens.csv)만 바꾼다.
 # 설치(저장소마다 한 번, pre-commit과 같음): git config core.hooksPath .githooks
 # 직접 실행해 보기: sh .githooks/post-merge
 #   다른 사람 입장: BA_ME=H sh .githooks/post-merge
@@ -65,7 +69,97 @@ if [ -n "$NEWS" ]; then
   echo ""
 fi
 
-# ── 2. 📬 나에게 온 요청 ──
+# ── 2. 🗄️ DB 다시 만들기 (seed가 바뀌었을 때만) ──
+DB_PATHS="data/seed/ backend/common/schema.sql data/scripts/build_db.py data/scripts/check_seed.py data/scripts/make_product_allergens.py"
+DB_CHANGED=""
+if git rev-parse -q --verify "$SINCE" >/dev/null 2>&1; then
+  # shellcheck disable=SC2086
+  DB_CHANGED=$(git diff --name-only "$SINCE" HEAD -- $DB_PATHS 2>/dev/null)
+fi
+
+if [ -n "$DB_CHANGED" ]; then
+  DB_COUNT=$(printf '%s\n' "$DB_CHANGED" | grep -c .)
+  DB_SHOW=$(printf '%s\n' "$DB_CHANGED" | head -5 | sed 's/^/     - /')
+  [ "$DB_COUNT" -gt 5 ] && DB_SHOW="$DB_SHOW
+     … 외 $((DB_COUNT - 5))개"
+  echo ""
+  echo "$LINE"
+  echo "🗄️ 이번에 받은 것 중 DB 재료가 ${DB_COUNT}개 바뀌었어요"
+  printf '%s\n' "$DB_SHOW"
+  echo "$LINE"
+
+  PY=""
+  if [ -x .venv/bin/python ]; then PY=.venv/bin/python
+  elif [ -f .venv/Scripts/python.exe ]; then PY=.venv/Scripts/python.exe
+  fi
+
+  if [ "$(git config --get ba.autodb)" = "off" ]; then
+    echo "  자동 다시 만들기를 꺼 두셨어요 (ba.autodb off). 직접 실행해 주세요:"
+    echo "     python data/scripts/build_db.py   (가상환경을 켠 상태로)"
+  elif [ -z "$PY" ]; then
+    echo "  가상환경(.venv)을 찾지 못해서 DB를 만들지 않았어요. 가상환경을 켜고 직접 실행해 주세요:"
+    echo "     python data/scripts/build_db.py"
+  else
+    echo "  DB를 다시 만드는 중이에요… (테스트로 넣은 화장대·기록은 지워져요)"
+    DB_OUT=$("$PY" data/scripts/build_db.py 2>&1)
+    DB_RC=$?
+    printf '%s\n' "$DB_OUT" | sed 's/^/     /'
+    echo ""
+    if [ "$DB_RC" -eq 0 ]; then
+      echo "  ✅ DB를 다시 만들었어요. 켜 둔 서버가 있으면 껐다 켜 주세요."
+    else
+      echo "  ❌ DB를 다시 만들지 못했어요. 기존 DB는 그대로 있어요."
+      echo "     AI에게 \"최신본 받을 때 DB 다시 만들기가 실패했어. 원인 알려줘\"라고 하세요. 두 번 해도 안 되면 M에게 이 화면을 보내 주세요."
+    fi
+    if ! git diff --quiet -- data/seed/product_allergens.csv 2>/dev/null; then
+      echo "  ℹ️ product_allergens.csv가 새로 만들어지면서 바뀌었어요. 커밋하지 말고 M에게 알려 주세요."
+    fi
+  fi
+  echo "  (끄기: git config ba.autodb off · 다시 켜기: git config --unset ba.autodb)"
+  echo "$LINE"
+  echo ""
+fi
+
+# ── 3. ✅ 처리됐다고 적힌 내 요청 (요청함 상태를 "끝남"으로 바꿀 것) ──
+# 내 요청함에서 상태가 "끝남"이 아닌 요청 중, 다른 사람 작업 기록 줄에 "<번호> 처리"가 있는 것.
+# "J-6 1단계 처리", "J-2 A 처리"처럼 일부만 처리한 줄은 세지 않는다 (번호 바로 뒤가 " 처리"일 때만).
+MYDOC=$(ls docs/team/"${ME}"_*.md 2>/dev/null | head -1)
+DONE=""   # 한 줄에 하나: 번호<TAB>지금 상태<TAB>내 요청함 줄<TAB>처리 기록 위치(파일:줄)
+if [ -n "$MYDOC" ]; then
+  DONE=$(awk -F'|' '
+    /^\| *[A-Z]-[0-9]+ *\|/ {
+      id = $2; gsub(/[ \t]/, "", id); st = $6; gsub(/^[ \t]+|[ \t]+$/, "", st)
+      if (index(st, "끝남") == 0) print id "\t" st "\t" NR
+    }' "$MYDOC" | while IFS="$TAB" read -r ID ST ROW; do
+    [ -n "$ID" ] || continue
+    HIT=$(grep -nE "^\| *[0-9]{1,2}-[0-9]{1,2}[^|]*\|.*(^|[^A-Za-z0-9-])$ID 처리" docs/team/*.md 2>/dev/null \
+      | grep -v "^$MYDOC:" | head -1 | cut -d: -f1,2)
+    [ -n "$HIT" ] && printf '%s\t%s\t%s\t%s\n' "$ID" "$ST" "$ROW" "$HIT"
+  done)
+fi
+
+if [ -n "$DONE" ]; then
+  DCOUNT=$(printf '%s\n' "$DONE" | grep -c .)
+  DIDS=$(printf '%s\n' "$DONE" | cut -f1 | paste -sd, - | sed 's/,/, /g')
+  echo ""
+  echo "$LINE"
+  echo "✅ 받은 사람이 \"처리\"했다고 적은 내 요청이 ${DCOUNT}개 있어요"
+  echo "$LINE"
+  printf '%s\n' "$DONE" | while IFS="$TAB" read -r ID ST ROW HIT; do
+    [ -n "$ID" ] || continue
+    echo ""
+    echo "  $ID  (지금 상태: $ST)"
+    echo "     처리 기록: $HIT"
+    echo "     내 요청함: $MYDOC:$ROW"
+  done
+  echo ""
+  echo "  👉 처리 기록을 확인하고, AI에게: \"내 요청함에서 $DIDS 상태를 끝남으로 바꿔줘\""
+  echo "     (아직 덜 됐으면 그대로 두면 돼요. 끝남으로 바꾸면 이 목록과 상대의 📬 알림에서 사라져요)"
+  echo "$LINE"
+  echo ""
+fi
+
+# ── 4. 📬 나에게 온 요청 ──
 LIST=""   # 한 줄에 요청 하나: 번호<TAB>날짜<TAB>보낸 사람<TAB>내용<TAB>파일<TAB>줄
 for FILE in docs/team/*.md; do
   [ -f "$FILE" ] || continue

@@ -35,6 +35,57 @@ def search(
     return [dict(r) for r in rows], total
 
 
+def search_with_ingredients(
+    db: Session, words: list[str], ingredient_ids: list[int], category: str | None, limit: int, offset: int
+) -> tuple[list[dict], int]:
+    """홈 검색(explore): 낱말이 모두 제품명·브랜드에 있거나, 성분 번호 중 하나가 전성분에 든 제품. (목록, 전체 개수)
+
+    제품명·브랜드로 맞은 제품이 먼저(name_match=1), 그다음 성분으로 맞은 제품. 각 묶음 안에서는 브랜드·이름순.
+    """
+    params: dict = {"limit": limit, "offset": offset}
+    name_cond = []
+    for i, word in enumerate(words):
+        name_cond.append(f"(product_name LIKE :w{i} ESCAPE '\\' OR brand LIKE :w{i} ESCAPE '\\')")
+        params[f"w{i}"] = _like(word)
+    name_sql = " AND ".join(name_cond) if name_cond else "0"
+    if ingredient_ids:
+        marks = ", ".join(f":g{k}" for k in range(len(ingredient_ids)))
+        params.update({f"g{k}": gid for k, gid in enumerate(ingredient_ids)})
+        ing_sql = f"product_id IN (SELECT product_id FROM product_ingredient WHERE ingredient_id IN ({marks}))"
+    else:
+        ing_sql = "0"
+    cond = f"(({name_sql}) OR {ing_sql})"
+    if category:
+        cond += " AND category = :category"
+        params["category"] = category
+    total = db.execute(text(f"SELECT COUNT(*) FROM product WHERE {cond}"), params).scalar_one()
+    rows = db.execute(
+        text(
+            f"SELECT {SUMMARY_COLUMNS}, CASE WHEN ({name_sql}) THEN 1 ELSE 0 END AS name_match FROM product WHERE {cond} "
+            "ORDER BY name_match DESC, brand, product_name, product_id LIMIT :limit OFFSET :offset"
+        ),
+        params,
+    ).mappings().all()
+    return [dict(r) for r in rows], total
+
+
+def select_first_matched_ingredients(db: Session, product_ids: list[int], ingredient_ids: list[int]) -> dict[int, str]:
+    """제품 번호 → 성분 번호 중 전성분에서 가장 앞에 나오는 성분의 표준 이름 (왜 결과에 나왔는지 표시용)."""
+    if not product_ids or not ingredient_ids:
+        return {}
+    pm = ", ".join(f":p{k}" for k in range(len(product_ids)))
+    gm = ", ".join(f":g{k}" for k in range(len(ingredient_ids)))
+    params = {**{f"p{k}": v for k, v in enumerate(product_ids)}, **{f"g{k}": v for k, v in enumerate(ingredient_ids)}}
+    rows = db.execute(text(
+        f"SELECT pi.product_id, i.standard_name FROM product_ingredient pi JOIN ingredient i USING (ingredient_id) "
+        f"WHERE pi.product_id IN ({pm}) AND pi.ingredient_id IN ({gm}) ORDER BY pi.product_id, pi.ingredient_order"
+    ), params).all()
+    found: dict[int, str] = {}
+    for pid, name in rows:
+        found.setdefault(pid, name)
+    return found
+
+
 def select_summaries(db: Session, product_ids: list[int]) -> dict[int, dict]:
     """번호 → 제품 카드 정보. 없는 번호는 빠진다."""
     if not product_ids:
@@ -75,7 +126,7 @@ def select_functional_claims(db: Session, product_id: int) -> list[dict]:
     rows = db.execute(
         text(
             "SELECT c.functional_category_id AS function_id, f.function_name, c.active_ingredient, "
-            "c.is_estimated, c.source_id "
+            "c.is_estimated, c.source_id, c.mfds_report_no, c.spf, c.pa "
             "FROM functional_cosmetics_claim c JOIN function f ON f.function_id = c.functional_category_id "
             "WHERE c.product_id = :pid ORDER BY c.functional_category_id"
         ),
@@ -106,6 +157,24 @@ def select_oil_ingredients(db: Session, product_id: int) -> list[dict]:
             "WHERE po.product_id = :pid "
             "GROUP BY po.oil_type, po.ingredient_id, po.raw_ingredient_name "
             "ORDER BY first_order, po.ingredient_id"
+        ),
+        {"pid": product_id},
+    ).mappings().all()
+    return [dict(r) for r in rows]
+
+
+def select_general_tags(db: Session, product_id: int) -> list[dict]:
+    """제품별 태그 B (데이터 약속 3-9·3-10). **검토 끝난(`verified`) 성분-태그만**, 태그 번호 → 전성분 원문 순서."""
+    rows = db.execute(
+        text(
+            "SELECT pg.function_id, f.function_name, pg.raw_ingredient_name, MIN(pi.ingredient_order) AS first_order "
+            "FROM product_general_tag pg "
+            "JOIN ingredient_function inf ON inf.ingredient_id = pg.ingredient_id AND inf.function_id = pg.function_id "
+            "JOIN function f ON f.function_id = pg.function_id "
+            "LEFT JOIN product_ingredient pi ON pi.product_id = pg.product_id AND pi.ingredient_id = pg.ingredient_id "
+            "WHERE pg.product_id = :pid AND inf.verification_status = 'verified' "
+            "GROUP BY pg.function_id, f.function_name, pg.ingredient_id, pg.raw_ingredient_name "
+            "ORDER BY pg.function_id, first_order, pg.ingredient_id"
         ),
         {"pid": product_id},
     ).mappings().all()

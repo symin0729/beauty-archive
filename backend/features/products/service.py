@@ -48,6 +48,25 @@ def search_products(
     return {"items": items, "total": total, "page": page, "size": size}
 
 
+def explore_products(
+    db: Session, q: str, ingredient_ids: list[int], category: str | None = None, page: int = 1, size: int = DEFAULT_SIZE
+) -> dict:
+    """홈 검색(explore) 제품 결과: 4-1처럼 제품명·브랜드로 맞은 제품 + 검색어로 찾은 성분이 전성분에 든 제품.
+
+    제품명·브랜드로 맞은 제품이 먼저. 성분으로만 맞은 제품에는 `matched_ingredient`(전성분에서 가장 앞에 나오는
+    맞은 성분의 표준 이름), 제품명·브랜드로 맞으면 `null`. 성분 번호는 화면이 정해 넘긴다 (많은 제품에 든 성분 몇 개).
+    """
+    words = q.split()
+    items, total = repository.search_with_ingredients(
+        db, words, ingredient_ids, (category or "").strip() or None, size, (page - 1) * size
+    )
+    only_ing = [i["product_id"] for i in items if not i["name_match"]]
+    matched = repository.select_first_matched_ingredients(db, only_ing, ingredient_ids)
+    for item in items:
+        item["matched_ingredient"] = None if item.pop("name_match") else matched.get(item["product_id"])
+    return {"items": items, "total": total, "page": page, "size": size}
+
+
 def get_summaries(db: Session, product_ids: list[int]) -> list[dict]:
     """번호 순서대로 제품 카드 정보 (ProductSummary). 없는 번호는 빠진다."""
     found = repository.select_summaries(db, product_ids)
@@ -82,6 +101,23 @@ def _oil_ingredients(db: Session, product_id: int, ingredients_raw: str | None) 
     for row in repository.select_oil_ingredients(db, product_id):
         result[row["oil_type"]].append(row["raw_ingredient_name"])
     return result
+
+
+def _general_tags(db: Session, product_id: int, ingredients_raw: str | None) -> list[dict] | None:
+    """v3.0 태그 B (원료적 효능, MVP M11, planning/06 v0.3): 검토 끝난(`verified`) 성분-태그만.
+
+    태그마다 그 태그가 붙은 성분의 전성분 원문 이름, 원문 순서. 전성분이 없으면 None.
+    "이 성분에 연구가 있다"는 정보이고 제품 효과가 아니다 (공통규칙 1.4). 루틴 분석에서는 세지 않는다 (planning/06 #2).
+    """
+    if not ingredients_raw:
+        return None
+    tags: dict[str, dict] = {}
+    for row in repository.select_general_tags(db, product_id):
+        tag = tags.setdefault(row["function_id"], {
+            "function_id": row["function_id"], "function_name": row["function_name"], "ingredient_names": []})
+        if row["raw_ingredient_name"] not in tag["ingredient_names"]:
+            tag["ingredient_names"].append(row["raw_ingredient_name"])
+    return list(tags.values())
 
 
 def _mark_functional(ingredients: list[dict]) -> list[dict]:
@@ -124,6 +160,10 @@ def _functional_tags(db: Session, product_id: int, check_status: str) -> list[di
                 # J-5: 성분 칸이 빈칸이면 태그만 보여 줌. "추정"은 성분명에 붙는 표시라 성분이 없으면 끔
                 "is_estimated": bool(row["is_estimated"]) and bool(names),
                 "source_id": row["source_id"],
+                # v3.1 J-2 ⑦: 식약처 사실 정보 그대로 (판정 아님). 번호는 여러 개면 | 로 나뉘어 있음
+                "mfds_report_nos": [n.strip() for n in (row["mfds_report_no"] or "").split("|") if n.strip()],
+                "spf": (row["spf"] or "").strip() or None,  # 자외선 차단(FT03) 줄만
+                "pa": (row["pa"] or "").strip() or None,
             }
         )
     return tags
@@ -151,6 +191,6 @@ def get_product_facts(db: Session, product_id: int) -> dict:
         "fragrance_status": fragrance,
         "fragrance_names": fragrance_names,
         "oil_ingredients": _oil_ingredients(db, product_id, raw),
-        "general_tags": None,  # ⏸ 트랙 B 자리. 화면에 "준비 중"
+        "general_tags": _general_tags(db, product_id, raw),  # v3.0 태그 B (verified만, M11)
         "source": {"source_url": source["source_url"], "accessed_at": source["accessed_at"]} if source else None,
     }

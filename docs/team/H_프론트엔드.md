@@ -53,6 +53,27 @@
 - [x] 마이아카이브(`/me`) 3-State 프로필 카드 및 로그인 안내 화면(`login_guide.html`) 제작
 - [x] 기준 문서 4종 동기화(화면설계서 v3.7, API 명세서 v1.9, 공통규칙, MVP 범위) 및 산출물 보고서 작성 ([회원관리_회원비회원정책반영_v1.0.md](회원관리_회원비회원정책반영_v1.0.md))
 
+**분석 규칙 결정, 이름 통일 및 오일류 4줄 반영 (12-13, M-12·M-15)**
+- [x] `docs/planning/05_analysis-rule-comparison.md` 5장 결정 기록 H 칸 4개 👍 찬성 기록 (M 의견과 동일)
+- [x] M-12 이름 통일: 탭은 '통합 분석', 기능은 '루틴 분석 #1·#2·#3'과 '제품 간 비교'로 화면설계서 및 프론트엔드 템플릿 전면 반영
+- [x] M-15 오일류 4줄: 비교 표(`comparison_table.html`) 및 제품 상세(`detail.html`)에 오일류 4줄(오일/유지, 에센셜 오일, 실리콘, 가용화제) 표시 및 화면설계서 동기화
+
+**루틴 분석 결과 새 기준, 교체 분석 구현 및 화면설계서 정리 (12-13, M-9·M-11·M-16·M-17·M-18)**
+- [x] M-18 화면설계서 정리: `<!-- 충돌확인필요 -->` 태그 2곳 제거, 상단 문서 버전 v4.0 동기화
+- [x] M-16 루틴 분석 결과 화면 새 기준 반영: `frontend/features/analysis/result.html` 겹치는 기능성 맨 위 배치, 공통 성분 전체 `<details>` 접기, 결과 문구 4종 및 구버전(0.1.0) 안내 처리, 화면설계서 S-02 동기화
+- [x] M-17 루틴 분석 #2·#3 화면 구현: 교체할 제품 고르기 `frontend/features/analysis/replace.html` 신설, 검색 카드 `이 제품으로 바꿔 분석하기` 버튼, 루틴 분석 홈 카드에 `바꿔서 분석하기` 링크 추가, 결과 화면 #2·#3(#3 비교 표 연동) 구현, 화면설계서 S-02-1 Must(M10) 동기화
+- [x] M-9·M-11 점검 및 완료: 비교 표 오일류 4줄/향료 원문/전성분 🟣·🟡 하이라이트 및 범례 표기, 제품 상세 향료 표기 문구("향료 표기 없음" 등) 및 화면설계서 동기화 재확인
+
+**제품 검색 UX 및 모바일 2열 쇼핑 그리드 개선 (12-14)**
+- [x] 검색 4가지 상태(초기, 자동완성, 결과, 빈 상태) 및 검색어 즉시 삭제(X) 버튼
+- [x] 검색창 하단 가로 스크롤 카테고리 칩 바 (선택 시 쿼리/자동완성 즉시 필터링)
+- [x] 모바일 2열 쇼핑 그리드 (`repeat(2, minmax(0, 1fr))`) 및 여백 없는 비율 유지 사진(`contain`/흰색 배경)
+- [x] 제자리 "+ 화장대에 추가" 비동기 처리 및 토스트 알림, 비교 바구니 단일화
+- [x] 산출물 보고서 작성 (`frontend/docs/제품검색_모바일UX개선_v1.0.md`) 및 화면설계서 v4.3 동기화
+
+**태그 B(원료적 효능) 표시 결정 (12-14, H-9)**
+- [x] `docs/planning/06_tag-b-display.md` 5장 결정 기록 H 칸 4개 모두 👍 찬성 기록 (M 의견과 동일) 및 백엔드 요청(H-9) 등록
+
 ---
 
 ## 3. 화면설계서를 고칠 때
@@ -110,12 +131,54 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 번호 | 날짜 | 받는 사람 | 요청 | 상태 |
 |---|---|---|---|---|
-| H-6 | 12-13 | M | 홈 화면 신설 및 하단 내비게이션 개편에 따른 백엔드 API/라우트 변경 요청 (GET /home, GET /products/{product_id}, 첫 진입/온보딩 /home 리다이렉트, 검색 purpose=explore 지원) | 보냄 |
-| H-5 | 12-12 | J | 회원·비회원 정책 변경에 따른 데이터 스키마 및 시드 규격 영향 없음(변경사항 0건) 공유 | 알림 |
-| H-4 | 12-12 | M | 회원·비회원 차별화 정책 및 In-place Upgrade 구현(auth 라우터, 프로필 회원 전용화, 테스트 보강) 검토 요청 | 보냄 |
-| H-3 | 12-12 | M | 화면설계서 v3.6 반영에 따른 공통규칙(4.3·부록 A) 및 API 명세서(5장)의 S-00 온보딩 2단계 분리 플로우 설명 동기화 요청 | 보냄 |
-| H-2 | 12-12 | M | M-7(동의 체크박스 2종 및 처리방침 ⑤ 쿠키 추가) 반영 완료 확인 및 M-7 상태 '끝남' 갱신 요청 | 보냄 |
-| H-1 | 12-11 | M | 화면설계서 v3.3·API 명세서 v1.8·공통규칙의 화면 연결 기록 확인 및 추가된 분석·비교 서버 코드 검토 (문서 동기화 완료) | 코드 검토 대기 |
+| H-9 | 12-14 | M | 태그 B 표시 결정(planning/06) 5장 결정 기록 H 4개 모두 👍 찬성 완료 공유 및 M 확인 요청 | 보냄 |
+| H-8 | 12-14 | M | 홈 화면 성분 아카이브 연동을 위한 성분 조회 라우트(GET /ingredients, GET /ingredients/{id}) 신설 및 홈 템플릿 context 연계 요청 | 기다림 |
+| H-7 | 12-13 | J, M | 태그 B(J-3) PM 검토 결과 공유: MVP 내 실제 태그 노출 보류 및 기존 '준비 중' 유지, 루틴 분석 미포함 (J 신규 매핑 보류, M API 보류 유지) | 알림 |
+| H-6 | 12-13 | M | 홈 화면 신설 및 하단 내비게이션 개편에 따른 백엔드 API/라우트 변경 요청 (GET /home, GET /products/{product_id}, 첫 진입/온보딩 /home 리다이렉트, 검색 purpose=explore 지원) | 끝남 |
+| H-5 | 12-12 | J | 회원·비회원 정책 변경에 따른 데이터 스키마 및 시드 규격 영향 없음(변경사항 0건) 공유 | 끝남 |
+| H-4 | 12-12 | M | 회원·비회원 차별화 정책 및 In-place Upgrade 구현(auth 라우터, 프로필 회원 전용화, 테스트 보강) 검토 요청 | 끝남 |
+| H-3 | 12-12 | M | 화면설계서 v3.6 반영에 따른 공통규칙(4.3·부록 A) 및 API 명세서(5장)의 S-00 온보딩 2단계 분리 플로우 설명 동기화 요청 | 끝남 |
+| H-2 | 12-12 | M | M-7(동의 체크박스 2종 및 처리방침 ⑤ 쿠키 추가) 반영 완료 확인 및 M-7 상태 '끝남' 갱신 요청 | 끝남 |
+| H-1 | 12-11 | M | 화면설계서 v3.3·API 명세서 v1.8·공통규칙의 화면 연결 기록 확인 및 추가된 분석·비교 서버 코드 검토 (문서 동기화 완료) | 끝남 |
+
+### H-9 자세히
+
+1. **태그 B(원료적 효능) 표시 결정(planning/06) 5장 결정 기록 H 찬성(👍) 완료:**
+   - `docs/planning/06_tag-b-display.md` 5장 결정 기록의 4개 질문에 대해 H(프론트엔드/PM) 의견으로 모두 **👍 찬성**을 기록했습니다.
+     - **1번 (어디에 보여 줄까요?)**: 👍 제품 상세·제품 간 비교 표 "준비 중" 자리에 표시 (3명 모두 찬성으로 결정 확정).
+     - **2번 (루틴 분석에서도 태그 B 겹침을 셀까요?)**: 👍 안 셈 (보습 성분 75% 분포에 따른 과도한 겹침 알림 방지 공감).
+     - **3번 (검토 기준과 완료 시점)**: 👍 `verified`만 표시하는 M 제안에 찬성 (J님 검토 진행 지지).
+     - **4번 (표시 문구)**: 👍 "○○ 관련 연구가 있는 성분" 및 "연구가 있는 성분이에요. 제품 효과를 뜻하지 않아요." 사실 중심 문구 찬성.
+2. **백엔드(M) 요청 사항:**
+   - 06 문서 관리자인 M님께서 5장 결정 현황(1번 항목 3명 합의 완료 등)을 확인해 주시고, 6장에 명시된 M 할 일(`general_tags` 채우기, API 명세서 3-3, 공통규칙 반영)을 준비해 주시기를 부탁드립니다.
+   - 프론트엔드(H)는 J의 데이터 검토 및 M의 백엔드 API가 준비되는 대로 화면설계서 반영 및 제품 상세·비교 표 템플릿 연동을 진행할 예정입니다.
+
+### H-8 자세히
+
+1. **작업 개요 및 목적:**
+   - 홈 화면(S-00-H) UX 개선 과정에서 기존 '성분 아카이브' 카드의 링크가 `/analysis`(통합 분석)로 잘못 연결되던 문제를 수정했습니다. 현재 프론트엔드에서는 허위 이동을 방지하기 위해 `연동 대기` 및 `성분 정보 준비 중` 상태로 안전 조치해 두었습니다.
+   - 사용자가 홈에서 성분 정보를 탐색하고 상세 내용을 조회할 수 있도록 독립된 성분 조회 라우트/API 신설을 백엔드 M에게 정식 요청합니다.
+2. **백엔드 M 요청 상세 사항:**
+   - **`GET /ingredients` 페이지 라우트 신설**:
+     - 식약처 고시 기능성 성분(미백, 주름, 자외선) 및 주의 성분(알레르기 유발 성분 등) 목록 및 검색/사전 뷰 지원.
+   - **`GET /ingredients/{ingredient_id}` 페이지/API 신설**:
+     - 성분 국문명(`name_ko`), 영문명(`name_en`), 배합 목적(`purpose`), 고시 기능성 여부(`functional_type`), 알레르기 유발 주의 성분 여부(`is_allergen`) 제공.
+   - **홈 화면 템플릿 컨텍스트 연계**:
+     - `home_pages.py`의 `home_page` context에 `featured_ingredients` (2~4건)를 전달하여 홈 화면 성분 아카이브 카드에 실제 성분 데이터를 바인딩할 수 있도록 확장.
+3. **참고 문서:**
+   - 프론트엔드 RCA 및 작업 보고서: [`frontend/docs/홈_UIUX개선및성분아카이브연동정리_v1.0.md`](../../frontend/docs/홈_UIUX개선및성분아카이브연동정리_v1.0.md)
+
+### H-7 자세히
+
+1. **태그 B(J-3) PM 검토 결과:**
+   - 현재 PRD v5.6, 기존 API 명세서, MVP 고정 범위를 기준으로 검토한 결과, 이번 MVP에서는 트랙 B(원료적 효능 태그)의 실제 노출 및 분석 연동을 **보류**합니다.
+   - 트랙 B는 성분별 판정 기준과 데이터 검증 방식이 확정되지 않았으므로 현재 정의된 태그 체계만으로 실제 효능 정보를 표시하지 않습니다 (영구 폐기가 아닌 MVP 기간 구현/노출 보류).
+2. **담당자별 진행 방향:**
+   - **프론트엔드(H)**: 제품 상세 및 제품 간 비교 표에서 기존의 "준비 중" UI를 그대로 유지합니다. 태그 B 관련 신규 프론트엔드 구현은 진행하지 않습니다.
+   - **데이터(J)**: 기존 데이터 보관 상태를 유지하며, 신규 태그 매핑 작업은 진행하지 않습니다 (J-3 완료 처리 불필요, 보류 상태로 유지).
+   - **백엔드(M)**: 기존 API 보류 정책(`general_tags` 및 `general_overlap`의 `null` 반환)을 유지하며, 루틴 분석에도 포함하지 않습니다. `docs/planning/06_tag-b-display.md`에 본 PM 결정 사항을 반영해 주시면 됩니다.
+3. **다음 우선순위:**
+   - 12/15 마감 대비 실제 모바일 기기/브라우저 환경 검수, Safe Area 및 키보드 동작 확인, 시연 시나리오 완결성에 집중합니다.
 
 ### H-6 자세히
 
@@ -193,6 +256,24 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 날짜 | 작업명 | 수정 파일 | 주요 변경 내용 | 테스트 결과 | Git 상태 | 다른 담당자가 알아야 할 사항 |
 |---|---|---|---|---|---|---|
+| 12-14 | 제품 검색 화면 가로 분할 및 검색창/카테고리 칩/결과 그리드 레이아웃 버그 보완 | `frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css`<br>`frontend/base.html`<br>`frontend/features/products/search.html` | • `.search-form`의 `display: flex`(row) 간섭으로 검색창·카테고리 칩·결과 그리드가 가로로 쪼개지던 문제 수정 (`flex-direction: column; width: 100%;`).<br>• `.btn-search-action`, `.category-chip` 크기/패딩 고정(`!important` 및 `box-sizing: border-box`)으로 외부 버튼 스타일 상속 간섭 차단.<br>• `base.html`의 CSS 버전 쿼리 파라미터 갱신(`?v=20261214-02`)으로 브라우저 정적 캐시 즉시 무효화 적용.<br>• 제품 관련 34개 테스트 및 전체 186개 테스트 100% 통과. | `.\.venv\Scripts\pytest tests\features\products\` (34 통과) | PR 생성 | **공통**: 제품 검색 모바일 화면 분할 깨짐 버그 수정 및 브라우저 캐시 무효화 갱신 완료 |
+| 12-14 | 태그 B(원료적 효능) 표시 결정 찬성 및 백엔드 요청(H-9) 등록 | `docs/planning/06_tag-b-display.md`<br>`docs/team/H_프론트엔드.md` | • 06_tag-b-display.md 5장 결정 기록 4개 항목 H 전원 찬성(👍) 반영 (1번 항목 3명 합의 완료).<br>• H 문서 5장 요청함에 H-9 등록(M에게 5장 찬성 공유 및 후속 API/명세 준비 요청).<br>• 전체 168개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (168 통과) | Push 완료 | **M**: H-9 확인 부탁 (태그 B 5장 결정 전원 👍 반영) |
+| 12-14 | 백엔드 요청(H-8) 및 연동 정리 문서 내 EWG 등급 항목 삭제 정정 | `docs/team/H_프론트엔드.md`<br>`frontend/docs/홈_UIUX개선및성분아카이브연동정리_v1.0.md` | • 성분 아카이브 백엔드 요청(H-8 상세) 및 보고서 스키마 정의에서 임의로 기재되었던 `EWG 등급(ewg_grade)` 항목 완전 삭제.<br>• 식약처 고시 기능성 여부, 알레르기 유발 주의 성분, 배합 목적 등 프로젝트 원칙에 부합하는 객관적 사실 데이터 규격만 유지.<br>• 전체 168개 테스트 100% 통과 유지. | `.\.venv\Scripts\pytest.exe` (168 통과) | 미커밋 | **M**: H-8 성분 상세 요청에서 EWG 등급 제외 확인 부탁 |
+| 12-14 | 제품 검색 UX 및 모바일 2열 그리드 개선 | `frontend/features/products/search.html`<br>`frontend/common/_macros.html`<br>`frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css`<br>`frontend/docs/제품검색_모바일UX개선_v1.0.md` | • 검색 4가지 상태(초기 차분한 상태, 250ms 디바운스 자동완성 드롭다운, 모바일 2열 쇼핑 그리드 결과, 로딩/빈 상태) 명확히 분리.<br>• 좁은 인라인 드롭다운 대신 검색창 하단 가로 스크롤 카테고리 칩 바 구현.<br>• 모바일 2열 그리드 제품 카드(여백 없는 비율 유지 사진, 2줄 말줄임 제목, 가격/용량) 및 제자리 AJAX "+ 화장대에 추가"(토스트 알림, 중복 클릭 방지, 화장대에 있어요 전환) 적용.<br>• 비교 바구니 중복 UI 제거(상단 고정 바구니 단일화).<br>• 기존 네비게이션 및 API 계약 100% 호환 유지 및 167개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (167 통과) | PR 생성 | **모두**: 검색 자동완성·카테고리 칩 바·모바일 2열 쇼핑 그리드 및 제자리 화장대 추가 반영 |
+| 12-14 | 홈 화면 헤더 로고 좌측 정렬 및 브랜드 심볼 원 오버랩 규격 로딩창 기준 동기화 | `frontend/assets/css/responsive.css`<br>`frontend/assets/img/brand/symbol/beauty-archive_symbol.svg`<br>`frontend/assets/img/brand/symbol/symbol_layered.svg`<br>`frontend/assets/img/brand/logo/beauty-archive_logo.svg`<br>`frontend/common/components/splash.html` | • 모바일 홈 화면 헤더 브랜드 로고/워드마크 좌측 정렬(`justify-content: flex-start`) 적용.<br>• 브랜드 심볼 원 오버랩 규격을 로딩창 화면(`start.html` / 화면설계서 7-7) 기준(65×43px, 원 지름 43px, 중심 거리 22px, 22:21:22 황금비율 오버랩)으로 동기화.<br>• 헤더/레이아웃 심볼 표시 크기(`width: 32px; height: 26px;`)는 늘리지 않고 기존 크기 유지.<br>• 167개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (167 통과) | 커밋 완료 | **공통**: 홈 화면 헤더 로고 좌측 정렬 및 심볼 원 오버랩 로딩창 규격 일치화 완료 |
+| 12-14 | 전체 제품 사진 여백 제거 및 칸 맞춤(cover) 규격 적용 | `frontend/assets/css/app.css`<br>`docs/planning/02_screen-design.md` | • 제품 사진이 상자보다 작아 보이던 문제 수정: 불필요한 안쪽 패딩 제거 및 `object-fit: cover` 적용으로 바깥 칸에 사진을 꽉 채움.<br>• 홈 추천 카드, 화장대/검색/루틴분석 공통 제품 카드, 제품 상세 사진에 일관 적용하고 깔끔한 흰색 바탕 및 은은한 테두리(`#ECEEF2`) 추가.<br>• 화면설계서(7-2 제품 카드, v4.2) 동기화 및 167개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (167 통과) | 커밋 완료 | **공통**: 전체 제품 카드 및 홈 둘러보기 사진 칸 맞춤 스타일 개선 완료 |
+| 12-14 | 홈 화면(S-00-H) 분석 기능 바로가기 카드 UI 개편 및 브랜드 공식 컬러 적용 | `frontend/features/home/home.html`<br>`frontend/assets/css/app.css` | • 첨부 시안 기반 상단 텍스트, 중앙 대형 일러스트 그래픽 박스, 하단 풀 너비 CTA 버튼 레이아웃 적용.<br>• 브랜드 공식 컬러(제품 비교: 블루 #356AE6·#EEF3FE, 루틴 분석: 퍼플 #766691·#F4EDF8) 일관 적용.<br>• 모바일(480px 이하) 2열 그리드 반응형 최적화 및 167개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (167 통과) | 미커밋 | **공통**: 홈 화면 분석 기능 바로가기 카드 신규 시안 적용 완료 |
+| 12-14 | 홈 화면 배너 인디케이터 좌측 모서리 클리핑 버그 수정 및 레이아웃 정돈 | `frontend/features/home/home.html`<br>`frontend/assets/css/app.css` | • 캐러셀 슬라이드 전용 뷰포트 컨테이너(`.home-carousel-viewport`) 신설하여 부모의 `overflow: hidden` 및 `border-radius: 20px`에 의해 인디케이터 도트가 둥글게 잘리던 문제 완전 해소.<br>• 인디케이터 패딩을 `padding: 0 20px`로 조정하여 배너 카드 내부 콘텐츠(제목/버튼) 시작선과 수직 일치시키고 4개 점 모두 온전하게 노출 보장.<br>• 전체 167개 테스트 100% 통과 유지. | `.\.venv\Scripts\pytest.exe` (167 통과) | 미커밋 | **공통**: 홈 화면 배너 하단 인디케이터 모서리 잘림 버그 수정 완료. |
+| 12-14 | 홈 화면 분석 기능 바로가기 카드 시안 기반 대형 일러스트 및 하단 버튼 형태로 개편 | `frontend/features/home/home.html`<br>`frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css` | • 첨부 시안 기반으로 제품 비교 및 루틴 분석 카드 상단 소형 아이콘 제거.<br>• 카드 중앙/하단에 전용 대형 벡터 그래픽 박스(제품 비교: 로션보틀⇄교환아이콘⇄크림자, 루틴 분석: 1~4단계 점선 루틴 보틀) 신설.<br>• 카드 하단 전폭 라벤더 필 스타일 CTA 버튼([비교하러 가기 >], [분석하러 가기 >]) 배치.<br>• 모바일 반응형 규격 최적화 및 전체 167개 테스트 100% 통과 유지. | `.\.venv\Scripts\pytest.exe` (167 통과) | 미커밋 | 없음 |
+| 12-14 | 홈 화면 배너 캐러셀 자동 전환 적용, 정지 버튼/기능 제거 및 인디케이터 정돈 | `frontend/features/home/home.html`<br>`frontend/assets/css/app.css` | • 피그마 시안 및 사용자 피드백 반영: 배너 캐러셀 하단의 정지/재생 버튼 마크업 및 JS 토글 로직 완전 제거.<br>• 배너 콘텐츠 4.5초 주기 매끄러운 자동 롤링(auto-scroll) 적용. 터치 스와이프 및 도트 클릭 시에도 자동 전환 안정적 지속.<br>• 하단 인디케이터 도트를 좌측 정렬(피그마 CTA 버튼 하단 기준)로 깔끔하게 정돈하고 CSS 클래스 최적화.<br>• 전체 167개 테스트 100% 통과 유지. | `.\.venv\Scripts\pytest.exe` (167 통과) | 미커밋 | **공통**: 홈 화면 상단 배너 캐러셀 자동 롤링 전면 적용 및 불필요한 컨트롤 제거 완료. |
+| 12-14 | 홈 화면(S-00-H) UI/UX 개선: A안 검색, 4대 배너 캐러셀, 분석 바로가기, 성분 아카이브 오연동 수정, 카테고리별 둘러보기 리스트 구현 | `frontend/base.html`<br>`frontend/features/home/home.html`<br>`frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css`<br>`frontend/docs/홈_UIUX개선및성분아카이브연동정리_v1.0.md` | • 헤더 우측 중복 검색·프로필 제거 및 중앙 통합 검색창 단일화(A안 확정).<br>• 4대 배너 캐러셀(제품탐색/성분아카이브/제품비교/루틴분석), 5초 자동전환, 일시정지 버튼, 스와이프, 키보드/호버 일시정지, 모션감소 대응.<br>• 분석 기능 바로가기(제품 비교 /analysis?tab=compare, 루틴 분석 /analysis) 2열 대칭 카드 배치.<br>• 성분 아카이브 /analysis 오연동 원천 차단 및 연동 대기/성분 정보 준비 중 상태 명시.<br>• 카테고리별 둘러보기 01~05 세로 리스트 구현.<br>• 브랜드 공식 컬러(#356AE6 등) 유지 및 390px 모바일 터치 타깃 48dp 최적화.<br>• 전체 167개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (167 통과) | 미커밋 | **공통**: 홈 화면 UI/UX 개선 및 성분 아카이브 오연동 수정 완료. 백엔드 API 계약 유지. M에게 성분 사전 라우트 신설 요구사항 전달. |
+| 12-14 | 홈 화면(S-00-H) 상단 헤더 공식 영문 워드마크(B 핑크/A 블루) 노출 및 화면설계서 v4.1 반영 | `frontend/assets/css/responsive.css`<br>`frontend/base.html`<br>`docs/planning/02_screen-design.md` | • 모바일 홈 상단 바에서 심볼 원 옆에 공식 워드마크 SVG(B 핑크 #FFA3A1 / A 블루 #769FE5) 노출 처리.<br>• 화면설계서 v4.1 동기화.<br>• 전체 167개 테스트 통과. | `.\.venv\Scripts\pytest.exe` (167 통과) | 커밋 완료 | **공통**: 홈 화면 모바일 헤더 영문 로고 노출 반영 완료 |
+| 12-14 | 홈 화면(S-00-H) HOME.png 기반 레이아웃 개선 및 중복 카테고리 리스트 정리 | `frontend/features/home/home.html`<br>`frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css` | • HOME.png 기반 상단 필 검색창, 메인 배너, 5대 카테고리 벡터 아이콘, 가로 스크롤 제품 둘러보기 및 성분 아카이브 구현.<br>• 브랜드 기존 컬러(#356AE6 등) 유지 및 하단 중복 카테고리 리스트 제거.<br>• 전체 167개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (167 통과) | 커밋 완료 | **공통**: 홈 화면 UI 개선 완료. 백엔드 API 및 라우트 계약 100% 유지됨 |
+| 12-13 | 태그 B(J-3) PM 검토 결과 공유(H-7 등록) | `docs/team/H_프론트엔드.md` | • 태그 B(원료적 효능) MVP 노출 보류 및 기존 '준비 중' 유지, 루틴 분석 미포함 결정 요청함(H-7) 등록.<br>• J(데이터) 신규 매핑 보류, M(백엔드) API 보류 정책 유지 요청. | - | 커밋 완료 | **J, M**: H-7 확인 부탁 (태그 B MVP 보류) |
+| 12-13 | M-11·M-9 처리: 화면설계서 v4.0 동기화 및 제품 상세·비교 표 고도화 | `docs/planning/02_screen-design.md`<br>`frontend/features/products/detail.html`<br>`frontend/common/components/comparison_table.html`<br>`frontend/assets/css/app.css` | • 화면설계서 v4.0: S-00-H(홈)·S-01-2(제품 상세) 추가 및 2·6·7·8장 메인/화장대 구조 분리 정리.<br>• 제품 상세: 향료 표기(공통규칙 2.5.2 준수: 무향료 추정 배제) 수정 및 오일류 4줄 상태 카드 반영.<br>• 비교 표: 향료 원문명, 오일류 4줄 행, 전성분 기능성(🟣 보라 굵게)/공통(🟡 노랑 배경) 강조 및 범례 반영.<br>• 전체 167개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (167 통과) | 머지 완료 | **M**: M-11, M-9, M-15 반영 완료 확인 부탁 |
+| 12-13 | M-16·M-17·M-18·M-9 처리: 루틴 분석 결과 새 기준(기능성 중복 상단·공통 성분 접기), 루틴 분석 #2·#3 화면(replace.html·검색 버튼·비교 표 연동), 화면설계서 충돌 및 버전 정리(v4.0) | `docs/planning/02_screen-design.md`<br>`frontend/features/analysis/result.html`<br>`frontend/features/analysis/replace.html`<br>`frontend/features/analysis/home.html`<br>`frontend/features/products/search.html`<br>`docs/team/H_프론트엔드.md` | • M-18: 화면설계서 상단 및 변경 이력 내 `<!-- 충돌확인필요 -->` 제거, 문서 버전 v4.0으로 최신화.<br>• M-16: 루틴 분석 결과 화면(S-02)을 결정표 J1/API spec v2.5 기준으로 전면 개편. 겹치는 기능성(`functional_overlap`) 상단 배치, 공통 성분 `<details>` 접기 처리, 4종 히어로 문구 및 v0.1.0 레거시 안내 처리.<br>• M-17: 루틴 분석 #2·#3(Must M10) 화면 구현. `replace.html` 신규 제작(루틴 선택 → 단계 선택), 검색 카드에 [이 제품으로 바꿔 분석하기] 버튼 연동, 통합 분석 홈 루틴 카드에 [바꿔서 분석하기] 링크 추가, 결과 화면에 #2 새 루틴 및 #3 A vs B 비교 표 컴포넌트(`comparison_table.html`) 연동.<br>• M-9·M-11: 비교 표 오일류 4줄, 향료 원문 표기, 전성분 하이라이트(🟣/🟡) 및 제품 상세 향료 표기 문구 정합성 재점검 완료.<br>• DB 리빌드(`build_db.py`) 및 전체 167개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (167 통과) | PR 생성 | **M**: M-9, M-11, M-16, M-17, M-18 요청 사항 프론트엔드 및 화면설계서 전면 반영 완료. 확인 후 PR 머지 부탁 |
+| 12-13 | M-12·M-15 처리: 이름 통일(루틴 분석·제품 간 비교) 및 오일류 4줄(비교 표·상세) 반영, 05 결정 기록 H 찬성(👍) 완료 | `docs/planning/05_analysis-rule-comparison.md`<br>`docs/planning/02_screen-design.md`<br>`frontend/common/components/comparison_table.html`<br>`frontend/features/products/detail.html`<br>`frontend/features/analysis/home.html`<br>`frontend/features/profile/start.html`<br>`frontend/assets/css/app.css` | • 05_analysis-rule-comparison.md 5장 결정 기록 H 칸 4개 👍 찬성 완료 (M 의견 일치).<br>• M-12 반영: 탭 이름은 '통합 분석', 기능 이름은 '루틴 분석 #1·#2·#3' 및 '제품 간 비교'로 화면설계서(8-8, 8-8-1 등) 및 템플릿 문구 전면 통일.<br>• M-15 반영: 제품 간 비교 표 및 제품 상세 화면에 오일류 4줄(`oil`, `essential_oil`, `silicone`, `solubilizer`) 렌더링 및 누락 시 예외 안내 처리. 화면설계서 S-01-2, S-03-1 사양 갱신.<br>• 비교 표 향료 원문 표기, 전성분 기능성(🟣)/공통(🟡) 하이라이트 및 범례 표기 반영.<br>• DB 리빌드(`build_db.py`) 및 전체 160개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (160 통과) | PR 생성 (#42) | **M**: 요청 사항(M-9, M-10, M-11, M-12, M-15) 프론트엔드 템플릿 및 화면설계서 반영 완료. 확인 부탁 |
+| 12-13 | M-10 처리: 시작 화면 카카오 버튼 동의 후에만 연동 및 로그인 후 /home 이동 | `frontend/features/profile/start.html`<br>`docs/planning/02_screen-design.md` | • 카카오 로그인 클릭 시 필수 동의 2종(`agree_terms`, `age_confirmed`) 직접 체크 후에만 로그인 진행되도록 보완.<br>• 미체크 시 STEP 2 동의 화면 유도, 체크 시 `POST /start` 비회원 생성 후 `/auth/login/kakao?return_to=/home` 이동.<br>• STEP 2 동의 화면 내 [카카오로 동의하고 시작하기] 활성화 연동.<br>• 화면설계서 v3.9 8-1 동기화 및 전체 147개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (147 통과) | 미커밋 | **M**: M-10 확인 부탁 |
 | 12-13 | 홈 화면 신설 및 하단 4개 탭 IA 개편 프론트엔드 구현, 백엔드 M API 변경 요청(H-6) 등록 | `frontend/features/home/home.html`<br>`frontend/features/products/detail.html`<br>`frontend/features/products/search.html`<br>`frontend/base.html`<br>`frontend/common/_macros.html`<br>`frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css`<br>`frontend/docs/홈_백엔드API변경요청서_v1.0.md`<br>`docs/team/H_프론트엔드.md` | • 홈 화면(S-00-H) 및 제품 상세(S-01-2) 신규 템플릿 제작 및 카테고리 칩, 둘러보기 피드 연동.<br>• 하단 4개 탭(홈, 화장대, 통합 분석, 마이 아카이브) 개편 및 상단 일반 검색 진입점(/search?purpose=explore) 분리.<br>• 백엔드 M에게 전달할 API/라우트 변경 요청서 작성 및 요청함(H-6) 등록.<br>• 최신 develop 브랜치 무충돌 병합 및 전체 127개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (127 통과) | Push 완료 | **M**: H-6 백엔드 API 및 라우트 변경 요청 확인 부탁 |
 | 12-13 | S-04 내 기록(History) 화면·API 구현 및 MUST 전수 검증 | `backend/features/analysis/*`<br>`frontend/features/analysis/history.html`<br>`tests/features/analysis/test_history.py`<br>`docs/reports/MUST_VERIFICATION_AND_SHOULD_S04_REPORT.md` | • S-04 내 기록 화면(/history) 및 최근 50개 목록/삭제 API 연동.<br>• MUST 요구사항 전수 검증 및 종합 보고서 작성 완료.<br>• 전체 127개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (127 통과) | Push 완료 | **M**: 내 기록 화면 및 API 검토 요청 |
 | 12-13 | 마이아카이브(/me) 네비게이션 메뉴 카드 컴팩트 UI 개선 및 규격 최적화 | `frontend/assets/css/app.css`<br>`frontend/features/profile/me.html`<br>`docs/planning/02_screen-design.md`<br>`frontend/docs/마이메뉴_컴팩트UI개선_v1.0.md` | • 마이아카이브(/me) 단순 이동 메뉴 카드(내 화장대, 개인정보 처리방침, 로그아웃) 컴팩트화(`.menu-card-compact`: min-height 76px, padding 14px 20px, border-radius 18px, margin-bottom 14px).<br>• M3 터치 타깃 표준 충족 아이콘 컨테이너(48×48px) 통일 및 개인정보 처리방침 보호 쉴드 SVG 아이콘 추가.<br>• 프로필 요약 카드(.me-card) 및 전체 삭제(.danger-menu)의 시각적 위계 100% 보존.<br>• 화면설계서 v3.8 8-3-1 동기화 및 프론트엔드 보고서(`마이메뉴_컴팩트UI개선_v1.0.md`) 작성 완료. | `.\.venv\Scripts\pytest.exe` (121 통과) | Push 완료 | **공통**: 단순 네비게이션 메뉴 카드 컴팩트화 완료. 기존 디자인/비주얼 및 기능 100% 보존 |

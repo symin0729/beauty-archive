@@ -13,6 +13,12 @@ def analyze(body: schemas.RoutineRequest, user_id: int = Depends(require_user_id
     return service.analyze_routine(db, user_id, body.routine_type)
 
 
+@router.post('/analysis/replace', response_model=schemas.IntegratedResult)
+def analyze_replace(body: schemas.ReplaceRequest, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
+    """4-9 루틴 분석 #1·#2·#3. 실제 루틴은 바꾸지 않는다."""
+    return service.analyze_replace(db, user_id, body.routine_type, body.category, body.new_product_id)
+
+
 @router.get('/analysis/{analysis_id}', response_model=schemas.IntegratedResult)
 def analysis(analysis_id: int, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
     return service.get_result(db, 'analysis', user_id, analysis_id)

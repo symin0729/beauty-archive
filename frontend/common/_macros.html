@@ -42,6 +42,53 @@
 </div>
 {% endmacro %}
 
+{# 2열 컴팩트 제품 그리드 카드 #}
+{% macro product_grid_card(p, action_html='', extra_badge='') %}
+<article class="card search-grid-card">
+  <div class="grid-card-img-wrap">
+    {% if p.product_id %}
+    <a href="/products/{{ p.product_id }}" aria-label="{{ p.product_name }} 상세 보기" class="grid-card-img-link">
+      <img 
+        class="grid-card-img" 
+        src="{{ p.image_url if p.image_url else '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" 
+        alt="{{ p.product_name }}" 
+        loading="lazy"
+        onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'"
+      >
+    </a>
+    {% else %}
+    <img 
+      class="grid-card-img" 
+      src="{{ p.image_url if p.image_url else '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" 
+      alt="{{ p.product_name }}" 
+      loading="lazy"
+      onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'"
+    >
+    {% endif %}
+  </div>
+  <div class="grid-card-content">
+    <div class="grid-card-brand">{{ p.brand }}</div>
+    {% if p.product_id %}
+    <a href="/products/{{ p.product_id }}" class="grid-card-name-link">
+      <h4 class="grid-card-name">{{ p.product_name }}</h4>
+    </a>
+    {% else %}
+    <h4 class="grid-card-name">{{ p.product_name }}</h4>
+    {% endif %}
+    <div class="grid-card-meta">
+      <span>{{ category_name(p.category) }}</span>
+      {% if p.volume %}<span> · {{ p.volume }}</span>{% endif %}
+      {% if extra_badge %} <span>{{ extra_badge }}</span>{% endif %}
+    </div>
+  </div>
+  {% if action_html %}
+    <div class="grid-card-action">
+      {{ action_html | safe }}
+    </div>
+  {% endif %}
+</article>
+{% endmacro %}
+
 {# 판정 배지 (화면설계서 7-3, 9-2 A안) #}
 {% macro verdict_badge(state) %}
   {% if state == 'overlap_found' %}

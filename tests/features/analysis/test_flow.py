@@ -37,9 +37,11 @@ def test_connected_flow_and_snapshot(member_client, db_session):
     assert response.status_code == 303
     assert '공통 성분' in member_client.get(response.headers['location']).text
     analysis = member_client.get('/api/analysis/1').json()
-    assert analysis['routine_report']['result_status'] == 'overlap_found'
+    # 12-13 J1: 정제수만 같으면 🟠가 아니다. 공통 성분 목록은 그대로 보여 준다.
+    assert analysis['routine_report']['result_status'] == 'no_overlap'
+    assert analysis['routine_report']['common_ingredients']['status'] == 'overlap_found'
     assert analysis['routine_report']['common_ingredients']['items'][0]['product_ids'] == [1,2]
-    assert analysis['routine_report']['functional_overlap']['status'] == 'pending'
+    assert analysis['routine_report']['functional_overlap'] == {'status': 'no_overlap', 'items': [], 'ingredients': []}
     # 비교 선택 상태가 검색 후에도 남고 결과가 실제 템플릿으로 그려진다.
     selected = member_client.get('/search?purpose=compare&base_product_id=1&product_ids=2')
     assert selected.status_code == 200 and 'name="base_product_id" value="1"' in selected.text
@@ -118,3 +120,64 @@ def test_same_id_only_and_product_deduplication():
     report = overlap_report([fact(1,1),fact(2,1)])
     assert len(report['common_ingredients']['items']) == 1
     assert report == overlap_report([fact(1,1),fact(2,1)])
+
+
+def _fact(pid, tags=(), ings=(), raw="있음", status="verified"):
+    return {"product": {"product_id": pid, "verification_status": status}, "product_version": "v1", "ingredients_raw": raw,
+            "functional_tags": [{"function_id": f, "function_name": n, "ingredient_names": [], "is_estimated": False, "source_id": 1}
+                                for f, n in tags],
+            "ingredients": [{"ingredient_id": i, "standard_name": n, "raw_ingredient_name": n, "mapping_status": m,
+                             "is_functional_ingredient": fn} for i, n, m, fn in ings]}
+
+
+WATER = (1, "정제수", "mapped", False)
+NIA = (7, "나이아신아마이드", "mapped", True)
+
+
+def test_j1_overlap_found_only_with_same_function():
+    """12-13 J1: 🟠는 같은 기능성 태그나 고시 성분이 2개 이상 제품에 있을 때만."""
+    water_only = overlap_report([_fact(1, ings=[WATER]), _fact(2, ings=[WATER])])
+    assert water_only["result_status"] == "no_overlap"
+    assert water_only["common_ingredients"]["status"] == "overlap_found"
+    by_ingredient = overlap_report([_fact(1, ings=[WATER, NIA]), _fact(2, ings=[NIA])])
+    assert by_ingredient["result_status"] == "overlap_found"
+    assert by_ingredient["functional_overlap"]["ingredients"][0]["product_ids"] == [1, 2]
+    by_tag = overlap_report([_fact(1, tags=[("FT01", "미백")]), _fact(2, tags=[("FT01", "미백")])])
+    assert by_tag["result_status"] == "overlap_found"
+    assert by_tag["functional_overlap"]["items"][0]["function_name"] == "미백"
+
+
+def test_j1_only_verified_tags_count():
+    """J-4 B: analyze_routine이 넘긴 검토 끝난 태그만 센다."""
+    facts = [_fact(1, tags=[("FT01", "미백")]), _fact(2, tags=[("FT01", "미백")])]
+    assert overlap_report(facts, verified_tags={(1, "FT01")})["result_status"] == "no_overlap"
+    assert overlap_report(facts, verified_tags={(1, "FT01"), (2, "FT01")})["result_status"] == "overlap_found"
+
+
+def test_j1_partial_only_when_product_excluded():
+    """12-13 J1: 성분 미연결은 missing에만 적고 🟡로 바꾸지 않는다. 전성분 없는 제품이 있으면 🟡."""
+    unmapped = (None, "모르는성분", "unconfirmed", False)
+    report = overlap_report([_fact(1, ings=[NIA, unmapped]), _fact(2, ings=[NIA])])
+    assert report["result_status"] == "overlap_found"
+    assert any(m["reason"] == "mapping_unconfirmed" for m in report["missing"])
+    report = overlap_report([_fact(1, ings=[NIA]), _fact(2, ings=[NIA]), _fact(3, raw=None)])
+    assert report["result_status"] == "partial"
+    assert report["functional_overlap"]["ingredients"][0]["product_ids"] == [1, 2]  # 🟡여도 찾은 겹침은 보여 줌
+
+
+def test_old_saved_result_still_reads(member_client, db_session):
+    """12-13 전에 저장된 결과(functional_overlap pending, 빈 목록)도 그대로 열린다."""
+    import json
+    old = {"analysis_id": 50, "created_at": "2026-12-12T10:00:00+09:00", "analysis_type": "routine", "routine_type": "main", "replacement": None,
+           "routine_report": {"products": [], "result_status": "pending", "common_ingredients": {"status": "pending", "items": []},
+                              "functional_overlap": {"status": "pending", "items": []}, "general_overlap": None, "missing": []},
+           "replaced_report": None, "pair_comparison": None, "data_version": "old", "rule_version": "0.1.0"}
+    with db_session() as db:
+        uid = db.execute(text("SELECT user_id FROM app_user ORDER BY user_id DESC LIMIT 1")).scalar_one()
+        db.execute(text("INSERT INTO analysis_run (analysis_id,user_id,analysis_type,routine_type,product_ids,result_status,result_json,data_version,rule_version,created_at) "
+                        "VALUES (50,:u,'routine','main','[]','pending',:j,'old','0.1.0','2026-12-12T10:00:00+09:00')"), {"u": uid, "j": json.dumps(old)})
+        db.commit()
+    got = member_client.get("/api/analysis/50")
+    assert got.status_code == 200
+    assert got.json()["routine_report"]["functional_overlap"] == {"status": "pending", "items": [], "ingredients": []}
+    assert member_client.get("/analysis/50").status_code == 200

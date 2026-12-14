@@ -70,7 +70,7 @@ python data/scripts/build_db.py
 - **검사만** 하고 싶으면 (데이터 담당이 PR 전에): `python data/scripts/check_seed.py`
 - `git config core.hooksPath .githooks`를 한 컴퓨터에서는 **푸시할 때 자동으로** 검사합니다 (`.githooks/pre-push`). 이번에 올릴 커밋에 `data/seed/*.csv`가 바뀌었을 때만 돌고, ❌ 오류면 푸시를 막습니다.
 - **다시 실행하면 DB를 새로 만듭니다.** 내가 테스트로 넣은 화장대·기록은 지워집니다 (개발용이라 괜찮음).
-- DB 파일(`*.db`)은 Git에 올리지 않습니다. seed CSV나 `schema.sql`이 바뀌었다는 공지("모두: DB 다시 만들기")가 오면 다시 실행합니다.
+- DB 파일(`*.db`)은 Git에 올리지 않습니다. seed CSV나 `schema.sql`이 바뀌었다는 공지("모두: DB 다시 만들기")가 오면 다시 실행합니다. Git hook을 설치했다면(`git config core.hooksPath .githooks`) 최신본을 받을 때 자동으로 다시 만들어집니다 (`docs/00_팀작업방식.md` 5장 "🗄️ DB를 다시 만들었다고 뜨면").
 
 ---
 
@@ -135,6 +135,10 @@ beauty-archive/
 ├─ .gitignore              .env, .venv, *.db 제외
 ├─ .env.example            환경변수 이름만 (실제 값은 .env에)
 ├─ main.py                 서버 시작점: 라우터 등록, /static 연결, 오류 처리 등록 (CORS 없음)
+├─ .githooks/              ── M 담당 ── Git 자동 알림 (설치: git config core.hooksPath .githooks)
+│                          pre-commit 충돌이력.md 기록·작업 기록 알림 · pre-push seed 검사 · post-merge 📢 새 소식·🗄️ DB 다시 만들기·✅ 처리된 요청·📬 요청
+├─ .github/                ── M 담당 ── GitHub 자동 검사 (팀작업방식 4장)
+│                          workflows/ci.yml seed 검사·테스트·📎 문서 연결 지도 댓글 · scripts/check_doc_links.py
 │
 ├─ backend/                ── M 담당 ──
 │  ├─ config.py            DB 주소, 데이터·규칙 버전
@@ -187,9 +191,10 @@ beauty-archive/
 | `profile` | 시작·정책 동의, 프로필, 개인정보 처리방침, 내 정보 전체 지우기 | S-00, S-00-1, S-00-2 | ✔ | ✔ |
 | `products` | 홈, 제품 상세, 제품 검색·정보 | S-00-H, S-01-2, S-01-1, S-03 | ✔ | ✔ |
 | `vanity` | 내 화장대, 루틴 | S-01 | ✔ | ✔ |
+| `ingredients` | 성분 검색·상세 (Should S9, 12-14) | 성분 검색, 성분 상세 | ✔ | 아직 없음 (H) |
 | `analysis` | 분석 엔진, 제품 비교, 기록 | S-02, S-02-1, S-03-1, S-04 | ✔ | ✔ |
-| `evidence` | 근거·출처 | 근거 상세 | ✔ | ✔ |
-| `functional` | 기능성화장품 정보 | 화면 없음 | ✔ | — |
+| `evidence` | 근거·출처 (Should S3) | 근거 상세 | 아직 없음 (빈 폴더) | 아직 없음 |
+| `functional` | 기능성화장품 정보 | 화면 없음 (제품 상세·비교 표·루틴 분석 결과 안에 보임) | **폴더 없음 (12-13 삭제)**. 기능은 `products`(제품 정보의 `functional_tags`)·`analysis/functional.py`(기능성 중복 계산)에 있음 | — |
 | `auth` | 소셜 로그인 (Should, 나중에) | S-00 "로그인" | ✔ | — |
 
 - 폴더를 나누는 규칙과 각 파일에 넣지 말아야 할 것은 [`docs/01_공통규칙.md`](docs/01_공통규칙.md) 2.1·3.1·3.2·4.1에 있습니다. 구조를 바꾸면 공통규칙을 먼저 고치고 이 README를 맞춥니다.
@@ -198,4 +203,6 @@ beauty-archive/
 
 | 날짜 | 내용 | 작성 |
 |---|---|---|
+| 2026-12-14 | 기능 폴더 표에 `ingredients`(Should S9 성분 조회) 추가 | M |
+| 2026-12-13 | 기능 폴더 표: `functional`(빈 폴더 삭제, 기능은 products·analysis)·`evidence`(Should, 아직 없음)를 실제 상태로 | M |
 | 2026-12-11 | 모바일·PC 반응형, 카테고리 내장 즉시 검색·상품 드롭다운, 제품 추가/루틴 관리 분리와 문서 안내 반영 | M 대행(H 담당 업무) |

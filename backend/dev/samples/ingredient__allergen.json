@@ -1,0 +1,51 @@
+{
+  "_설명": "알레르기 유발 성분: allergen_name에 고시 이름",
+  "ingredient": {
+    "ingredient_id": 97,
+    "standard_name": "시트로넬올",
+    "english_name": "Citronellol",
+    "product_count": 99,
+    "is_functional_ingredient": false,
+    "allergen_name": "시트로넬올",
+    "oil_type": null
+  },
+  "aliases": [],
+  "kcia_definition": null,
+  "products": [
+    {
+      "product_id": 616,
+      "product_name": "선포켓 오일 컷 스틱",
+      "brand": "그라펜",
+      "category": "suncare",
+      "volume": "15g",
+      "image_url": "https://image.oliveyoung.co.kr/cfimages/cf-goods/uploads/images/thumbnails/400/10/0000/0023/A00000023194422ko.jpg?l=ko",
+      "verification_status": "verified"
+    },
+    {
+      "product_id": 958,
+      "product_name": "닥터브로너스 로즈 발란싱 스킨 소프트너 240ml",
+      "brand": "닥터브로너스",
+      "category": "toner",
+      "volume": "240ml",
+      "image_url": "https://image.oliveyoung.co.kr/cfimages/cf-goods/uploads/images/thumbnails/400/10/0000/0015/A00000015946601ko.jpg?l=ko",
+      "verification_status": "verified"
+    },
+    {
+      "product_id": 833,
+      "product_name": "[보습세럼]닥터자르트 세라마이딘 스킨 베리어 세럼 토너 150ml",
+      "brand": "닥터자르트",
+      "category": "toner",
+      "volume": "150ml",
+      "image_url": "https://image.oliveyoung.co.kr/cfimages/cf-goods/uploads/images/thumbnails/400/10/0000/0017/A00000017535406ko.jpg?l=ko",
+      "verification_status": "verified"
+    }
+  ],
+  "page": 1,
+  "size": 3,
+  "has_more": true,
+  "next_page_url": "/ingredients/97?page=2",
+  "vanity_product_ids": [
+    616
+  ],
+  "back_url": "/ingredients"
+}
