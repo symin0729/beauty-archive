@@ -1,6 +1,6 @@
 # 뷰티 아카이브 API 명세서
 
-> 문서 버전: **v3.2** · 5-2 홈 검색에서 성분도 찾기 `ingredient_items`, 4-23 흔한 이름 짝 목록·자동 바꿈 규칙, 5-2 홈 검색 제품 결과에 성분이 든 제품 (S9, 2026-12-14, M) · 이전: v3.1 3-3 기능성 태그에 식약처 번호·SPF·PA (J-2 ⑦, 2026-12-14, M) · v3.0 3-3 `general_tags` 태그 B 채움 (MVP M11, planning/06 v0.3, 2026-12-14, M) · v2.9 Should S9 성분 조회 3-5·4-23·4-24·5장 (H-8, 2026-12-14, M) · v2.8 5-3 구현 현황을 12-13 기준으로(2026-12-13, M) · v2.7 4-9 루틴 분석 #2·#3을 Must(M10)로 · v2.6 4-9 루틴 분석 #2·#3 서버 만듦 · v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
+> 문서 버전: **v3.4** · 3-3 `general_tags`에 성분마다 문헌 근거 요약 `evidences` (태그 B 근거를 MVP 화면에, 2026-12-14, M) · 이전: v3.3 3-3·3-4·3-5 기능성 고시 성분을 식약처 기능성 데이터의 주성분 기준으로 (11개 → 28개, 2026-12-14, M) · 이전: v3.2 5-2 홈 검색에서 성분도 찾기 `ingredient_items`, 4-23 흔한 이름 짝 목록·자동 바꿈 규칙, 5-2 홈 검색 제품 결과에 성분이 든 제품 (S9, 2026-12-14, M) · 이전: v3.1 3-3 기능성 태그에 식약처 번호·SPF·PA (J-2 ⑦, 2026-12-14, M) · v3.0 3-3 `general_tags` 태그 B 채움 (MVP M11, planning/06 v0.3, 2026-12-14, M) · v2.9 Should S9 성분 조회 3-5·4-23·4-24·5장 (H-8, 2026-12-14, M) · v2.8 5-3 구현 현황을 12-13 기준으로(2026-12-13, M) · v2.7 4-9 루틴 분석 #2·#3을 Must(M10)로 · v2.6 4-9 루틴 분석 #2·#3 서버 만듦 · v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
 > 함께 볼 문서: [`docs/01_공통규칙.md`](01_공통규칙.md) (코드값 1.5, 응답 규칙 3.4, 부록 A~D) · [`docs/planning/02_screen-design.md`](planning/02_screen-design.md) (화면 구성·흐름 원본) · [`docs/planning/01_mvp-scope.md`](planning/01_mvp-scope.md) (Must/Should)
 >
 > **표시**
@@ -220,8 +220,13 @@
   "fragrance_names": ["향료"],
   "oil_ingredients": { "oil": ["스쿠알란", "호호바씨오일"], "essential_oil": ["라벤더오일"], "silicone": ["다이메티콘"], "solubilizer": [] },
   "general_tags": [
-    { "function_id": "GT01", "function_name": "보습", "ingredient_names": ["소듐하이알루로네이트", "판테놀"] },
-    { "function_id": "GT02", "function_name": "피부장벽", "ingredient_names": ["판테놀"] }
+    { "function_id": "GT01", "function_name": "보습", "ingredient_names": ["소듐하이알루로네이트", "판테놀"],
+      "evidences": [
+        { "raw_ingredient_name": "소듐하이알루로네이트", "evidence_summary": "히알루론산의 나트륨염. … (리뷰: Dermatoendocrinol 2012;4(3):253-258)." },
+        { "raw_ingredient_name": "판테놀", "evidence_summary": "프로비타민B5(덱스판테놀)로 … (리뷰: J Dermatolog Treat 2017;28(8):766-773)." }
+      ] },
+    { "function_id": "GT02", "function_name": "피부장벽", "ingredient_names": ["판테놀"],
+      "evidences": [ { "raw_ingredient_name": "판테놀", "evidence_summary": "…" } ] }
   ],
   "source": { "source_url": "https://www.oliveyoung.co.kr/...", "accessed_at": "2026-12-08" }
 }
@@ -239,11 +244,11 @@
 | `functional_tags[].mfds_report_nos` | 🆕 v3.1 (J-2 ⑦). 그 기능성 줄의 **식약처 보고번호·심사 품목번호** 목록 (`Functional_Cosmetics_Claim.mfds_report_no`, 데이터 약속 3-4). 원본에 여러 개면 `\|`로 나눠 목록으로 보냄. 없으면 `[]`. 예전에 저장한 비교 기록도 `[]` |
 | `functional_tags[].spf`, `functional_tags[].pa` | 🆕 v3.1 (J-2 ⑦). 자외선 차단(FT03) 줄의 SPF(예 `50+`)·PA(예 `++++`) **원본 그대로**. 다른 태그나 값이 없으면 `null` |
 | `allergens` | 전성분에서 **이름이 정확히 일치해** 찾은 식약처 고시 알레르기 유발 성분 (`Product_Allergen`). 못 찾으면 `[]` |
-| `ingredients[].is_functional_ingredient` | 🆕 v2.0. 그 성분이 **식약처 기능성 고시 성분 11개**(목록은 공통규칙 2.5 트랙 A) 중 하나인지. `ingredient_id`로 판단, 미연결 성분은 `false`. 비교 표 전성분의 🟣 색칠에 씀. 목록은 결정표 J1 M 제안과 같아서, J1이 바뀌면 함께 바뀔 수 있음 |
+| `ingredients[].is_functional_ingredient` | 🆕 v2.0. 그 성분이 **식약처 기능성 고시 성분**인지. **v3.3부터 목록은 데이터 기준**: 식약처 기능성 데이터의 주성분(`active_ingredient`)에 나온 성분, 공통규칙 2.5 (12-14 seed 기준 28개, 예전 손으로 적은 11개에서 바꿈). 표준 이름·다른 표기와 띄어쓰기만 빼고 같으면 같은 성분, 취소(`rejected`) 줄은 뺌. 미연결 성분은 `false`. 비교 표 전성분의 🟣 색칠, 루틴 분석 🟠 고시 성분 겹침, 성분 검색·상세 표시에 같은 목록을 씀 |
 | `fragrance_status` | 향료 표기 (공통규칙 1.5, 2.5.2): `listed` / `not_listed` / `unknown`. **v2.0: 표준 성분 `향료`(23번)에 연결된 성분이 있으면 `listed`** (결정표 J4 c) |
 | `fragrance_names` | 🆕 v2.0. 23번 `향료`로 연결된 성분의 **전성분 원문 이름** 목록, 원문 순서. 예: `["조합향료"]`, `["향료(0.05%)"]`. `listed`가 아니면 `[]` |
 | `oil_ingredients` | 🆕 v2.4 (J-6). 오일류 **4줄**: `oil` 오일/유지 · `essential_oil` 에센셜 오일 · `silicone` 실리콘 · `solubilizer` 가용화제 (공통규칙 1.5 `oil_type`). 줄마다 그 종류 성분의 **전성분 원문 이름** 목록, 원문 순서, 같은 성분은 한 번. 없으면 `[]`. **전성분이 없는 제품은 `null`**. 예전에 저장한 비교 기록에는 이 필드가 없어 `null`로 읽음 |
-| `general_tags` | 🆕 v3.0 트랙 B(원료적 효능, MVP M11). **데이터 담당 검토가 끝난(`verified`) 성분-태그만** (공통규칙 2.4). 태그 번호 순(GT01 보습 · GT02 피부장벽 · GT03 진정 · GT04 피지 · GT05 각질), 태그마다 `ingredient_names` = 그 태그가 붙은 성분의 **전성분 원문 이름**, 원문 순서, 같은 성분은 한 번. 붙은 태그가 없으면 `[]`, **전성분이 없는 제품은 `null`**. 예전에 저장한 비교 기록에는 `null`로 남아 있음. "성분에 연구가 있다"는 정보이고 제품 효과가 아님 (공통규칙 1.4) |
+| `general_tags` | 🆕 v3.0 트랙 B(원료적 효능, MVP M11). **데이터 담당 검토가 끝난(`verified`) 성분-태그만** (공통규칙 2.4). 태그 번호 순(GT01 보습 · GT02 피부장벽 · GT03 진정 · GT04 피지 · GT05 각질), 태그마다 `ingredient_names` = 그 태그가 붙은 성분의 **전성분 원문 이름**, 원문 순서, 같은 성분은 한 번. 붙은 태그가 없으면 `[]`, **전성분이 없는 제품은 `null`**. 예전에 저장한 비교 기록에는 `null`로 남아 있음. "성분에 연구가 있다"는 정보이고 제품 효과가 아님 (공통규칙 1.4). 🆕 v3.4 `evidences` = 성분마다 `{raw_ingredient_name, evidence_summary}`, `ingredient_names`와 같은 순서·같은 개수. `evidence_summary`는 데이터 담당이 쓴 **그 태그의** 논문 요약과 출처(저널·PMID) 원문 그대로 (데이터 약속 3-9). 같은 성분이 두 태그에 있으면 태그마다 그 태그의 근거. v3.4 전에 저장한 비교 기록에는 `evidences`가 없어 `[]`로 읽음 |
 
 - 회피 성분은 등록 방식이 정해지지 않아 필드를 두지 않습니다 (공통규칙 7장). 화면에는 자리만 둡니다.
 - 전성분이 없는 제품은 `ingredients_raw: null`, `ingredients: []`, `allergens: []`, `fragrance_status: "unknown"`, `fragrance_names: []`입니다 (오류 아님).
@@ -265,6 +270,7 @@
 | `fragrance_status = not_listed` | "향료 표기 없음" **"향료 프리", "무향"으로 쓰지 않음** |
 | `fragrance_status = unknown` | "전성분 정보가 없어 확인할 수 없어요." |
 | `general_tags`에 태그가 있음 (v3.0) | 태그마다 "○○ 관련 연구가 있는 성분 · " + `ingredient_names`를 쉼표로 (예: "보습 관련 연구가 있는 성분 · 소듐하이알루로네이트, 판테놀"). 묶음 위나 아래에 안내 한 줄 **"연구가 있는 성분이에요. 제품 효과를 뜻하지 않아요."** "효과 있어요·좋아요"는 쓰지 않음 (planning/06 #4). 기능성(트랙 A)과 다른 칸으로 (AC-15) |
+| `general_tags[].evidences` (v3.4) | 성분 이름을 누르면(또는 "근거 보기") 펼쳐서 **"연구 요약"** 제목 아래 `evidence_summary`를 원문 그대로. 처음부터 펼쳐 두지 않음. 펼친 곳에도 안내 **"논문 내용을 옮긴 것이에요. 이 제품으로 한 연구가 아니에요."** 요약을 "이 제품은 ~해요"로 바꿔 쓰지 않음 (공통규칙 1.4). `evidences = []`(예전 비교 기록)이면 "근거 보기"를 두지 않음 |
 | `general_tags = []` (v3.0) | "검토된 원료적 효능 성분이 없어요." **"효능 없음"으로 쓰지 않음** |
 | `general_tags = null` | 전성분이 없으면 "전성분 정보가 없어 확인할 수 없어요.", 예전 비교 기록이면 "원료적 효능 정보가 없는 기록이에요." |
 | `oil_ingredients` 줄에 이름이 있음 (v2.4) | 줄 이름 + 원문 이름을 쉼표로. 줄 이름: "오일/유지", "에센셜 오일", "실리콘", "가용화제" (예: "실리콘 · 다이메티콘, 사이클로펜타실록세인") |
@@ -314,7 +320,7 @@
 | `products` | 분석한 루틴 제품 (루틴 단계 순서: 클렌저 → 토너 → 앰플 → 로션/크림 → 선케어). `included: false`면 `missing`에 이유가 있음 |
 | `result_status` | 전체 결과 상태 (아래 판정 규칙) |
 | `common_ingredients` | **공통 성분.** 같은 `ingredient_id`를 가진 제품 목록 (AC-04, AC-14). 2개 이상 제품에 있는 성분만. **🆕 v2.5: 판정(`result_status`)에는 쓰지 않음.** 화면은 아래에 접어서 보여 줌 |
-| `functional_overlap` | **🆕 v2.5 기능성 중복 = 판정 기준 (결정표 J1, Must).** `items`: 같은 기능성 태그(FT01~FT05)가 2개 이상 제품에 있음 / `ingredients`: 같은 기능성 고시 성분(11개, 공통규칙 1.5)이 2개 이상 제품에 있음. 둘 다 **제품 수 많은 순** (태그는 `function_id` 순, 성분은 가나다순) |
+| `functional_overlap` | **🆕 v2.5 기능성 중복 = 판정 기준 (결정표 J1, Must).** `items`: 같은 기능성 태그(FT01~FT05)가 2개 이상 제품에 있음 / `ingredients`: 같은 기능성 고시 성분(공통규칙 2.5, v3.3부터 식약처 기능성 데이터의 주성분 기준)이 2개 이상 제품에 있음. 둘 다 **제품 수 많은 순** (태그는 `function_id` 순, 성분은 가나다순) |
 | `general_overlap` | **트랙 B는 루틴 분석에서 세지 않아** 항상 `null` (12-14 planning/06 #2, 공통규칙 2.4). 제품마다의 태그 B는 3-3 `general_tags`로 봄 |
 | `missing` | 빠진 데이터 목록 (`MissingItem`). 비어 있지 않으면 화면에 반드시 보여줌 (AC-09) |
 
@@ -331,7 +337,7 @@
 - 기능성 태그는 **검토 끝난(`verified`) 줄만** 셉니다 (결정표 J1·J-4 답 B). 서버 설정 `FUNCTIONAL_TAGS_VERIFIED_ONLY`(`backend/config.py`). 데이터 담당 검토(M-13)가 12-14 오전까지 안 끝나면 발표판은 이 설정을 끄고 모든 줄을 셉니다.
 - 고시 성분은 전성분 기준이라 검토 상태와 상관없이 셉니다. 미연결 성분(`mapping_status = unconfirmed`)은 세지 않습니다.
 - 한 제품 안에서 같은 태그·성분이 여러 번 나와도 한 번으로 셉니다.
-- 12-13 전에 저장된 결과는 `status: "pending"`, 빈 목록 그대로 다시 보여 줍니다 (결과 저장 원칙). `rule_version`이 `0.1.0`이면 예전 기준입니다.
+- 12-13 전에 저장된 결과는 `status: "pending"`, 빈 목록 그대로 다시 보여 줍니다 (결과 저장 원칙). `rule_version`이 `0.1.0`이면 예전 기준입니다. `0.2.0`은 고시 성분 11개 기준(12-13), **`0.3.0`부터 고시 성분이 식약처 기능성 데이터의 주성분 기준**(12-14, v3.3)입니다.
 
 #### `result_status` 판정 규칙
 
@@ -366,7 +372,7 @@
 | 필드 | 뜻 | 어디서 |
 |---|---|---|
 | `product_count` | 이 성분이 전성분에 들어 있는 **등록 제품 수** | `product_ingredient` |
-| `is_functional_ingredient` | 식약처 기능성 고시 성분 11개 중 하나인지 (비교 표 🟣 색칠과 같은 목록, 3-3) | `products/service.FUNCTIONAL_INGREDIENT_NAMES` |
+| `is_functional_ingredient` | 식약처 기능성 고시 성분인지 (비교 표 🟣 색칠과 같은 목록, 3-3. v3.3부터 식약처 기능성 데이터의 주성분(`active_ingredient`)에 나온 성분, 공통규칙 2.5) | `products/service.functional_ingredient_names()` ← `functional_cosmetics_claim.active_ingredient` |
 | `allergen_name` | 고시 알레르기 유발 성분이면 그 **고시 이름**, 아니면 `null`. 표준 이름이 알레르기 표의 `match_names`(다른 표기 포함)에 있으면 같다고 봄 | `allergen` (데이터 약속 3-6) |
 | `oil_type` | 오일류면 `oil` / `essential_oil` / `silicone` / `solubilizer` (공통규칙 1.5), 아니면 `null` | `ingredient_oil_type` (데이터 약속 3-11) |
 
@@ -1213,6 +1219,8 @@
 
 | 버전 | 날짜 | 내용 | 작성 |
 |---|---|---|---|
+| v3.4 | 2026-12-14 | **3-3 `general_tags[].evidences` 추가 (태그 B 근거를 MVP 화면에, M 결정, planning/06 v0.4)**: 성분마다 `{raw_ingredient_name, evidence_summary}`, `verified`만, `ingredient_names`와 같은 순서. 화면 문구 1줄(펼쳐서 "연구 요약", 안내 문장). 기존 필드는 그대로. 비교 표·루틴 분석 #3도 같은 값. 서버·테스트 있음, 화면은 H (M-20) | M |
+| v3.3 | 2026-12-14 | **기능성 고시 성분을 데이터 기준으로**: 3-3 `is_functional_ingredient`, 3-4 `functional_overlap.ingredients`, 3-5 성분 카드가 쓰는 목록을 손으로 적은 11개에서 식약처 기능성 데이터의 주성분(`active_ingredient`) 기준으로 바꿈 (공통규칙 2.5, seed 기준 28개, 자외선 차단 성분 등 15개가 빠져 있었음). 값 이름·모양은 그대로. 3-4의 잘못된 참조(공통규칙 1.5 → 2.5) 고침. 루틴 분석 `rule_version` 0.2.0 → **0.3.0**. 서버·테스트 있음, 화면 코드는 바꿀 것 없음 (화면설계서 문구는 H, M-21) | M |
 | v3.2 | 2026-12-14 | **5-2 홈 검색에서 성분도 찾기 (S9)**: 검색 화면 `explore`일 때 `ingredient_items`(최대 4개)·`ingredient_total`·`ingredient_search_url`. **4-23 흔한 이름 짝 목록**(예: 히알루론산 → 하이알루로)·**자동 바꿈 규칙**(표기 18가지, "○○산" → "○○애씨드", "○○유" → "○○오일")·띄어쓰기·붙임표 무시. 짝 목록은 `common_names.csv`(성분마다 한 줄, 흔한 이름 있는 성분 260개, AI 후보·자동 검증, 사람 확인 전). **5-2 홈 검색 제품 결과에 검색한 성분이 든 제품도**(`matched_ingredient`). 서버·테스트 있음, 화면은 H (M-19 3-1) | M |
 | v3.1 | 2026-12-14 | **3-3 기능성 태그에 `mfds_report_nos`·`spf`·`pa` (J-2 ⑦, MVP에 넣기로 M 결정)**: 식약처 번호 목록, 자외선 차단 줄의 SPF·PA 원본 그대로. 화면 문구 1줄 ("인증"으로 쓰지 않음). 서버·테스트 있음, 화면은 H | M |
 | v3.0 | 2026-12-14 | **3-3 `general_tags` 채움 (태그 B, MVP M11, planning/06 v0.3)**: `verified`만, 태그별 전성분 원문 이름·원문 순서, 없으면 `[]`, 전성분 없으면 `null`. 화면 문구 3줄. 3-4 `general_overlap`은 루틴 분석에서 세지 않아 `null` 그대로. 서버·테스트 있음, 화면은 H (M-20) | M |

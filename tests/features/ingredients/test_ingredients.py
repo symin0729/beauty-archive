@@ -40,6 +40,11 @@ def ingredients(db_session):
             "INSERT INTO ingredient_oil_type (ingredient_id, oil_type, kcia_definition, source_id) VALUES "
             "(20, 'oil', '스쿠알렌에 수소를 첨가한 탄화수소이다.', 7)"
         ))
+        # 기능성 고시 성분은 식약처 기능성 데이터의 주성분 칸에서 정해진다 (12-14)
+        db.execute(text(
+            "INSERT INTO functional_cosmetics_claim (product_id, functional_category_id, api_efficacy_text, active_ingredient, is_estimated, "
+            "mapping_status, verification_status, taxonomy_version) VALUES (1, 'FT02', '주름 개선', '나이아신아마이드|아데노신', 0, 'mapped', 'verified', '1.0')"
+        ))
         db.commit()
 
 
