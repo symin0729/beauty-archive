@@ -18,6 +18,35 @@ DEFAULT_SIZE = 20
 MAX_SIZE = 50
 FEATURED_COUNT = 4  # 홈 "성분 아카이브" 카드에 넣는 성분 수 (H-8: 2~4건)
 
+# 흔히 부르는 이름 → 성분 사전(KCIA 표준 이름)에서 대신 찾을 말 (12-14, M).
+# 성분 사전에는 "하이알루로닉애씨드"처럼 전성분 표기만 있어 "히알루론산"으로는 안 찾아진다.
+# 검색에만 쓰고 데이터·전성분 연결에는 쓰지 않는다. 낱말 전체가 왼쪽과 같을 때만 (영문은 대소문자 무시).
+# 오른쪽 말은 실제 DB로 확인함. 새로 넣을 때도 DB에 그 말로 찾아지는 성분이 있는지 확인한다.
+COMMON_NAMES: dict[str, list[str]] = {
+    "히알루론": ["하이알루로"],
+    "히알루론산": ["하이알루로"],
+    "히알루론산나트륨": ["소듐하이알루로네이트"],
+    "비타민c": ["아스코빅"],
+    "비타민e": ["토코페"],
+    "비타민a": ["레티"],
+    "비타민b3": ["나이아신"],
+    "비타민b5": ["판테놀"],
+    "시카": ["병풀"],
+    "살리실산": ["살리실릭"],
+    "글리콜산": ["글라이콜릭"],
+    "젖산": ["락틱애씨드"],
+    "산화아연": ["징크옥사이드"],
+    "이산화티타늄": ["티타늄디옥사이드"],
+    "어성초": ["약모밀"],
+    "트라넥삼산": ["트라넥사믹"],
+    "글루타치온": ["글루타티온"],
+}
+
+
+def _word_groups(q: str | None) -> list[list[str]]:
+    """검색어를 낱말로 나누고, 흔한 이름이면 사전에서 대신 찾을 말을 함께 붙인다."""
+    return [[word, *COMMON_NAMES.get(word.lower(), [])] for word in (q or "").split()]
+
 
 def _allergen_names(db: Session) -> dict[str, str]:
     """전성분에 쓰이는 이름 → 고시 알레르기 성분 이름. 예: '시트로넬롤' → '시트로넬올'."""
@@ -47,11 +76,11 @@ def _with_marks(db: Session, cards: list[dict]) -> list[dict]:
 
 def search_ingredients(db: Session, q: str | None = None, page: int = 1, size: int = DEFAULT_SIZE) -> dict:
     """4-23. 검색어의 낱말이 모두 한글·영문 이름이나 다른 표기에 들어 있으면 찾는다.
+    흔히 부르는 이름(COMMON_NAMES, 예: 히알루론산)은 사전 이름(하이알루로…)으로도 찾는다.
 
     검색어가 없으면 전체 목록(많은 제품에 든 성분부터). 결과가 없어도 오류가 아니다.
     """
-    words = (q or "").split()
-    cards, total = repository.search(db, words, size, (page - 1) * size)
+    cards, total = repository.search(db, _word_groups(q), size, (page - 1) * size)
     return {"items": _with_marks(db, cards), "total": total, "page": page, "size": size}
 
 

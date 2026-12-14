@@ -1,6 +1,6 @@
 # 뷰티 아카이브 API 명세서
 
-> 문서 버전: **v3.1** · 3-3 기능성 태그에 식약처 번호·SPF·PA (J-2 ⑦, 2026-12-14, M) · 이전: v3.0 3-3 `general_tags` 태그 B 채움 (MVP M11, planning/06 v0.3, 2026-12-14, M) · v2.9 Should S9 성분 조회 3-5·4-23·4-24·5장 (H-8, 2026-12-14, M) · v2.8 5-3 구현 현황을 12-13 기준으로(2026-12-13, M) · v2.7 4-9 루틴 분석 #2·#3을 Must(M10)로 · v2.6 4-9 루틴 분석 #2·#3 서버 만듦 · v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
+> 문서 버전: **v3.2** · 5-2 홈 검색에서 성분도 찾기 `ingredient_items`, 4-23 흔한 이름으로 찾기 (S9, 2026-12-14, M) · 이전: v3.1 3-3 기능성 태그에 식약처 번호·SPF·PA (J-2 ⑦, 2026-12-14, M) · v3.0 3-3 `general_tags` 태그 B 채움 (MVP M11, planning/06 v0.3, 2026-12-14, M) · v2.9 Should S9 성분 조회 3-5·4-23·4-24·5장 (H-8, 2026-12-14, M) · v2.8 5-3 구현 현황을 12-13 기준으로(2026-12-13, M) · v2.7 4-9 루틴 분석 #2·#3을 Must(M10)로 · v2.6 4-9 루틴 분석 #2·#3 서버 만듦 · v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
 > 함께 볼 문서: [`docs/01_공통규칙.md`](01_공통규칙.md) (코드값 1.5, 응답 규칙 3.4, 부록 A~D) · [`docs/planning/02_screen-design.md`](planning/02_screen-design.md) (화면 구성·흐름 원본) · [`docs/planning/01_mvp-scope.md`](planning/01_mvp-scope.md) (Must/Should)
 >
 > **표시**
@@ -912,7 +912,7 @@
 
 | 요청 값 (주소 뒤 `?`) | 필수 | 설명 |
 |---|---|---|
-| `q` | 아니오 | 검색어. 성분 한글 이름·영문 이름·다른 표기(`aliases`)에 포함되면 찾음 |
+| `q` | 아니오 | 검색어. 성분 한글 이름·영문 이름·다른 표기(`aliases`)에 포함되면 찾음. 흔히 부르는 이름(예: 히알루론산)은 성분 사전 이름(하이알루로…)으로도 찾음 (아래 "흔한 이름") |
 | `page` | 아니오 | 페이지 번호, 기본 `1` |
 | `size` | 아니오 | 한 페이지 개수, 기본 `20`, 최대 `50` |
 
@@ -929,6 +929,7 @@
 
 - `q`는 띄어쓰기로 나눈 낱말이 **모두** 한 성분의 이름들 중 하나에 들어 있으면 찾습니다 (4-1과 같은 방식). 정렬은 **많은 제품에 든 성분부터**, 같으면 이름순.
 - 결과가 없으면 `items: []`, `total: 0`. 오류가 아닙니다. 화면 문구 예: "찾는 성분이 아직 등록되지 않았어요."
+- 🆕 v3.2 **흔한 이름**: 성분 사전은 KCIA 표준 이름이라 "히알루론산"이 아니라 "하이알루로닉애씨드"로 적혀 있어요. 그래서 서버에 짝 목록(`COMMON_NAMES`, 17개)을 두고, 검색어 낱말이 목록 이름과 **똑같으면** 사전 이름으로도 함께 찾습니다 (원래 낱말도 그대로 찾음, 영문은 대소문자 무시). 예: 히알루론산 → 하이알루로, 비타민C → 아스코빅, 시카 → 병풀, 산화아연 → 징크옥사이드. 전체 목록은 `backend/features/ingredients/service.py`. 검색에만 쓰고 전성분 연결(매핑)에는 쓰지 않아요. AHA·BHA·PHA처럼 성분 종류를 묶어 부르는 말은 넣지 않았어요.
 
 ### 4-24. 성분 상세 `GET /api/ingredients/{ingredient_id}` — Should (S9)
 
@@ -1083,7 +1084,7 @@
 | S-00-1 프로필 | `features/profile/profile.html` | 4-12 응답 펼침(`nickname`, `skin_type`, `sensitivity`, `skin_concerns_agreed`, `skin_concerns`, `skin_concerns_other`, `updated_at`), `options`(4-15), `errors` |
 | S-01 내 화장대 | `features/vanity/vanity.html` | 4-3 응답 펼침(`routines`, `other_products`, `vanity_count`), `nickname`(4-12), `owned_groups`(보유 전체를 카테고리별로 묶음, 각 항목 `product`, `routine_types`). 🔶 (12-11 M) `routine`(지금 루틴 탭 `main`/`sub1`/`sub2`, 주소 `?routine=`), `mode`(`select`면 선택 삭제 화면 8-5, 아니면 `null`), `select_groups`(select일 때만: `[{category, items: [{product, routine_types}]}]`), `errors`(`product_ids`: "삭제할 제품을 골라 주세요"). 카테고리·루틴 한글 이름은 모든 템플릿에서 `CATEGORY_LABELS[...]`, `ROUTINE_LABELS[...]` |
 | 이전 링크 추가 확인(호환용) | `features/vanity/add.html` | `return_to` (검증된 이전 검색 화면 주소, 없거나 부적절하면 `/search?purpose=vanity`). 🔶 (12-11 M) `product`(카드), `already_in_vanity`, `can_use_routine`(5단계 밖이면 `false`), `slots`(`[{routine_type, current_product}]`, 비어 있으면 `current_product: null`, 5단계 밖이면 `[]`) |
-| S-01-1·S-03 제품 검색 | `features/products/search.html` | 🔶 (12-11 M) 4-1 응답 펼침(`items`, `total`, `page`, `size`), `q`, `purpose`, `has_more`, `next_page_url`([더 보기] 주소), `vanity_product_ids`(vanity·explore: 이미 화장대에 있는 번호), `category`·`routine_type`(replace). **compare일 때만** `base_product`(기준 카드 또는 `null`), `compare_products`(담은 카드), `can_add`, `compare_ready`, `action_urls`(제품 번호 → "기준으로 지정"/"비교에 담기" 주소, 없으면 버튼 숨김), `remove_urls`(제품 번호 → [빼기] 주소). 주소는 서버가 만들어 넘기므로 템플릿에서 조립하지 않음 |
+| S-01-1·S-03 제품 검색 | `features/products/search.html` | 🔶 (12-11 M) 4-1 응답 펼침(`items`, `total`, `page`, `size`), `q`, `purpose`, `has_more`, `next_page_url`([더 보기] 주소), `vanity_product_ids`(vanity·explore: 이미 화장대에 있는 번호), `category`·`routine_type`(replace). **compare일 때만** `base_product`(기준 카드 또는 `null`), `compare_products`(담은 카드), `can_add`, `compare_ready`, `action_urls`(제품 번호 → "기준으로 지정"/"비교에 담기" 주소, 없으면 버튼 숨김), `remove_urls`(제품 번호 → [빼기] 주소). 주소는 서버가 만들어 넘기므로 템플릿에서 조립하지 않음. 🆕 v3.2 **explore(홈 검색)일 때만** `ingredient_items`(검색어에 이름·영문·다른 표기가 맞는 성분 카드 최대 4개, 3-5 모양. 4-23과 같은 방식, 흔한 이름 포함. 누르면 `/ingredients/{ingredient_id}`), `ingredient_total`(맞는 성분 수), `ingredient_search_url`("성분 더 보기" 주소 `/ingredients?q=`, 맞는 성분이 없으면 `null`). 다른 `purpose`·검색어 없음이면 `[]`·`0`·`null` (S9, 홈 검색창에서 성분도 찾기) |
 | S-00-2 개인정보 처리방침 | `features/profile/privacy.html` | 🔶 (12-11 M) `terms_version`(문구 버전), `contact`(문의처, ❓ 정하기 전에는 `null` → 화면에 "준비 중"처럼). 본문 ①~④는 화면설계서 2-6-1 문구를 템플릿에 그대로 씀 |
 | 공통 확인 화면 (화면설계서 7-4) | `common/components/confirm.html` | 🔶 (12-11 M) `message`(질문 문장), `action`(확인 버튼이 POST할 주소), `confirm_label`(확인 버튼 글자), `hidden`(확인 버튼과 같이 보낼 숨김 값 목록 `[{"name", "value"}]`, 같은 이름 여러 번 가능), `cancel_url`([취소] 링크) |
 
@@ -1200,6 +1201,7 @@
 
 | 버전 | 날짜 | 내용 | 작성 |
 |---|---|---|---|
+| v3.2 | 2026-12-14 | **5-2 홈 검색에서 성분도 찾기 (S9)**: 검색 화면 `explore`일 때 `ingredient_items`(최대 4개)·`ingredient_total`·`ingredient_search_url`. **4-23 흔한 이름 짝 목록**(`COMMON_NAMES` 17개, 예: 히알루론산 → 하이알루로). 서버·테스트 있음, 화면은 H (M-19 3-1) | M |
 | v3.1 | 2026-12-14 | **3-3 기능성 태그에 `mfds_report_nos`·`spf`·`pa` (J-2 ⑦, MVP에 넣기로 M 결정)**: 식약처 번호 목록, 자외선 차단 줄의 SPF·PA 원본 그대로. 화면 문구 1줄 ("인증"으로 쓰지 않음). 서버·테스트 있음, 화면은 H | M |
 | v3.0 | 2026-12-14 | **3-3 `general_tags` 채움 (태그 B, MVP M11, planning/06 v0.3)**: `verified`만, 태그별 전성분 원문 이름·원문 순서, 없으면 `[]`, 전성분 없으면 `null`. 화면 문구 3줄. 3-4 `general_overlap`은 루틴 분석에서 세지 않아 `null` 그대로. 서버·테스트 있음, 화면은 H (M-20) | M |
 | v2.9 | 2026-12-14 | **Should S9 성분 조회 (H-8, MVP 범위 v1.5)**: 3-5 `IngredientSummary`, 4-23 `GET /api/ingredients`, 4-24 `GET /api/ingredients/{id}`, 오류 `INGREDIENT_NOT_FOUND`, 화면 주소 `/ingredients`·`/ingredients/{id}`, 홈 `featured_ingredients`. 이미 있는 데이터만 씀(EWG 등급·배합 목적·CAS 번호 없음). 서버·테스트 있음, 템플릿은 H | M |
