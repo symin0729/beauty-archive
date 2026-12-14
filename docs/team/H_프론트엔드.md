@@ -80,6 +80,12 @@
 - [x] 식약처 기능성 정보 검증 상태(`is_verified`) 전수 점검 완료 (1,423건 100% verified 확인)
 - [x] Git 변경 이력 점검, 단위 테스트 2건 추가 및 전체 225개 테스트 통과 검증
 
+**홈 화면 UI/UX 개선 및 배경/카드 반전, 플로팅 탑 버튼 구현 (12-15)**
+- [x] 전체 배경 흰색(#FFFFFF) 통일 및 주요 카드/박스 연회색(#FAFAF9) 반전
+- [x] 홈 검색창 슬림화(42px), 우측 검색 아이콘 배치 및 상단 밀착
+- [x] 불필요한 여백/빈 공간 최적화 (상단 패딩, 섹션 간격 22px, 배너/푸터 여백)
+- [x] 스크롤 200px 감지 플로팅 탑(Scroll-to-Top) 버튼 구현, 누를 때(:active)만 파란색 피드백 및 포커스 해제 처리
+
 
 ---
 
@@ -263,6 +269,8 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 날짜 | 작업명 | 수정 파일 | 주요 변경 내용 | 테스트 결과 | Git 상태 | 다른 담당자가 알아야 할 사항 |
 |---|---|---|---|---|---|---|
+| 12-15 | 전체 배경색 흰색(#FFFFFF) 통일 및 주요 카드/박스 연회색(#FAFAF9) 반전, 홈 검색창 슬림화/우측 버튼 배치, 화면 우측 하단 플로팅 탑 버튼(Scroll-to-Top) 구현 | `frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css`<br>`frontend/features/home/home.html`<br>`frontend/base.html` | • **배경/카드 색상 반전**: 전체 배경을 흰색(#FFFFFF)으로 통일하고, 카드/박스 내부 배경을 연회색(#FAFAF9)으로 반전하여 시각적 깊이감 및 가독성 개선 (PC 상단 바 그라데이션 제거 및 흰색 통일).<br>• **홈 레이아웃 및 여백 최적화**: 상단 여백 축소(`padding-top: 4px`), 섹션 간격(22px), 배너/푸터 여백 정돈으로 불필요한 빈 공간 제거.<br>• **홈 검색창 슬림화**: 높이 42px로 축소, 돋보기 검색 버튼을 우측 끝으로 배치하여 한 손 조작 및 자연스러운 타이핑 UX 구현.<br>• **플로팅 탑 버튼**: 화면 200px 스크롤 시 우측 하단 노출, 최상단 스무스 스크롤, 터치/클릭 후 포커스 고정 방지(blur) 및 누를 때(`:active`)만 파란색 포인트 피드백 적용.<br>• 전체 225개 테스트 100% 통과. | `.\.venv\Scripts\pytest -q` (225 통과) | Push 완료 | 없음 |
+| 12-15 | 하단 탭 구분선(border-top) 복원, 상단 브랜드 헤더 하단선 제거 및 햄버거 아이콘 크기(20px) 일치화 | `frontend/base.html`<br>`frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css`<br>`docs/planning/02_screen-design.md`<br>`tests/features/home/test_home_header.py` | • **햄버거 아이콘 크기 일치화**: 홈 헤더 햄버거 메뉴(`.home-hamburger-btn svg`) 크기를 하단 탭 아이콘과 동일한 20×20px 및 `stroke-width: 1.7`로 조정 (터치 타깃 44×44px 유지).<br>• **하단 탭 상단 구분선 복원**: `.bottom-tab` `border-top: 1px solid #ECEEF2;` 정상 복원 (56px 슬림 높이, 아이콘 20px, 48×48px 터치 타깃 유지).<br>• **상단 헤더 하단선 제거**: 상단 '뷰티 아카이브' 브랜드 헤더 직하단 구분선(`.brand-strip`, `.brand-strip-home` `border-bottom: none;`) 제거하여 로고와 본문 간 매끄러운 일체감 구현 (PC `.app-shell .bottom-tab` border 동기화).<br>• 화면설계서 동기화 및 단위 테스트 100% 통과. | `.\.venv\Scripts\pytest` (46 통과) | Push 완료 | 없음 |
 | 12-15 | S-09·S-10 최종 보완: 성분 정의·배합목적 분리('기원 및 정의' 행 이동), 트랙 A 추정 정보 안내 문구 추가 및 식약처 기능성 검증상태 전수확인 | `frontend/features/ingredients/detail.html`<br>`frontend/assets/css/app.css`<br>`tests/features/ingredients/test_ingredient_archive.py`<br>`docs/team/H_프론트엔드.md` | • **성분 정의와 배합목적 분리**: `detail.html` 성분 상세에서 `kcia_definition`을 배합목적 영역에서 성분 기본 정보 영역의 '기원 및 정의' 행(`.definition-row`)으로 이동. 배합목적 영역은 실제 `formulation_purposes`만 노출(없을 경우 안내 처리). `app.css`에 `.definition-row` 반응형 스타일 추가.<br>• **추정 정보 안내 문구 추가**: 트랙 A 식약처 보고 기능성 영역에 `is_estimated` 존재 시 법적 성격 안내 문구("추정 표기는 제품 보고 내용을 바탕으로 연결한 결과이며, 식약처가 해당 성분의 기능성을 별도로 인정했다는 의미는 아닙니다.") 표시 및 `.track-estimated-notice` 스타일 추가.<br>• **식약처 기능성 검증 상태 확인**: DB 및 시드 데이터(`functional_claims.csv`) 전수 조사(총 1,423건 100% verified, 확정 56건, 추정 1,367건)로 미검증 정보 노출 없음 확인. repository 쿼리 필터 추가 건은 M과 협의 사항으로 정리.<br>• **테스트**: 성분 정의 분리 및 추정 안내 문구 단위 테스트 2건 추가, 전체 225개 테스트 100% 통과 유지. | `.\.venv\Scripts\python -m pytest` (225 통과) | Push 완료 | **M**: 트랙 A 기능성 정보는 현재 전수 verified(100%) 상태이나, 향후 미검증 데이터 대비 repository 쿼리 `is_verified` 필터 동기화 여부 검토 요청 |
 | 12-15 | 홈 배너 인디케이터 카드 내부 일체화 및 CSS 캐시 갱신(?v=20261215-01)으로 제품 카드 뱃지 반영 | `frontend/base.html`<br>`frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css` | • 피그마 시안(Frame.png) 기준: 배너 인디케이터 도트 위치를 카드 바깥 하단에서 배너 카드 내부 좌측 하단(`bottom: 14px; left: 20px`)으로 일체화하고 카드 하단 여백 및 비활성 도트 색상 정돈.<br>• `base.html` 스타일시트 캐시 버전을 `?v=20261215-01`로 갱신하여 브라우저에서 올리브영 스타일 반투명 카테고리 뱃지가 즉시 노출되도록 브라우저 캐시 무효화 완료.<br>• 전체 225개 테스트 100% 통과 유지. | `.\.venv\Scripts\pytest` (225 통과) | Push 완료 | 없음 |
 | 12-14 | 올리브영·화해 스타일 하단 탭 내비게이션 슬림화 및 상단 구분선 제거 (높이 56px·border-top 제거·하단 밀착·간격 2.5px) | `frontend/assets/css/app.css`<br>`docs/planning/02_screen-design.md`<br>`tests/features/home/test_home_header.py` | • 하단 탭 세로폭(높이)을 56px로 슬림화하고 상단 구분선(`border-top: none;`)을 제거하여 화면 하단에 가볍고 일체감 있게 밀착.<br>• 내부 패딩(`padding: 2px 0 3px`) 및 간격(`gap: 2.5px`)으로 시각적 무게 중심 하단 안정화.<br>• 아이콘 20px, 선두께 1.7px, 라벨 10.5px, 4개 탭 균등 분할 및 48×48px 최소 터치 타깃 100% 보존.<br>• 단위 테스트 9개 통과. | `.\.venv\Scripts\pytest` (9 통과) | Push 완료 | 없음 |

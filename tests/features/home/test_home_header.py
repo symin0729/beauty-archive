@@ -22,10 +22,11 @@ def test_home_header_layout(guest_client):
     # 1. 홈 전용 상단 헤더 확인
     assert "brand-strip-home" in html
 
-    # 2. 좌측 햄버거 메뉴: /me 연결 및 outline SVG
+    # 2. 좌측 햄버거 메뉴: /me 연결, 하단 탭 아이콘과 동일한 20px 크기 및 stroke-width 1.7
     assert 'class="home-hamburger-btn"' in html
     assert 'href="/me"' in html
     assert 'aria-label="전체 메뉴 열기"' in html
+    assert '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"' in html
     assert '<line x1="3.5" y1="6" x2="20.5" y2="6"' in html
 
     # 3. 중앙 로고: 심볼 + 워드마크
@@ -44,9 +45,13 @@ def test_home_header_layout(guest_client):
     assert 'placeholder="제품명, 브랜드, 성분을 검색해 보세요"' in html
     assert 'name="purpose" value="explore"' in html
 
-    # 6. CSS 내 워드마크 가시성(display: none 충돌 방지) 검증
+    # 6. CSS 내 워드마크 가시성, 햄버거 아이콘 20px 사양, 상단 브랜드 스트립 하단 구분선 제거(border-bottom: none) 검증
     from pathlib import Path
+    app_css = Path("frontend/assets/css/app.css").read_text(encoding="utf-8")
     responsive_css = Path("frontend/assets/css/responsive.css").read_text(encoding="utf-8")
+    assert ".brand-strip {\n  display: flex;\n  align-items: center;\n  height: 64px;\n  min-height: 64px;\n  padding: 0 20px;\n  background: #FFFFFF;\n  border-bottom: none;" in app_css
+    assert ".brand-strip-home {\n  position: relative;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  height: 64px;\n  min-height: 64px;\n  padding: 0 20px;\n  background: #FFFFFF;\n  border-bottom: none;" in app_css
+    assert ".home-hamburger-btn svg {\n  width: 20px;\n  height: 20px;\n  stroke-width: 1.7;\n  display: block;\n}" in app_css
     assert ".app-shell .brand-strip:not(.brand-strip-home) .brand-wordmark-image" in responsive_css
     assert ".app-shell .brand-strip-home .brand-wordmark-image" in responsive_css
     assert "display: block !important;" in responsive_css
@@ -179,7 +184,7 @@ def test_bottom_navigation_spec(guest_client):
     css_content = Path("frontend/assets/css/app.css").read_text(encoding="utf-8")
 
     assert "--tab-content-height: 56px;" in css_content
-    assert "border-top: none;" in css_content
+    assert "border-top: 1px solid #ECEEF2;" in css_content
     assert "width: 20px;" in css_content
     assert "height: 20px;" in css_content
     assert "stroke-width: 1.7;" in css_content

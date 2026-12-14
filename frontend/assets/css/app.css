@@ -403,9 +403,9 @@ details.disclosure[open] summary {
   --color-action-hover: #2854BF;
   --color-action-text: #FFFFFF;
   --color-info: var(--brand-blue);
-  --color-bg-page: #FAFAF9;
-  --color-bg-body: #F0EFED;
-  --color-card: #FFFFFF;
+  --color-bg-page: #FFFFFF;
+  --color-bg-body: #FFFFFF;
+  --color-card: #FAFAF9;
   --color-danger: #B3261E;
   --color-disabled-btn: #CBD2DE;
   --color-disabled-check: #D8D6D1;
@@ -470,7 +470,7 @@ a, button, input, summary {
   min-height: 64px;
   padding: 0 20px;
   background: #FFFFFF;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: none;
   position: relative;
   top: 0;
   z-index: 60;
@@ -506,7 +506,7 @@ a, button, input, summary {
   min-height: 64px;
   padding: 0 20px;
   background: #FFFFFF;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: none;
   z-index: 60;
 }
 
@@ -538,8 +538,9 @@ a, button, input, summary {
 }
 
 .home-hamburger-btn svg {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.7;
   display: block;
 }
 
@@ -620,8 +621,9 @@ a, button, input, summary {
   display: none !important;
 }
 
+.screen-home.app-shell > .page,
 .screen-home > .page {
-  padding-top: 16px;
+  padding-top: 4px;
 }
 
 .page-intro {
@@ -653,7 +655,6 @@ a, button, input, summary {
   border-radius: var(--radius-card);
   padding: 20px;
   margin-bottom: 12px;
-  background: #fff;
   border: 1px solid var(--color-border);
   box-shadow: none;
 }
@@ -711,7 +712,6 @@ a, button, input, summary {
   background-color: var(--color-card);
   color: #363346;
   border: 1px solid #D8D7E0;
-  background: #FFFFFF;
 }
 
 .btn:disabled, button:disabled {
@@ -758,7 +758,7 @@ a, button, input, summary {
   height: var(--tab-height);
   min-height: var(--tab-height);
   background-color: #FFFFFF;
-  border-top: none;
+  border-top: 1px solid #ECEEF2;
   display: flex;
   align-items: stretch;
   z-index: 100;
@@ -2018,7 +2018,7 @@ a, button, input, summary {
 .home-container {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 22px;
 }
 
 /* 1. 통합 검색창 */
@@ -2030,12 +2030,12 @@ a, button, input, summary {
   display: flex;
   align-items: center;
   width: 100%;
-  height: 50px;
-  min-height: 50px;
-  background: #F4F5F9;
+  height: 42px;
+  min-height: 42px;
+  background: var(--color-card, #FAFAF9);
   border: 1px solid #E2E5EE;
   border-radius: 9999px;
-  padding: 0 16px 0 12px;
+  padding: 0 6px 0 16px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
   transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -2050,17 +2050,17 @@ a, button, input, summary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  min-height: 36px;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
   border: none;
   background: transparent;
   color: #356AE6;
   border-radius: 50%;
   cursor: pointer;
   padding: 0;
-  margin: 0 6px 0 0;
+  margin: 0 0 0 4px;
   flex-shrink: 0;
   transition: opacity 0.15s ease, transform 0.1s ease;
 }
@@ -2075,8 +2075,8 @@ a, button, input, summary {
 }
 
 .home-search-submit-btn svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   display: block;
 }
 
@@ -2085,11 +2085,12 @@ a, button, input, summary {
   border: none;
   outline: none;
   background: transparent;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--color-text);
   font-family: inherit;
-  padding: 10px 0;
+  padding: 0;
+  height: 100%;
   -webkit-appearance: none;
 }
 
@@ -2146,8 +2147,8 @@ a, button, input, summary {
   position: relative;
   overflow: hidden;
   border-radius: 20px;
-  padding: 22px 20px 38px 20px;
-  min-height: 194px;
+  padding: 20px 18px 32px 18px;
+  min-height: 180px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2290,7 +2291,7 @@ a, button, input, summary {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   gap: 8px;
 }
 
@@ -2357,7 +2358,7 @@ a, button, input, summary {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #FFFFFF;
+  background: var(--color-card);
   border: 1px solid #E5E8EF;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
   transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
@@ -2427,7 +2428,7 @@ a, button, input, summary {
 .home-product-card-scroll {
   flex: 0 0 180px;
   width: 180px;
-  background: #FFFFFF;
+  background: var(--color-card);
   border: 1px solid #E5E8EF;
   border-radius: 18px;
   padding: 12px;
@@ -2606,7 +2607,7 @@ a, button, input, summary {
 .home-intro-card {
   padding: 24px 16px;
   text-align: center;
-  background: #FFFFFF;
+  background: var(--color-card);
 }
 
 .home-intro-symbol {
@@ -2650,7 +2651,7 @@ a, button, input, summary {
 }
 
 .home-shortcut-card {
-  background: #FFFFFF;
+  background: var(--color-card);
   border: 1px solid #E5E8EF;
   border-radius: 20px;
   padding: 20px 18px 18px;
@@ -2811,7 +2812,7 @@ a, button, input, summary {
 .home-archive-card {
   flex: 0 0 220px;
   width: 220px;
-  background: #FFFFFF;
+  background: var(--color-card);
   border: 1px solid #E5E8EF;
   border-radius: 18px;
   padding: 16px;
@@ -2920,7 +2921,7 @@ a, button, input, summary {
 .home-category-list {
   display: flex;
   flex-direction: column;
-  background: #FFFFFF;
+  background: var(--color-card);
   border: 1px solid #E5E8EF;
   border-radius: 18px;
   overflow: hidden;
@@ -2986,8 +2987,8 @@ a, button, input, summary {
 /* 6. 서비스 안내 및 비의료 고지 푸터 */
 .home-service-footer {
   text-align: center;
-  padding: 16px 8px 12px;
-  margin-top: 4px;
+  padding: 12px 8px 8px;
+  margin-top: 0;
 }
 
 .home-footer-brand {
@@ -3983,7 +3984,7 @@ a, button, input, summary {
 .search-initial-state {
   text-align: center;
   padding: 36px 20px;
-  background: #FFFFFF;
+  background: var(--color-card);
   border-radius: 14px;
   border: 1px solid var(--color-border);
   margin-top: 8px;
@@ -4258,7 +4259,7 @@ a, button, input, summary {
 .ingredient-intro-guide-card {
   padding: 20px 18px;
   border-radius: var(--radius-card);
-  background-color: #FFFFFF;
+  background-color: var(--color-card);
   border: 1px solid var(--color-border);
 }
 
@@ -4553,7 +4554,7 @@ a, button, input, summary {
 .ingredient-section-card {
   padding: 20px 18px;
   border-radius: var(--radius-card);
-  background-color: #FFFFFF;
+  background-color: var(--color-card);
   border: 1px solid #E2E8F0;
   display: flex;
   flex-direction: column;
@@ -4894,7 +4895,7 @@ a, button, input, summary {
 }
 
 .research-source-box {
-  background-color: #FFFFFF;
+  background-color: var(--color-card);
   border: 1px solid #E2E8F0;
   border-radius: 8px;
   padding: 10px 12px;
@@ -4971,7 +4972,7 @@ a, button, input, summary {
 }
 
 .ingredient-product-card {
-  background-color: #FFFFFF;
+  background-color: var(--color-card);
   border: 1px solid #E2E8F0;
   border-radius: 14px;
   padding: 12px;
@@ -5077,5 +5078,66 @@ a, button, input, summary {
   border-radius: 8px;
   font-size: 13px;
   color: #64748B;
+}
+
+/* 8. 화면 최상단 스크롤 플로팅 버튼 */
+.btn-scroll-top {
+  position: fixed;
+  right: calc(50% - 240px + 16px);
+  bottom: calc(var(--tab-height, 56px) + 16px);
+  z-index: 95;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  background-color: #FFFFFF;
+  color: var(--color-text, #1F2120);
+  border: 1px solid #E2E5EE;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-scroll-top.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.btn-scroll-top:hover {
+  background-color: #FFFFFF;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+  transform: translateY(-2px);
+}
+
+.btn-scroll-top:active {
+  background-color: #EFF4FE;
+  border-color: var(--color-action, #356AE6);
+  color: var(--color-action, #356AE6);
+  box-shadow: 0 2px 8px rgba(53, 106, 230, 0.2);
+  transform: scale(0.92);
+}
+
+.btn-scroll-top:focus {
+  outline: none;
+}
+
+@media (max-width: 480px) {
+  .btn-scroll-top {
+    right: 16px;
+    bottom: calc(var(--tab-height, 56px) + 14px);
+  }
+}
+
+.no-bottom-space ~ .btn-scroll-top {
+  bottom: 24px;
 }
 

@@ -22,7 +22,7 @@
     {% if active_tab == 'home' and is_root_page %}
     <div class="brand-strip brand-strip-home" aria-label="브랜드">
       <a href="/me" class="home-hamburger-btn" aria-label="전체 메뉴 열기">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <line x1="3.5" y1="6" x2="20.5" y2="6"/>
           <line x1="3.5" y1="12" x2="20.5" y2="12"/>
           <line x1="3.5" y1="18" x2="20.5" y2="18"/>
@@ -93,6 +93,13 @@
     </nav>
     {% endif %}
   </div>
+
+  {# 화면 최상단으로 이동하는 플로팅 버튼 #}
+  <button type="button" class="btn-scroll-top" id="btn-scroll-top" aria-label="맨 위로 가기" title="맨 위로 가기">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M18 15l-6-6-6 6"/>
+    </svg>
+  </button>
   {% if show_back and not back_url %}
   <script>
     // 같은 서비스에서 온 경우에만 이전 화면으로 이동하고, 직접 방문은 시작 화면으로 돌아간다.
@@ -106,6 +113,33 @@
     });
   </script>
   {% endif %}
+  <script>
+    // 스크롤 시 화면 최상단으로 이동하는 플로팅 버튼 제어
+    (function () {
+      const btnScrollTop = document.getElementById('btn-scroll-top');
+      if (!btnScrollTop) return;
+
+      function toggleScrollTopBtn() {
+        const scrollY = window.scrollY || document.documentElement.scrollTop || 0;
+        if (scrollY > 200) {
+          btnScrollTop.classList.add('is-visible');
+        } else {
+          btnScrollTop.classList.remove('is-visible');
+        }
+      }
+
+      window.addEventListener('scroll', toggleScrollTopBtn, { passive: true });
+      toggleScrollTopBtn();
+
+      btnScrollTop.addEventListener('click', function () {
+        btnScrollTop.blur();
+        window.scrollTo({
+          top: 0,
+          behavior: 'smooth'
+        });
+      });
+    })();
+  </script>
   <script>
     // 모바일 가상 키보드 활성화 시 하단 내비게이션 및 고정 액션바 숨김 제어 (공통 정책)
     (function () {
