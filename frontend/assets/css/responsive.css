@@ -238,8 +238,8 @@
   .category-label { font-size: 13px; }
   .home-product-card-scroll { flex: 0 0 190px; width: 190px; }
   .home-archive-card { flex: 0 0 230px; width: 230px; }
-  .product-detail-hero-body { gap: 24px; }
-  .product-detail-img { width: 120px; height: 120px; }
+  .product-detail-hero-body { gap: 18px; }
+  .product-detail-img { width: 96px; height: 96px; }
   .product-detail-actions { flex-direction: row; }
   .product-detail-actions form { flex: 1; }
   .product-detail-actions .btn { flex: 1; }

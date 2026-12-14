@@ -370,6 +370,8 @@ def test_home_page(guest_client, db_session, products, seen):
 def test_home_page_renders(guest_client, products):
     html = guest_client.get("/home").text
     assert "독도 토너" in html and 'href="/products/8"' in html
+    assert "성분 아카이브" in html
+    assert 'href="/ingredients"' in html
 
 
 def test_product_detail_page(guest_client, products, seen):
@@ -383,6 +385,42 @@ def test_product_detail_page(guest_client, products, seen):
 def test_product_detail_page_renders(guest_client, products):
     html = guest_client.get("/products/8").text
     assert "독도 토너" in html and "리날룰" in html
+
+
+def test_product_detail_not_registered_and_empty_allergen(guest_client, products):
+    html = guest_client.get("/products/15").text
+    assert "자작나무 수분 크림" in html
+    assert "보고·심사 내역 없음 (2026-12-08 기준)" in html
+    assert "전성분 표기상 식약처 고시 알레르기 유발 성분이 확인되지 않았어요" in html
+    assert "검토된 원료적 효능 성분이 없어요." in html
+    assert "pill-track-b" not in html
+    assert "track-b-chips" not in html
+
+
+def test_product_detail_null_ingredients(guest_client, products):
+    html = guest_client.get("/products/310").text
+    assert "어성초 토너" in html
+    assert "전성분 정보가 없어 확인할 수 없어요." in html
+    assert "pill-track-b" not in html
+    assert "track-b-chips" not in html
+
+
+def test_product_detail_with_track_b_general_tags(guest_client, db_session, products):
+    with db_session() as db:
+        db.execute(text("INSERT OR IGNORE INTO function (function_id, function_name, taxonomy_version) VALUES ('GT01', '보습', '1.0'), ('GT03', '진정', '1.0')"))
+        db.execute(text("INSERT OR REPLACE INTO ingredient_function (ingredient_id, function_id, evidence_summary, source_id, verification_status, reviewed_at) VALUES (1, 'GT01', '보습 근거', 1, 'verified', '2026-12-13'), (2, 'GT03', '진정 근거', 1, 'verified', '2026-12-13')"))
+        db.execute(text("INSERT INTO product_general_tag (product_id, function_id, ingredient_id, raw_ingredient_name) VALUES (8, 'GT01', 1, '정제수'), (8, 'GT03', 2, '1,2-헥산다이올')"))
+        db.commit()
+
+    html = guest_client.get("/products/8").text
+    assert "독도 토너" in html
+    assert "문헌 근거" in html
+    assert "track-b-chip" in html
+    assert "보습" in html
+    assert "진정" in html
+    assert "정제수" in html
+    assert "1,2-헥산다이올" in html
+    assert "보습 관련 연구가 있는 성분" in html
 
 
 def test_product_detail_unknown_is_404(guest_client, products):

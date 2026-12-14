@@ -49,10 +49,11 @@
     <div class="section-heading">
       <h3>보고된 기능성 정보</h3>
       {% set f_status = functional_check_status if functional_check_status is defined else (product.functional_check_status if product is defined else '') %}
+      {% set f_checked_at = functional_checked_at if functional_checked_at is defined else (product.functional_checked_at if product is defined else '') %}
       {% if f_status == 'registered' or f_status == 'confirmed' %}
         <span class="pill pill-success">보고 완료</span>
       {% elif f_status == 'not_registered' %}
-        <span class="pill">해당 없음</span>
+        <span class="pill">보고·심사 내역 없음{% if f_checked_at %} ({{ f_checked_at }} 기준){% endif %}</span>
       {% elif f_status == 'unconfirmed' %}
         <span class="pill">확인 전</span>
       {% endif %}
@@ -75,6 +76,8 @@
         </li>
         {% endfor %}
       </ul>
+    {% elif f_status == 'not_registered' %}
+      <p class="text-small muted">식약처 기능성 보고·심사 내역이 확인되지 않은 일반 화장품이에요.{% if f_checked_at %} ({{ f_checked_at }} 기준){% endif %}</p>
     {% else %}
       <p class="text-small muted">등록된 식약처 고시 기능성 정보가 없어요.</p>
     {% endif %}
@@ -85,22 +88,29 @@
   <section class="card product-detail-section track-b-section">
     <div class="section-heading">
       <h3>원료적 효능</h3>
-      <span class="pill pill-track-b">문헌 근거</span>
-    </div>
-    <div class="track-b-disclaimer">
-      <span class="track-b-disclaimer-icon">ℹ️</span>
-      <p class="text-small">원료(성분) 자체의 효능 정보예요. 이 제품의 효과를 뜻하지는 않아요.</p>
+      {% if g_tags and g_tags|length > 0 %}
+        <span class="pill pill-track-b">문헌 근거</span>
+      {% endif %}
     </div>
 
     {% if g_tags is not none %}
       {% if g_tags and g_tags|length > 0 %}
+        <div class="track-b-disclaimer">
+          <span class="track-b-disclaimer-icon">ℹ️</span>
+          <p class="text-small">원료(성분) 자체의 효능 정보예요. 이 제품의 효과를 뜻하지는 않아요.</p>
+        </div>
+
         <div class="track-b-chips" role="tablist" aria-label="원료적 효능 태그">
           {% for tag in g_tags %}
           <button 
             type="button" 
+            role="tab"
+            id="track-b-chip-{{ tag.function_id }}"
             class="track-b-chip{% if loop.first %} is-active{% endif %}" 
             data-tag-target="track-b-panel-{{ tag.function_id }}"
             aria-selected="{% if loop.first %}true{% else %}false{% endif %}"
+            tabindex="{% if loop.first %}0{% else %}-1{% endif %}"
+            aria-controls="track-b-panel-{{ tag.function_id }}"
           >
             <span class="track-b-chip-name">{{ tag.function_name }}</span>
             <span class="track-b-chip-count">{{ tag.evidences|length if tag.evidences is defined else (tag.ingredients|length if tag.ingredients is defined else tag.ingredient_names|length) }}</span>
@@ -112,7 +122,9 @@
           {% for tag in g_tags %}
           <div 
             id="track-b-panel-{{ tag.function_id }}" 
+            role="tabpanel"
             class="track-b-panel{% if loop.first %} is-active{% endif %}"
+            aria-labelledby="track-b-chip-{{ tag.function_id }}"
           >
             <div class="track-b-panel-header">
               <strong>{{ tag.function_name }} 관련 연구가 있는 성분</strong>
@@ -205,10 +217,10 @@
           {% endfor %}
         </div>
       {% else %}
-        <p class="text-small muted" style="margin-top: 12px;">검토된 원료적 효능 성분이 없어요.</p>
+        <p class="text-small muted">검토된 원료적 효능 성분이 없어요.</p>
       {% endif %}
     {% else %}
-      <p class="text-small muted" style="margin-top: 12px;">전성분 정보가 없어 확인할 수 없어요.</p>
+      <p class="text-small muted">전성분 정보가 없어 확인할 수 없어요.</p>
     {% endif %}
   </section>
 
@@ -244,7 +256,7 @@
       </div>
     </div>
     {% else %}
-    <p class="text-small muted" style="margin-top: 8px;">전성분 기준 알레르기 유발 성분 표기 없음</p>
+    <p class="text-small muted">전성분 표기상 식약처 고시 알레르기 유발 성분이 확인되지 않았어요. (표시 기준 함량 미만 성분은 전성분에 적히지 않을 수 있어요)</p>
     {% endif %}
   </section>
 
@@ -334,27 +346,52 @@
   });
 
   // 4. 원료적 효능 태그 칩 클릭/탭 전환 인터랙션
-  const trackBChips = document.querySelectorAll('.track-b-chip');
-  trackBChips.forEach(function (chip) {
+  const trackBChips = Array.from(document.querySelectorAll('.track-b-chip'));
+  const trackBPanels = Array.from(document.querySelectorAll('.track-b-panel'));
+
+  function activateTrackBTag(targetId) {
+    if (!targetId) return;
+    const targetPanel = document.getElementById(targetId);
+    if (!targetPanel) return;
+
+    trackBChips.forEach(function (c) {
+      const isTarget = c.getAttribute('data-tag-target') === targetId;
+      c.classList.toggle('is-active', isTarget);
+      c.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+      c.setAttribute('tabindex', isTarget ? '0' : '-1');
+    });
+
+    trackBPanels.forEach(function (p) {
+      p.classList.toggle('is-active', p.id === targetId);
+    });
+  }
+
+  trackBChips.forEach(function (chip, idx) {
     chip.addEventListener('click', function () {
       const targetId = chip.getAttribute('data-tag-target');
-      const targetPanel = document.getElementById(targetId);
-      if (!targetPanel) return;
+      activateTrackBTag(targetId);
+    });
 
-      const isAlreadyActive = chip.classList.contains('is-active');
+    chip.addEventListener('keydown', function (e) {
+      let nextIdx = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        nextIdx = (idx + 1) % trackBChips.length;
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        nextIdx = (idx - 1 + trackBChips.length) % trackBChips.length;
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        nextIdx = 0;
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        nextIdx = trackBChips.length - 1;
+      }
 
-      trackBChips.forEach(function (c) {
-        c.classList.remove('is-active');
-        c.setAttribute('aria-selected', 'false');
-      });
-      document.querySelectorAll('.track-b-panel').forEach(function (p) {
-        p.classList.remove('is-active');
-      });
-
-      if (!isAlreadyActive) {
-        chip.classList.add('is-active');
-        chip.setAttribute('aria-selected', 'true');
-        targetPanel.classList.add('is-active');
+      if (nextIdx !== null) {
+        const nextChip = trackBChips[nextIdx];
+        nextChip.focus();
+        activateTrackBTag(nextChip.getAttribute('data-tag-target'));
       }
     });
   });
