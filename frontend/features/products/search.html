@@ -13,49 +13,66 @@
   {% if base_product is defined and base_product %}<input type="hidden" name="base_product_id" value="{{ base_product.product_id }}">{% endif %}
   {% for p in compare_products|default([]) %}<input type="hidden" name="product_ids" value="{{ p.product_id }}">{% endfor %}
   {% if routine_type %}<input type="hidden" name="routine_type" value="{{ routine_type }}">{% endif %}
-  <div class="integrated-search-field">
-    <label for="product-category" class="sr-only">카테고리</label>
-    <select id="product-category" name="category" class="search-category-select">
-      <option value="">전체</option>
-      {% for code, label in CATEGORY_LABELS.items() %}
-      <option value="{{ code }}" {% if category == code %}selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-    <label for="product-query" class="sr-only">브랜드 또는 제품명</label>
-    <input 
-      id="product-query" 
-      name="q" 
-      type="search" 
-      value="{{ q or '' }}" 
-      placeholder="브랜드·제품명 검색" 
-      autocomplete="off" 
-      aria-label="브랜드 또는 제품명 검색" 
-      aria-autocomplete="list" 
-      aria-controls="search-suggestions-panel" 
-      aria-expanded="false"
-    >
-    <button type="button" id="btn-search-clear" class="btn-search-clear {% if not q %}hidden{% endif %}" aria-label="검색어 지우기">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-      </svg>
-    </button>
-    <button type="submit" id="btn-search-submit" class="btn-search-submit" aria-label="제품 검색">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="10.5" cy="10.5" r="6.5"/>
-        <path d="m16 16 5 5"/>
-      </svg>
-    </button>
-  </div>
-
-  {# 실시간 자동완성 추천 드롭다운 패널 #}
-  <div id="search-suggestions-panel" class="search-suggestions-panel" role="region" aria-label="추천 검색어" hidden>
-    <div id="suggestions-loading" class="suggestions-loading" hidden>
-      <span class="suggestion-spinner" aria-hidden="true"></span>
-      <span>추천 검색어를 찾는 중...</span>
+  <div class="search-box-container">
+    <div class="integrated-search-field">
+      <label for="product-category" class="sr-only">카테고리</label>
+      <select id="product-category" name="category" class="sr-only" tabindex="-1" aria-hidden="true" hidden>
+        <option value="">전체</option>
+        {% for code, label in CATEGORY_LABELS.items() %}
+        <option value="{{ code }}" {% if category == code %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <label for="product-query" class="sr-only">브랜드 또는 제품명</label>
+      <input 
+        id="product-query" 
+        name="q" 
+        type="search" 
+        value="{{ q or '' }}" 
+        placeholder="브랜드·제품명 검색" 
+        autocomplete="off" 
+        aria-label="브랜드 또는 제품명 검색" 
+        aria-autocomplete="list" 
+        aria-controls="search-suggestions-panel" 
+        aria-expanded="false"
+        class="search-input-field"
+      >
+      <span class="search-trailing-slot">
+        <button 
+          type="button" 
+          id="btn-search-clear" 
+          class="btn-search-action btn-search-clear {% if not q %}hidden{% endif %}" 
+          aria-label="검색어 지우기"
+          title="검색어 지우기"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button 
+          type="submit" 
+          id="btn-search-submit" 
+          class="btn-search-action btn-search-submit {% if q %}hidden{% endif %}" 
+          aria-label="제품 검색"
+          title="제품 검색"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2"/>
+            <path d="m16 16 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </span>
     </div>
-    <ul id="suggestions-list" class="suggestions-list" role="listbox" aria-label="추천 검색어 목록"></ul>
-    <div id="suggestions-empty" class="suggestions-empty" hidden>
-      <span>일치하는 추천 검색어가 없어요.</span>
+
+    {# 실시간 자동완성 추천 드롭다운 패널 #}
+    <div id="search-suggestions-panel" class="search-suggestions-panel" role="region" aria-label="추천 검색어" hidden>
+      <div id="suggestions-loading" class="suggestions-loading" hidden>
+        <span class="suggestion-spinner" aria-hidden="true"></span>
+        <span>추천 검색어를 찾는 중...</span>
+      </div>
+      <ul id="suggestions-list" class="suggestions-list" role="listbox" aria-label="추천 검색어 목록"></ul>
+      <div id="suggestions-empty" class="suggestions-empty" hidden>
+        <span>일치하는 추천 검색어가 없어요.</span>
+      </div>
     </div>
   </div>
 
@@ -66,6 +83,8 @@
     <button type="button" class="category-chip {% if category == code %}active{% endif %}" data-category="{{ code }}">{{ label }}</button>
     {% endfor %}
   </div>
+
+  <noscript><style>#product-search-panel { display: block; }</style></noscript>
 
   <p id="search-feedback" class="sr-only" role="status" aria-live="polite"></p>
 
@@ -143,7 +162,6 @@
                 {% else %}
                   <button class="btn btn-secondary btn-sm btn-compact-add" type="submit" name="product_id" value="{{ p.product_id }}" formaction="/vanity/add" formmethod="post" data-add-to-vanity data-product-id="{{ p.product_id }}">+ 화장대에 추가</button>
                 {% endif %}
-                <a class="btn btn-outline btn-sm btn-compact-compare" href="/search?purpose=compare&base_product_id={{ p.product_id }}">비교에 담기</a>
               {% elif purpose == 'replace' %}
                 <button class="btn btn-primary btn-sm btn-compact-replace" type="submit" name="new_product_id" value="{{ p.product_id }}" formaction="/analysis/replace" formmethod="post">이 제품으로 바꿔 분석하기</button>
               {% else %}
@@ -183,7 +201,7 @@
   </section>
 </form>
 
-<noscript><style>#product-search-panel { display:block; position:static; max-height:none; margin-top:12px; box-shadow:none; }</style></noscript>
+
 
 {# 토스트 알림 컨테이너 #}
 <div id="toast-container" class="toast-container" aria-live="polite"></div>
@@ -210,6 +228,7 @@
   const query = document.getElementById('product-query');
   const categorySelect = document.getElementById('product-category');
   const clearBtn = document.getElementById('btn-search-clear');
+  const submitBtn = document.getElementById('btn-search-submit');
   const panel = document.getElementById('search-suggestions-panel');
   const list = document.getElementById('suggestions-list');
   const loading = document.getElementById('suggestions-loading');
@@ -218,6 +237,7 @@
   const toastContainer = document.getElementById('toast-container');
   const feedback = document.getElementById('search-feedback');
 
+  let submittedQuery = "{{ q or '' }}".trim();
   let debounceTimer = null;
   let activeIndex = -1;
   let currentController = null;
@@ -235,12 +255,18 @@
     }, 2500);
   }
 
-  function updateClearBtn() {
-    if (!clearBtn) return;
-    if (query.value.trim().length > 0) {
-      clearBtn.classList.remove('hidden');
+  // 3가지 검색 인터랙션 상태 관리:
+  // 1) 초기 상태: 빈 검색어 -> 돋보기 아이콘 노출
+  // 2) 타이핑 상태: 검색어 수정 중 -> 돋보기 아이콘 노출, 실시간 추천 검색어 드롭다운 (풀 그리드 미노출)
+  // 3) 검색 결과 제출 상태: 제출된 검색어와 동일 -> X (클리어) 아이콘 노출 (동일 트레일링 슬롯)
+  function updateTrailingSlot() {
+    const currentVal = query.value.trim();
+    if (submittedQuery && currentVal === submittedQuery) {
+      if (clearBtn) clearBtn.classList.remove('hidden');
+      if (submitBtn) submitBtn.classList.add('hidden');
     } else {
-      clearBtn.classList.add('hidden');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      if (submitBtn) submitBtn.classList.remove('hidden');
     }
   }
 
@@ -334,7 +360,8 @@
 
   function selectSuggestion(name) {
     query.value = name;
-    updateClearBtn();
+    submittedQuery = name.trim();
+    updateTrailingSlot();
     closeSuggestions();
     form.submit();
   }
@@ -355,15 +382,18 @@
   query.addEventListener('compositionstart', function () { composing = true; });
   query.addEventListener('compositionend', function () {
     composing = false;
+    updateTrailingSlot();
     const val = query.value.trim();
     if (val) {
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(function () { fetchSuggestions(val); }, 200);
+    } else {
+      closeSuggestions();
     }
   });
 
   query.addEventListener('input', function () {
-    updateClearBtn();
+    updateTrailingSlot();
     if (composing) return;
     const val = query.value.trim();
     if (!val) {
@@ -403,13 +433,12 @@
   if (clearBtn) {
     clearBtn.addEventListener('click', function () {
       query.value = '';
-      updateClearBtn();
+      submittedQuery = '';
+      updateTrailingSlot();
       closeSuggestions();
       query.focus();
-      // 검색 결과가 있는 상태였으면 빈 검색어로 폼 제출하여 초기 상태로 복귀
-      if (document.getElementById('product-grid') || document.querySelector('.empty-state')) {
-        form.submit();
-      }
+      // 검색 결과 또는 입력 상태 초기화: 검색어 없이 제출하여 초기 상태로 복원
+      form.submit();
     });
   }
 
@@ -424,23 +453,16 @@
     });
   });
 
-  if (categorySelect) {
-    categorySelect.addEventListener('change', function () {
-      const cat = categorySelect.value;
-      categoryChips.forEach(function (c) {
-        c.classList.toggle('active', (c.getAttribute('data-category') || '') === cat);
-      });
-      closeSuggestions();
-      form.submit();
-    });
-  }
-
   document.querySelectorAll('[data-quick-query]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       const qVal = btn.getAttribute('data-quick-query');
       const catVal = btn.getAttribute('data-quick-category');
-      if (qVal) query.value = qVal;
+      if (qVal) {
+        query.value = qVal;
+        submittedQuery = qVal.trim();
+      }
       if (catVal && categorySelect) categorySelect.value = catVal;
+      updateTrailingSlot();
       closeSuggestions();
       form.submit();
     });
@@ -454,6 +476,8 @@
 
   form.addEventListener('submit', function (e) {
     if (e.submitter && e.submitter.hasAttribute('data-add-to-vanity')) return;
+    submittedQuery = query.value.trim();
+    updateTrailingSlot();
     closeSuggestions();
   });
 
@@ -496,7 +520,7 @@
     }
   });
 
-  updateClearBtn();
+  updateTrailingSlot();
 })();
 </script>
 {% endblock %}
