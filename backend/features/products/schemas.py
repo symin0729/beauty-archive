@@ -39,9 +39,6 @@ class FunctionalTag(BaseModel):
     ingredient_names: list[str]
     is_estimated: bool
     source_id: int | None
-    mfds_report_nos: list[str] = []  # v3.1 J-2 ⑦: 식약처 보고번호·심사 품목번호 (예전 저장 기록은 [])
-    spf: str | None = None  # v3.1: 자외선 차단(FT03) 줄만, 예 50+
-    pa: str | None = None  # v3.1: 자외선 차단(FT03) 줄만, 예 ++++
 
 
 class AllergenItem(BaseModel):
@@ -64,14 +61,6 @@ class OilIngredients(BaseModel):
     solubilizer: list[str] = []
 
 
-class GeneralTag(BaseModel):
-    """v3.0 태그 B (원료적 효능): 성분에 연구가 있다는 정보. 제품 효과가 아님 (공통규칙 1.4)"""
-
-    function_id: str  # GT01~GT05
-    function_name: str
-    ingredient_names: list[str]  # 전성분 원문 이름, 원문 순서
-
-
 class ProductFacts(BaseModel):
     """3-3 제품 한 개의 사실 정보 (판정 없음)"""
 
@@ -86,7 +75,7 @@ class ProductFacts(BaseModel):
     fragrance_status: str
     fragrance_names: list[str] = []  # v2.0: 23번 `향료`로 연결된 성분의 원문 이름, 원문 순서
     oil_ingredients: OilIngredients | None = None  # v2.4: 전성분이 없으면 null (예전 저장 기록도 null)
-    general_tags: list[GeneralTag] | None = None  # v3.0: 전성분이 없으면 null (예전 저장 기록도 null)
+    general_tags: None = None
     source: SourceInfo | None
 
 

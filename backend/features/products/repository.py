@@ -75,7 +75,7 @@ def select_functional_claims(db: Session, product_id: int) -> list[dict]:
     rows = db.execute(
         text(
             "SELECT c.functional_category_id AS function_id, f.function_name, c.active_ingredient, "
-            "c.is_estimated, c.source_id, c.mfds_report_no, c.spf, c.pa "
+            "c.is_estimated, c.source_id "
             "FROM functional_cosmetics_claim c JOIN function f ON f.function_id = c.functional_category_id "
             "WHERE c.product_id = :pid ORDER BY c.functional_category_id"
         ),
@@ -106,24 +106,6 @@ def select_oil_ingredients(db: Session, product_id: int) -> list[dict]:
             "WHERE po.product_id = :pid "
             "GROUP BY po.oil_type, po.ingredient_id, po.raw_ingredient_name "
             "ORDER BY first_order, po.ingredient_id"
-        ),
-        {"pid": product_id},
-    ).mappings().all()
-    return [dict(r) for r in rows]
-
-
-def select_general_tags(db: Session, product_id: int) -> list[dict]:
-    """제품별 태그 B (데이터 약속 3-9·3-10). **검토 끝난(`verified`) 성분-태그만**, 태그 번호 → 전성분 원문 순서."""
-    rows = db.execute(
-        text(
-            "SELECT pg.function_id, f.function_name, pg.raw_ingredient_name, MIN(pi.ingredient_order) AS first_order "
-            "FROM product_general_tag pg "
-            "JOIN ingredient_function inf ON inf.ingredient_id = pg.ingredient_id AND inf.function_id = pg.function_id "
-            "JOIN function f ON f.function_id = pg.function_id "
-            "LEFT JOIN product_ingredient pi ON pi.product_id = pg.product_id AND pi.ingredient_id = pg.ingredient_id "
-            "WHERE pg.product_id = :pid AND inf.verification_status = 'verified' "
-            "GROUP BY pg.function_id, f.function_name, pg.ingredient_id, pg.raw_ingredient_name "
-            "ORDER BY pg.function_id, first_order, pg.ingredient_id"
         ),
         {"pid": product_id},
     ).mappings().all()
