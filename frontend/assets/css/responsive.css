@@ -71,7 +71,7 @@
   .app-shell .search-result { display: flex; flex-direction: column; margin: 0; }
   .app-shell .search-result .card-footer { margin-top: auto; padding-top: 16px; }
   .app-shell .search-result .product-card { margin-bottom: 16px; }
-  .app-shell .search-form, .app-shell .search-form-v2 { max-width: 720px; }
+  .app-shell .search-form, .app-shell .search-form-v2 { max-width: 720px; width: 100%; }
   .app-shell .search-initial-state { max-width: 720px; }
   .app-shell .compare-basket { max-width: 720px; }
   .app-shell .routine-board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 20px 0; }

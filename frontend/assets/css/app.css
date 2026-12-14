@@ -788,6 +788,8 @@ a, button, input, summary {
 
 .search-form {
   display: flex;
+  flex-direction: column;
+  width: 100%;
   gap: 8px;
   margin-bottom: 22px;
 }
@@ -798,7 +800,7 @@ a, button, input, summary {
   font-size: 16px;
 }
 
-.search-form button {
+.search-form > button {
   width: 64px;
   flex: 0 0 64px;
 }
@@ -3214,12 +3216,14 @@ a, button, input, summary {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  min-height: 36px;
+  width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  max-height: 36px !important;
+  box-sizing: border-box;
   border-radius: 8px;
   border: none;
-  padding: 0;
+  padding: 0 !important;
   cursor: pointer;
   background: transparent;
   transition: background-color 0.15s, color 0.15s, opacity 0.15s;
@@ -3279,7 +3283,7 @@ a, button, input, summary {
 
 .category-chip {
   flex-shrink: 0;
-  padding: 0 14px;
+  padding: 0 14px !important;
   border-radius: 20px;
   font-size: 13px;
   font-weight: 500;
@@ -3287,8 +3291,10 @@ a, button, input, summary {
   color: #4B5563;
   border: 1px solid var(--color-border);
   cursor: pointer;
-  min-height: 32px;
-  height: 32px;
+  min-height: 32px !important;
+  height: 32px !important;
+  max-height: 32px !important;
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
