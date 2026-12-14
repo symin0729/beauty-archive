@@ -13,19 +13,24 @@ _CARD = (
 )
 
 
-def search(db: Session, words: list[str], limit: int, offset: int) -> tuple[list[dict], int]:
-    """검색어 낱말이 **모두** 한글 이름·영문 이름·다른 표기 중 하나에 들어 있는 성분. (목록, 전체 개수)
+def search(db: Session, word_groups: list[list[str]], limit: int, offset: int) -> tuple[list[dict], int]:
+    """검색어 낱말마다 그 낱말(또는 같은 뜻 이름 중 하나)이 한글 이름·영문 이름·다른 표기에 들어 있고,
+    이것이 **모든** 낱말에 맞는 성분. (목록, 전체 개수)
 
-    많은 제품에 든 성분부터 (같으면 이름순).
+    word_groups: 낱말마다 [낱말, 같은 뜻 이름...]. 많은 제품에 든 성분부터 (같으면 이름순).
     """
     where = []
     params: dict = {"limit": limit, "offset": offset}
-    for n, word in enumerate(words):
-        where.append(
-            f"(i.standard_name LIKE :w{n} ESCAPE '\\' OR i.english_name LIKE :w{n} ESCAPE '\\' "
-            f"OR i.aliases LIKE :w{n} ESCAPE '\\')"
-        )
-        params[f"w{n}"] = _like(word)
+    for n, group in enumerate(word_groups):
+        ors = []
+        for m, word in enumerate(group):
+            key = f"w{n}_{m}"
+            ors.append(
+                f"i.standard_name LIKE :{key} ESCAPE '\\' OR i.english_name LIKE :{key} ESCAPE '\\' "
+                f"OR i.aliases LIKE :{key} ESCAPE '\\'"
+            )
+            params[key] = _like(word)
+        where.append("(" + " OR ".join(ors) + ")")
     cond = " WHERE " + " AND ".join(where) if where else ""
     total = db.execute(text(f"SELECT COUNT(*) FROM ingredient i{cond}"), params).scalar_one()
     rows = db.execute(

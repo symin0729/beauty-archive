@@ -154,3 +154,46 @@ def test_home_featured_ingredients(guest_client, ingredients, seen):
     guest_client.get("/home")
     # 기능성 고시 성분 중 제품에 든 것만, 많이 든 순서 (아데노신은 0개라 빠짐)
     assert [i["ingredient_id"] for i in seen["context"]["featured_ingredients"]] == [7]
+
+
+# ── 홈 검색창에서 성분도 찾기 (S9, H-8) ─────────────────────
+
+
+def test_home_search_finds_ingredients(guest_client, ingredients, seen):
+    guest_client.get("/search", params={"purpose": "explore", "q": "나이아신아마이드"})
+    ctx = seen["context"]
+    assert [i["ingredient_id"] for i in ctx["ingredient_items"]] == [7]
+    assert ctx["ingredient_items"][0]["product_count"] == 2 and ctx["ingredient_total"] == 1
+    assert ctx["ingredient_search_url"].startswith("/ingredients?q=")
+    assert ctx["items"] == []  # 제품명·브랜드에는 없음 → 제품 결과는 비어도 성분은 나옴
+
+
+def test_home_search_ingredients_only_for_explore(guest_client, ingredients, seen):
+    guest_client.get("/search", params={"purpose": "explore", "q": "없는성분"})
+    assert seen["context"]["ingredient_items"] == [] and seen["context"]["ingredient_search_url"] is None
+    guest_client.get("/search", params={"purpose": "vanity", "q": "나이아신아마이드"})  # 화장대 추가 검색에는 안 나옴
+    assert seen["context"]["ingredient_items"] == [] and seen["context"]["ingredient_total"] == 0
+
+
+# ── 흔히 부르는 이름으로 찾기 (COMMON_NAMES) ─────────────────
+
+
+def test_common_name_search(db_session):
+    from backend.features.ingredients import service
+    with db_session() as db:
+        db.execute(text(
+            "INSERT INTO ingredient (ingredient_id, standard_name, english_name) VALUES "
+            "(9001, '하이알루로닉애씨드', 'Hyaluronic Acid'), (9002, '아스코빅애씨드', 'Ascorbic Acid')"
+        ))
+        db.commit()
+        assert [i["ingredient_id"] for i in service.search_ingredients(db, q="히알루론산")["items"]] == [9001]
+        assert [i["ingredient_id"] for i in service.search_ingredients(db, q="비타민C")["items"]] == [9002]  # 대소문자 무시
+        assert service.search_ingredients(db, q="하이알루로")["total"] == 1  # 사전 이름도 그대로 찾아짐
+        assert service.search_ingredients(db, q="히알루론산 아스코빅")["total"] == 0  # 낱말은 모두 맞아야 함
+
+
+def test_common_names_all_found_in_real_names():
+    """짝 목록의 오른쪽 말이 비어 있지 않고, 왼쪽 이름은 소문자로 적혀 있다 (word.lower()로 찾으므로)."""
+    from backend.features.ingredients.service import COMMON_NAMES
+    for name, targets in COMMON_NAMES.items():
+        assert name == name.lower() and targets and all(t.strip() for t in targets)

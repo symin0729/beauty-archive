@@ -4,7 +4,7 @@
 - `GET /products/{product_id}` 제품 상세 (S-01-2): 4-2 ProductFacts를 그대로 보여 줌 (H-6)
 
 `GET /search` 하나를 네 곳에서 쓴다. `purpose`에 따라 결과 카드의 버튼만 바뀐다.
-- `explore` 홈에서 하는 일반 제품 탐색: 화장대에 추가·비교 담기 (H-6)
+- `explore` 홈에서 하는 일반 제품 탐색: 화장대에 추가·비교 담기 (H-6). 검색어가 성분 이름과 맞으면 성분도 함께 (S9)
 - `vanity`  화장대에 추가 (S-01-1)
 - `compare` 제품 간 비교 담기 (S-03). 기준·담은 제품은 주소 값으로 들고 다닌다. `purpose`가 없으면 이것
 - `replace` 바꿔 넣을 새 제품 고르기 (S-02-1, Should). `category`로 결과를 거른다
@@ -31,6 +31,7 @@ HOME_TEMPLATE = "features/home/home.html"
 DETAIL_TEMPLATE = "features/products/detail.html"
 PURPOSES = ("vanity", "replace", "compare", "explore")
 HOME_SIZE = 24  # 홈 "등록된 제품 둘러보기" 개수 (H-6: 20~24건)
+HOME_INGREDIENT_SIZE = 4  # 홈 검색 결과 위에 보여 주는 성분 수 (S9)
 COMPARE_MAX = 3  # 기준 포함 최대 3개 (화면설계서 8-9)
 
 
@@ -113,6 +114,16 @@ def search_page(
         "category": keep["category"],
         "routine_type": keep["routine_type"],
     }
+
+    # 홈 검색창에서 성분도 찾기 (S9, H-8): 검색어에 맞는 성분 몇 개 + 성분 검색 전체 보기 주소.
+    # 성분을 누르면 /ingredients/{id}에서 그 성분이 든 제품 목록을 본다.
+    ingredients = (
+        ingredients_service.search_ingredients(db, q=q, page=1, size=HOME_INGREDIENT_SIZE)
+        if purpose == "explore" and q else {"items": [], "total": 0}
+    )
+    context["ingredient_items"] = ingredients["items"]
+    context["ingredient_total"] = ingredients["total"]
+    context["ingredient_search_url"] = "/ingredients?" + urlencode({"q": q}) if ingredients["total"] else None
 
     if purpose == "compare":
         base = service.get_summaries(db, [base_product_id]) if base_product_id else []
