@@ -3139,8 +3139,15 @@ a, button, input, summary {
 
 /* ── 1. 검색 폼 & 실시간 자동완성 패널 ── */
 .search-form-v2 {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
   position: relative;
   margin-bottom: 12px;
+}
+
+.product-search-panel {
+  width: 100%;
 }
 
 .search-box-container {
