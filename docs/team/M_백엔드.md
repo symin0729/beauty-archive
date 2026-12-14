@@ -637,7 +637,7 @@ J님 마스터 엑셀(`2026-12-10_beauty_archive_master_v8.xlsx` `확정` 시트
 | 날짜 | 한 일 | 다른 사람이 알 것 |
 |---|---|---|
 | 12-14 | 성분 검색에 흔한 이름 짝 목록(COMMON_NAMES 17개): 히알루론산→하이알루로 등, 홈 검색창에도 적용, 테스트 2개 | H: 홈 검색에서 "히알루론산"도 성분이 나와요 |
-| 12-14 | API 명세서 v3.2: 5-2 홈 검색 화면에 ingredient_items·ingredient_total·ingredient_search_url (S9) | H: 값 이름은 API 명세 5-2 검색 화면 줄 |
+| 12-14 | API 명세서 v3.2: 5-2 홈 검색 화면에 ingredient_items·ingredient_total·ingredient_search_url, 4-23 흔한 이름 짝 목록 설명 (S9) | H: 값 이름은 API 명세 5-2 검색 화면 줄 |
 | 12-14 | 홈 검색창에서 성분도 찾기: /search?purpose=explore에 ingredient_items(최대 4개)·ingredient_total·ingredient_search_url, 테스트 2개 (S9) | H: 홈 검색 결과 위 성분 줄은 M-19 3-1로 |
 | 12-14 | M-19에 홈 검색창 문구 수정 추가 ("성분" 빼기, 홈 검색은 제품명·브랜드만) → **바뀜: 홈 검색창에서 성분도 찾기 (위 줄, M-19 3-1 고침)** | H: M-19 3-1 확인 부탁 |
 | 12-14 | H-9 처리: H 👍 확인, planning/06 3명 모두 찬성으로 정리(충돌 해결), PR #53 | H: H-9 "끝남"으로, M-20 확인 부탁 |
