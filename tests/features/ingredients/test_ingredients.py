@@ -1,0 +1,156 @@
+"""S9 성분 조회 (H-8): 4-23·4-24 JSON API, /ingredients 화면 주소, 홈 featured_ingredients (API 명세서 3-5·4-23·4-24·5장)."""
+
+import pytest
+from sqlalchemy import text
+
+
+@pytest.fixture
+def ingredients(db_session):
+    """성분 5개와 제품 3개. 나이아신아마이드는 기능성 고시, 시트로넬올은 알레르기(다른 표기 시트로넬롤), 스쿠알란은 오일."""
+    with db_session() as db:
+        db.execute(text(
+            "INSERT INTO evidence_source (source_id, source_name, source_type) VALUES "
+            "(3, '알레르기 고시', 'mfds_notice'), (4, '올리브영', 'retailer_page'), (7, 'KCIA', 'manual')"
+        ))
+        db.execute(text(
+            "INSERT INTO product (product_id, goods_no, product_name, brand, category, ingredients_raw, "
+            "functional_check_status, verification_status, source_id, product_version) VALUES "
+            "(1, 'G1', '맑은 토너', '브랜드A', 'toner', '정제수, 나이아신아마이드', 'unconfirmed', 'verified', 4, '1'), "
+            "(2, 'G2', '촉촉 크림', '브랜드B', 'lotion/cream', '정제수, 나이아신아마이드, 스쿠알란, 시트로넬롤', 'unconfirmed', 'verified', 4, '1'), "
+            "(3, 'G3', '순한 클렌저', '브랜드A', 'cleanser', '정제수', 'unconfirmed', 'verified', 4, '1')"
+        ))
+        db.execute(text(
+            "INSERT INTO ingredient (ingredient_id, standard_name, english_name, aliases) VALUES "
+            "(1, '정제수', 'Water', NULL), (7, '나이아신아마이드', 'Niacinamide', NULL), "
+            "(20, '스쿠알란', 'Squalane', NULL), (97, '시트로넬올', 'Citronellol', '시트로넬롤'), "
+            "(11, '아데노신', 'Adenosine', NULL)"
+        ))
+        db.execute(text(
+            "INSERT INTO product_ingredient (product_id, ingredient_order, raw_ingredient_name, ingredient_id, mapping_status) VALUES "
+            "(1, 1, '정제수', 1, 'mapped'), (1, 2, '나이아신아마이드', 7, 'mapped'), "
+            "(2, 1, '정제수', 1, 'mapped'), (2, 2, '나이아신아마이드', 7, 'mapped'), "
+            "(2, 3, '스쿠알란', 20, 'mapped'), (2, 4, '시트로넬롤', 97, 'mapped'), "
+            "(3, 1, '정제수', 1, 'mapped')"
+        ))
+        db.execute(text(
+            "INSERT INTO allergen (allergen_id, allergen_name, match_names, source_id) VALUES "
+            "(19, '시트로넬올', '시트로넬올|시트로넬롤', 3), (1, '아밀신남알', '아밀신남알', 3)"
+        ))
+        db.execute(text(
+            "INSERT INTO ingredient_oil_type (ingredient_id, oil_type, kcia_definition, source_id) VALUES "
+            "(20, 'oil', '스쿠알렌에 수소를 첨가한 탄화수소이다.', 7)"
+        ))
+        db.commit()
+
+
+# ── 4-23 성분 검색 ─────────────────────────────────────────
+
+
+def test_search_by_korean_english_alias(client, ingredients):
+    assert [i["ingredient_id"] for i in client.get("/api/ingredients", params={"q": "나이아신"}).json()["items"]] == [7]
+    assert [i["ingredient_id"] for i in client.get("/api/ingredients", params={"q": "squal"}).json()["items"]] == [20]
+    assert [i["ingredient_id"] for i in client.get("/api/ingredients", params={"q": "시트로넬롤"}).json()["items"]] == [97]
+
+
+def test_search_card_shape_and_marks(client, ingredients):
+    body = client.get("/api/ingredients").json()
+    assert body["total"] == 5 and body["page"] == 1 and body["size"] == 20
+    # 많은 제품에 든 성분부터: 정제수 3 → 나이아신아마이드 2 → 스쿠알란·시트로넬올 1 → 아데노신 0
+    assert [i["ingredient_id"] for i in body["items"]] == [1, 7, 20, 97, 11]
+    cards = {i["ingredient_id"]: i for i in body["items"]}
+    assert set(cards[7]) == {"ingredient_id", "standard_name", "english_name", "product_count",
+                             "is_functional_ingredient", "allergen_name", "oil_type"}
+    assert cards[7]["product_count"] == 2 and cards[7]["is_functional_ingredient"] is True
+    assert cards[97]["allergen_name"] == "시트로넬올" and cards[97]["is_functional_ingredient"] is False
+    assert cards[20]["oil_type"] == "oil" and cards[1]["oil_type"] is None and cards[1]["allergen_name"] is None
+
+
+def test_search_no_result_is_not_error(client, ingredients):
+    res = client.get("/api/ingredients", params={"q": "없는성분"})
+    assert res.status_code == 200 and res.json()["items"] == [] and res.json()["total"] == 0
+
+
+# ── 4-24 성분 상세 ─────────────────────────────────────────
+
+
+def test_detail(client, ingredients):
+    body = client.get("/api/ingredients/97").json()
+    assert body["ingredient"]["standard_name"] == "시트로넬올" and body["ingredient"]["product_count"] == 1
+    assert body["aliases"] == ["시트로넬롤"] and body["kcia_definition"] is None
+    assert [p["product_id"] for p in body["products"]] == [2]
+
+
+def test_detail_oil_definition_and_paging(client, ingredients):
+    assert client.get("/api/ingredients/20").json()["kcia_definition"] == "스쿠알렌에 수소를 첨가한 탄화수소이다."
+    body = client.get("/api/ingredients/1", params={"size": 2}).json()
+    assert body["ingredient"]["product_count"] == 3 and [p["product_id"] for p in body["products"]] == [1, 3]
+    body = client.get("/api/ingredients/1", params={"size": 2, "page": 2}).json()
+    assert [p["product_id"] for p in body["products"]] == [2]
+
+
+def test_detail_not_found(client, ingredients):
+    res = client.get("/api/ingredients/9999")
+    assert res.status_code == 404 and res.json()["error"]["code"] == "INGREDIENT_NOT_FOUND"
+
+
+# ── 화면 주소 ──────────────────────────────────────────────
+
+
+@pytest.fixture
+def seen(monkeypatch):
+    """화면 주소가 템플릿에 넘긴 값을 그대로 잡아 둔다 (API 명세서 5-2 확인용)."""
+    from fastapi.responses import HTMLResponse
+
+    from backend.features.ingredients import pages as ingredient_pages
+    from backend.features.products import pages as product_pages
+
+    box = {}
+
+    def fake_render(request, template, context, status_code=200):
+        box.update(template=template, context=context)
+        return HTMLResponse("ok", status_code=status_code)
+
+    monkeypatch.setattr(ingredient_pages, "render", fake_render)
+    monkeypatch.setattr(product_pages, "render", fake_render)
+    return box
+
+
+def test_pages_need_user(client, ingredients):
+    for url in ("/ingredients", "/ingredients/7"):
+        res = client.get(url, follow_redirects=False)
+        assert res.status_code == 303 and res.headers["location"] == "/"
+
+
+def test_search_page_before_search_shows_groups(guest_client, ingredients, seen):
+    assert guest_client.get("/ingredients").status_code == 200
+    ctx = seen["context"]
+    assert seen["template"] == "features/ingredients/search.html"
+    assert ctx["items"] == [] and ctx["q"] == ""
+    assert [i["ingredient_id"] for i in ctx["functional_ingredients"]] == [7, 11]  # 고시 성분 중 DB에 있는 것
+    assert [i["ingredient_id"] for i in ctx["allergen_ingredients"]] == [97]
+
+
+def test_search_page_with_query(guest_client, ingredients, seen):
+    guest_client.get("/ingredients", params={"q": "정제수"})
+    ctx = seen["context"]
+    assert [i["ingredient_id"] for i in ctx["items"]] == [1] and ctx["functional_ingredients"] == []
+    assert ctx["has_more"] is False and ctx["next_page_url"].startswith("/ingredients?q=")
+
+
+def test_detail_page(guest_client, ingredients, seen):
+    assert guest_client.get("/ingredients/7").status_code == 200
+    ctx = seen["context"]
+    assert seen["template"] == "features/ingredients/detail.html"
+    assert ctx["ingredient"]["standard_name"] == "나이아신아마이드" and ctx["back_url"] == "/ingredients"
+    assert [p["product_id"] for p in ctx["products"]] == [1, 2] and ctx["vanity_product_ids"] == []
+
+
+def test_detail_page_not_found_shows_notice(guest_client, ingredients):
+    res = guest_client.get("/ingredients/9999")
+    assert res.status_code == 404 and "등록되지 않은 성분이에요." in res.text
+
+
+def test_home_featured_ingredients(guest_client, ingredients, seen):
+    guest_client.get("/home")
+    # 기능성 고시 성분 중 제품에 든 것만, 많이 든 순서 (아데노신은 0개라 빠짐)
+    assert [i["ingredient_id"] for i in seen["context"]["featured_ingredients"]] == [7]

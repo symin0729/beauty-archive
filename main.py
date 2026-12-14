@@ -12,6 +12,8 @@ from backend.config import DEV_PREVIEW_ENABLED, STATIC_DIR
 from backend.features.analysis import pages as analysis_pages
 from backend.features.analysis import routes as analysis_routes
 from backend.features.auth import pages as auth_pages
+from backend.features.ingredients import pages as ingredients_pages
+from backend.features.ingredients import routes as ingredients_routes
 from backend.features.products import pages as products_pages
 from backend.features.products import routes as products_routes
 from backend.features.profile import pages as profile_pages
@@ -35,6 +37,8 @@ app.include_router(vanity_routes.routines_router)  # 4-6·4-7 /api/routines
 app.include_router(vanity_pages.router)  # /vanity, /vanity/add, /vanity/delete, /routines/...
 app.include_router(analysis_pages.router)  # 루틴 분석·비교 실행 → 저장된 결과 화면
 app.include_router(analysis_routes.router)
+app.include_router(ingredients_routes.router)  # 4-23·4-24 /api/ingredients (Should S9)
+app.include_router(ingredients_pages.router)  # /ingredients, /ingredients/{id} (Should S9, H-8)
 app.include_router(auth_pages.router)  # /auth/login, /auth/callback, /auth/login-guide, /auth/logout
 
 # 개발용 화면 미리보기: 가짜 데이터로 템플릿 보기 (배포에서는 꺼짐)

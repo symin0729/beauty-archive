@@ -1,0 +1,53 @@
+{
+  "_설명": "성분 상세: 기능성 고시 성분 (제품 3개만 넣어 둠, 실제는 20개씩)",
+  "ingredient": {
+    "ingredient_id": 7,
+    "standard_name": "나이아신아마이드",
+    "english_name": "Niacinamide",
+    "product_count": 786,
+    "is_functional_ingredient": true,
+    "allergen_name": null,
+    "oil_type": null
+  },
+  "aliases": [
+    "나이아신아마이드(비타민B3)"
+  ],
+  "kcia_definition": null,
+  "products": [
+    {
+      "product_id": 753,
+      "product_name": "AHC 온리 포맨 토너 150ml",
+      "brand": "AHC",
+      "category": "toner",
+      "volume": "150ml",
+      "image_url": "https://image.oliveyoung.co.kr/cfimages/cf-goods/uploads/images/thumbnails/400/10/0000/0014/A00000014766004ko.jpg?l=ko",
+      "verification_status": "verified"
+    },
+    {
+      "product_id": 1445,
+      "product_name": "[미백/단독기획]AHC 프로샷 글루타 브라이트 인트라 세럼 40ml 기획 (+아이크림10ml)",
+      "brand": "AHC",
+      "category": "ampoule",
+      "volume": "40ml",
+      "image_url": "https://image.oliveyoung.co.kr/cfimages/cf-goods/uploads/images/thumbnails/400/10/0000/0020/A00000020474514ko.jpg?l=ko",
+      "verification_status": "verified"
+    },
+    {
+      "product_id": 1593,
+      "product_name": "[윈터PICK/ 1등모공앰플/유리알결광세럼] AHC 프로샷 포어이레이저 세럼 30ml 기획 (+10ml)",
+      "brand": "AHC",
+      "category": "ampoule",
+      "volume": "30ml",
+      "image_url": "https://image.oliveyoung.co.kr/cfimages/cf-goods/uploads/images/thumbnails/400/10/0000/0025/A00000025136408ko.jpg?l=ko",
+      "verification_status": "verified"
+    }
+  ],
+  "page": 1,
+  "size": 3,
+  "has_more": true,
+  "next_page_url": "/ingredients/7?page=2",
+  "vanity_product_ids": [
+    753
+  ],
+  "back_url": "/ingredients"
+}

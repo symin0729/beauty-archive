@@ -1,0 +1,51 @@
+{
+  "_설명": "오일류 성분: kcia_definition 있음",
+  "ingredient": {
+    "ingredient_id": 98,
+    "standard_name": "마카다미아씨오일",
+    "english_name": "Macadamia Ternifolia Seed Oil",
+    "product_count": 100,
+    "is_functional_ingredient": false,
+    "allergen_name": null,
+    "oil_type": "oil"
+  },
+  "aliases": [],
+  "kcia_definition": "이 원료는 마카다미아 Macadamia ternifolia의 씨에서 얻은 고정유(불휘발성 오일)이다.",
+  "products": [
+    {
+      "product_id": 1194,
+      "product_name": "[단독기획/리프팅]AHC 프로 샷 콜라 쥬비네이션 리프팅 세럼 40ml 기획 (+아이크림 10ml)",
+      "brand": "AHC",
+      "category": "ampoule",
+      "volume": "40ml",
+      "image_url": "https://image.oliveyoung.co.kr/cfimages/cf-goods/uploads/images/thumbnails/400/10/0000/0020/A00000020459416ko.jpg?l=ko",
+      "verification_status": "verified"
+    },
+    {
+      "product_id": 1593,
+      "product_name": "[윈터PICK/ 1등모공앰플/유리알결광세럼] AHC 프로샷 포어이레이저 세럼 30ml 기획 (+10ml)",
+      "brand": "AHC",
+      "category": "ampoule",
+      "volume": "30ml",
+      "image_url": "https://image.oliveyoung.co.kr/cfimages/cf-goods/uploads/images/thumbnails/400/10/0000/0025/A00000025136408ko.jpg?l=ko",
+      "verification_status": "verified"
+    },
+    {
+      "product_id": 344,
+      "product_name": "텐 레볼루션 리얼 아이크림 포 페이스 더블 기획",
+      "brand": "AHC",
+      "category": "lotion/cream",
+      "volume": "35ml",
+      "image_url": "https://image.oliveyoung.co.kr/cfimages/cf-goods/uploads/images/thumbnails/400/10/0000/0019/A00000019036913ko.jpg?l=ko",
+      "verification_status": "verified"
+    }
+  ],
+  "page": 1,
+  "size": 3,
+  "has_more": true,
+  "next_page_url": "/ingredients/98?page=2",
+  "vanity_product_ids": [
+    1194
+  ],
+  "back_url": "/ingredients"
+}

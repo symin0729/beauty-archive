@@ -1,6 +1,6 @@
 # 뷰티 아카이브 API 명세서
 
-> 문서 버전: **v2.8** · 5-3 구현 현황을 12-13 기준으로(2026-12-13, M) · 이전: v2.7 4-9 루틴 분석 #2·#3을 Must(M10)로 · v2.6 4-9 루틴 분석 #2·#3 서버 만듦 · v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
+> 문서 버전: **v2.9** · Should S9 성분 조회 3-5·4-23·4-24·5장 (H-8, 2026-12-14, M) · 이전: v2.8 5-3 구현 현황을 12-13 기준으로(2026-12-13, M) · v2.7 4-9 루틴 분석 #2·#3을 Must(M10)로 · v2.6 4-9 루틴 분석 #2·#3 서버 만듦 · v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
 > 함께 볼 문서: [`docs/01_공통규칙.md`](01_공통규칙.md) (코드값 1.5, 응답 규칙 3.4, 부록 A~D) · [`docs/planning/02_screen-design.md`](planning/02_screen-design.md) (화면 구성·흐름 원본) · [`docs/planning/01_mvp-scope.md`](planning/01_mvp-scope.md) (Must/Should)
 >
 > **표시**
@@ -124,6 +124,7 @@
 | `code` | HTTP 상태 | 언제 | 화면 안내 예시 |
 |---|---|---|---|
 | `PRODUCT_NOT_FOUND` | 404 | 없는 `product_id`를 요청함 | 등록되지 않은 제품입니다. |
+| `INGREDIENT_NOT_FOUND` | 404 | 없는 `ingredient_id`를 요청함 (4-24, Should S9) | 등록되지 않은 성분이에요. |
 | `ALREADY_IN_VANITY` | 409 | 이미 화장대에 있는 제품을 또 추가함 (AC-03) | 이미 내 화장대에 있는 제품이에요. |
 | `NOT_IN_VANITY` | 404 | 화장대에 없는 제품을 삭제하거나 루틴에 넣으려 함 | 내 화장대에 없는 제품이에요. 먼저 화장대에 추가해 주세요. |
 | `NOT_IN_ROUTINE` | 404 | 그 루틴에 없는 제품을 빼려 함 | 이 루틴에 없는 제품이에요. |
@@ -337,6 +338,32 @@
 - **성분 미연결(`mapping_unconfirmed`)은 `missing`에만 적고 `partial`로 바꾸지 않습니다** (v2.5). 화면의 "확인하지 못한 것"에는 그대로 보여 줍니다 (AC-09).
 - `partial`이어도 찾은 겹침은 모두 보여줍니다. 그리고 확인하지 못한 범위(`missing`)를 따로 보여줍니다.
 
+### 3-5. `IngredientSummary` (성분 카드용) — Should (S9)
+
+성분 검색 결과(4-23), 성분 상세(4-24), 홈 "성분 아카이브" 카드에 씁니다 (MVP 범위 S9, H-8).
+
+```json
+{
+  "ingredient_id": 7,
+  "standard_name": "나이아신아마이드",
+  "english_name": "Niacinamide",
+  "product_count": 786,
+  "is_functional_ingredient": true,
+  "allergen_name": null,
+  "oil_type": null
+}
+```
+
+| 필드 | 뜻 | 어디서 |
+|---|---|---|
+| `product_count` | 이 성분이 전성분에 들어 있는 **등록 제품 수** | `product_ingredient` |
+| `is_functional_ingredient` | 식약처 기능성 고시 성분 11개 중 하나인지 (비교 표 🟣 색칠과 같은 목록, 3-3) | `products/service.FUNCTIONAL_INGREDIENT_NAMES` |
+| `allergen_name` | 고시 알레르기 유발 성분이면 그 **고시 이름**, 아니면 `null`. 표준 이름이 알레르기 표의 `match_names`(다른 표기 포함)에 있으면 같다고 봄 | `allergen` (데이터 약속 3-6) |
+| `oil_type` | 오일류면 `oil` / `essential_oil` / `silicone` / `solubilizer` (공통규칙 1.5), 아니면 `null` | `ingredient_oil_type` (데이터 약속 3-11) |
+
+- **세 표시는 사실 정보입니다. 좋다·나쁘다를 뜻하지 않습니다** (공통규칙 1.4). 화면 문구도 "기능성 고시 성분", "알레르기 유발 성분(고시)", "오일/유지"처럼 이름만 씁니다. "안전·위험·주의 필요" 같은 말은 쓰지 않습니다.
+- **EWG 등급은 넣지 않습니다** (판정처럼 읽힘, 공통규칙 1.4·MVP 범위 보관함 #1). **배합 목적·CAS 번호**는 seed에 없어 넣지 않습니다 (MVP 범위 S9, 12-14 M 결정).
+
 ---
 
 ## 4. JSON API 목록
@@ -365,6 +392,8 @@
 | 4-22 | `DELETE /api/me` | 내 정보 전체 지우기 (사용자와 모든 데이터) | `profile` | Must (M7) |
 | 4-16 | `GET /api/products/{product_id}/functional` | 기능성(트랙 A) 원문 정보 | `functional` | Should (S1) |
 | 4-17 | `GET /api/evidence/{source_id}` | 근거·출처 상세 | `evidence` | Should (S3) |
+| 4-23 | `GET /api/ingredients` | 성분 검색 | `ingredients` | Should (S9) |
+| 4-24 | `GET /api/ingredients/{ingredient_id}` | 성분 상세와 이 성분이 든 제품 | `ingredients` | Should (S9) |
 
 ### 4-1. 제품 검색 `GET /api/products`
 
@@ -868,6 +897,56 @@
 - `source_type`: 공통규칙 1.5 (`mfds_api`, `mfds_notice`, `retailer_page`, `brand_page`, ⏸ `literature`, `manual`)
 - `source_url`, `accessed_at`이 없는 출처도 있습니다. 없으면 `null`로 보내고 화면에서는 해당 줄을 숨깁니다.
 
+### 4-23. 성분 검색 `GET /api/ingredients` — Should (S9)
+
+화면: 성분 검색 `/ingredients` (홈 "성분 아카이브" 카드에서 들어감, H-8)
+
+| 요청 값 (주소 뒤 `?`) | 필수 | 설명 |
+|---|---|---|
+| `q` | 아니오 | 검색어. 성분 한글 이름·영문 이름·다른 표기(`aliases`)에 포함되면 찾음 |
+| `page` | 아니오 | 페이지 번호, 기본 `1` |
+| `size` | 아니오 | 한 페이지 개수, 기본 `20`, 최대 `50` |
+
+응답 `200`
+
+```json
+{
+  "items": [ { "ingredient_id": 7, "standard_name": "나이아신아마이드", "english_name": "Niacinamide", "product_count": 786, "is_functional_ingredient": true, "allergen_name": null, "oil_type": null } ],
+  "total": 1,
+  "page": 1,
+  "size": 20
+}
+```
+
+- `q`는 띄어쓰기로 나눈 낱말이 **모두** 한 성분의 이름들 중 하나에 들어 있으면 찾습니다 (4-1과 같은 방식). 정렬은 **많은 제품에 든 성분부터**, 같으면 이름순.
+- 결과가 없으면 `items: []`, `total: 0`. 오류가 아닙니다. 화면 문구 예: "찾는 성분이 아직 등록되지 않았어요."
+
+### 4-24. 성분 상세 `GET /api/ingredients/{ingredient_id}` — Should (S9)
+
+화면: 성분 상세 `/ingredients/{ingredient_id}`
+
+| 요청 값 (주소 뒤 `?`) | 필수 | 설명 |
+|---|---|---|
+| `page`, `size` | 아니오 | 이 성분이 든 **제품 목록**의 페이지 (기본 `1`, `20`, 최대 `50`) |
+
+응답 `200`
+
+```json
+{
+  "ingredient": { "ingredient_id": 98, "standard_name": "마카다미아씨오일", "english_name": "Macadamia Ternifolia Seed Oil", "product_count": 100, "is_functional_ingredient": false, "allergen_name": null, "oil_type": "oil" },
+  "aliases": [],
+  "kcia_definition": "이 원료는 마카다미아 Macadamia ternifolia의 씨에서 얻은 고정유(불휘발성 오일)이다.",
+  "products": [ { "product_id": 1194, "product_name": "...", "brand": "AHC", "category": "ampoule", "volume": "40ml", "image_url": "...", "verification_status": "verified" } ],
+  "page": 1,
+  "size": 20
+}
+```
+
+- `ingredient`는 3-5 모양입니다. 제품 전체 수는 `ingredient.product_count`.
+- `aliases`: 다른 표기 목록 (없으면 `[]`). `kcia_definition`: 오일류 성분만 KCIA 성분사전 "기원 및 정의" 원문, 아니면 `null`.
+- `products`: 3-1 `ProductSummary`, 제품 검색과 같은 순서(브랜드 → 제품명). 카드를 누르면 제품 상세 `/products/{product_id}`.
+- 오류: 없는 성분 → `404 INGREDIENT_NOT_FOUND`
+
 ---
 
 ## 5. 화면 주소 목록 (`pages.py`)
@@ -888,6 +967,8 @@
 | | `POST /routines/{routine_type}/{product_id}/remove` | 루틴에서 뺀 후 `/vanity`로 이동 | 4-7 | — | `vanity` | M3 |
 | S-00-H 홈 | `GET /home` | 검색창·카테고리 칩·등록된 제품 둘러보기(기본 정렬 앞 24개, 카드마다 화장대에 추가·비교 담기). 하단 탭 첫 번째 (H-6) | 4-1 (검색어 없음) | `features/home/home.html` | `products` | H-6 |
 | S-01-2 제품 상세 | `GET /products/{product_id}` | 제품 한 개의 사실 정보(4-2)와 화장대에 추가·이 제품으로 비교하기. 없는 제품은 `PRODUCT_NOT_FOUND`(404) 안내 화면 (H-6) | 4-2 | `features/products/detail.html` | `products` | H-6 |
+| 성분 검색 | `GET /ingredients?q=` | 검색 전에는 기능성 고시 성분·알레르기 유발 성분 묶음, 검색하면 결과와 [더 보기]. 카드를 누르면 성분 상세 (H-8) | 4-23 | `features/ingredients/search.html` | `ingredients` | Should (S9) |
+| 성분 상세 | `GET /ingredients/{ingredient_id}` | 성분의 사실 정보(3-5 표시 3가지·다른 표기·KCIA 정의)와 이 성분이 든 제품 목록. 없는 성분은 `INGREDIENT_NOT_FOUND`(404) 안내 화면 (H-8) | 4-24 | `features/ingredients/detail.html` | `ingredients` | Should (S9) |
 | 제품 탐색 | `GET /search?purpose=explore&q=&category=` | 홈에서 하는 일반 제품 검색. 카드에 화장대에 추가·비교 담기 (H-6) | 4-1 | `features/products/search.html` | `products` | H-6 |
 | S-01-1 제품 검색·등록 | `GET /search?purpose=vanity&q=` | 결과 카드의 추가 버튼이 `product_id`로 `POST /vanity/add` → `/vanity`, 루틴 미지정 | 4-1 | `features/products/search.html` | `products` | M1, M2 |
 | | `GET /vanity/add?product_id=` | 이전 링크 호환용 추가 확인. 제품 카드·추가 버튼만 표시하고 루틴 선택 없음. GET은 저장하지 않음 | 4-2, 4-3 | `features/vanity/add.html` | `vanity` | M2, M3 |
@@ -911,7 +992,7 @@
   - `compare` → 기준이 없으면 "기준으로 지정", 있으면 "비교에 담기" (S-03). 기준 포함 3개가 되면 담기 버튼을 숨김
   - `purpose`가 없으면 `compare`로 봅니다.
 - 제품 간 비교에서 **지정한 기준과 담은 제품은 주소의 `base_product_id`, `product_ids` 값으로 계속 들고 다닙니다.** 검색어를 바꿔도 유지되고, JavaScript 없이 동작합니다.
-- **사용자 쿠키가 없으면** 사용자 정보가 필요한 화면 주소(`/home`, `/products/{id}`, `/me`, `/profile`, `/analysis`, `/vanity`, `/search`, 저장 결과 등)는 `/`(시작)로 보냅니다. `/privacy`는 동의 전에도 볼 수 있습니다. 쿠키가 있는 재방문 사용자가 `/`에 오면 `/home`으로 보냅니다.
+- **사용자 쿠키가 없으면** 사용자 정보가 필요한 화면 주소(`/home`, `/products/{id}`, `/ingredients`, `/me`, `/profile`, `/analysis`, `/vanity`, `/search`, 저장 결과 등)는 `/`(시작)로 보냅니다. `/privacy`는 동의 전에도 볼 수 있습니다. 쿠키가 있는 재방문 사용자가 `/`에 오면 `/home`으로 보냅니다.
 - HTML `<form>`은 `GET`과 `POST`만 보낼 수 있어서, 삭제·빼기·초기화는 `POST .../delete`, `.../remove`, `.../reset` 주소를 씁니다.
 - **루틴 분석은 "실행(POST) → 결과 주소로 이동(GET)" 두 단계**입니다. POST 주소에서 결과 화면을 바로 그리면 새로고침할 때 "양식 다시 제출" 경고가 뜨고 분석이 또 실행되기 때문입니다. FastAPI에서는 `RedirectResponse(url, status_code=303)`로 이동시킵니다.
 - **제품 간 비교도 "실행(POST) → 결과 주소로 이동(GET)" 두 단계**입니다 (12-10부터 기록을 저장하므로 루틴 분석과 같음).
@@ -960,6 +1041,7 @@
 | | `routine_type`, `category` | 숨김 값 (`replace`일 때) | 고른 루틴·단계 | — |
 | | `base_product_id` | 숨김 값 (`compare`일 때) | 기준 제품 번호 | 기준 아직 없음 |
 | | `product_ids` | 숨김 값 (여러 개, `compare`일 때) | 담은 제품 번호 (최대 2개) | 담은 것 없음 |
+| `GET /ingredients` | `q` | 검색창 | 성분 검색어 | 검색 전 처음 화면(묶음) |
 | `POST /compare` | `base_product_id` | 숨김 값 | 기준 제품 번호 | 오류 `INVALID_REQUEST` |
 | | `product_ids` | 숨김 값 (여러 개) | 담은 제품 번호 (1~2개) | 오류 `INVALID_REQUEST` |
 | `POST /auth/logout` | (없음) | 버튼만 | — | — |
@@ -981,8 +1063,10 @@
 | 화면 | 템플릿 | 넘기는 값 |
 |---|---|---|
 | S-00 시작 | `features/profile/start.html` | `errors` |
-| S-00-H 홈 | `features/home/home.html` | `items`(4-1 `items`, 기본 정렬 앞 24개), `vanity_product_ids`(이미 화장대에 있는 번호) (H-6) |
+| S-00-H 홈 | `features/home/home.html` | `items`(4-1 `items`, 기본 정렬 앞 24개), `vanity_product_ids`(이미 화장대에 있는 번호) (H-6), `featured_ingredients`(성분 아카이브 카드: 3-5 카드 최대 4개, 기능성 고시 성분 중 많은 제품에 든 순서, S9·H-8) |
 | S-01-2 제품 상세 | `features/products/detail.html` | `product` = 4-2 응답 전체(카드는 `product.product`), `in_vanity`, `back_url`(`/search?purpose=explore`) (H-6). 4-2 응답을 펼치지 않고 감싸는 예외 |
+| 성분 검색 (S9) | `features/ingredients/search.html` | 4-23 응답 펼침(`items`, `total`, `page`, `size`, 검색 전에는 빈 목록), `q`, `has_more`, `next_page_url`([더 보기] 주소), `functional_ingredients`·`allergen_ingredients`(검색 전 처음 화면 묶음, 3-5 카드 목록. 검색 중에는 `[]`) |
+| 성분 상세 (S9) | `features/ingredients/detail.html` | 4-24 응답 펼침(`ingredient`, `aliases`, `kcia_definition`, `products`, `page`, `size`), `has_more`, `next_page_url`(제품 [더 보기] 주소), `vanity_product_ids`, `back_url`(`/ingredients`) |
 | 내 정보 메뉴 | `features/profile/me.html` | `profile` = 4-12 응답 전체(닉네임이 없으면 기본 안내) |
 | 통합 분석 탭 → 루틴 분석 진입 | `features/analysis/home.html` | 4-3 응답 펼침(`routines`, `other_products`, `vanity_count`), 현재 화면은 `routines` 사용 |
 | S-02 루틴 분석 결과 | `features/analysis/result.html` | `result` = 저장된 4-10 `IntegratedResult` 전체 |
@@ -1107,6 +1191,7 @@
 
 | 버전 | 날짜 | 내용 | 작성 |
 |---|---|---|---|
+| v2.9 | 2026-12-14 | **Should S9 성분 조회 (H-8, MVP 범위 v1.5)**: 3-5 `IngredientSummary`, 4-23 `GET /api/ingredients`, 4-24 `GET /api/ingredients/{id}`, 오류 `INGREDIENT_NOT_FOUND`, 화면 주소 `/ingredients`·`/ingredients/{id}`, 홈 `featured_ingredients`. 이미 있는 데이터만 씀(EWG 등급·배합 목적·CAS 번호 없음). 서버·테스트 있음, 템플릿은 H | M |
 | v2.8 | 2026-12-13 | 5-3 구현 현황: 기능성 중복·루틴 분석 #2·#3 "미구현" → 구현(서버), 화면은 H M-16·M-17. 테스트 167개 | M |
 | v2.7 | 2026-12-13 | 4-9 루틴 분석 #2·#3·교체할 제품 고르기를 **Should(S2) → Must(M10)** (MVP 범위 v1.0). 4장 목록·5장 화면 주소 표 범위 표시 | M |
 | v2.6 | 2026-12-13 | **4-9 루틴 분석 #2·#3 서버 만듦**: `POST /api/analysis/replace`(#1·#2·#3 한 번에 저장, 실제 루틴은 그대로), 화면 주소 `GET /replace`(둘 다 고르면 검색으로)·`POST /analysis/replace`(결과로 이동). 저장 칸·내 기록 제목(`before_product`·`after_product`). 화면은 H | M |

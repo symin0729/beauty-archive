@@ -91,6 +91,7 @@ H와 J 문서의 요청함에서 나에게 온 요청 중 아직 처리 안 한 
 | M-16 | 12-13 | H | **루틴 분석 결과 화면을 새 기준으로** (결정표 J1, API 명세 v2.5): 겹치는 기능성 맨 위(`functional_overlap`), 공통 성분은 아래 접기, 결과 문구 4개 바꾸기, 화면설계서 S-02 (아래 "M-16 자세히") | 끝남 |
 | M-17 | 12-13 | H | **루틴 분석 #2·#3 화면 (Must M10)** (서버 끝, API 명세 v2.6 4-9): 교체할 제품 고르기 `replace.html`(S-02-1), 검색 카드 "이 제품으로 바꿔 분석하기", 결과 화면에 #2·#3 칸, 루틴 분석 화면에 "바꿔서 분석하기" 버튼 (아래 "M-17 자세히") | 끝남 |
 | M-18 | 12-13 | H | **화면설계서 정리**: `<!-- 충돌확인필요 -->` 표시 2곳(4줄 맨 위, 1411줄 변경 이력 중간 — v2.6·v2.5가 두 번) 확인 후 지우기, 맨 위 문서 버전 v3.7 → 변경 이력과 같은 v4.0 이상으로 (아래 "M-18 자세히") | 끝남 |
+| M-19 | 12-14 | H | **성분 조회 화면 (Should S9, H-8 답)** (서버 끝, API 명세 v2.9): 성분 검색·상세 템플릿 2개, 홈 "성분 아카이브" 카드에 `featured_ingredients` 연결, 화면설계서에 성분 화면 추가 (아래 "M-19 자세히") | 기다림 |
 
 ### M-1 자세히 (J의 AI가 이 순서대로 안내)
 
@@ -575,10 +576,40 @@ J님 마스터 엑셀(`2026-12-10_beauty_archive_master_v8.xlsx` `확정` 시트
 **끝나면 (H가 할 일)**
 - H 작업 기록에 `M-18 처리: 화면설계서 충돌확인 표시 2곳·버전 정리` 한 줄 → PR (M-16·M-17 PR에 함께 넣어도 돼요).
 
+### M-19 자세히 (H의 AI가 이 순서대로 안내)
+
+**왜:** H-8의 답이에요. 성분 조회를 **Should S9**로 정했고 (MVP 범위 v1.5), 서버는 끝났어요 (API 명세 v2.9, 테스트 있음). **이미 있는 데이터만** 써요: EWG 등급은 판정처럼 읽혀서 쓰지 않고(공통규칙 1.4), 배합 목적·CAS 번호는 seed에 없어서 빠졌어요. 템플릿이 없는 지금은 `/ingredients`를 열면 넘어갈 값이 그대로 보이는 임시 화면이 떠요.
+
+1. **미리보기로 넘어오는 값 보기**: 서버를 켜고 아래 주소를 엽니다 (README "화면 미리보기"). 가짜 데이터는 실제 DB에서 뽑았어요.
+   - `http://127.0.0.1:8000/dev/preview/ingredients` 검색 전 처음 화면 (`?sample=result` 검색 결과, `?sample=empty` 결과 없음)
+   - `http://127.0.0.1:8000/dev/preview/ingredient` 성분 상세: 기능성 고시 성분 (`?sample=allergen` 알레르기 유발 성분, `?sample=oil` 오일류 + KCIA 정의)
+2. **템플릿 2개 만들기** (값 이름은 API 명세서 5-2 "성분 검색 (S9)"·"성분 상세 (S9)" 두 줄, 카드 모양은 3-5)
+
+| 템플릿 | 주소 | 넘어오는 값 (요약) |
+|---|---|---|
+| `frontend/features/ingredients/search.html` | `GET /ingredients?q=` | 검색 전: `functional_ingredients`(기능성 고시 성분)·`allergen_ingredients`(알레르기 유발 성분) 두 묶음. 검색 후: `items`, `total`, `has_more`, `next_page_url`. 검색창 폼은 `GET /ingredients`, 입력칸 `name="q"` |
+| `frontend/features/ingredients/detail.html` | `GET /ingredients/{id}` | `ingredient`(이름·영문·`product_count`·표시 3가지), `aliases`, `kcia_definition`(오일류만), `products`(제품 카드 → `/products/{product_id}`), `has_more`, `next_page_url`, `back_url` |
+
+   - 성분 카드 표시 3가지: `is_functional_ingredient` → "기능성 고시 성분", `allergen_name`이 있으면 → "알레르기 유발 성분(고시)", `oil_type` → `oil` 오일/유지 · `essential_oil` 에센셜 오일 · `silicone` 실리콘 · `solubilizer` 가용화제 (제품 상세 오일류 4줄과 같은 이름)
+   - "이 성분이 들어 있는 제품 ○개"는 `ingredient.product_count`
+   - 없는 성분은 서버가 공통 오류 화면("등록되지 않은 성분이에요.")을 보여 줘요. 템플릿에서 따로 처리하지 않아도 돼요.
+3. **홈 카드 연결** (`frontend/features/home/home.html` 슬라이드 2 "성분 아카이브"): "연동 대기·성분 정보 준비 중" 대신 `featured_ingredients`(최대 4개, 기능성 고시 성분 중 많은 제품에 든 순서)를 보여 주고, 성분을 누르면 `/ingredients/{ingredient_id}`, 카드 전체는 `/ingredients`로 가게 해 주세요.
+4. **문구 규칙**: 표시는 이름만 써요. "안전·위험·주의 필요·좋은 성분" 같은 말은 쓰지 않아요 (공통규칙 1.4). 결과가 없으면 **"찾는 성분이 아직 등록되지 않았어요."** EWG 등급·배합 목적 칸은 만들지 않아요.
+5. **화면설계서**: 성분 검색·성분 상세 화면의 번호와 구성, 홈 카드 이동을 추가해 주세요 (H 문서). 하단 탭은 그대로 4개예요 (성분 화면은 홈에서 들어감).
+
+**끝나면 (H가 할 일)**
+- H 작업 기록에 `M-19 처리: 성분 검색·상세 템플릿, 홈 성분 카드 연결, 화면설계서` 한 줄 → PR
+- H 요청함의 **H-8 상태를 "끝남"**으로 바꾸기 (서버는 M 작업 기록 12-14 줄들)
+
 ## 6. 작업 기록
 
 | 날짜 | 한 일 | 다른 사람이 알 것 |
 |---|---|---|
+| 12-14 | H-8 처리: 성분 조회를 Should S9로 서버·API 명세 v2.9까지 끝냄, 화면은 M-19로 H에게 요청 | H: M-19 확인 부탁, 끝나면 H-8 "끝남"으로 |
+| 12-14 | 공통규칙 3.1·README 기능 폴더 표에 ingredients(Should S9) 추가 | 없음 |
+| 12-14 | API 명세서 v2.9: 성분 조회 3-5·4-23·4-24, 오류 INGREDIENT_NOT_FOUND, 5장 화면 주소·템플릿 값, 홈 featured_ingredients (S9, H-8) | H: 템플릿 값 이름은 API 명세 5-2 성분 두 줄 |
+| 12-14 | S9 성분 조회 서버: /ingredients·/ingredients/{id} 화면 주소, /api/ingredients JSON, 홈 featured_ingredients, 미리보기 가짜 데이터, 테스트 12개 (H-8) | H: 미리보기 /dev/preview/ingredients·ingredient로 넘어가는 값 확인 가능 / 모두: 최신본 받기 |
+| 12-14 | MVP 범위 v1.5: Should에 S9 성분 조회 추가 (H-8, 있는 데이터만 쓰고 EWG·배합 목적 뺌) | H: H-8은 S9로 진행, 서버 끝나면 템플릿 요청(M-19) 드릴게요 |
 | 12-13 | 결정표 J2·J3 ✅ a(지금 그대로) 체크 → J 묶음 J1~J4 모두 결정. 고칠 것 없음 | J: 데이터 약속 6장 #9·#11을 "결정됨(a)"으로 표시 부탁 |
 | 12-13 | 빈 폴더 backend/features/functional 삭제 (기능은 products·analysis/functional.py). README·공통규칙 3.1 폴더 표를 실제 상태로 (evidence는 Should, 아직 없음) | 모두: 최신본 받기 (코드 변화 없음) |
 | 12-13 | 트랙 B 태그를 MVP Must(M11)로 (M 결정): MVP 범위 v1.4, planning/06 v0.2. 루틴 분석에 셀지는 planning/06 #2 | H: planning/06 1·2·4 👍 부탁 / J: 25줄 검토 기준(3번)과 마감 전 검토 부탁 |
