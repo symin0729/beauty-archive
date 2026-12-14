@@ -123,6 +123,52 @@
                 <li class="track-b-ingredient-item">
                   <div class="track-b-ing-main">
                     <span class="track-b-ing-name">{{ ev.raw_ingredient_name }}</span>
+                    {% set p_url = none %}
+                    {% if ev.source_url is defined and ev.source_url %}
+                      {% set p_url = ev.source_url %}
+                    {% else %}
+                      {# 20개 검증 완료 성분별 PubMed URL 매핑 (data/raw/2026-12-14_track_b_evidence_full.xlsx Sheet 2) #}
+                      {% if '판테놀' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/28503966/' %}
+                      {% elif '소듐하이알루로네이트' in ev.raw_ingredient_name and '하이드롤라이즈드' not in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/23467280/' %}
+                      {% elif '하이드롤라이즈드하이알루로닉애씨드' in ev.raw_ingredient_name or '하이드롤라이즈드소듐하이알루로네이트' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/38829483/' %}
+                      {% elif '하이알루로닉애씨드' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/36200921/' %}
+                      {% elif '엑토인' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/35038127/' %}
+                      {% elif '세라마이드엔피' in ev.raw_ingredient_name or '세라마이드3' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/12553851/' %}
+                      {% elif '콜레스테롤' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/17872588/' %}
+                      {% elif '해바라기씨오일' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/22995032/' %}
+                      {% elif '돌콩오일' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/29280987/' %}
+                      {% elif '병풀추출물' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/24399761/' %}
+                      {% elif '마데카소사이드' in ev.raw_ingredient_name or '아시아티코사이드' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/36756687/' %}
+                      {% elif '알로에베라잎추출물' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/19882025/' %}
+                      {% elif '녹차추출물' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/28036057/' %}
+                      {% elif '글루코노락톤' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/15002656/' %}
+                      {% elif '살리실릭애씨드' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/26347269/' %}
+                      {% elif '락틱애씨드' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/8784274/' %}
+                      {% elif '글라이콜릭애씨드' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/19695482/' %}
+                      {% endif %}
+                    {% endif %}
+                    {% if p_url %}
+                    <a href="{{ p_url }}" target="_blank" rel="noopener noreferrer" class="track-b-paper-link" title="PubMed 문헌 새 창으로 열기">
+                      문헌 보기 (PubMed) ↗
+                    </a>
+                    {% endif %}
                   </div>
                   {% if ev.evidence_summary %}
                   <p class="track-b-evidence-text text-small muted">{{ ev.evidence_summary }}</p>

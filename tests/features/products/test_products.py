@@ -213,43 +213,13 @@ def test_general_tags_verified_only(client, products, db_session):
         ))
         db.commit()
     assert client.get("/api/products/15").json()["general_tags"] == [
-        {
-            "function_id": "GT01",
-            "function_name": "보습",
-            "ingredient_names": ["판테놀", "소듐하이알루로네이트(1%)"],
-            "evidences": [
-                {"raw_ingredient_name": "판테놀", "evidence_summary": "판테놀 보습 근거"},
-                {"raw_ingredient_name": "소듐하이알루로네이트(1%)", "evidence_summary": "히알루론산 근거"},
-            ],
-            "ingredients": [
-                {
-                    "ingredient_id": 12,
-                    "raw_ingredient_name": "판테놀",
-                    "evidence_summary": "판테놀 보습 근거",
-                    "source_url": "https://pubmed.ncbi.nlm.nih.gov/28503966/",
-                },
-                {
-                    "ingredient_id": 6,
-                    "raw_ingredient_name": "소듐하이알루로네이트(1%)",
-                    "evidence_summary": "히알루론산 근거",
-                    "source_url": "https://pubmed.ncbi.nlm.nih.gov/23467280/",
-                },
-            ],
-        },
-        {
-            "function_id": "GT02",
-            "function_name": "피부장벽",
-            "ingredient_names": ["판테놀"],
-            "evidences": [{"raw_ingredient_name": "판테놀", "evidence_summary": "판테놀 장벽 근거"}],
-            "ingredients": [
-                {
-                    "ingredient_id": 12,
-                    "raw_ingredient_name": "판테놀",
-                    "evidence_summary": "판테놀 장벽 근거",
-                    "source_url": "https://pubmed.ncbi.nlm.nih.gov/28503966/",
-                },
-            ],
-        },
+        {"function_id": "GT01", "function_name": "보습", "ingredient_names": ["판테놀", "소듐하이알루로네이트(1%)"],
+         "evidences": [
+             {"raw_ingredient_name": "판테놀", "evidence_summary": "판테놀 보습 근거"},
+             {"raw_ingredient_name": "소듐하이알루로네이트(1%)", "evidence_summary": "히알루론산 근거"},
+         ]},
+        {"function_id": "GT02", "function_name": "피부장벽", "ingredient_names": ["판테놀"],
+         "evidences": [{"raw_ingredient_name": "판테놀", "evidence_summary": "판테놀 장벽 근거"}]},
     ]  # GT03 진정은 rejected라 근거도 안 보임 (v3.4: 태그마다 같은 성분이라도 그 태그의 근거)
     assert client.get("/api/products/310").json()["general_tags"] is None  # 전성분 없음
 

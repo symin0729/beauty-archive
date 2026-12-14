@@ -6,7 +6,6 @@
 """
 
 from sqlalchemy.orm import Session
-import re
 
 from backend.common.errors import AppError
 from backend.features.products import repository
@@ -116,69 +115,6 @@ def fragrance_info(ingredients: list[dict], ingredients_raw: str | None) -> tupl
 
 OIL_TYPES = ("oil", "essential_oil", "silicone", "solubilizer")  # 공통규칙 1.5 oil_type, 화면 4줄 순서
 
-# v4.3 트랙 B (원료적 효능) 20개 검증 완료(verified) 성분-태그별 확정 PubMed 문헌 URL
-# 근거: data/raw/2026-12-14_track_b_evidence_full.xlsx (Sheet 2 '태그B_검토완료_20건')
-TRACK_B_PAPER_URLS: dict[tuple[int, str], str] = {
-    (6, "GT01"): "https://pubmed.ncbi.nlm.nih.gov/23467280/",
-    (8, "GT01"): "https://pubmed.ncbi.nlm.nih.gov/28503966/",
-    (11, "GT01"): "https://pubmed.ncbi.nlm.nih.gov/38829483/",
-    (26, "GT01"): "https://pubmed.ncbi.nlm.nih.gov/36200921/",
-    (27, "GT01"): "https://pubmed.ncbi.nlm.nih.gov/38829483/",
-    (43, "GT01"): "https://pubmed.ncbi.nlm.nih.gov/35038127/",
-    (8, "GT02"): "https://pubmed.ncbi.nlm.nih.gov/28503966/",
-    (20, "GT02"): "https://pubmed.ncbi.nlm.nih.gov/12553851/",
-    (25, "GT02"): "https://pubmed.ncbi.nlm.nih.gov/17872588/",
-    (31, "GT02"): "https://pubmed.ncbi.nlm.nih.gov/22995032/",
-    (34, "GT02"): "https://pubmed.ncbi.nlm.nih.gov/29280987/",
-    (28, "GT03"): "https://pubmed.ncbi.nlm.nih.gov/24399761/",
-    (35, "GT03"): "https://pubmed.ncbi.nlm.nih.gov/36756687/",
-    (48, "GT03"): "https://pubmed.ncbi.nlm.nih.gov/36756687/",
-    (188, "GT03"): "https://pubmed.ncbi.nlm.nih.gov/19882025/",
-    (60, "GT04"): "https://pubmed.ncbi.nlm.nih.gov/28036057/",
-    (65, "GT05"): "https://pubmed.ncbi.nlm.nih.gov/15002656/",
-    (87, "GT05"): "https://pubmed.ncbi.nlm.nih.gov/26347269/",
-    (184, "GT05"): "https://pubmed.ncbi.nlm.nih.gov/8784274/",
-    (342, "GT05"): "https://pubmed.ncbi.nlm.nih.gov/19695482/",
-}
-
-# 성분 표준명 기준 대체 매핑 (테스트 fixture 등 ID가 다를 때 보조)
-TRACK_B_NAME_PAPER_URLS: dict[tuple[str, str], str] = {
-    ("소듐하이알루로네이트", "GT01"): "https://pubmed.ncbi.nlm.nih.gov/23467280/",
-    ("판테놀", "GT01"): "https://pubmed.ncbi.nlm.nih.gov/28503966/",
-    ("하이드롤라이즈드하이알루로닉애씨드", "GT01"): "https://pubmed.ncbi.nlm.nih.gov/38829483/",
-    ("하이알루로닉애씨드", "GT01"): "https://pubmed.ncbi.nlm.nih.gov/36200921/",
-    ("하이드롤라이즈드소듐하이알루로네이트", "GT01"): "https://pubmed.ncbi.nlm.nih.gov/38829483/",
-    ("엑토인", "GT01"): "https://pubmed.ncbi.nlm.nih.gov/35038127/",
-    ("판테놀", "GT02"): "https://pubmed.ncbi.nlm.nih.gov/28503966/",
-    ("세라마이드엔피", "GT02"): "https://pubmed.ncbi.nlm.nih.gov/12553851/",
-    ("콜레스테롤", "GT02"): "https://pubmed.ncbi.nlm.nih.gov/17872588/",
-    ("해바라기씨오일", "GT02"): "https://pubmed.ncbi.nlm.nih.gov/22995032/",
-    ("돌콩오일", "GT02"): "https://pubmed.ncbi.nlm.nih.gov/29280987/",
-    ("병풀추출물", "GT03"): "https://pubmed.ncbi.nlm.nih.gov/24399761/",
-    ("마데카소사이드", "GT03"): "https://pubmed.ncbi.nlm.nih.gov/36756687/",
-    ("아시아티코사이드", "GT03"): "https://pubmed.ncbi.nlm.nih.gov/36756687/",
-    ("알로에베라잎추출물", "GT03"): "https://pubmed.ncbi.nlm.nih.gov/19882025/",
-    ("녹차추출물", "GT04"): "https://pubmed.ncbi.nlm.nih.gov/28036057/",
-    ("글루코노락톤", "GT05"): "https://pubmed.ncbi.nlm.nih.gov/15002656/",
-    ("살리실릭애씨드", "GT05"): "https://pubmed.ncbi.nlm.nih.gov/26347269/",
-    ("락틱애씨드", "GT05"): "https://pubmed.ncbi.nlm.nih.gov/8784274/",
-    ("글라이콜릭애씨드", "GT05"): "https://pubmed.ncbi.nlm.nih.gov/19695482/",
-}
-
-
-def _resolve_paper_url(
-    ingredient_id: int | None, standard_name: str | None, function_id: str, evidence_summary: str | None
-) -> str | None:
-    if ingredient_id and (ingredient_id, function_id) in TRACK_B_PAPER_URLS:
-        return TRACK_B_PAPER_URLS[(ingredient_id, function_id)]
-    if standard_name and (standard_name, function_id) in TRACK_B_NAME_PAPER_URLS:
-        return TRACK_B_NAME_PAPER_URLS[(standard_name, function_id)]
-    if evidence_summary:
-        m = re.search(r"PMID\s*(\d+)", evidence_summary)
-        if m:
-            return f"https://pubmed.ncbi.nlm.nih.gov/{m.group(1)}/"
-    return None
-
 
 def _oil_ingredients(db: Session, product_id: int, ingredients_raw: str | None) -> dict[str, list[str]] | None:
     """v2.4 오일류 4줄 (J-6): 종류별 전성분 원문 이름, 원문 순서. 전성분이 없으면 None."""
@@ -193,44 +129,21 @@ def _oil_ingredients(db: Session, product_id: int, ingredients_raw: str | None) 
 def _general_tags(db: Session, product_id: int, ingredients_raw: str | None) -> list[dict] | None:
     """v3.0 태그 B (원료적 효능, MVP M11, planning/06 v0.3): 검토 끝난(`verified`) 성분-태그만.
 
-    태그마다 그 태그가 붙은 성분의 전성분 원문 이름, 원문 순서, 근거 요약, 논문 링크. 전성분이 없으면 None.
+    태그마다 그 태그가 붙은 성분의 전성분 원문 이름, 원문 순서. 전성분이 없으면 None.
     v3.4: `evidences`에 성분마다 문헌 근거 요약 (`ingredient_names`와 같은 순서).
-    v4.3: `ingredients`에 성분 ID, 원문 성분명, 문헌 근거 요약, PubMed 논문 웹 링크(`source_url`).
     "이 성분에 연구가 있다"는 정보이고 제품 효과가 아니다 (공통규칙 1.4). 루틴 분석에서는 세지 않는다 (planning/06 #2).
     """
     if not ingredients_raw:
         return None
     tags: dict[str, dict] = {}
     for row in repository.select_general_tags(db, product_id):
-        tag = tags.setdefault(
-            row["function_id"],
-            {
-                "function_id": row["function_id"],
-                "function_name": row["function_name"],
-                "ingredient_names": [],
-                "evidences": [],
-                "ingredients": [],
-            },
-        )
+        tag = tags.setdefault(row["function_id"], {
+            "function_id": row["function_id"], "function_name": row["function_name"],
+            "ingredient_names": [], "evidences": []})
         if row["raw_ingredient_name"] not in tag["ingredient_names"]:
             tag["ingredient_names"].append(row["raw_ingredient_name"])
             tag["evidences"].append({
-                "raw_ingredient_name": row["raw_ingredient_name"],
-                "evidence_summary": row["evidence_summary"],
-            })
-            tag["ingredients"].append(
-                {
-                    "ingredient_id": row.get("ingredient_id"),
-                    "raw_ingredient_name": row["raw_ingredient_name"],
-                    "evidence_summary": row.get("evidence_summary"),
-                    "source_url": _resolve_paper_url(
-                        row.get("ingredient_id"),
-                        row.get("standard_name"),
-                        row["function_id"],
-                        row.get("evidence_summary"),
-                    ),
-                }
-            )
+                "raw_ingredient_name": row["raw_ingredient_name"], "evidence_summary": row["evidence_summary"]})
     return list(tags.values())
 
 
