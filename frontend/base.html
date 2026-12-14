@@ -74,7 +74,11 @@
   <script>
     // 모바일 가상 키보드 활성화 시 하단 내비게이션 및 고정 액션바 숨김 제어 (공통 정책)
     (function () {
-      const isMobile = () => window.matchMedia('(max-width: 899px)').matches;
+      const isMobileTouch = () => {
+        const isSmallScreen = window.matchMedia('(max-width: 899px)').matches;
+        const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+        return isSmallScreen && hasTouch;
+      };
 
       function isEditable(el) {
         if (!el) return false;
@@ -110,29 +114,25 @@
         if (!el || !isEditable(el)) return;
         setTimeout(() => {
           if (document.activeElement === el) {
-            el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
           }
         }, 220);
       }
 
+      // 데스크톱이나 마우스 환경에서는 절대 하단 네비게이션을 숨기지 않으며,
+      // 단순 focusin/click만으로 숨기지 않고 실제 터치 기기에서 가상 키보드 뷰포트 축소 시에만 숨김
       document.addEventListener('focusin', function (event) {
-        if (!isMobile()) return;
+        if (!isMobileTouch()) return;
         if (isEditable(event.target)) {
-          setKeyboardOpen(true);
-          ensureInputInView(event.target);
-        }
-      });
-
-      document.addEventListener('click', function (event) {
-        if (!isMobile()) return;
-        if (isEditable(event.target)) {
-          setKeyboardOpen(true);
           ensureInputInView(event.target);
         }
       });
 
       document.addEventListener('focusout', function () {
-        if (!isMobile()) return;
+        if (!isMobileTouch()) {
+          setKeyboardOpen(false);
+          return;
+        }
         setTimeout(() => {
           if (!isEditable(document.activeElement)) {
             setKeyboardOpen(false);
@@ -142,7 +142,10 @@
 
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', function () {
-          if (!isMobile()) return;
+          if (!isMobileTouch()) {
+            setKeyboardOpen(false);
+            return;
+          }
           const currentHeight = window.visualViewport.height;
           // 키보드가 닫힌 상태 (원래 높이에 근접하게 복귀)
           if (currentHeight >= initialHeight - 60) {

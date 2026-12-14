@@ -3140,9 +3140,16 @@ a, button, input, summary {
 /* ── 1. 검색 폼 & 실시간 자동완성 패널 ── */
 .search-form-v2 {
   position: relative;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
 }
 
+.search-box-container {
+  position: relative;
+  width: 100%;
+}
+
+.search-input-box,
+.integrated-search-field,
 .search-input-wrapper {
   position: relative;
   display: flex;
@@ -3150,25 +3157,23 @@ a, button, input, summary {
   background: #FFFFFF;
   border: 1.5px solid var(--color-border);
   border-radius: 12px;
-  padding: 4px 6px 4px 14px;
+  height: 46px;
+  min-height: 46px;
+  padding: 0 4px 0 14px;
+  box-sizing: border-box;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
+.search-input-box:focus-within,
+.integrated-search-field:focus-within,
 .search-input-wrapper:focus-within {
   border-color: var(--color-action);
   box-shadow: 0 0 0 3px rgba(53, 106, 230, 0.12);
 }
 
-.search-input-icon {
-  width: 20px;
-  height: 20px;
-  stroke: #767B89;
-  stroke-width: 2;
-  fill: none;
-  flex-shrink: 0;
-  margin-right: 8px;
-}
-
+.search-input-field,
+.search-input-box input[type="search"],
+.integrated-search-field input[type="search"],
 .search-input-wrapper input[type="search"] {
   border: none;
   outline: none;
@@ -3176,59 +3181,70 @@ a, button, input, summary {
   flex: 1;
   font-size: 15px;
   color: var(--color-text);
-  padding: 8px 0;
+  padding: 0;
+  height: 100%;
   min-width: 0;
 }
 
+.search-input-field::-webkit-search-cancel-button,
+.search-input-box input[type="search"]::-webkit-search-cancel-button,
+.integrated-search-field input[type="search"]::-webkit-search-cancel-button,
 .search-input-wrapper input[type="search"]::-webkit-search-cancel-button {
   display: none;
 }
 
-.btn-search-clear {
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 6px;
-  min-height: auto;
-  color: #9CA3AF;
+.search-trailing-slot {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: color 0.15s;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  margin-left: 4px;
+}
+
+.btn-search-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  border-radius: 8px;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  background: transparent;
+  transition: background-color 0.15s, color 0.15s, opacity 0.15s;
+}
+
+.btn-search-clear {
+  color: #9CA3AF;
 }
 
 .btn-search-clear:hover {
+  background: #F1F5F9;
   color: var(--color-text);
-}
-
-.btn-search-clear.hidden {
-  display: none;
-}
-
-.btn-search-clear svg {
-  width: 16px;
-  height: 16px;
 }
 
 .btn-search-submit {
   background: var(--color-action);
   color: #FFFFFF;
-  border: none;
-  border-radius: 8px;
-  width: 36px;
-  height: 36px;
-  min-height: 36px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: opacity 0.15s;
 }
 
 .btn-search-submit:hover {
   opacity: 0.9;
+}
+
+.btn-search-action.hidden,
+.btn-search-clear.hidden,
+.btn-search-submit.hidden {
+  display: none !important;
+}
+
+.btn-search-clear svg {
+  width: 18px;
+  height: 18px;
 }
 
 .btn-search-submit svg {
@@ -3244,7 +3260,8 @@ a, button, input, summary {
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding: 12px 2px 4px;
+  padding: 10px 0 4px;
+  margin-bottom: 14px;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
@@ -3255,7 +3272,7 @@ a, button, input, summary {
 
 .category-chip {
   flex-shrink: 0;
-  padding: 6px 14px;
+  padding: 0 14px;
   border-radius: 20px;
   font-size: 13px;
   font-weight: 500;
@@ -3265,6 +3282,9 @@ a, button, input, summary {
   cursor: pointer;
   min-height: 32px;
   height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   transition: all 0.15s ease;
   line-height: 1;
 }
@@ -3284,7 +3304,7 @@ a, button, input, summary {
 /* ── 3. 실시간 자동완성 추천 드롭다운 패널 ── */
 .search-suggestions-panel {
   position: absolute;
-  top: calc(100% - 38px);
+  top: calc(100% + 4px);
   left: 0;
   right: 0;
   background: #FFFFFF;
@@ -3294,7 +3314,6 @@ a, button, input, summary {
   z-index: 100;
   max-height: 360px;
   overflow-y: auto;
-  margin-top: 4px;
 }
 
 .suggestions-loading,
@@ -3421,7 +3440,8 @@ a, button, input, summary {
 
 .grid-card-img-wrap {
   width: 100%;
-  aspect-ratio: 1 / 1;
+  height: 110px;
+  max-height: 110px;
   border-radius: 8px;
   background: #FFFFFF;
   border: 1px solid #F1F3F5;
@@ -3429,7 +3449,7 @@ a, button, input, summary {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .grid-card-img-link {
@@ -3444,9 +3464,10 @@ a, button, input, summary {
 .grid-card-img {
   width: 100%;
   height: 100%;
+  max-height: 110px;
   object-fit: contain;
   background-color: #FFFFFF;
-  padding: 6px;
+  padding: 4px;
 }
 
 .grid-card-content {
@@ -3457,10 +3478,11 @@ a, button, input, summary {
 }
 
 .grid-card-brand {
-  font-size: 11.5px;
+  font-size: 11px;
   color: #64748B;
   font-weight: 500;
-  margin-bottom: 3px;
+  line-height: 1.2;
+  margin-bottom: 2px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3472,7 +3494,7 @@ a, button, input, summary {
 }
 
 .grid-card-name {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--color-text);
   line-height: 1.35;
@@ -3483,11 +3505,11 @@ a, button, input, summary {
   word-break: keep-all;
   overflow-wrap: break-word;
   min-height: 2.7em;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .grid-card-meta {
-  font-size: 11.5px;
+  font-size: 11px;
   color: #64748B;
   margin-top: auto;
   margin-bottom: 8px;
@@ -3514,7 +3536,7 @@ a, button, input, summary {
   height: 34px;
   font-size: 12px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: 8px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -3524,13 +3546,13 @@ a, button, input, summary {
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 32px;
-  height: 32px;
+  min-height: 34px;
+  height: 34px;
   font-size: 12px;
   font-weight: 600;
   background: #F1F5F9;
   color: #64748B;
-  border-radius: 6px;
+  border-radius: 8px;
   text-align: center;
 }
 
