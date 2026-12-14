@@ -579,6 +579,7 @@ J님 마스터 엑셀(`2026-12-10_beauty_archive_master_v8.xlsx` `확정` 시트
 
 | 날짜 | 한 일 | 다른 사람이 알 것 |
 |---|---|---|
+| 12-13 | 결정표 J2·J3 ✅ a(지금 그대로) 체크 → J 묶음 J1~J4 모두 결정. 고칠 것 없음 | J: 데이터 약속 6장 #9·#11을 "결정됨(a)"으로 표시 부탁 |
 | 12-13 | 빈 폴더 backend/features/functional 삭제 (기능은 products·analysis/functional.py). README·공통규칙 3.1 폴더 표를 실제 상태로 (evidence는 Should, 아직 없음) | 모두: 최신본 받기 (코드 변화 없음) |
 | 12-13 | 트랙 B 태그를 MVP Must(M11)로 (M 결정): MVP 범위 v1.4, planning/06 v0.2. 루틴 분석에 셀지는 planning/06 #2 | H: planning/06 1·2·4 👍 부탁 / J: 25줄 검토 기준(3번)과 마감 전 검토 부탁 |
 | 12-13 | 요청함 M-9·M-11·M-16·M-17·M-18(H) 끝남 (H 작업 기록 "처리" 확인) → M이 보낸 요청 모두 끝 | 없음 |
