@@ -133,7 +133,7 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 |---|---|---|---|---|
 | H-9 | 12-14 | M | 태그 B 표시 결정(planning/06) 5장 결정 기록 H 4개 모두 👍 찬성 완료 공유 및 M 확인 요청 | 끝남 |
 | H-8 | 12-14 | M | 홈 화면 성분 아카이브 연동을 위한 성분 조회 라우트(GET /ingredients, GET /ingredients/{id}) 신설 및 홈 템플릿 context 연계 요청 | 끝남 |
-| H-7 | 12-13 | J, M | 태그 B(J-3) PM 검토 결과 공유: MVP 내 실제 태그 노출 보류 및 기존 '준비 중' 유지, 루틴 분석 미포함 (J 신규 매핑 보류, M API 보류 유지) | 알림 |
+| H-7 | 12-13 | J, M | 태그 B(J-3) PM 검토 결과 공유: MVP 내 실제 태그 노출 보류 및 기존 '준비 중' 유지, 루틴 분석 미포함 (J 신규 매핑 보류, M API 보류 유지) | 끝남 |
 | H-6 | 12-13 | M | 홈 화면 신설 및 하단 내비게이션 개편에 따른 백엔드 API/라우트 변경 요청 (GET /home, GET /products/{product_id}, 첫 진입/온보딩 /home 리다이렉트, 검색 purpose=explore 지원) | 끝남 |
 | H-5 | 12-12 | J | 회원·비회원 정책 변경에 따른 데이터 스키마 및 시드 규격 영향 없음(변경사항 0건) 공유 | 끝남 |
 | H-4 | 12-12 | M | 회원·비회원 차별화 정책 및 In-place Upgrade 구현(auth 라우터, 프로필 회원 전용화, 테스트 보강) 검토 요청 | 끝남 |
@@ -256,6 +256,7 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 날짜 | 작업명 | 수정 파일 | 주요 변경 내용 | 테스트 결과 | Git 상태 | 다른 담당자가 알아야 할 사항 |
 |---|---|---|---|---|---|---|
+| 12-14 | 화면설계서 v4.4 최신화 (성분 아카이브 S-09·S-10, 태그 B 근거·SPF/PA/보고번호, 고시 성분 기준 갱신 - M-19, M-20, M-21, J-3) | `docs/planning/02_screen-design.md`<br>`docs/team/H_프론트엔드.md` | • 화면설계서 v4.4 갱신: S-09(성분 아카이브) 및 S-10(성분 상세) 사양 신설(8-13, 8-14, M-19).<br>• 제품 간 비교 표(S-03-1) 내 태그 B(원료적 효능) 검토 완료(verified) 항목 및 문헌 근거(evidences) 아코디언·SPF/PA/보고번호 반영(M-20, J-3).<br>• 기능성 고시 성분 식약처 주성분 기준(28개) 동기화(M-21, 공통규칙 2.5).<br>• 요청함 H-7 '끝남' 정리 완료. | `.\.venv\Scripts\pytest` (220 통과) | 미커밋 | **M, J**: M-19, M-20, M-21, J-3 화면설계서 v4.4 및 요청함 반영 완료 |
 | 12-14 | 성분 아카이브(S-09, S-10) 화면 구현, 카테고리 필터링 및 트랙 A·B 상세 연동 (M-19) | `frontend/features/ingredients/search.html`<br>`frontend/features/ingredients/detail.html`<br>`backend/features/ingredients/*`<br>`tests/features/ingredients/test_ingredient_archive.py` | • 성분 검색/목록(search.html) 및 상세(detail.html) 신규 템플릿 구현.<br>• 카테고리 칩 필터(전체, 기능성, 알레르기, 오일류) 및 상세 CAS 번호, 트랙 A 보고 내역, 트랙 B(verified) 문헌 근거 아코디언 연동.<br>• 전체 220개 테스트 100% 통과. | `.\.venv\Scripts\pytest` (220 통과) | PR 생성 | **M, J**: M-19 성분 조회 화면 및 트랙 A·B 상세 연동 완료 |
 | 12-14 | 하단 탭 네비게이션 최종 시안 반영 (Outline SVG 4종, 68px/Safe Area 분리, #356AE6/#858B95) | `frontend/base.html`<br>`frontend/assets/css/app.css`<br>`frontend/features/profile/me.html` | • 최종 시안 기준 미니멀 Outline SVG 4종(홈, 화장대, 통합 분석, 마이 아카이브 프로필) 교체.<br>• 네비게이션 콘텐츠 높이 68px 고정 및 기기별 Safe Area 인셋 별도 분리 적용.<br>• 4개 탭 97.5px 균등 분할(flex: 1, width: 25%), 아이콘 22px, 텍스트 11px, 간격 5px 정렬 최적화.<br>• 활성 색상 #356AE6, 비활성 색상 #858B95, 상단 보더 #ECEEF2 적용 및 기존 텍스트 밑줄 제거.<br>• 기존 라우트/키보드 감지 동작 100% 보존 및 전체 220개 테스트 통과. | `.\.venv\Scripts\pytest` (220 통과) | PR 생성 | **공통**: 하단 네비게이션 최종 시안 규격 반영 완료. 기존 라우트 계약 및 기능 변경 없음. |
 | 12-14 | S-00-H 홈 화면 성분 아카이브 영역 실제 성분 데이터 연동 및 UI 검수 완료 | `frontend/features/home/home.html`<br>`tests/features/products/test_products.py`<br>`docs/team/H_프론트엔드.md` | • 성분 아카이브 섹션에 `featured_ingredients` 실제 데이터 바인딩 및 상세(`/ingredients/{id}`) 이동 연동.<br>• 성분 아카이브 빈 상태(Empty State) 및 전체 보기(`/ingredients`) 링크 추가.<br>• 제품 탐색, 검색, 카테고리 칩 등 홈 화면 전반 UI 검수 완료.<br>• 전체 216개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (216 통과) | PR 생성 | **M**: 홈 성분 아카이브 실제 데이터 연동 확인 완료 (H-8 완료) |
