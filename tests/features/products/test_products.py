@@ -103,7 +103,7 @@ def test_product_facts(client, products):
     assert tag["is_estimated"] is True
     assert body["allergens"] == [{"allergen_id": 17, "allergen_name": "리날룰", "raw_ingredient_name": "리날룰(0.01%)"}]
     assert body["fragrance_status"] == "listed"
-    assert body["general_tags"] is None
+    assert body["general_tags"] == []  # v3.0: 전성분은 있지만 태그 B 성분 없음
     assert body["source"] == {"source_url": "https://www.oliveyoung.co.kr", "accessed_at": None}
     assert body["in_vanity"] is False
 
@@ -173,6 +173,48 @@ def test_oil_ingredients_four_rows(client, products, db_session):
     assert client.get("/api/products/8").json()["oil_ingredients"] == {
         "oil": [], "essential_oil": [], "silicone": [], "solubilizer": []}  # 전성분은 있지만 오일류 없음
     assert client.get("/api/products/310").json()["oil_ingredients"] is None  # 전성분 없음
+
+
+def test_functional_tag_report_no_spf_pa(client, products, db_session):
+    """v3.1 J-2 ⑦: 식약처 번호(여러 개면 목록)·SPF·PA를 기능성 태그에 그대로. 없으면 []·null."""
+    with db_session() as db:
+        db.execute(text("UPDATE functional_cosmetics_claim SET mfds_report_no = '2025015075|2026033308' WHERE product_id = 8"))
+        db.execute(text(
+            "INSERT INTO functional_cosmetics_claim (product_id, functional_category_id, api_efficacy_text, registration_status, "
+            "active_ingredient, is_estimated, source_id, mapping_status, verification_status, taxonomy_version, mfds_report_no, spf, pa) VALUES "
+            "(8, 'FT03', '자외선 차단', 'reported', NULL, 0, 1, 'mapped', 'verified', '1.0', '2026006149', '50+', '++++')"
+        ))
+        db.commit()
+    tags = {t["function_id"]: t for t in client.get("/api/products/8").json()["functional_tags"]}
+    assert tags["FT02"]["mfds_report_nos"] == ["2025015075", "2026033308"] and tags["FT02"]["spf"] is None and tags["FT02"]["pa"] is None
+    assert tags["FT03"]["mfds_report_nos"] == ["2026006149"] and tags["FT03"]["spf"] == "50+" and tags["FT03"]["pa"] == "++++"
+
+
+def test_general_tags_verified_only(client, products, db_session):
+    """v3.0 태그 B (M11): verified 성분-태그만, 태그 번호 → 전성분 원문 순서, 원문 이름. 전성분이 없으면 null."""
+    with db_session() as db:
+        db.execute(text("INSERT INTO evidence_source (source_id, source_name, source_type) VALUES (8, '문헌', 'literature')"))
+        db.execute(text("INSERT INTO ingredient (ingredient_id, standard_name) VALUES (6, '소듐하이알루로네이트'), (12, '판테놀'), (40, '병풀추출물')"))
+        db.execute(text(
+            "INSERT INTO product_ingredient (product_id, ingredient_order, raw_ingredient_name, ingredient_id, mapping_status) VALUES "
+            "(15, 3, '판테놀', 12, 'mapped'), (15, 4, '소듐하이알루로네이트(1%)', 6, 'mapped'), (15, 5, '병풀추출물', 40, 'mapped')"
+        ))
+        db.execute(text(
+            "INSERT INTO ingredient_function (ingredient_id, function_id, evidence_summary, source_id, verification_status) VALUES "
+            "(6, 'GT01', '근거', 8, 'verified'), (12, 'GT01', '근거', 8, 'verified'), (12, 'GT02', '근거', 8, 'verified'), "
+            "(40, 'GT03', '[근거 약함] 근거', 8, 'rejected')"
+        ))
+        db.execute(text(
+            "INSERT INTO product_general_tag (product_id, function_id, ingredient_id, raw_ingredient_name) VALUES "
+            "(15, 'GT01', 6, '소듐하이알루로네이트(1%)'), (15, 'GT01', 12, '판테놀'), (15, 'GT02', 12, '판테놀'), "
+            "(15, 'GT03', 40, '병풀추출물')"
+        ))
+        db.commit()
+    assert client.get("/api/products/15").json()["general_tags"] == [
+        {"function_id": "GT01", "function_name": "보습", "ingredient_names": ["판테놀", "소듐하이알루로네이트(1%)"]},
+        {"function_id": "GT02", "function_name": "피부장벽", "ingredient_names": ["판테놀"]},
+    ]  # GT03 진정은 rejected라 안 보임
+    assert client.get("/api/products/310").json()["general_tags"] is None  # 전성분 없음
 
 
 def test_functional_ingredient_flag(client, products, db_session):
