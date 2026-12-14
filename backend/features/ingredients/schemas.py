@@ -12,7 +12,7 @@ class IngredientSummary(BaseModel):
     standard_name: str
     english_name: str | None
     product_count: int  # 이 성분이 전성분에 들어 있는 등록 제품 수
-    is_functional_ingredient: bool  # 식약처 기능성 고시 성분 11개 중 하나
+    is_functional_ingredient: bool  # 식약처 기능성 고시 성분인지 (v3.3: 기능성 데이터 주성분 기준)
     allergen_name: str | None  # 고시 알레르기 유발 성분이면 그 고시 이름, 아니면 null
     oil_type: str | None  # 오일류면 oil / essential_oil / silicone / solubilizer, 아니면 null
 

@@ -15,6 +15,10 @@ def seed(db_session):
             "INSERT INTO product_ingredient VALUES (1,1,'정제수',1,'mapped'),(1,2,'글리세린',2,'mapped'),"
             "(4,1,'정제수',1,'mapped'),(4,2,'나이아신아마이드(5%)',7,'mapped'),(5,1,'정제수',1,'mapped'),(5,2,'나이아신아마이드',7,'mapped')"))
         # 열 순서: product_id, ingredient_order, raw_ingredient_name, ingredient_id, mapping_status
+        # 기능성 고시 성분은 식약처 기능성 데이터의 주성분 칸에서 정해진다 (12-14)
+        db.execute(text(
+            "INSERT INTO functional_cosmetics_claim (product_id, functional_category_id, api_efficacy_text, active_ingredient, is_estimated, "
+            "mapping_status, verification_status, taxonomy_version) VALUES (5, 'FT01', '미백', '나이아신아마이드', 0, 'mapped', 'verified', '1.0')"))
         db.commit()
 
 

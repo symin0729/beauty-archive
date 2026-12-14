@@ -1,7 +1,7 @@
 """ingredients 기능의 규칙 (MVP 범위 S9 성분 조회, H-8, API 명세서 3-5·4-23·4-24).
 
 이미 있는 데이터만 쓴다. 사실 정보만 보여 주고 좋다·나쁘다 판정은 하지 않는다 (공통규칙 1.4).
-- 식약처 기능성 고시 성분인지: 비교 표 🟣 색칠과 같은 11개 (products.service.FUNCTIONAL_INGREDIENT_NAMES)
+- 식약처 기능성 고시 성분인지: 비교 표 🟣 색칠과 같은 목록 (products.service.functional_ingredient_names, 식약처 데이터 기준)
 - 알레르기 유발 성분인지: 고시 25종의 이름들(match_names)과 표준 이름이 같은지
 - 오일류 종류와 KCIA 정의: ingredient_oil_type
 - 이 성분이 들어 있는 등록 제품 수와 목록
@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from backend.common.errors import AppError
 from backend.features.ingredients import repository
-from backend.features.products.service import FUNCTIONAL_INGREDIENT_NAMES
+from backend.features.products.service import functional_ingredient_names
 
 DEFAULT_SIZE = 20
 MAX_SIZE = 50
@@ -126,11 +126,12 @@ def _allergen_names(db: Session) -> dict[str, str]:
 def _with_marks(db: Session, cards: list[dict]) -> list[dict]:
     """성분 카드마다 표시 3가지를 붙인다 (IngredientSummary)."""
     allergens = _allergen_names(db)
+    functional = functional_ingredient_names(db)
     oils = repository.select_oil_types(db, [c["ingredient_id"] for c in cards])
     return [
         {
             **card,
-            "is_functional_ingredient": card["standard_name"] in FUNCTIONAL_INGREDIENT_NAMES,
+            "is_functional_ingredient": card["standard_name"] in functional,
             "allergen_name": allergens.get(card["standard_name"]),
             "oil_type": oils[card["ingredient_id"]]["oil_type"] if card["ingredient_id"] in oils else None,
         }
@@ -161,14 +162,14 @@ def ingredient_groups(db: Session) -> dict:
     """검색 전 처음 화면의 묶음 2개: 기능성 고시 성분, 알레르기 유발 성분 (DB에 있는 것만)."""
     allergen_names = sorted({row["allergen_name"] for row in repository.select_allergens(db)})
     return {
-        "functional_ingredients": _with_marks(db, repository.select_cards_by_names(db, sorted(FUNCTIONAL_INGREDIENT_NAMES))),
+        "functional_ingredients": _with_marks(db, repository.select_cards_by_names(db, sorted(functional_ingredient_names(db)))),
         "allergen_ingredients": _with_marks(db, repository.select_cards_by_names(db, allergen_names)),
     }
 
 
 def featured_ingredients(db: Session, count: int = FEATURED_COUNT) -> list[dict]:
     """홈 카드용: 기능성 고시 성분 중 등록 제품에 많이 든 순서로 몇 개. 제품에 없는 성분은 뺀다."""
-    cards = repository.select_cards_by_names(db, sorted(FUNCTIONAL_INGREDIENT_NAMES))
+    cards = repository.select_cards_by_names(db, sorted(functional_ingredient_names(db)))
     return _with_marks(db, [c for c in cards if c["product_count"] > 0][:count])
 
 

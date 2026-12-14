@@ -21,12 +21,35 @@ FRAGRANCE_STANDARD_NAME = "향료"
 # 표준 성분에 연결되지 않은 제품(성분 연결 줄이 없음)만 원문 이름으로 대신 본다 (예전 규칙)
 FRAGRANCE_NAMES = {"향료"}
 
-# 식약처 기능성 고시 성분 중 표준 성분 이름과 그대로 맞는 11개 (공통규칙 2.5 트랙 A, API 명세서 v2.0 3-3).
-# 비교 표 전성분 🟣 색칠에 쓴다. 결정표 J1 M 제안과 같은 목록이라, J1이 바뀌면 여기만 바꾼다.
-FUNCTIONAL_INGREDIENT_NAMES = frozenset({
-    "나이아신아마이드", "아데노신", "알부틴", "레티놀", "레티닐팔미테이트", "살리실릭애씨드",
-    "아스코빌글루코사이드", "에칠아스코빌에텔", "알파-비사보롤", "징크옥사이드", "티타늄디옥사이드",
-})
+# 기능성 고시 성분 (공통규칙 2.5 트랙 A, 12-14 데이터 기준으로 바꿈):
+# 식약처 기능성 데이터의 주성분 칸(functional_cosmetics_claim.active_ingredient)에 나온 이름과 맞는 표준 성분.
+# 예전에는 손으로 적은 11개였는데, 자외선 차단 성분 등 15개가 빠져 있었다 (12-14 M 확인).
+# 기능성 태그 옆 성분 이름과 같은 데이터라, 태그와 🟣 색칠이 어긋나지 않는다. 데이터가 바뀌면 저절로 따라간다.
+# 비교 표 🟣, 루틴 분석 🟠 겹침, 성분 검색·상세의 "기능성 고시 성분" 표시에 쓴다.
+#
+# 식약처 표기와 성분 사전 표기가 달라 그대로 맞지 않는 이름 (12-14). 성분 사전 다른 표기 칸에 들어가면 여기서 지운다.
+ACTIVE_NAME_FIXES = {"3-O-에칠아스코베이트": "3-O-에틸아스코빅애씨드"}
+
+
+def _no_space(name: str) -> str:
+    """띄어쓰기만 무시하고 비교. 예: '…벤조일헥실 벤조에이트' = '…벤조일헥실벤조에이트'."""
+    return name.replace(" ", "")
+
+
+def functional_ingredient_names(db: Session) -> frozenset[str]:
+    """기능성 고시 성분의 표준 이름들. 주성분 칸 이름이 표준 이름이나 다른 표기와 (띄어쓰기 빼고) 같으면 그 성분."""
+    reported = set()
+    for value in repository.select_active_ingredient_texts(db):
+        for name in value.split("|"):
+            name = name.strip()
+            if name:
+                reported.add(_no_space(ACTIVE_NAME_FIXES.get(name, name)))
+    names = set()
+    for row in repository.select_ingredient_names(db):
+        candidates = [row["standard_name"], *(row["aliases"] or "").split("|")]
+        if any(_no_space(c.strip()) in reported for c in candidates if c.strip()):
+            names.add(row["standard_name"])
+    return frozenset(names)
 
 
 def search_products(
@@ -107,6 +130,7 @@ def _general_tags(db: Session, product_id: int, ingredients_raw: str | None) -> 
     """v3.0 태그 B (원료적 효능, MVP M11, planning/06 v0.3): 검토 끝난(`verified`) 성분-태그만.
 
     태그마다 그 태그가 붙은 성분의 전성분 원문 이름, 원문 순서. 전성분이 없으면 None.
+    v3.4: `evidences`에 성분마다 문헌 근거 요약 (`ingredient_names`와 같은 순서).
     "이 성분에 연구가 있다"는 정보이고 제품 효과가 아니다 (공통규칙 1.4). 루틴 분석에서는 세지 않는다 (planning/06 #2).
     """
     if not ingredients_raw:
@@ -114,16 +138,20 @@ def _general_tags(db: Session, product_id: int, ingredients_raw: str | None) -> 
     tags: dict[str, dict] = {}
     for row in repository.select_general_tags(db, product_id):
         tag = tags.setdefault(row["function_id"], {
-            "function_id": row["function_id"], "function_name": row["function_name"], "ingredient_names": []})
+            "function_id": row["function_id"], "function_name": row["function_name"],
+            "ingredient_names": [], "evidences": []})
         if row["raw_ingredient_name"] not in tag["ingredient_names"]:
             tag["ingredient_names"].append(row["raw_ingredient_name"])
+            tag["evidences"].append({
+                "raw_ingredient_name": row["raw_ingredient_name"], "evidence_summary": row["evidence_summary"]})
     return list(tags.values())
 
 
-def _mark_functional(ingredients: list[dict]) -> list[dict]:
+def _mark_functional(db: Session, ingredients: list[dict]) -> list[dict]:
     """성분마다 기능성 고시 성분인지 표시 (is_functional_ingredient). 미연결 성분은 false."""
+    functional = functional_ingredient_names(db)
     return [
-        {**i, "is_functional_ingredient": i["ingredient_id"] is not None and i["standard_name"] in FUNCTIONAL_INGREDIENT_NAMES}
+        {**i, "is_functional_ingredient": i["ingredient_id"] is not None and i["standard_name"] in functional}
         for i in ingredients
     ]
 
@@ -177,7 +205,7 @@ def get_product_facts(db: Session, product_id: int) -> dict:
     raw = row["ingredients_raw"] or None
     summary_keys = ("product_id", "product_name", "brand", "category", "volume", "image_url", "verification_status")
     source = repository.select_source(db, row["source_id"])
-    ingredients = _mark_functional(_ingredients(db, product_id, raw)) if raw else []
+    ingredients = _mark_functional(db, _ingredients(db, product_id, raw)) if raw else []
     fragrance, fragrance_names = fragrance_info(ingredients, raw)
     return {
         "product": {k: row[k] for k in summary_keys},
