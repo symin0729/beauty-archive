@@ -36,6 +36,13 @@ HOME_PRODUCT_INGREDIENT_LIMIT = 10  # 홈 검색 제품 결과에 쓰는 성분 
 COMPARE_MAX = 3  # 기준 포함 최대 3개 (화면설계서 8-9)
 
 
+def _is_safe_internal_url(url: str | None) -> bool:
+    """오픈 리다이렉트 방지: 내부 상대 경로(/로 시작하고 //나 /\\로 시작하지 않는 경로)만 허용."""
+    if not url:
+        return False
+    return url.startswith("/") and not url.startswith("//") and not url.startswith("/\\")
+
+
 def _url(params: dict) -> str:
     """/search 주소 만들기. 빈 값은 빼고, 목록은 같은 이름을 여러 번 (예: product_ids=1&product_ids=2)."""
     clean = {k: v for k, v in params.items() if v not in (None, "", [])}
@@ -66,10 +73,12 @@ def product_detail_page(
 ) -> Response:
     """S-01-2 제품 상세. 없는 제품이면 PRODUCT_NOT_FOUND(404) 공통 안내 화면."""
     facts = service.get_product_facts(db, product_id)
+    raw_back = request.query_params.get("back_url")
+    back_url = raw_back if _is_safe_internal_url(raw_back) else "/search?purpose=explore"
     return render(request, DETAIL_TEMPLATE, {
         "product": facts,  # 4-2 응답 그대로. 템플릿은 product.product(카드)·product.ingredients 등을 읽음
         "in_vanity": product_id in vanity_service.product_ids(db, user_id),
-        "back_url": "/search?purpose=explore",
+        "back_url": back_url,
     })
 
 
@@ -110,10 +119,13 @@ def search_page(
             "routine_type": routine_type if purpose == "replace" else None}
     compare_keep = {"base_product_id": base_product_id, "product_ids": picked} if purpose == "compare" else {}
 
+    current_search_url = _url({**keep, **compare_keep, "page": page})
+
     context: dict = {
         **result,  # 4-1 응답 펼침: items, total, page, size
         "q": q,
         "purpose": purpose,
+        "current_url": current_search_url,
         "has_more": page * result["size"] < result["total"],
         "next_page_url": _url({**keep, **compare_keep, "page": page + 1}),
         "vanity_product_ids": vanity_service.product_ids(db, user_id) if purpose in ("vanity", "explore") else [],

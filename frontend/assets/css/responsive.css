@@ -230,16 +230,20 @@
 
 /* ─── 홈 및 상세 화면 반응형 보완 (관리: H) ───────────────────────── */
 @media (min-width: 900px) {
+  .home-search-box { min-height: 48px; padding: 0 8px 0 18px; }
+  .home-search-box input[type="search"] { padding: 12px 0; font-size: 14.5px; }
+  .home-search-submit-btn { width: 34px; height: 34px; min-width: 34px; min-height: 34px; }
   .home-category-grid { gap: 14px; }
   .category-icon-box { border-radius: 18px; }
   .category-label { font-size: 13px; }
   .home-product-card-scroll { flex: 0 0 190px; width: 190px; }
   .home-archive-card { flex: 0 0 230px; width: 230px; }
-  .product-detail-hero-body { gap: 24px; }
-  .product-detail-img { width: 120px; height: 120px; }
+  .product-detail-hero-body { gap: 18px; }
+  .product-detail-img { width: 96px; height: 96px; }
   .product-detail-actions { flex-direction: row; }
   .product-detail-actions form { flex: 1; }
   .product-detail-actions .btn { flex: 1; }
+  .product-detail-actions .pill-in-vanity { flex: 1; text-align: center; }
 }
 
 @media (max-width: 480px) {
