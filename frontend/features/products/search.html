@@ -8,7 +8,7 @@
 {% block title %}{{ '제품 탐색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }} — Beauty Archive{% endblock %}
 {% block page_title %}{{ '제품 탐색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }}{% endblock %}
 {% block content %}
-<form method="get" action="/search" class="search-form search-combobox search-form-v2" id="product-search-form" autocomplete="off">
+<form method="get" action="/search" class="search-form-v2 search-combobox" id="product-search-form" autocomplete="off">
   <input type="hidden" name="purpose" id="search-purpose" value="{{ purpose }}">
   {% if base_product is defined and base_product %}<input type="hidden" name="base_product_id" value="{{ base_product.product_id }}">{% endif %}
   {% for p in compare_products|default([]) %}<input type="hidden" name="product_ids" value="{{ p.product_id }}">{% endfor %}
