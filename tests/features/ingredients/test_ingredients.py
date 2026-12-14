@@ -165,7 +165,9 @@ def test_home_search_finds_ingredients(guest_client, ingredients, seen):
     assert [i["ingredient_id"] for i in ctx["ingredient_items"]] == [7]
     assert ctx["ingredient_items"][0]["product_count"] == 2 and ctx["ingredient_total"] == 1
     assert ctx["ingredient_search_url"].startswith("/ingredients?q=")
-    assert ctx["items"] == []  # 제품명·브랜드에는 없음 → 제품 결과는 비어도 성분은 나옴
+    # 제품명·브랜드에는 없지만 나이아신아마이드가 전성분에 든 제품 1·2가 제품 결과에도 나옴
+    assert [(i["product_id"], i["matched_ingredient"]) for i in ctx["items"]] == [(1, "나이아신아마이드"), (2, "나이아신아마이드")]
+    assert ctx["total"] == 2
 
 
 def test_home_search_ingredients_only_for_explore(guest_client, ingredients, seen):
@@ -197,3 +199,94 @@ def test_common_names_all_found_in_real_names():
     from backend.features.ingredients.service import COMMON_NAMES
     for name, targets in COMMON_NAMES.items():
         assert name == name.lower() and targets and all(t.strip() for t in targets)
+
+
+# ── 자동 바꿈 규칙 (SPELLING_RULES·ACID_ENDINGS) ─────────────
+
+
+@pytest.mark.parametrize("word, expected", [
+    ("살리실산", "살리실릭애씨드"),
+    ("아스코르브산", "아스코빅애씨드"),
+    ("히알루론산", "하이알루로닉애씨드"),
+    ("스테아르산", "스테아릭애씨드"),
+    ("락트산", "락틱애씨드"),
+    ("소르빈산", "소르빅애씨드"),
+    ("트라넥삼산", "트라넥사믹애씨드"),
+    ("부틸렌글리콜", "부틸렌글라이콜"),
+    ("트리글리세라이드", "트라이글리세라이드"),
+    ("디메치콘", "다이메치콘"),
+    ("디메치콘", "다이메티콘"),
+    ("가수분해콜라겐", "하이드롤라이즈드콜라겐"),
+    ("글루코스", "글루코오스"),
+    ("셀룰로스", "셀룰로오스"),
+    ("이소프로필팔미테이트", "아이소프로필팔미테이트"),
+    ("올리브유", "올리브오일"),
+    ("해바라기유", "해바라기씨오일"),
+])
+def test_variants_rules(word, expected):
+    from backend.features.ingredients.service import _variants
+    found = _variants(word)
+    assert found[0] == word and expected in found
+
+
+def test_variants_short_or_plain_word():
+    from backend.features.ingredients.service import _variants
+    assert _variants("산") == ["산"]  # 한 글자 "산"은 바꾸지 않음
+    assert _variants("판테놀") == ["판테놀"]
+
+
+# ── 홈 검색 제품 결과에 성분이 든 제품도 (S9) ────────────────
+
+
+def test_home_search_name_match_first(guest_client, ingredients, seen):
+    """제품명으로 맞은 제품이 먼저(matched_ingredient None), 그다음 성분으로 맞은 제품."""
+    guest_client.get("/search", params={"purpose": "explore", "q": "크림"})  # 제품 2 "촉촉 크림"만, 성분 없음
+    assert [(i["product_id"], i["matched_ingredient"]) for i in seen["context"]["items"]] == [(2, None)]
+    guest_client.get("/search", params={"purpose": "explore", "q": "스쿠알란"})
+    assert [(i["product_id"], i["matched_ingredient"]) for i in seen["context"]["items"]] == [(2, "스쿠알란")]
+
+
+def test_home_search_ingredient_products_only_explore(guest_client, ingredients, seen):
+    """화장대 추가(vanity) 검색은 지금처럼 제품명·브랜드만, matched_ingredient 없음."""
+    guest_client.get("/search", params={"purpose": "vanity", "q": "나이아신아마이드"})
+    assert seen["context"]["items"] == [] and seen["context"]["total"] == 0
+
+
+def test_home_search_common_name_finds_products(guest_client, ingredients, seen, db_session):
+    """흔한 이름(비타민B3 → 나이아신)으로도 그 성분이 든 제품이 나옴."""
+    guest_client.get("/search", params={"purpose": "explore", "q": "비타민B3"})
+    assert {i["product_id"] for i in seen["context"]["items"]} == {1, 2}
+
+
+# ── 짝 목록 파일·띄어쓰기·붙임표 ─────────────────────────────
+
+
+def test_common_names_file_loaded():
+    """common_names.csv(성분마다 한 줄)에서 읽는다. 흔한 이름 → 그 이름이 적힌 줄의 표준 이름들."""
+    import csv
+
+    from backend.features.ingredients.service import COMMON_NAMES, COMMON_NAMES_FILE
+    rows = list(csv.DictReader(COMMON_NAMES_FILE.open(encoding="utf-8")))
+    assert len(rows) == len({r["성분_번호"] for r in rows})  # 성분마다 한 줄
+    assert COMMON_NAMES["구연산"] == ["시트릭애씨드"]
+    assert "락토바실러스" in COMMON_NAMES["유산균"]
+    assert len(COMMON_NAMES) > 100
+
+
+def test_spaced_common_name_joined():
+    """'비타민 C'처럼 띄어 써도 붙이면 짝 목록 이름이면 한 낱말로 본다."""
+    from backend.features.ingredients.service import _word_groups
+    assert _word_groups("비타민 C")[0][0] == "비타민C" and "아스코빅애씨드" in _word_groups("비타민 C")[0]
+    assert len(_word_groups("병풀 토너")) == 2  # 짝 목록 이름이 아니면 그대로 두 낱말
+
+
+def test_search_ignores_spaces_and_hyphens(db_session):
+    from backend.features.ingredients import service
+    with db_session() as db:
+        db.execute(text(
+            "INSERT INTO ingredient (ingredient_id, standard_name, english_name) VALUES "
+            "(9101, '베타-글루칸', 'Beta-Glucan'), (9102, '클로렐라 불가리스추출물', 'Chlorella Vulgaris Extract')"
+        ))
+        db.commit()
+        assert [i["ingredient_id"] for i in service.search_ingredients(db, q="베타글루칸")["items"]] == [9101]
+        assert [i["ingredient_id"] for i in service.search_ingredients(db, q="클로렐라불가리스")["items"]] == [9102]

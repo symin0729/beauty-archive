@@ -8,6 +8,9 @@
 EWG 등급은 쓰지 않는다(판정처럼 읽힘). 배합 목적·CAS 번호는 seed에 없어 넣지 않는다 (MVP 범위 S9).
 """
 
+import csv
+from pathlib import Path
+
 from sqlalchemy.orm import Session
 
 from backend.common.errors import AppError
@@ -18,34 +21,95 @@ DEFAULT_SIZE = 20
 MAX_SIZE = 50
 FEATURED_COUNT = 4  # 홈 "성분 아카이브" 카드에 넣는 성분 수 (H-8: 2~4건)
 
-# 흔히 부르는 이름 → 성분 사전(KCIA 표준 이름)에서 대신 찾을 말 (12-14, M).
-# 성분 사전에는 "하이알루로닉애씨드"처럼 전성분 표기만 있어 "히알루론산"으로는 안 찾아진다.
-# 검색에만 쓰고 데이터·전성분 연결에는 쓰지 않는다. 낱말 전체가 왼쪽과 같을 때만 (영문은 대소문자 무시).
-# 오른쪽 말은 실제 DB로 확인함. 새로 넣을 때도 DB에 그 말로 찾아지는 성분이 있는지 확인한다.
-COMMON_NAMES: dict[str, list[str]] = {
-    "히알루론": ["하이알루로"],
-    "히알루론산": ["하이알루로"],
-    "히알루론산나트륨": ["소듐하이알루로네이트"],
-    "비타민c": ["아스코빅"],
-    "비타민e": ["토코페"],
-    "비타민a": ["레티"],
-    "비타민b3": ["나이아신"],
-    "비타민b5": ["판테놀"],
-    "시카": ["병풀"],
-    "살리실산": ["살리실릭"],
-    "글리콜산": ["글라이콜릭"],
-    "젖산": ["락틱애씨드"],
-    "산화아연": ["징크옥사이드"],
-    "이산화티타늄": ["티타늄디옥사이드"],
-    "어성초": ["약모밀"],
-    "트라넥삼산": ["트라넥사믹"],
-    "글루타치온": ["글루타티온"],
-}
+# 흔한 이름 짝 목록 (12-14, M): common_names.csv — 성분 2,751개마다 한 줄, "흔한_이름" 칸(| 구분, 없으면 빈칸).
+# 성분 사전에는 "하이알루로닉애씨드"처럼 KCIA 전성분 표기만 있어 "히알루론산"·"구연산"으로는 안 찾아진다.
+# 흔한 이름으로 검색하면 그 줄의 표준 이름으로도 찾는다 (표준 이름을 친 것과 같음: 이름에 그 말이 든 성분도 함께).
+# 전성분 2,751개를 보고 AI가 후보를 만들고 자동 검사함. "확인" 칸은 M·J가 채움 (✅·❌, ❌ 줄은 쓰지 않음).
+# 검색에만 쓰고 데이터·전성분 연결에는 쓰지 않는다. 낱말 전체가 흔한_이름과 같을 때만 (영문은 대소문자 무시).
+# Step 2에서 J 데이터(ingredients.csv 일반명 칸)로 옮길 예정.
+COMMON_NAMES_FILE = Path(__file__).with_name("common_names.csv")
+
+
+def _load_common_names() -> dict[str, list[str]]:
+    names: dict[str, list[str]] = {}
+    with COMMON_NAMES_FILE.open(encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            if row["확인"].strip() == "❌":
+                continue
+            for common in row["흔한_이름"].split("|"):
+                key = common.strip().lower()
+                if key:
+                    names.setdefault(key, []).append(row["표준_이름"].strip())
+    return names
+
+
+COMMON_NAMES: dict[str, list[str]] = _load_common_names()
+
+
+# 자동 바꿈 규칙 (12-14, M): 짝 목록에 없어도 흔한 표기 차이를 KCIA 표준 표기로 바꿔 함께 찾는다.
+# 1) 옛 표기·외래어 표기 차이. 예: 부틸렌글리콜 → 부틸렌글라이콜, 가수분해콜라겐 → 하이드롤라이즈드콜라겐
+SPELLING_RULES: list[tuple[str, str]] = [
+    ("히알루", "하이알루"),
+    ("트리", "트라이"),
+    ("디", "다이"),
+    ("글리콜", "글라이콜"),
+    ("부틸", "뷰틸"),
+    ("에칠", "에틸"),
+    ("메칠", "메틸"),
+    ("메치콘", "메티콘"),  # 디메치콘 → 다이메티콘
+    ("이소", "아이소"),  # 이소프로필 → 아이소프로필
+    ("니아신", "나이아신"),
+    ("시아노", "사이아노"),
+    ("펩티드", "펩타이드"),
+    ("가수분해", "하이드롤라이즈드"),
+    ("수소첨가", "하이드로제네이티드"),
+    ("로스", "로오스"),  # 셀룰로스·트레할로스 → 셀룰로오스·트레할로오스
+    ("코스", "코오스"),  # 글루코스 → 글루코오스
+    ("토스", "토오스"),  # 락토스 → 락토오스
+    ("노스", "노오스"),  # 람노스·만노스 → 람노오스·만노오스
+]
+# 2) "○○산" → "○○익애씨드"·"○○릭애씨드"·"○○애씨드", 줄기 끝이 바뀌는 것은 아래 표대로.
+#    예: 살리실산 → 살리실릭애씨드, 아스코르브산 → 아스코빅애씨드, 히알루론산 → 하이알루로닉애씨드
+ACID_ENDINGS: list[tuple[str, str]] = [
+    ("르브", "빅"),  # 아스코르브산 → 아스코빅애씨드
+    ("르", "릭"),  # 스테아르산 → 스테아릭애씨드
+    ("론", "로닉"),  # 히알루론산 → 하이알루로닉애씨드
+    ("트", "틱"),  # 락트산·팔미트산 → 락틱·팔미틱애씨드
+    ("빈", "빅"),  # 소르빈산 → 소르빅애씨드
+    ("삼", "사믹"),  # 트라넥삼산 → 트라넥사믹애씨드
+]
+# 3) 기름: "○○유"(3글자 이상) → "○○오일"·"○○씨오일". 예: 올리브유 → 올리브오일, 해바라기유 → 해바라기씨오일
+#    ("○○오일" → "○○씨오일"은 녹차오일·녹차씨오일처럼 다른 성분이 섞여 넣지 않음. 필요한 것은 짝 목록에)
+
+
+def _variants(word: str) -> list[str]:
+    """낱말 하나를 찾을 말들: 낱말 그대로 + 짝 목록 + 자동 바꿈 규칙. 결과만 넓어지고 줄지는 않는다.
+
+    규칙은 표준 이름 2,751개를 그대로 검색했을 때 결과가 늘어나는 것이 0개인지 확인했다 (12-14).
+    """
+    found = [word, *COMMON_NAMES.get(word.lower(), [])]
+    for old, new in SPELLING_RULES:
+        found += [v.replace(old, new) for v in found if old in v]
+    for v in list(found):
+        if v.endswith("산") and len(v) >= 3:
+            stem = v[:-1]
+            found += [stem + "익애씨드", stem + "릭애씨드", stem + "애씨드"]
+            found += [stem[: -len(end)] + new + "애씨드" for end, new in ACID_ENDINGS if stem.endswith(end)]
+        if v.endswith("유") and len(v) >= 3:
+            found += [v[:-1] + "오일", v[:-1] + "씨오일"]
+    return list(dict.fromkeys(found))  # 순서 유지, 겹침 제거
 
 
 def _word_groups(q: str | None) -> list[list[str]]:
-    """검색어를 낱말로 나누고, 흔한 이름이면 사전에서 대신 찾을 말을 함께 붙인다."""
-    return [[word, *COMMON_NAMES.get(word.lower(), [])] for word in (q or "").split()]
+    """검색어를 낱말로 나누고, 낱말마다 함께 찾을 말을 붙인다.
+
+    띄어 쓴 검색어가 붙여 쓰면 짝 목록 이름이 되면 한 낱말로 본다. 예: "비타민 C" → "비타민C".
+    """
+    words = (q or "").split()
+    joined = "".join(words)
+    if len(words) > 1 and joined.lower() in COMMON_NAMES:
+        words = [joined]
+    return [_variants(word) for word in words]
 
 
 def _allergen_names(db: Session) -> dict[str, str]:
@@ -76,12 +140,21 @@ def _with_marks(db: Session, cards: list[dict]) -> list[dict]:
 
 def search_ingredients(db: Session, q: str | None = None, page: int = 1, size: int = DEFAULT_SIZE) -> dict:
     """4-23. 검색어의 낱말이 모두 한글·영문 이름이나 다른 표기에 들어 있으면 찾는다.
-    흔히 부르는 이름(COMMON_NAMES, 예: 히알루론산)은 사전 이름(하이알루로…)으로도 찾는다.
+    흔히 부르는 이름(COMMON_NAMES, 예: 히알루론산)과 흔한 표기 차이(SPELLING_RULES·ACID_ENDINGS,
+    예: 살리실산 → 살리실릭애씨드, 부틸렌글리콜 → 부틸렌글라이콜)는 사전 이름으로도 찾는다.
 
     검색어가 없으면 전체 목록(많은 제품에 든 성분부터). 결과가 없어도 오류가 아니다.
     """
     cards, total = repository.search(db, _word_groups(q), size, (page - 1) * size)
     return {"items": _with_marks(db, cards), "total": total, "page": page, "size": size}
+
+
+def matching_ingredient_ids(db: Session, q: str | None, limit: int) -> list[int]:
+    """검색어로 찾은 성분 번호 (4-23과 같은 방식, 많은 제품에 든 성분부터 limit개). 홈 검색 제품 결과에 쓴다."""
+    if not (q or "").split():
+        return []
+    cards, _ = repository.search(db, _word_groups(q), limit, 0)
+    return [c["ingredient_id"] for c in cards]
 
 
 def ingredient_groups(db: Session) -> dict:

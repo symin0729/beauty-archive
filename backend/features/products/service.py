@@ -48,6 +48,25 @@ def search_products(
     return {"items": items, "total": total, "page": page, "size": size}
 
 
+def explore_products(
+    db: Session, q: str, ingredient_ids: list[int], category: str | None = None, page: int = 1, size: int = DEFAULT_SIZE
+) -> dict:
+    """홈 검색(explore) 제품 결과: 4-1처럼 제품명·브랜드로 맞은 제품 + 검색어로 찾은 성분이 전성분에 든 제품.
+
+    제품명·브랜드로 맞은 제품이 먼저. 성분으로만 맞은 제품에는 `matched_ingredient`(전성분에서 가장 앞에 나오는
+    맞은 성분의 표준 이름), 제품명·브랜드로 맞으면 `null`. 성분 번호는 화면이 정해 넘긴다 (많은 제품에 든 성분 몇 개).
+    """
+    words = q.split()
+    items, total = repository.search_with_ingredients(
+        db, words, ingredient_ids, (category or "").strip() or None, size, (page - 1) * size
+    )
+    only_ing = [i["product_id"] for i in items if not i["name_match"]]
+    matched = repository.select_first_matched_ingredients(db, only_ing, ingredient_ids)
+    for item in items:
+        item["matched_ingredient"] = None if item.pop("name_match") else matched.get(item["product_id"])
+    return {"items": items, "total": total, "page": page, "size": size}
+
+
 def get_summaries(db: Session, product_ids: list[int]) -> list[dict]:
     """번호 순서대로 제품 카드 정보 (ProductSummary). 없는 번호는 빠진다."""
     found = repository.select_summaries(db, product_ids)

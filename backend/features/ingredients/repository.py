@@ -25,11 +25,15 @@ def search(db: Session, word_groups: list[list[str]], limit: int, offset: int) -
         ors = []
         for m, word in enumerate(group):
             key = f"w{n}_{m}"
+            # 띄어쓰기·붙임표(-)는 무시하고도 비교: "베타글루칸" = "베타-글루칸", "클로렐라불가리스" = "클로렐라 불가리스"
             ors.append(
                 f"i.standard_name LIKE :{key} ESCAPE '\\' OR i.english_name LIKE :{key} ESCAPE '\\' "
-                f"OR i.aliases LIKE :{key} ESCAPE '\\'"
+                f"OR i.aliases LIKE :{key} ESCAPE '\\' "
+                f"OR REPLACE(REPLACE(i.standard_name, ' ', ''), '-', '') LIKE :{key}n ESCAPE '\\' "
+                f"OR REPLACE(REPLACE(COALESCE(i.aliases, ''), ' ', ''), '-', '') LIKE :{key}n ESCAPE '\\'"
             )
             params[key] = _like(word)
+            params[key + "n"] = _like(word.replace(" ", "").replace("-", ""))
         where.append("(" + " OR ".join(ors) + ")")
     cond = " WHERE " + " AND ".join(where) if where else ""
     total = db.execute(text(f"SELECT COUNT(*) FROM ingredient i{cond}"), params).scalar_one()

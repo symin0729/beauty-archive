@@ -32,6 +32,7 @@ DETAIL_TEMPLATE = "features/products/detail.html"
 PURPOSES = ("vanity", "replace", "compare", "explore")
 HOME_SIZE = 24  # 홈 "등록된 제품 둘러보기" 개수 (H-6: 20~24건)
 HOME_INGREDIENT_SIZE = 4  # 홈 검색 결과 위에 보여 주는 성분 수 (S9)
+HOME_PRODUCT_INGREDIENT_LIMIT = 10  # 홈 검색 제품 결과에 쓰는 성분 수 (많은 제품에 든 순서, 12-14 실제 DB로 정함)
 COMPARE_MAX = 3  # 기준 포함 최대 3개 (화면설계서 8-9)
 
 
@@ -97,9 +98,14 @@ def search_page(
                 picked.append(pid)
 
     # 검색 전에는 전체 카탈로그를 나열하지 않는다. 화장대 목록과 검색 결과를 구분한다.
-    result = service.search_products(
-        db, q=q or None, category=category, page=page, size=service.DEFAULT_SIZE
-    ) if q or category else {"items": [], "total": 0, "page": page, "size": service.DEFAULT_SIZE}
+    # 홈 검색(explore)은 검색어로 찾은 성분이 든 제품도 함께 (S9): "히알루론산" → 소듐하이알루로네이트 든 제품
+    if purpose == "explore" and q:
+        ingredient_ids = ingredients_service.matching_ingredient_ids(db, q, HOME_PRODUCT_INGREDIENT_LIMIT)
+        result = service.explore_products(db, q, ingredient_ids, category=category, page=page)
+    elif q or category:
+        result = service.search_products(db, q=q or None, category=category, page=page, size=service.DEFAULT_SIZE)
+    else:
+        result = {"items": [], "total": 0, "page": page, "size": service.DEFAULT_SIZE}
     keep = {"purpose": purpose, "q": q, "category": category,
             "routine_type": routine_type if purpose == "replace" else None}
     compare_keep = {"base_product_id": base_product_id, "product_ids": picked} if purpose == "compare" else {}
