@@ -152,3 +152,25 @@ def test_ingredient_detail_html_page_rendering(guest_client, archive_data):
     assert "데일리 밸런싱 토너" in html
     assert "컨디션 케어 앰플" in html
     assert "제품 상세 보기" in html
+
+    # 추정 정보 안내 문구 표시 검증
+    notice = "추정 표기는 제품 보고 내용을 바탕으로 연결한 결과이며, 식약처가 해당 성분의 기능성을 별도로 인정했다는 의미는 아닙니다."
+    assert notice in html
+
+
+def test_ingredient_detail_definition_separated_from_formulation(guest_client, archive_data):
+    """성분 정의(kcia_definition)는 기본 정보의 '기원 및 정의'에 표시되고, 배합목적은 빈 상태 안내 유지."""
+    res = guest_client.get("/ingredients/20")  # 스쿠알란 (오일류, kcia_definition 있음, 배합목적 없음)
+    assert res.status_code == 200
+    html = res.text
+
+    # 기본 정보 영역에 '기원 및 정의' 라벨과 정의 텍스트 노출
+    assert "기원 및 정의" in html
+    assert "스쿠알렌에 수소를 첨가한 탄화수소이다." in html
+
+    # 배합목적 영역에는 빈 상태 문구 노출
+    assert "현재 등록된 배합목적 정보가 없습니다." in html
+
+    # 추정 정보가 없으므로 추정 안내 문구 미노출
+    notice = "추정 표기는 제품 보고 내용을 바탕으로 연결한 결과이며, 식약처가 해당 성분의 기능성을 별도로 인정했다는 의미는 아닙니다."
+    assert notice not in html

@@ -7,11 +7,17 @@
 {% block page_title %}홈{% endblock %}
 {% block content %}
 <div class="home-container">
-  {# 1. 중앙 통합 검색창 (A안) #}
+  {# 1. 중앙 통합 검색창 #}
   <section class="home-search-section" aria-label="제품 및 성분 검색">
     <form method="get" action="/search" class="home-search-form">
       <input type="hidden" name="purpose" value="explore">
       <div class="home-search-box">
+        <button type="submit" class="home-search-submit-btn" aria-label="검색" title="검색">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#356AE6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.5"/>
+            <line x1="15.5" y1="15.5" x2="20.5" y2="20.5"/>
+          </svg>
+        </button>
         <label for="home-search-input" class="sr-only">제품명, 브랜드, 성분을 검색해 보세요</label>
         <input 
           id="home-search-input" 
@@ -20,12 +26,6 @@
           placeholder="제품명, 브랜드, 성분을 검색해 보세요" 
           autocomplete="off"
         >
-        <button type="submit" class="home-search-submit-btn" aria-label="검색" title="검색">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2" fill="none"/>
-            <path d="m16 16 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-        </button>
       </div>
     </form>
   </section>
@@ -237,7 +237,6 @@
     <div class="home-product-scroll" role="region" aria-label="제품 가로 스크롤 목록">
       {% for p in items %}
       <article class="home-product-card-scroll">
-        <div class="home-card-badge">{{ ui.category_name(p.category) }}</div>
         <div class="home-card-img-wrap">
           <img 
             class="home-card-img" 
@@ -246,6 +245,9 @@
             loading="lazy"
             onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'"
           >
+          {% if p.category and ui.category_name(p.category) %}
+          <span class="home-card-img-badge">{{ ui.category_name(p.category) }}</span>
+          {% endif %}
         </div>
         <div class="home-card-info">
           <span class="home-card-brand">{{ p.brand }}</span>

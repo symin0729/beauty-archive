@@ -74,6 +74,13 @@
 **태그 B(원료적 효능) 표시 결정 (12-14, H-9)**
 - [x] `docs/planning/06_tag-b-display.md` 5장 결정 기록 H 칸 4개 모두 👍 찬성 기록 (M 의견과 동일) 및 백엔드 요청(H-9) 등록
 
+**성분 아카이브 S-09·S-10 최종 보완 및 점검 (12-15)**
+- [x] 성분 정의와 배합목적 분리 (`kcia_definition` 성분 기본정보 '기원 및 정의' 행 이동, 배합목적 순수성 보장)
+- [x] 트랙 A 식약처 보고 기능성 영역 내 추정(`is_estimated`) 정보 법적 고지 안내 문구 추가
+- [x] 식약처 기능성 정보 검증 상태(`is_verified`) 전수 점검 완료 (1,423건 100% verified 확인)
+- [x] Git 변경 이력 점검, 단위 테스트 2건 추가 및 전체 225개 테스트 통과 검증
+
+
 ---
 
 ## 3. 화면설계서를 고칠 때
@@ -256,6 +263,10 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 날짜 | 작업명 | 수정 파일 | 주요 변경 내용 | 테스트 결과 | Git 상태 | 다른 담당자가 알아야 할 사항 |
 |---|---|---|---|---|---|---|
+| 12-15 | S-09·S-10 최종 보완: 성분 정의·배합목적 분리('기원 및 정의' 행 이동), 트랙 A 추정 정보 안내 문구 추가 및 식약처 기능성 검증상태 전수확인 | `frontend/features/ingredients/detail.html`<br>`frontend/assets/css/app.css`<br>`tests/features/ingredients/test_ingredient_archive.py`<br>`docs/team/H_프론트엔드.md` | • **성분 정의와 배합목적 분리**: `detail.html` 성분 상세에서 `kcia_definition`을 배합목적 영역에서 성분 기본 정보 영역의 '기원 및 정의' 행(`.definition-row`)으로 이동. 배합목적 영역은 실제 `formulation_purposes`만 노출(없을 경우 안내 처리). `app.css`에 `.definition-row` 반응형 스타일 추가.<br>• **추정 정보 안내 문구 추가**: 트랙 A 식약처 보고 기능성 영역에 `is_estimated` 존재 시 법적 성격 안내 문구("추정 표기는 제품 보고 내용을 바탕으로 연결한 결과이며, 식약처가 해당 성분의 기능성을 별도로 인정했다는 의미는 아닙니다.") 표시 및 `.track-estimated-notice` 스타일 추가.<br>• **식약처 기능성 검증 상태 확인**: DB 및 시드 데이터(`functional_claims.csv`) 전수 조사(총 1,423건 100% verified, 확정 56건, 추정 1,367건)로 미검증 정보 노출 없음 확인. repository 쿼리 필터 추가 건은 M과 협의 사항으로 정리.<br>• **테스트**: 성분 정의 분리 및 추정 안내 문구 단위 테스트 2건 추가, 전체 225개 테스트 100% 통과 유지. | `.\.venv\Scripts\python -m pytest` (225 통과) | Push 완료 | **M**: 트랙 A 기능성 정보는 현재 전수 verified(100%) 상태이나, 향후 미검증 데이터 대비 repository 쿼리 `is_verified` 필터 동기화 여부 검토 요청 |
+| 12-15 | 홈 배너 인디케이터 카드 내부 일체화 및 CSS 캐시 갱신(?v=20261215-01)으로 제품 카드 뱃지 반영 | `frontend/base.html`<br>`frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css` | • 피그마 시안(Frame.png) 기준: 배너 인디케이터 도트 위치를 카드 바깥 하단에서 배너 카드 내부 좌측 하단(`bottom: 14px; left: 20px`)으로 일체화하고 카드 하단 여백 및 비활성 도트 색상 정돈.<br>• `base.html` 스타일시트 캐시 버전을 `?v=20261215-01`로 갱신하여 브라우저에서 올리브영 스타일 반투명 카테고리 뱃지가 즉시 노출되도록 브라우저 캐시 무효화 완료.<br>• 전체 225개 테스트 100% 통과 유지. | `.\.venv\Scripts\pytest` (225 통과) | Push 완료 | 없음 |
+| 12-14 | 올리브영·화해 스타일 하단 탭 내비게이션 슬림화 및 상단 구분선 제거 (높이 56px·border-top 제거·하단 밀착·간격 2.5px) | `frontend/assets/css/app.css`<br>`docs/planning/02_screen-design.md`<br>`tests/features/home/test_home_header.py` | • 하단 탭 세로폭(높이)을 56px로 슬림화하고 상단 구분선(`border-top: none;`)을 제거하여 화면 하단에 가볍고 일체감 있게 밀착.<br>• 내부 패딩(`padding: 2px 0 3px`) 및 간격(`gap: 2.5px`)으로 시각적 무게 중심 하단 안정화.<br>• 아이콘 20px, 선두께 1.7px, 라벨 10.5px, 4개 탭 균등 분할 및 48×48px 최소 터치 타깃 100% 보존.<br>• 단위 테스트 9개 통과. | `.\.venv\Scripts\pytest` (9 통과) | Push 완료 | 없음 |
+| 12-14 | 홈 화면(S-00-H) 둘러보기 카드 이미지 우측 하단 올리브영 스타일 반투명 카테고리 뱃지 적용 | `frontend/features/home/home.html`<br>`frontend/assets/css/app.css`<br>`tests/features/home/test_home_header.py` | • 홈 둘러보기 카드 이미지 래퍼(`.home-card-img-wrap`) 우측 하단에 컴팩트 반투명 뱃지(`.home-card-img-badge`, `rgba(31, 33, 32, 0.68)` + blur) 적용.<br>• 실제 유효 카테고리(`p.category`) 데이터 존재 시에만 조건부 렌더링 (가짜 정보 배제).<br>• 타 화면 공통 카드 격리 유지 및 전체 223개 테스트 100% 통과. | `.\.venv\Scripts\pytest` (223 통과) | Push 완료 | 없음 |
 | 12-14 | 화면설계서 v4.4 최신화 (성분 아카이브 S-09·S-10, 태그 B 근거·SPF/PA/보고번호, 고시 성분 기준 갱신 - M-19, M-20, M-21, J-3) | `docs/planning/02_screen-design.md`<br>`docs/team/H_프론트엔드.md` | • 화면설계서 v4.4 갱신: S-09(성분 아카이브) 및 S-10(성분 상세) 사양 신설(8-13, 8-14, M-19).<br>• 제품 간 비교 표(S-03-1) 내 태그 B(원료적 효능) 검토 완료(verified) 항목 및 문헌 근거(evidences) 아코디언·SPF/PA/보고번호 반영(M-20, J-3).<br>• 기능성 고시 성분 식약처 주성분 기준(28개) 동기화(M-21, 공통규칙 2.5).<br>• 요청함 H-7 '끝남' 정리 완료. | `.\.venv\Scripts\pytest` (220 통과) | 미커밋 | **M, J**: M-19, M-20, M-21, J-3 화면설계서 v4.4 및 요청함 반영 완료 |
 | 12-14 | 성분 아카이브(S-09, S-10) 화면 구현, 카테고리 필터링 및 트랙 A·B 상세 연동 (M-19) | `frontend/features/ingredients/search.html`<br>`frontend/features/ingredients/detail.html`<br>`backend/features/ingredients/*`<br>`tests/features/ingredients/test_ingredient_archive.py` | • 성분 검색/목록(search.html) 및 상세(detail.html) 신규 템플릿 구현.<br>• 카테고리 칩 필터(전체, 기능성, 알레르기, 오일류) 및 상세 CAS 번호, 트랙 A 보고 내역, 트랙 B(verified) 문헌 근거 아코디언 연동.<br>• 전체 220개 테스트 100% 통과. | `.\.venv\Scripts\pytest` (220 통과) | PR 생성 | **M, J**: M-19 성분 조회 화면 및 트랙 A·B 상세 연동 완료 |
 | 12-14 | 하단 탭 네비게이션 최종 시안 반영 (Outline SVG 4종, 68px/Safe Area 분리, #356AE6/#858B95) | `frontend/base.html`<br>`frontend/assets/css/app.css`<br>`frontend/features/profile/me.html` | • 최종 시안 기준 미니멀 Outline SVG 4종(홈, 화장대, 통합 분석, 마이 아카이브 프로필) 교체.<br>• 네비게이션 콘텐츠 높이 68px 고정 및 기기별 Safe Area 인셋 별도 분리 적용.<br>• 4개 탭 97.5px 균등 분할(flex: 1, width: 25%), 아이콘 22px, 텍스트 11px, 간격 5px 정렬 최적화.<br>• 활성 색상 #356AE6, 비활성 색상 #858B95, 상단 보더 #ECEEF2 적용 및 기존 텍스트 밑줄 제거.<br>• 기존 라우트/키보드 감지 동작 100% 보존 및 전체 220개 테스트 통과. | `.\.venv\Scripts\pytest` (220 통과) | PR 생성 | **공통**: 하단 네비게이션 최종 시안 규격 반영 완료. 기존 라우트 계약 및 기능 변경 없음. |

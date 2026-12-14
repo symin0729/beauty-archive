@@ -89,6 +89,15 @@
           {% endif %}
         </div>
       </div>
+
+      {% if kcia_definition %}
+      <div class="info-row definition-row">
+        <span class="info-label">기원 및 정의</span>
+        <div class="info-value-definition">
+          <p class="definition-text">{{ kcia_definition }}</p>
+        </div>
+      </div>
+      {% endif %}
     </div>
   </section>
 
@@ -101,13 +110,6 @@
         {% for purpose in formulation_purposes %}
         <span class="badge badge-formulation">{{ purpose }}</span>
         {% endfor %}
-      </div>
-    {% elif kcia_definition %}
-      <div class="formulation-definition-box">
-        <div class="formulation-badges-wrap">
-          <span class="badge badge-formulation">기원 및 정의</span>
-        </div>
-        <p class="definition-text">{{ kcia_definition }}</p>
       </div>
     {% else %}
       <div class="empty-inline-notice">
@@ -145,6 +147,15 @@
         <p class="track-description">
           관련 성분: {{ ing.standard_name }} · 확인된 기능성 분류
         </p>
+
+        {% set has_estimated = track_a | selectattr("is_estimated") | list | length > 0 %}
+        {% if has_estimated %}
+        <div class="track-estimated-notice">
+          <p class="estimated-notice-text">
+            추정 표기는 제품 보고 내용을 바탕으로 연결한 결과이며, 식약처가 해당 성분의 기능성을 별도로 인정했다는 의미는 아닙니다.
+          </p>
+        </div>
+        {% endif %}
       {% elif ing.is_functional_ingredient %}
         <div class="track-chips-wrap">
           <span class="claim-chip">식약처 기능성 고시 성분</span>

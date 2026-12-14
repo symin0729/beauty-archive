@@ -421,7 +421,7 @@ details.disclosure[open] summary {
   --radius-card: 16px;
   --radius-btn: 12px;
   --radius-badge: 6px;
-  --tab-content-height: 68px;
+  --tab-content-height: 56px;
   --tab-height: calc(var(--tab-content-height) + env(safe-area-inset-bottom, 0px));
 }
 
@@ -452,11 +452,11 @@ a, button, input, summary {
 }
 
 .page {
-  padding: 20px 24px calc(92px + env(safe-area-inset-bottom, 0px));
+  padding: 20px 24px calc(76px + env(safe-area-inset-bottom, 0px));
 }
 
 .page-container:has(.bottom-action-bar.with-tab) .page {
-  padding-bottom: calc(178px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(164px + env(safe-area-inset-bottom, 0px));
 }
 
 .page-container:has(.bottom-action-bar:not(.with-tab)) .page {
@@ -468,7 +468,7 @@ a, button, input, summary {
   align-items: center;
   height: 64px;
   min-height: 64px;
-  padding: 0 24px;
+  padding: 0 20px;
   background: #FFFFFF;
   border-bottom: 1px solid var(--color-border);
   position: relative;
@@ -485,15 +485,100 @@ a, button, input, summary {
 }
 
 .brand-strip .brand-symbol {
-  width: 32px;
-  height: 26px;
+  width: 34px;
+  height: 23px;
   object-fit: contain;
 }
 
 .brand-strip .brand-wordmark-image {
-  width: 144px;
+  width: 140px;
   height: auto;
   display: block;
+}
+
+/* 홈 화면(S-00-H) 전용 헤더: 햄버거 메뉴(좌), 완벽한 화면 중앙 로고, 우측 여백 */
+.brand-strip-home {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  min-height: 64px;
+  padding: 0 20px;
+  background: #FFFFFF;
+  border-bottom: 1px solid var(--color-border);
+  z-index: 60;
+}
+
+.home-hamburger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: -8px;
+  color: #1F2120;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  text-decoration: none;
+  cursor: pointer;
+  z-index: 2;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.home-hamburger-btn:hover {
+  background-color: rgba(0, 0, 0, 0.04);
+}
+
+.home-hamburger-btn:active {
+  background-color: rgba(0, 0, 0, 0.08);
+}
+
+.home-hamburger-btn svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.brand-strip-home .brand-logo-link {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  text-decoration: none;
+  z-index: 1;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+
+.brand-strip-home .brand-symbol {
+  width: 38px;
+  height: 26px;
+  object-fit: contain;
+  display: block;
+}
+
+.app-shell .brand-strip-home .brand-wordmark-image,
+.brand-strip-home .brand-wordmark-image {
+  width: 140px;
+  height: auto;
+  display: block !important;
+}
+
+.brand-strip-spacer {
+  width: 44px;
+  height: 44px;
+  margin-right: -8px;
+  visibility: hidden;
+  pointer-events: none;
+  flex-shrink: 0;
 }
 
 .page-header-root {
@@ -673,7 +758,7 @@ a, button, input, summary {
   height: var(--tab-height);
   min-height: var(--tab-height);
   background-color: #FFFFFF;
-  border-top: 1px solid #ECEEF2;
+  border-top: none;
   display: flex;
   align-items: stretch;
   z-index: 100;
@@ -682,34 +767,45 @@ a, button, input, summary {
 }
 
 .tab-item {
-  flex: 1;
+  flex: 1 1 0;
   width: 25%;
-  min-width: 0;
-  height: var(--tab-content-height, 68px);
+  max-width: 25%;
+  min-width: 48px;
+  min-height: 48px;
+  height: var(--tab-content-height, 56px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-decoration: none;
   color: #858B95;
-  font-size: 11px;
-  line-height: 1.2;
+  font-size: 10.5px;
+  line-height: 1.15;
   font-weight: 500;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.2px;
   transition: color 0.15s ease;
-  gap: 5px;
+  gap: 2.5px;
+  padding: 2px 0 3px;
+  box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
 }
 
 .tab-item svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.85;
+  stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
   flex-shrink: 0;
+  display: block;
+}
+
+.tab-item .tab-label {
+  display: block;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .tab-item.active {
@@ -1934,18 +2030,54 @@ a, button, input, summary {
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 44px;
-  background: #FFFFFF;
-  border: 1.5px solid #E2E4EB;
+  height: 50px;
+  min-height: 50px;
+  background: #F4F5F9;
+  border: 1px solid #E2E5EE;
   border-radius: 9999px;
-  padding: 0 6px 0 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  padding: 0 16px 0 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .home-search-box:focus-within {
+  background: #FFFFFF;
   border-color: var(--color-action, #356AE6);
   box-shadow: 0 0 0 3px rgba(53, 106, 230, 0.12);
+}
+
+.home-search-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  border: none;
+  background: transparent;
+  color: #356AE6;
+  border-radius: 50%;
+  cursor: pointer;
+  padding: 0;
+  margin: 0 6px 0 0;
+  flex-shrink: 0;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+}
+
+.home-search-submit-btn:hover {
+  opacity: 0.85;
+  transform: scale(1.05);
+}
+
+.home-search-submit-btn:active {
+  transform: scale(0.95);
+}
+
+.home-search-submit-btn svg {
+  width: 20px;
+  height: 20px;
+  display: block;
 }
 
 .home-search-box input[type="search"] {
@@ -1953,7 +2085,7 @@ a, button, input, summary {
   border: none;
   outline: none;
   background: transparent;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.4;
   color: var(--color-text);
   font-family: inherit;
@@ -1970,39 +2102,7 @@ a, button, input, summary {
 
 .home-search-box input[type="search"]::placeholder {
   color: #8C919D;
-}
-
-.home-search-submit-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  min-height: 32px;
-  border: none;
-  background: var(--color-action, #356AE6);
-  color: #FFFFFF;
-  border-radius: 50%;
-  cursor: pointer;
-  padding: 0;
-  flex-shrink: 0;
-  margin-left: 8px;
-  transition: background-color 0.15s ease, transform 0.1s ease;
-}
-
-.home-search-submit-btn:hover {
-  background: var(--color-action-hover, #2854BF);
-  transform: scale(1.04);
-}
-
-.home-search-submit-btn:active {
-  transform: scale(0.96);
-}
-
-.home-search-submit-btn svg {
-  width: 16px;
-  height: 16px;
+  font-size: 14.5px;
 }
 
 /* 2. 메인 배너 캐러셀 (4대 핵심 주제) */
@@ -2046,8 +2146,8 @@ a, button, input, summary {
   position: relative;
   overflow: hidden;
   border-radius: 20px;
-  padding: 22px 20px;
-  min-height: 186px;
+  padding: 22px 20px 38px 20px;
+  min-height: 194px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2146,13 +2246,18 @@ a, button, input, summary {
   height: 100%;
 }
 
-/* 캐러셀 인디케이터 */
+/* 캐러셀 인디케이터 (피그마 Frame.png 시안 기준 카드 내부 하단 좌측 정돈) */
 .home-carousel-controls {
+  position: absolute;
+  bottom: 14px;
+  left: 20px;
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  margin-top: 10px;
-  padding: 0 20px;
+  margin-top: 0;
+  padding: 0;
+  pointer-events: auto;
 }
 
 .home-carousel-dots {
@@ -2162,12 +2267,12 @@ a, button, input, summary {
 }
 
 .home-carousel-dot {
-  width: 7px;
-  height: 7px;
-  min-width: 7px;
-  min-height: 7px;
+  width: 6px;
+  height: 6px;
+  min-width: 6px;
+  min-height: 6px;
   border-radius: 9999px;
-  background: #D1D5DB;
+  background: rgba(118, 102, 145, 0.28);
   border: none;
   padding: 0;
   cursor: pointer;
@@ -2175,7 +2280,7 @@ a, button, input, summary {
 }
 
 .home-carousel-dot.is-active {
-  width: 22px;
+  width: 20px;
   background: var(--color-action, #356AE6);
   border-radius: 9999px;
 }
@@ -2350,6 +2455,7 @@ a, button, input, summary {
 }
 
 .home-card-img-wrap {
+  position: relative;
   width: 100%;
   height: 116px;
   background: #FFFFFF;
@@ -2366,6 +2472,31 @@ a, button, input, summary {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* 올리브영 스타일 홈 콘텐츠 이미지 우측 하단 반투명 정보 뱃지 */
+.home-card-img-badge {
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 19px;
+  padding: 0 6px;
+  background: rgba(31, 33, 32, 0.68);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  color: #FFFFFF;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.2px;
+  border-radius: 4px;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
 }
 
 .home-card-info {
@@ -3354,28 +3485,41 @@ a, button, input, summary {
 .brand-strip-actions {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   margin-left: auto;
+  flex-shrink: 0;
 }
 
 .mobile-search-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  color: #505562;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin-right: -8px;
+  color: #1F2120;
+  background: transparent;
+  border: none;
   border-radius: 8px;
   text-decoration: none;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.mobile-search-link:hover {
+  background-color: rgba(0, 0, 0, 0.04);
+}
+
+.mobile-search-link:active {
+  background-color: rgba(0, 0, 0, 0.08);
 }
 
 .mobile-search-link svg {
   width: 22px;
   height: 22px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
+  display: block;
 }
 
 /* 비교 표 전성분 강조 (M-9) */
@@ -4498,6 +4642,24 @@ a, button, input, summary {
   color: #334155;
 }
 
+/* 기원 및 정의 */
+.info-row.definition-row {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.info-row.definition-row .info-label {
+  width: 100%;
+}
+
+.info-row.definition-row .info-value-definition {
+  width: 100%;
+}
+
+.info-row.definition-row .definition-text {
+  margin: 0;
+}
+
 /* 배합목적 */
 .formulation-badges-wrap {
   display: flex;
@@ -4623,6 +4785,22 @@ a, button, input, summary {
   font-size: 12.5px;
   color: #64748B;
   line-height: 1.45;
+}
+
+.track-estimated-notice {
+  margin-top: 4px;
+  padding: 10px 12px;
+  background-color: #F8FAFC;
+  border: 1px dashed #CBD5E1;
+  border-radius: 8px;
+}
+
+.estimated-notice-text {
+  font-size: 12px;
+  color: #64748B;
+  line-height: 1.45;
+  margin: 0;
+  word-break: keep-all;
 }
 
 /* 트랙 B 아이템 & 아코디언 */
