@@ -166,37 +166,45 @@
   }
 }
 
-/* 카테고리와 입력칸을 하나의 검색창으로 묶고 바로 아래에 상품을 펼친다. */
-.app-shell .search-combobox { position: relative; display: block; width: 100%; max-width: 760px; margin-bottom: 24px; }
-.integrated-search-field { display: flex; align-items: center; width: 100%; min-height: 52px; border: 1px solid #CDCED6; border-radius: 12px; background: #FFFFFF; }
-.integrated-search-field:focus-within { border-color: var(--color-action); box-shadow: 0 0 0 2px rgba(53, 106, 230, 0.12); }
-.integrated-search-field select { flex: 0 0 104px; width: 104px; min-width: 0; min-height: 48px; height: 48px; margin-left: 8px; padding: 0 6px; border: 0; border-right: 1px solid var(--color-border); background: transparent; color: #505562; font: inherit; font-size: 13px; }
-.app-shell .search-combobox input[type="search"] { flex: 1; width: 0; min-width: 0; height: 50px; padding: 0 12px; border: 0; border-radius: 0; background: transparent; color: var(--color-text); font: inherit; font-size: 16px; outline: none; }
-.app-shell .search-combobox button[type="submit"] { flex: 0 0 48px; width: 48px; height: 48px; min-height: 48px; margin-right: 2px; padding: 12px; color: var(--color-action); background: transparent; border-radius: 8px; }
-.integrated-search-field button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-.product-search-panel { position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 70; max-height: 560px; overflow-y: auto; overscroll-behavior: contain; padding: 16px; border: 1px solid #DFDFE5; border-radius: 14px; background: #FFFFFF; box-shadow: 0 12px 32px #20202F14; }
-.product-search-panel[hidden] { display: none; }
-.app-shell .product-search-panel .product-list { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.product-search-panel .search-result { padding: 12px; margin: 0; }
-.product-search-panel .section-heading { margin: 0 0 12px; }
-.product-search-panel .section-heading h3 { font-size: 14px; }
-.product-search-panel .search-result .card-footer { border: 0; padding-top: 8px; margin-top: 6px; }
-.product-search-panel .product-card { margin-bottom: 0; }
-.product-search-panel .empty-state { padding: 28px 8px; }
-.product-search-panel .empty-state p { font-size: 16px; }
-.product-search-panel .compare-basket { padding: 12px; margin-bottom: 16px; }
-.product-search-panel .basket-item { min-height: 38px; padding-top: 0; }
+/* ─── 제품 검색 화면 반응형 레이아웃 (H 담당: S-01-1 모바일 2열 및 자연스러운 페이지 스크롤) ─── */
+.product-search-panel {
+  position: static;
+  display: block;
+  width: 100%;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+.product-search-panel[hidden] {
+  display: none;
+}
+
+/* 상품 그리드: 모바일 2열, 태블릿 3열, 데스크톱 4열 */
+.app-shell .product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+@media (min-width: 600px) and (max-width: 899px) {
+  .app-shell .product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+@media (min-width: 900px) {
+  .app-shell .product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
 .compare-selection { max-width: 760px; }
 .compare-selection .section-heading { margin-top: 0; }
 .compare-selection h2 { font-size: 16px; }
-@media (min-width: 900px) {
-  .app-shell .product-search-panel .product-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 360px) {
-  .integrated-search-field select { flex-basis: 86px; width: 86px; margin-left: 4px; font-size: 12px; }
-  .app-shell .search-combobox input[type="search"] { padding-inline: 8px; }
-  .product-search-panel { padding: 12px; }
-}
 
 /* 모바일 최상위 제목을 심볼 옆으로 올려 상단을 한 줄로 묶는다. */
 .mobile-header-title { display: none; }
@@ -215,8 +223,7 @@
 .table-hint { font-size: 12px; color: #626773; margin-bottom: 14px; }
 @media (min-width: 900px) { .table-hint { display: none; } }
 
-/* 상품 추가 버튼은 검색 실행 버튼과 별개의 동작이다. */
-.app-shell .search-combobox .search-result button[data-add-to-vanity] { width: auto; flex: none; min-height: 48px; height: 48px; margin: 0; padding: 0 16px; background: #fff; color: #363346; border: 1px solid #D8D7E0; font-size: 13px; border-radius: 12px; }
+
 #owned-products { scroll-margin-top: 72px; }
 .owned-routines { margin-top: 10px; }
 

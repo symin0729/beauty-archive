@@ -83,7 +83,7 @@
    - `GET /ingredients` (성분 사전 및 고시 성분 목록 페이지)
    - `GET /ingredients/{ingredient_id}` 또는 `GET /ingredients?q={name}` (성분 상세 정보)
 2. **데이터 계약 및 응답 스키마 정의**:
-   - 성분 국문명(`name_ko`), 영문명(`name_en`), EWG 등급(`ewg_grade`), 배합 목적(`purpose`), 식약처 고시 기능성 여부(`functional_type`: 미백/주름/자외선 등), 알레르기 유발 주의 성분 여부(`is_allergen`).
+   - 성분 국문명(`name_ko`), 영문명(`name_en`), 배합 목적(`purpose`), 식약처 고시 기능성 여부(`functional_type`: 미백/주름/자외선 등), 알레르기 유발 주의 성분 여부(`is_allergen`).
 3. **홈 템플릿 컨텍스트 연계**:
    - 홈 화면 성분 아카이브 카드에 최신/주요 성분 2~4건을 동적으로 바인딩할 수 있도록 `home_pages.py` (또는 `products/pages.py`의 `home_page`)의 템플릿 context에 `featured_ingredients` 리스트 전달 검토.
 
