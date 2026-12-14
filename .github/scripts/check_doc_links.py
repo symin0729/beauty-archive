@@ -51,7 +51,8 @@ DOC_NAMES: dict[str, str] = {
 
 
 def run_git(*args: str) -> str:
-    out = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+    # core.quotepath=false: 한글 파일 이름을 "\355..."로 바꾸지 않고 그대로 받는다 (GitHub 검사 컴퓨터는 기본값이 바꿈)
+    out = subprocess.run(["git", "-c", "core.quotepath=false", *args], cwd=ROOT, capture_output=True, text=True)
     if out.returncode != 0:
         raise RuntimeError(out.stderr.strip() or f"git {' '.join(args)} 실패")
     return out.stdout
