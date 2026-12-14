@@ -421,7 +421,8 @@ details.disclosure[open] summary {
   --radius-card: 16px;
   --radius-btn: 12px;
   --radius-badge: 6px;
-  --tab-height: calc(68px + env(safe-area-inset-bottom, 0px));
+  --tab-content-height: 68px;
+  --tab-height: calc(var(--tab-content-height) + env(safe-area-inset-bottom, 0px));
 }
 
 html {
@@ -670,48 +671,53 @@ a, button, input, summary {
   width: 100%;
   max-width: 480px;
   height: var(--tab-height);
+  min-height: var(--tab-height);
   background-color: #FFFFFF;
-  border-top: 1px solid #ECEBF0;
+  border-top: 1px solid #ECEEF2;
   display: flex;
-  justify-content: space-around;
-  align-items: center;
+  align-items: stretch;
   z-index: 100;
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: #FFFFFF;
+  box-sizing: border-box;
 }
 
 .tab-item {
   flex: 1;
-  height: 100%;
+  width: 25%;
+  min-width: 0;
+  height: var(--tab-content-height, 68px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-decoration: none;
-  color: #626773;
+  color: #858B95;
   font-size: 11px;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.3px;
   transition: color 0.15s ease;
   gap: 5px;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .tab-item svg {
-  width: 21px;
-  height: 21px;
+  width: 22px;
+  height: 22px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.65;
+  stroke-width: 1.85;
   stroke-linecap: round;
   stroke-linejoin: round;
+  flex-shrink: 0;
 }
 
 .tab-item.active {
-  color: var(--color-action);
-  font-weight: 700;
+  color: #356AE6;
+  font-weight: 600;
 }
 
 .tab-item.active .tab-label {
-  border-bottom: 2px solid var(--color-action);
-  padding-bottom: 2px;
   border: 0;
   padding: 0;
 }
@@ -3979,3 +3985,919 @@ a, button, input, summary {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* ==========================================================================
+   성분 아카이브 (Ingredient Archive: S-09, S-10) 스타일
+   ========================================================================== */
+
+/* 1. 컨테이너 & 헤더 영역 */
+.ingredient-archive-container,
+.ingredient-detail-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+/* 2. 검색창 (S-09) */
+.ingredient-search-section {
+  width: 100%;
+}
+
+.ingredient-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background-color: #F1F4F9;
+  border: 1px solid #E2E8F0;
+  border-radius: 24px;
+  padding: 0 16px;
+  height: 48px;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.ingredient-search-box:focus-within {
+  border-color: var(--brand-primary);
+  background-color: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(53, 106, 230, 0.12);
+}
+
+.search-leading-icon {
+  display: flex;
+  align-items: center;
+  color: #356AE6;
+  margin-right: 10px;
+  flex-shrink: 0;
+}
+
+.ingredient-search-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 14.5px;
+  font-family: inherit;
+  color: var(--color-text);
+  outline: none;
+  width: 100%;
+}
+
+.ingredient-search-input::placeholder {
+  color: #94A3B8;
+  font-size: 14px;
+}
+
+.ingredient-search-clear {
+  background: transparent;
+  border: none;
+  color: #94A3B8;
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  margin-left: 6px;
+}
+
+.ingredient-search-clear:hover {
+  color: #475569;
+}
+
+/* 3. 분류 필터 칩 바 (S-09) */
+.ingredient-filter-section {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.ingredient-filter-section::-webkit-scrollbar {
+  display: none;
+}
+
+.ingredient-chip-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.ingredient-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 20px;
+  text-decoration: none;
+  white-space: nowrap;
+  background-color: #FFFFFF;
+  color: #334155;
+  border: 1px solid #CBD5E1;
+  transition: all 0.15s ease;
+  min-height: 38px;
+}
+
+.ingredient-chip:hover {
+  border-color: #94A3B8;
+  background-color: #F8FAFC;
+}
+
+.ingredient-chip.active {
+  background-color: #1E3A8A;
+  color: #FFFFFF;
+  border-color: #1E3A8A;
+  font-weight: 600;
+}
+
+/* 4. 초기 상태 / 검색 결과 없음 / 등록 없음 안내 카드 */
+.ingredient-intro-guide-card {
+  padding: 20px 18px;
+  border-radius: var(--radius-card);
+  background-color: #FFFFFF;
+  border: 1px solid var(--color-border);
+}
+
+.guide-badge-row {
+  margin-bottom: 10px;
+}
+
+.guide-state-badge {
+  display: inline-block;
+  background-color: #EFF6FF;
+  color: #2563EB;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+.guide-title {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #1E293B;
+  margin-bottom: 8px;
+}
+
+.guide-desc {
+  font-size: 13.5px;
+  color: #475569;
+  line-height: 1.55;
+  margin-bottom: 10px;
+}
+
+.guide-notice {
+  font-size: 12.5px;
+  color: #64748B;
+  line-height: 1.45;
+}
+
+.ingredient-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 40px 20px;
+  border-radius: var(--radius-card);
+  background-color: #FFFFFF;
+  border: 1px solid var(--color-border);
+}
+
+.empty-icon-wrap {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: #F1F5F9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748B;
+  margin-bottom: 16px;
+}
+
+.empty-state-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #1E293B;
+  margin-bottom: 8px;
+}
+
+.empty-state-desc {
+  font-size: 13.5px;
+  color: #64748B;
+  margin-bottom: 20px;
+}
+
+.empty-action-btn {
+  background-color: #EFF6FF;
+  color: #2563EB;
+  border: 1px solid #BFDBFE;
+  border-radius: 10px;
+  padding: 10px 24px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.empty-action-btn:hover {
+  background-color: #DBEAFE;
+}
+
+/* 5. 성분 목록 섹션 (S-09) */
+.ingredient-list-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ingredient-list-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 4px 2px;
+}
+
+.list-title {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.list-subtitle {
+  font-size: 12px;
+  color: #64748B;
+}
+
+.ingredient-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ingredient-card-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.1s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.ingredient-card-item:hover {
+  border-color: #CBD5E1;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.ingredient-card-item:active {
+  transform: scale(0.995);
+}
+
+.ingredient-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.ingredient-name-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ingredient-standard-name {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.ingredient-english-name {
+  font-size: 13px;
+  color: #64748B;
+}
+
+.ingredient-badges-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+/* 뱃지 스타일 */
+.badge-functional {
+  background-color: #EFF6FF;
+  color: #2563EB;
+  border: 1px solid #BFDBFE;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.badge-allergen {
+  background-color: #EFF6FF;
+  color: #2563EB;
+  border: 1px solid #BFDBFE;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.badge-oil {
+  background-color: #EFF6FF;
+  color: #2563EB;
+  border: 1px solid #BFDBFE;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.badge-formulation {
+  background-color: #FFFFFF;
+  color: #1E293B;
+  border: 1px solid #CBD5E1;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: 8px;
+}
+
+.ingredient-count-row {
+  margin-top: 4px;
+}
+
+.ingredient-product-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1E293B;
+}
+
+.ingredient-card-arrow {
+  color: #94A3B8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 12px;
+}
+
+/* 성분 더 보기 버튼 */
+.ingredient-more-wrap,
+.products-more-wrap {
+  margin-top: 8px;
+}
+
+.ingredient-more-btn,
+.products-more-btn {
+  background-color: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  color: #1E293B;
+  font-size: 14.5px;
+  font-weight: 600;
+  border-radius: 12px;
+  height: 48px;
+  transition: background-color 0.15s;
+}
+
+.ingredient-more-btn:hover,
+.products-more-btn:hover {
+  background-color: #F8FAFC;
+}
+
+/* 6. 성분 상세 화면 (S-10) */
+.ingredient-header-card {
+  padding: 24px 20px;
+  border-radius: var(--radius-card);
+  background: linear-gradient(180deg, #F0F6FF 0%, #FFFFFF 100%);
+  border: 1px solid #E2E8F0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ingredient-header-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ingredient-main-title {
+  font-size: 24px;
+  font-weight: 800;
+  color: #0F172A;
+  line-height: 1.3;
+}
+
+.ingredient-main-english {
+  font-size: 15px;
+  color: #64748B;
+  margin-top: -4px;
+}
+
+.ingredient-header-intro {
+  font-size: 13.5px;
+  color: #475569;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+
+/* 섹션 공통 카드 */
+.ingredient-section-card {
+  padding: 20px 18px;
+  border-radius: var(--radius-card);
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.section-card-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+/* 기본 정보 테이블 */
+.basic-info-table {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.info-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.info-label {
+  color: #64748B;
+  flex-shrink: 0;
+  width: 130px;
+}
+
+.info-value {
+  color: #0F172A;
+  text-align: right;
+  flex: 1;
+}
+
+.info-value-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex: 1;
+}
+
+.alias-preview {
+  font-weight: 600;
+  color: #0F172A;
+}
+
+.btn-toggle-aliases {
+  background-color: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  color: #2563EB;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  height: auto;
+  min-height: 28px;
+}
+
+.aliases-collapsed-list {
+  margin-top: 6px;
+  width: 100%;
+}
+
+.alias-pill-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+  padding: 0;
+}
+
+.alias-pill {
+  font-size: 12px;
+  background-color: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  padding: 3px 8px;
+  border-radius: 6px;
+  color: #334155;
+}
+
+/* 배합목적 */
+.formulation-badges-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.formulation-definition-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.definition-text {
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.5;
+  background-color: #F8FAFC;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+}
+
+.formulation-guide-text {
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.formulation-sub-text {
+  font-size: 12px;
+  color: #94A3B8;
+  line-height: 1.4;
+}
+
+/* 기능 정보: 트랙 A & 트랙 B */
+.track-card {
+  border-radius: 14px;
+  border: 1px solid #E2E8F0;
+  padding: 16px;
+  background-color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.track-a-card {
+  border-color: #DBEAFE;
+  background-color: #FAFCFF;
+}
+
+.track-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.track-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+.track-a-badge {
+  background-color: #EFF6FF;
+  color: #2563EB;
+}
+
+.track-b-badge {
+  background-color: #EEF2FF;
+  color: #4F46E5;
+}
+
+.badge-verified {
+  background-color: #FFFFFF;
+  color: #1E293B;
+  border: 1px solid #CBD5E1;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+  text-transform: lowercase;
+}
+
+.track-source-note {
+  font-size: 12px;
+  color: #64748B;
+}
+
+.track-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.claim-chip {
+  display: inline-flex;
+  align-items: center;
+  background-color: #EFF6FF;
+  color: #1D4ED8;
+  border: 1px solid #BFDBFE;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 8px;
+}
+
+.claim-chip.claim-estimated {
+  background-color: #F8FAFC;
+  color: #475569;
+  border: 1px dashed #CBD5E1;
+}
+
+.est-tag {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748B;
+  margin-left: 4px;
+}
+
+.track-description {
+  font-size: 12.5px;
+  color: #64748B;
+  line-height: 1.45;
+}
+
+/* 트랙 B 아이템 & 아코디언 */
+.track-b-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.track-b-function-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.track-b-meta-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.evidence-tag {
+  font-size: 12px;
+  background-color: #F1F5F9;
+  color: #334155;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.accordion-research-wrap {
+  border-radius: 10px;
+  background-color: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  overflow: hidden;
+}
+
+.btn-accordion-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: transparent;
+  border: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  height: auto;
+  min-height: 40px;
+}
+
+.accordion-icon {
+  transition: transform 0.2s ease;
+}
+
+.btn-accordion-toggle.is-open .accordion-icon {
+  transform: rotate(180deg);
+}
+
+.accordion-panel {
+  padding: 0 14px 14px 14px;
+  border-top: 1px solid #E2E8F0;
+}
+
+.research-detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+}
+
+.research-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.research-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.research-content {
+  font-size: 13px;
+  color: #1E293B;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
+.research-source-box {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.source-title {
+  font-size: 13px;
+  color: #0F172A;
+}
+
+.source-url-link {
+  font-size: 12px;
+  color: #2563EB;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.source-url-link:hover {
+  text-decoration: underline;
+}
+
+/* 면책 고지 박스 */
+.track-disclaimer-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background-color: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.disclaimer-icon {
+  color: #64748B;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.disclaimer-text {
+  font-size: 12px;
+  color: #64748B;
+  line-height: 1.5;
+}
+
+/* 제품 그리드 (S-10) */
+.products-header-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.products-total-count {
+  font-size: 14px;
+  font-weight: 700;
+  color: #2563EB;
+}
+
+.products-sub-desc {
+  font-size: 13px;
+  color: #64748B;
+  margin-top: -6px;
+}
+
+.ingredient-products-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.ingredient-product-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.product-thumb-wrap {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background-color: #EEF4FF;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.product-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 12px;
+}
+
+.product-info-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.product-cat-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: #2563EB;
+}
+
+.product-brand-name {
+  font-size: 11.5px;
+  color: #64748B;
+}
+
+.product-title-link {
+  text-decoration: none;
+  color: inherit;
+  margin-top: 2px;
+}
+
+.product-name-heading {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0F172A;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.product-action-wrap {
+  margin-top: auto;
+}
+
+.product-detail-link {
+  background-color: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  color: #1E293B;
+  font-size: 12.5px;
+  font-weight: 600;
+  height: 36px;
+  min-height: 36px;
+  border-radius: 8px;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0;
+}
+
+.product-detail-link:hover {
+  background-color: #F8FAFC;
+}
+
+/* 7. 하단 캡션 공통 */
+.ingredient-archive-footer {
+  padding: 12px 4px 24px 4px;
+}
+
+.ingredient-caption-notice {
+  font-size: 11.5px;
+  color: #94A3B8;
+  line-height: 1.45;
+}
+
+.empty-inline-notice {
+  padding: 12px;
+  background-color: #F8FAFC;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #64748B;
+}
+

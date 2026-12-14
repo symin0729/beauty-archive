@@ -13,11 +13,12 @@ router = APIRouter(prefix="/api/ingredients", tags=["ingredients"])
 @router.get("", response_model=IngredientSearch, summary="4-23 성분 검색 (Should S9)")
 def search_ingredients(
     q: str | None = None,
+    category: str | None = None,
     page: int = Query(1, ge=1),
     size: int = Query(service.DEFAULT_SIZE, ge=1, le=service.MAX_SIZE),
     db: Session = Depends(get_db),
 ):
-    return service.search_ingredients(db, q=q, page=page, size=size)
+    return service.search_ingredients(db, q=q, category=category, page=page, size=size)
 
 
 @router.get("/{ingredient_id}", response_model=IngredientDetail, summary="4-24 성분 상세와 이 성분이 든 제품 (Should S9)")

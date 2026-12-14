@@ -139,14 +139,31 @@ def _with_marks(db: Session, cards: list[dict]) -> list[dict]:
     ]
 
 
-def search_ingredients(db: Session, q: str | None = None, page: int = 1, size: int = DEFAULT_SIZE) -> dict:
+def search_ingredients(
+    db: Session,
+    q: str | None = None,
+    category: str | None = None,
+    page: int = 1,
+    size: int = DEFAULT_SIZE,
+) -> dict:
     """4-23. 검색어의 낱말이 모두 한글·영문 이름이나 다른 표기에 들어 있으면 찾는다.
     흔히 부르는 이름(COMMON_NAMES, 예: 히알루론산)과 흔한 표기 차이(SPELLING_RULES·ACID_ENDINGS,
     예: 살리실산 → 살리실릭애씨드, 부틸렌글리콜 → 부틸렌글라이콜)는 사전 이름으로도 찾는다.
+    category: 'all' | 'functional' | 'allergen' | 'oil' 필터 지원.
 
     검색어가 없으면 전체 목록(많은 제품에 든 성분부터). 결과가 없어도 오류가 아니다.
     """
-    cards, total = repository.search(db, _word_groups(q), size, (page - 1) * size)
+    functional = sorted(functional_ingredient_names(db)) if category == "functional" else None
+    allergens = sorted({row["allergen_name"] for row in repository.select_allergens(db)}) if category == "allergen" else None
+    cards, total = repository.search(
+        db,
+        _word_groups(q),
+        size,
+        (page - 1) * size,
+        category=category,
+        functional_names=functional,
+        allergen_names=allergens,
+    )
     return {"items": _with_marks(db, cards), "total": total, "page": page, "size": size}
 
 
@@ -159,11 +176,12 @@ def matching_ingredient_ids(db: Session, q: str | None, limit: int) -> list[int]
 
 
 def ingredient_groups(db: Session) -> dict:
-    """검색 전 처음 화면의 묶음 2개: 기능성 고시 성분, 알레르기 유발 성분 (DB에 있는 것만)."""
+    """검색 전 처음 화면의 묶음: 기능성 고시 성분, 알레르기 유발 성분, 오일류 성분 (DB에 있는 것만)."""
     allergen_names = sorted({row["allergen_name"] for row in repository.select_allergens(db)})
     return {
         "functional_ingredients": _with_marks(db, repository.select_cards_by_names(db, sorted(functional_ingredient_names(db)))),
         "allergen_ingredients": _with_marks(db, repository.select_cards_by_names(db, allergen_names)),
+        "oil_ingredients": _with_marks(db, repository.select_oil_ingredients(db)),
     }
 
 
@@ -181,6 +199,8 @@ def get_ingredient_detail(db: Session, ingredient_id: int, page: int = 1, size: 
     products, total = repository.select_products(db, ingredient_id, size, (page - 1) * size)
     marked = _with_marks(db, [{**row, "product_count": total}])[0]
     oil = repository.select_oil_types(db, [ingredient_id]).get(ingredient_id)
+    track_a = repository.select_track_a(db, marked["standard_name"])
+    track_b = repository.select_track_b(db, ingredient_id)
     return {
         "ingredient": {
             "ingredient_id": marked["ingredient_id"],
@@ -192,7 +212,11 @@ def get_ingredient_detail(db: Session, ingredient_id: int, page: int = 1, size: 
             "oil_type": marked["oil_type"],
         },
         "aliases": [a.strip() for a in (row["aliases"] or "").split("|") if a.strip()],
+        "cas_no": row.get("cas_no") or None,
         "kcia_definition": (oil or {}).get("kcia_definition") or None,
+        "track_a": track_a,
+        "track_b": track_b,
+        "formulation_purposes": [],
         "products": products,
         "page": page,
         "size": size,

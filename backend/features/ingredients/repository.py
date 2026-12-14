@@ -13,11 +13,20 @@ _CARD = (
 )
 
 
-def search(db: Session, word_groups: list[list[str]], limit: int, offset: int) -> tuple[list[dict], int]:
+def search(
+    db: Session,
+    word_groups: list[list[str]],
+    limit: int,
+    offset: int,
+    category: str | None = None,
+    functional_names: list[str] | None = None,
+    allergen_names: list[str] | None = None,
+) -> tuple[list[dict], int]:
     """검색어 낱말마다 그 낱말(또는 같은 뜻 이름 중 하나)이 한글 이름·영문 이름·다른 표기에 들어 있고,
     이것이 **모든** 낱말에 맞는 성분. (목록, 전체 개수)
 
     word_groups: 낱말마다 [낱말, 같은 뜻 이름...]. 많은 제품에 든 성분부터 (같으면 이름순).
+    category: 'all' | 'functional' | 'allergen' | 'oil' 필터링 지원.
     """
     where = []
     params: dict = {"limit": limit, "offset": offset}
@@ -35,6 +44,20 @@ def search(db: Session, word_groups: list[list[str]], limit: int, offset: int) -
             params[key] = _like(word)
             params[key + "n"] = _like(word.replace(" ", "").replace("-", ""))
         where.append("(" + " OR ".join(ors) + ")")
+
+    if category == "functional" and functional_names:
+        f_marks = ", ".join(f":fn_{idx}" for idx in range(len(functional_names)))
+        for idx, fn in enumerate(functional_names):
+            params[f"fn_{idx}"] = fn
+        where.append(f"i.standard_name IN ({f_marks})")
+    elif category == "allergen" and allergen_names:
+        a_marks = ", ".join(f":an_{idx}" for idx in range(len(allergen_names)))
+        for idx, an in enumerate(allergen_names):
+            params[f"an_{idx}"] = an
+        where.append(f"i.standard_name IN ({a_marks})")
+    elif category == "oil":
+        where.append("i.ingredient_id IN (SELECT ingredient_id FROM ingredient_oil_type)")
+
     cond = " WHERE " + " AND ".join(where) if where else ""
     total = db.execute(text(f"SELECT COUNT(*) FROM ingredient i{cond}"), params).scalar_one()
     rows = db.execute(
@@ -58,10 +81,84 @@ def select_cards_by_names(db: Session, names: list[str]) -> list[dict]:
 
 def select_ingredient(db: Session, ingredient_id: int) -> dict | None:
     row = db.execute(
-        text("SELECT ingredient_id, standard_name, english_name, aliases FROM ingredient WHERE ingredient_id = :iid"),
+        text("SELECT ingredient_id, standard_name, english_name, aliases, cas_no FROM ingredient WHERE ingredient_id = :iid"),
         {"iid": ingredient_id},
     ).mappings().first()
     return dict(row) if row else None
+
+
+def select_track_a(db: Session, standard_name: str) -> list[dict]:
+    """식약처 기능성 화장품 보고/심사 인정 성분에 해당 성분이 들어있는 기능성 분류 목록."""
+    sql = """
+        SELECT fcc.functional_category_id, f.function_name, fcc.is_estimated
+        FROM functional_cosmetics_claim fcc
+        JOIN function f ON fcc.functional_category_id = f.function_id
+        WHERE (fcc.active_ingredient = :name 
+           OR fcc.active_ingredient LIKE :pat1 
+           OR fcc.active_ingredient LIKE :pat2 
+           OR fcc.active_ingredient LIKE :pat3)
+          AND fcc.verification_status != 'rejected'
+    """
+    rows = db.execute(
+        text(sql),
+        {
+            "name": standard_name,
+            "pat1": f"{standard_name}|%",
+            "pat2": f"%|{standard_name}",
+            "pat3": f"%|{standard_name}|%",
+        },
+    ).mappings().all()
+    claims: dict[str, dict] = {}
+    for r in rows:
+        fid = r["functional_category_id"]
+        fname = r["function_name"]
+        est = bool(r["is_estimated"])
+        if fid not in claims:
+            claims[fid] = {"function_id": fid, "function_name": fname, "is_estimated": est}
+        else:
+            if not est:
+                claims[fid]["is_estimated"] = False
+    return list(claims.values())
+
+
+def select_track_b(db: Session, ingredient_id: int) -> list[dict]:
+    """일반 화장품 원료적 효능 근거 (verified 상태인 것만)."""
+    sql = """
+        SELECT ifn.function_id, f.function_name, ifn.evidence_summary, ifn.verification_status,
+               es.source_id, es.source_name, es.source_url, es.source_type, es.publication_date, es.accessed_at
+        FROM ingredient_function ifn
+        JOIN function f ON ifn.function_id = f.function_id
+        LEFT JOIN evidence_source es ON ifn.source_id = es.source_id
+        WHERE ifn.ingredient_id = :iid AND ifn.verification_status = 'verified'
+        ORDER BY ifn.function_id
+    """
+    rows = db.execute(text(sql), {"iid": ingredient_id}).mappings().all()
+    res = []
+    for r in rows:
+        res.append({
+            "function_id": r["function_id"],
+            "function_name": r["function_name"],
+            "evidence_summary": r["evidence_summary"],
+            "verification_status": r["verification_status"],
+            "evidence_grade": r.get("evidence_grade") if hasattr(r, "get") and "evidence_grade" in r else None,
+            "evidence_role": r.get("evidence_role") if hasattr(r, "get") and "evidence_role" in r else None,
+            "source": {
+                "source_id": r["source_id"],
+                "source_name": r["source_name"],
+                "source_url": r["source_url"],
+                "source_type": r["source_type"],
+                "publication_date": r["publication_date"],
+                "accessed_at": r["accessed_at"],
+            } if r["source_id"] else None,
+        })
+    return res
+
+
+def select_oil_ingredients(db: Session) -> list[dict]:
+    """오일류 성분 카드 목록 (많은 제품에 든 성분부터)."""
+    sql = f"{_CARD} WHERE i.ingredient_id IN (SELECT ingredient_id FROM ingredient_oil_type) ORDER BY product_count DESC, i.standard_name"
+    rows = db.execute(text(sql)).mappings().all()
+    return [dict(r) for r in rows]
 
 
 def select_allergens(db: Session) -> list[dict]:

@@ -31,7 +31,11 @@ class IngredientDetail(BaseModel):
 
     ingredient: IngredientSummary
     aliases: list[str]
-    kcia_definition: str | None  # 오일류 성분만 (KCIA 성분사전 "기원 및 정의" 원문)
+    cas_no: str | None = None
+    kcia_definition: str | None = None  # 오일류 성분만 (KCIA 성분사전 "기원 및 정의" 원문)
+    track_a: list[dict] | None = None  # 트랙 A 기능성화장품 보고 정보
+    track_b: list[dict] | None = None  # 트랙 B 일반 원료적 효능 근거 정보 (verified)
+    formulation_purposes: list[str] | None = None  # 배합목적
     products: list[ProductSummary]
     page: int
     size: int

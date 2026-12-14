@@ -27,23 +27,44 @@ DETAIL_TEMPLATE = "features/ingredients/detail.html"
 def ingredient_search_page(
     request: Request,
     q: str | None = None,
+    category: str | None = None,
     page: int = Query(1, ge=1),
     user_id: int = Depends(require_user_id),
     db: Session = Depends(get_db),
 ) -> Response:
     q = (q or "").strip()
-    if q:
-        result = service.search_ingredients(db, q=q, page=page)
-        groups = {"functional_ingredients": [], "allergen_ingredients": []}
+    category = (category or "").strip().lower()
+    if category not in ("all", "functional", "allergen", "oil"):
+        category = "all" if category else ""
+
+    if q or (category and category != "all"):
+        cat_filter = category if category != "all" else None
+        result = service.search_ingredients(db, q=q, category=cat_filter, page=page)
+        groups = {"functional_ingredients": [], "allergen_ingredients": [], "oil_ingredients": []}
+        initial_items = []
     else:
         result = {"items": [], "total": 0, "page": page, "size": service.DEFAULT_SIZE}
         groups = service.ingredient_groups(db)
+        all_res = service.search_ingredients(db, q=None, page=page)
+        initial_items = all_res["items"]
+        result["total"] = all_res["total"]
+
+    has_more = page * result["size"] < result["total"]
+    params = {}
+    if q:
+        params["q"] = q
+    if category and category != "all":
+        params["category"] = category
+    params["page"] = page + 1
+
     return render(request, SEARCH_TEMPLATE, {
         **result,  # 4-23 응답 펼침: items, total, page, size (검색 전에는 빈 목록)
         **groups,  # 검색 전 처음 화면 묶음 (검색 중에는 빈 목록)
+        "initial_items": initial_items,
         "q": q,
-        "has_more": page * result["size"] < result["total"],
-        "next_page_url": "/ingredients?" + urlencode({"q": q, "page": page + 1}),
+        "category": category or "all",
+        "has_more": has_more,
+        "next_page_url": "/ingredients?" + urlencode(params),
     })
 
 
