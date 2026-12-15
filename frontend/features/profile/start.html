@@ -374,11 +374,11 @@
     pointer-events: none;
   }
 
-  /* 원 심볼 컨테이너 (피그마 001로딩창.png 실측: 65x43px) */
+  /* 원 심볼 컨테이너 (72x48px) */
   .symbol-container {
     position: relative;
-    width: 65px;
-    height: 43px;
+    width: 72px;
+    height: 48px;
     margin: 0 auto;
     isolation: isolate;
   }
@@ -387,8 +387,8 @@
     position: absolute;
     top: 0;
     left: 50%;
-    width: 43px;
-    height: 43px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
     mix-blend-mode: multiply;
   }
@@ -409,13 +409,13 @@
   .circle-pink.static-circle {
     animation: none !important;
     opacity: 1 !important;
-    transform: translate(calc(-50% - 11px), 0) scale(1) !important;
+    transform: translate(calc(-50% - 12px), 0) scale(1) !important;
   }
 
   .circle-blue.static-circle {
     animation: none !important;
     opacity: 1 !important;
-    transform: translate(calc(-50% + 11px), 0) scale(1) !important;
+    transform: translate(calc(-50% + 12px), 0) scale(1) !important;
   }
 
   /* 펼쳐지기 (Unfold) 키프레임: 완전히 겹쳐진 동일 좌표에서 시작하여 양옆으로 퍼짐 */
@@ -432,7 +432,7 @@
 
     100% {
       opacity: 1;
-      transform: translate(calc(-50% - 11px), 0) scale(1);
+      transform: translate(calc(-50% - 12px), 0) scale(1);
     }
   }
 
@@ -449,7 +449,7 @@
 
     100% {
       opacity: 1;
-      transform: translate(calc(-50% + 11px), 0) scale(1);
+      transform: translate(calc(-50% + 12px), 0) scale(1);
     }
   }
 
@@ -506,9 +506,9 @@
 
   /* 슬로건 (s01) */
   .brand-slogan {
-    margin-top: 8px;
-    font-size: 13.5px;
-    line-height: 1.45;
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 1.5;
     font-weight: 500;
     color: #666666;
     letter-spacing: -0.2px;
