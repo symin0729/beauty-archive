@@ -92,6 +92,7 @@ def search_page(
     routine_type: str | None = None,
     base_product_id: int | None = None,
     product_ids: list[int] = Query([]),
+    ingredient_id: int | None = None,
     user_id: int = Depends(require_user_id),
     db: Session = Depends(get_db),
 ) -> Response:
@@ -108,7 +109,10 @@ def search_page(
 
     # 검색 전에는 전체 카탈로그를 나열하지 않는다. 화장대 목록과 검색 결과를 구분한다.
     # 홈 검색(explore)은 검색어로 찾은 성분이 든 제품도 함께 (S9): "히알루론산" → 소듐하이알루로네이트 든 제품
-    if purpose == "explore" and q:
+    # 특정 성분(ingredient_id)이 선택된 경우 해당 정규(canonical) 성분이 포함된 제품을 필터링/탐색
+    if purpose == "explore" and ingredient_id:
+        result = service.explore_products(db, q, [ingredient_id], category=category, page=page, require_ingredient_match=True)
+    elif purpose == "explore" and q:
         ingredient_ids = ingredients_service.matching_ingredient_ids(db, q, HOME_PRODUCT_INGREDIENT_LIMIT)
         result = service.explore_products(db, q, ingredient_ids, category=category, page=page)
     elif q or category:
@@ -117,6 +121,8 @@ def search_page(
         result = {"items": [], "total": 0, "page": page, "size": service.DEFAULT_SIZE}
     keep = {"purpose": purpose, "q": q, "category": category,
             "routine_type": routine_type if purpose == "replace" else None}
+    if ingredient_id:
+        keep["ingredient_id"] = ingredient_id
     compare_keep = {"base_product_id": base_product_id, "product_ids": picked} if purpose == "compare" else {}
 
     current_search_url = _url({**keep, **compare_keep, "page": page})
@@ -131,6 +137,7 @@ def search_page(
         "vanity_product_ids": vanity_service.product_ids(db, user_id) if purpose in ("vanity", "explore") else [],
         "category": keep["category"],
         "routine_type": keep["routine_type"],
+        "ingredient_id": ingredient_id,
     }
 
     # 홈 검색창에서 성분도 찾기 (S9, H-8): 검색어에 맞는 성분 몇 개 + 성분 검색 전체 보기 주소.
@@ -142,6 +149,14 @@ def search_page(
     context["ingredient_items"] = ingredients["items"]
     context["ingredient_total"] = ingredients["total"]
     context["ingredient_search_url"] = "/ingredients?" + urlencode({"q": q}) if ingredients["total"] else None
+
+    # 성분 동의어/이명/INCI 검색 결과 칩 목록 (성분 검색 결과 접기/펼치기 및 선택 시 canonical 성분 제품 필터링 지원)
+    synonym_chips = (
+        ingredients_service.search_ingredient_synonyms(db, q=q, selected_ingredient_id=ingredient_id)
+        if purpose == "explore" and q else []
+    )
+    context["synonym_chips"] = synonym_chips
+    context["synonym_chips_count"] = len(synonym_chips)
 
     if purpose == "compare":
         base = service.get_summaries(db, [base_product_id]) if base_product_id else []

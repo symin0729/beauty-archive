@@ -142,19 +142,22 @@
   {% else %}
   <section class="ingredient-list-section" aria-label="성분 목록">
     <div class="ingredient-list-header">
-      <h2 class="list-title">
-        {% if q %}
-          '{{ q }}' 검색 결과
-        {% elif category == 'functional' %}
-          기능성 고시 성분
-        {% elif category == 'allergen' %}
-          알레르기 고시 성분
-        {% elif category == 'oil' %}
-          오일류 성분
-        {% else %}
-          전체 성분
-        {% endif %}
-      </h2>
+      <div style="display: flex; align-items: baseline; gap: 6px;">
+        <h2 class="list-title">
+          {% if q %}
+            '{{ q }}' 검색 결과
+          {% elif category == 'functional' %}
+            기능성 고시 성분
+          {% elif category == 'allergen' %}
+            알레르기 고시 성분
+          {% elif category == 'oil' %}
+            오일류 성분
+          {% else %}
+            전체 성분
+          {% endif %}
+        </h2>
+        <span class="ingredient-results-count" style="font-size: 13px; font-weight: 600; color: #2563EB;">{{ total if total is defined else current_items|length }}개</span>
+      </div>
       <span class="list-subtitle">예시 목록 · 이명 통합</span>
     </div>
 
