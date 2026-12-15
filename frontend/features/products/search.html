@@ -5,8 +5,8 @@
 {% set back_url = '/home' if purpose == 'explore' else '/vanity' %}
 {% set has_bottom_action = purpose == 'compare' %}
 {% set is_root_page = purpose == 'compare' %}{% if is_root_page %}{% set back_url = none %}{% endif %}
-{% block title %}{{ '제품 검색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }} — Beauty Archive{% endblock %}
-{% block page_title %}{{ '제품 검색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }}{% endblock %}
+{% block title %}{{ '검색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }} — Beauty Archive{% endblock %}
+{% block page_title %}{{ '검색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }}{% endblock %}
 {% block content %}
 <form method="get" action="/search" class="search-form-v2 search-combobox" id="product-search-form" autocomplete="off">
   <input type="hidden" name="purpose" id="search-purpose" value="{{ purpose }}">
@@ -26,8 +26,8 @@
         type="submit" 
         id="btn-search-submit" 
         class="btn-search-action btn-search-leading btn-search-submit" 
-        aria-label="제품 검색"
-        title="제품 검색"
+        aria-label="검색"
+        title="검색"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.2"/>
@@ -64,20 +64,12 @@
     </div>
 
     {# 실시간 등록 제품 검색 결과 드롭다운 패널 #}
-    <div id="search-suggestions-panel" class="search-suggestions-panel" role="region" aria-label="제품 검색 결과" hidden>
+    <div id="search-suggestions-panel" class="search-suggestions-panel" role="region" aria-label="검색 결과" hidden>
       <ul id="suggestions-list" class="suggestions-list" role="listbox" aria-label="제품 검색 목록"></ul>
       <div id="suggestions-empty" class="suggestions-empty" hidden>
         <span>일치하는 등록 제품이 없어요.</span>
       </div>
     </div>
-  </div>
-
-  {# 모바일 친화적 가로 스크롤 카테고리 칩 바 #}
-  <div class="search-category-bar" role="group" aria-label="카테고리 필터">
-    <button type="button" class="category-chip {% if not category %}active{% endif %}" data-category="" data-quick-category="">전체</button>
-    {% for code, label in CATEGORY_LABELS.items() %}
-    <button type="button" class="category-chip {% if category == code %}active{% endif %}" data-category="{{ code }}" data-quick-category="{{ code }}">{{ label }}</button>
-    {% endfor %}
   </div>
 
   <noscript><style>#product-search-panel { display: block; }</style></noscript>
@@ -486,6 +478,7 @@
   const recentChipsContainer = document.getElementById('recent-search-chips');
   const recentEmptyHint = document.getElementById('recent-empty-hint');
   const clearAllRecentBtn = document.getElementById('btn-clear-all-recent');
+  const recentSearchSection = document.getElementById('recent-searches-section');
 
   function getRecentSearches() {
     try {
@@ -530,9 +523,11 @@
     const list = getRecentSearches();
     recentChipsContainer.innerHTML = '';
     if (list.length === 0) {
-      if (recentEmptyHint) recentEmptyHint.hidden = false;
+      if (recentEmptyHint) recentEmptyHint.hidden = true;
+      if (recentSearchSection) recentSearchSection.hidden = true;
       return;
     }
+    if (recentSearchSection) recentSearchSection.hidden = false;
     if (recentEmptyHint) recentEmptyHint.hidden = true;
 
     list.forEach(function (term) {

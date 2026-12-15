@@ -16,22 +16,17 @@ def test_search_ux_elements(guest_client, db_session):
     assert 'id="btn-search-submit"' in html_init
     assert 'btn-search-leading' in html_init
 
-    # Check category bar has all 6 chips
-    assert 'class="search-category-bar"' in html_init
-    assert 'data-category=""' in html_init
-    assert 'data-category="cleanser"' in html_init
-    assert 'data-category="toner"' in html_init
-    assert 'data-category="ampoule"' in html_init
-    assert 'data-category="lotion/cream"' in html_init
-    assert 'data-category="suncare"' in html_init
+    # Category chips are removed from the product search screen
+    assert 'class="search-category-bar"' not in html_init
+    assert 'data-quick-category=' not in html_init
 
     # Check two-column popular rankings layout
     assert '인기 성분' in html_init
     assert '인기 제품' in html_init
     assert 'data-popular-ingredient="나이아신아마이드"' in html_init
     assert 'data-popular-product="구달 청귤 비타C 세럼"' in html_init
-    assert '최근 검색어' in html_init
-    assert 'btn-clear-all-recent' in html_init
+    assert 'id="recent-searches-section"' in html_init
+    assert 'recentSearchSection.hidden = true' in html_init
 
     # 2. Test submitted search page with q
     r_q = guest_client.get('/search?purpose=explore&q=테스트')
@@ -58,9 +53,8 @@ def test_search_ux_elements(guest_client, db_session):
 def test_suncare_quick_chip_markup(guest_client):
     r = guest_client.get('/search?purpose=explore')
     assert r.status_code == 200
-    # Suncare category chip must be present in category bar
-    assert 'data-category="suncare"' in r.text
-    assert 'data-quick-query="선케어"' not in r.text
+    assert 'class="search-category-bar"' not in r.text
+    assert 'data-category="suncare"' not in r.text
 
 
 def test_popular_products_and_ingredients_interactions(guest_client, db_session):

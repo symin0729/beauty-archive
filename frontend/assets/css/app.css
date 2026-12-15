@@ -2058,7 +2058,7 @@ a, button, input, summary {
   background: var(--color-card, #FAFAF9);
   border: 1px solid #E2E5EE;
   border-radius: 9999px;
-  padding: 0 6px 0 16px;
+  padding: 0 6px 0 10px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
   transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -2083,7 +2083,7 @@ a, button, input, summary {
   border-radius: 50%;
   cursor: pointer;
   padding: 0;
-  margin: 0 0 0 4px;
+  margin: 0 4px 0 0;
   flex-shrink: 0;
   transition: opacity 0.15s ease, transform 0.1s ease;
 }
@@ -3741,7 +3741,7 @@ a, button, input, summary {
 
 /* ── 2. 가로 스크롤 카테고리 칩 바 ── */
 .search-category-bar {
-  display: flex;
+  display: none !important;
   gap: 8px;
   overflow-x: auto;
   padding: 8px 0 0px;

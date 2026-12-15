@@ -39,10 +39,10 @@ def test_home_header_layout(guest_client):
     assert 'class="brand-strip-spacer"' in html
 
     # 5. 통합 검색창: 좌측 블루 돋보기 아이콘 및 플레이스홀더
-    assert 'class="home-search-box"' in html
-    assert 'class="home-search-submit-btn"' in html
+    assert 'class="home-search-box integrated-search-field"' in html
+    assert 'class="home-search-submit-btn btn-search-action btn-search-leading"' in html
     assert 'stroke="#356AE6"' in html
-    assert 'placeholder="제품명, 브랜드, 성분을 검색해 보세요"' in html
+    assert 'placeholder="브랜드·제품명 또는 성분 검색"' in html
     assert 'name="purpose" value="explore"' in html
 
     # 6. CSS 내 워드마크 가시성, 햄버거 아이콘 20px 사양, 상단 브랜드 스트립 하단 구분선 제거(border-bottom: none) 검증

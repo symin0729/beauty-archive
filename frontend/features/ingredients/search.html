@@ -16,7 +16,7 @@
   <section class="ingredient-search-section" aria-label="성분 검색">
     <form method="get" action="/ingredients" class="ingredient-search-form" id="ingredient-search-form" autocomplete="off">
       <input type="hidden" name="category" id="search-category" value="{{ category|default('all', true) }}">
-      <div class="ingredient-search-box">
+      <div class="ingredient-search-box integrated-search-field">
         <span class="search-leading-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="20" height="20">
             <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2" fill="none"/>
