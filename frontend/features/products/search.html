@@ -5,8 +5,8 @@
 {% set back_url = '/home' if purpose == 'explore' else '/vanity' %}
 {% set has_bottom_action = purpose == 'compare' %}
 {% set is_root_page = purpose == 'compare' %}{% if is_root_page %}{% set back_url = none %}{% endif %}
-{% block title %}{{ '제품 탐색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }} — Beauty Archive{% endblock %}
-{% block page_title %}{{ '제품 탐색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }}{% endblock %}
+{% block title %}{{ '제품 검색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }} — Beauty Archive{% endblock %}
+{% block page_title %}{{ '제품 검색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }}{% endblock %}
 {% block content %}
 <form method="get" action="/search" class="search-form-v2 search-combobox" id="product-search-form" autocomplete="off">
   <input type="hidden" name="purpose" id="search-purpose" value="{{ purpose }}">
@@ -22,13 +22,25 @@
         <option value="{{ code }}" {% if category == code %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
+      <button 
+        type="submit" 
+        id="btn-search-submit" 
+        class="btn-search-action btn-search-leading btn-search-submit" 
+        aria-label="제품 검색"
+        title="제품 검색"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.2"/>
+          <path d="m16 16 5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </button>
       <label for="product-query" class="sr-only">브랜드 또는 제품명</label>
       <input 
         id="product-query" 
         name="q" 
         type="search" 
         value="{{ q or '' }}" 
-        placeholder="브랜드·제품명 검색" 
+        placeholder="브랜드·제품명 또는 성분 검색" 
         autocomplete="off" 
         aria-label="브랜드 또는 제품명 검색" 
         aria-autocomplete="list" 
@@ -48,18 +60,6 @@
             <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
           </svg>
         </button>
-        <button 
-          type="submit" 
-          id="btn-search-submit" 
-          class="btn-search-action btn-search-submit {% if q %}hidden{% endif %}" 
-          aria-label="제품 검색"
-          title="제품 검색"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2"/>
-            <path d="m16 16 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-        </button>
       </span>
     </div>
 
@@ -74,9 +74,9 @@
 
   {# 모바일 친화적 가로 스크롤 카테고리 칩 바 #}
   <div class="search-category-bar" role="group" aria-label="카테고리 필터">
-    <button type="button" class="category-chip {% if not category %}active{% endif %}" data-category="">전체</button>
+    <button type="button" class="category-chip {% if not category %}active{% endif %}" data-category="" data-quick-category="">전체</button>
     {% for code, label in CATEGORY_LABELS.items() %}
-    <button type="button" class="category-chip {% if category == code %}active{% endif %}" data-category="{{ code }}">{{ label }}</button>
+    <button type="button" class="category-chip {% if category == code %}active{% endif %}" data-category="{{ code }}" data-quick-category="{{ code }}">{{ label }}</button>
     {% endfor %}
   </div>
 
@@ -127,6 +127,27 @@
               {% endif %}
             </div>
             <div style="display: flex; align-items: center; gap: 10px;">
+              {% if ingredient_id %}
+              <a href="/ingredients/{{ ingredient_id }}" class="ingredient-archive-link link-ingredient-archive-detail" id="link-ingredient-archive-detail" style="font-size: 12px; color: #2563EB; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;" title="성분 사전 상세 보기">
+                <span>성분 사전 상세</span>
+                <svg viewBox="0 0 24 24" style="width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              </a>
+              {% elif synonym_chips and synonym_chips[0].ingredient_id %}
+              <a href="/ingredients/{{ synonym_chips[0].ingredient_id }}" class="ingredient-archive-link link-ingredient-archive-detail" id="link-ingredient-archive-detail" style="font-size: 12px; color: #2563EB; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;" title="성분 사전 상세 보기">
+                <span>성분 사전 상세</span>
+                <svg viewBox="0 0 24 24" style="width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              </a>
+              {% elif ingredient_items and ingredient_items[0].ingredient_id %}
+              <a href="/ingredients/{{ ingredient_items[0].ingredient_id }}" class="ingredient-archive-link link-ingredient-archive-detail" id="link-ingredient-archive-detail" style="font-size: 12px; color: #2563EB; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;" title="성분 사전 상세 보기">
+                <span>성분 사전 상세</span>
+                <svg viewBox="0 0 24 24" style="width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              </a>
+              {% elif ingredient_search_url %}
+              <a href="{{ ingredient_search_url }}" class="ingredient-archive-link link-ingredient-archive-detail" id="link-ingredient-archive-detail" style="font-size: 12px; color: #2563EB; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+                <span>성분 사전에서 보기</span>
+                <svg viewBox="0 0 24 24" style="width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </a>
+              {% endif %}
               {% if synonym_chips|length > 2 %}
               <button 
                 type="button" 
@@ -256,15 +277,15 @@
           {% if has_more %}<a class="btn btn-secondary next-page" href="{{ next_page_url }}">다음 제품 보기 →</a>{% endif %}
         </div>
       {% else %}
-        {# 전용 검색 화면 초기 상태 (최근 검색어 + 실시간 랭킹 + 추천 키워드) #}
+        {# 전용 검색 화면 초기 상태 (최근 검색어 + 인기 성분 / 인기 제품 실시간 랭킹) #}
         <div class="search-view-container card" id="search-view-explore">
-          <p class="search-initial-prompt" style="margin-bottom: 20px; font-weight: 500; color: var(--color-text-sub, #64748b);">검색어를 입력하거나 카테고리를 선택하세요.</p>
-
+          <p class="search-initial-guide sr-only">검색어를 입력하거나 카테고리를 선택하세요.</p>
+          <p class="search-initial-prompt sr-only">검색어를 입력하거나 카테고리를 선택하세요.</p>
           {# 1. 최근 검색어 섹션 #}
           <section class="search-section-block" id="recent-searches-section" aria-label="최근 검색어">
             <div class="search-section-header">
               <span class="search-section-title">최근 검색어</span>
-              <button type="button" class="btn-text-clear" id="btn-clear-all-recent">모두 지우기</button>
+              <button type="button" class="btn-text-clear" id="btn-clear-all-recent">지우기</button>
             </div>
             <div class="recent-chips-wrap" id="recent-search-chips" role="list" aria-label="최근 검색어 목록">
               <!-- JavaScript에서 로컬스토리지 기반으로 렌더링 -->
@@ -274,54 +295,142 @@
             </div>
           </section>
 
-          {# 2. 지금 많이 찾는 브랜드 (인기 랭킹) #}
-          <section class="search-section-block" aria-label="지금 많이 찾는 브랜드">
-            <div class="search-section-header">
-              <span class="search-section-title">지금 많이 찾는 브랜드</span>
-              <span class="search-section-badge">실시간 인기</span>
-            </div>
-            <div class="popular-ranking-grid">
-              <button type="button" class="ranking-item" data-quick-query="디오디너리">
-                <span class="ranking-num">1</span>
-                <span class="ranking-text">디오디너리</span>
-              </button>
-              <button type="button" class="ranking-item" data-quick-query="닥터지">
-                <span class="ranking-num">4</span>
-                <span class="ranking-text">닥터지</span>
-              </button>
-              <button type="button" class="ranking-item" data-quick-query="라운드랩">
-                <span class="ranking-num">2</span>
-                <span class="ranking-text">라운드랩</span>
-              </button>
-              <button type="button" class="ranking-item" data-quick-query="토리든">
-                <span class="ranking-num">5</span>
-                <span class="ranking-text">토리든</span>
-              </button>
-              <button type="button" class="ranking-item" data-quick-query="아누아">
-                <span class="ranking-num">3</span>
-                <span class="ranking-text">아누아</span>
-              </button>
-              <button type="button" class="ranking-item" data-quick-query="넘버즈인">
-                <span class="ranking-num">6</span>
-                <span class="ranking-text">넘버즈인</span>
-              </button>
-            </div>
-          </section>
+          {# 2. 인기 성분 및 인기 제품 랭킹 (2열 나란히 배치) #}
+          <div class="popular-columns-grid">
+            {# Column 1: 인기 성분 #}
+            <section class="popular-ranking-col" aria-label="인기 성분">
+              <h4 class="popular-col-heading">인기 성분</h4>
+              <ol class="popular-rank-list">
+                <li class="popular-rank-item">
+                  <button type="button" class="btn-popular-item" data-popular-ingredient="나이아신아마이드">
+                    <span class="rank-badge rank-top">1</span>
+                    <span class="rank-label">나이아신아마이드</span>
+                  </button>
+                </li>
+                <li class="popular-rank-item">
+                  <button type="button" class="btn-popular-item" data-popular-ingredient="판테놀">
+                    <span class="rank-badge rank-top">2</span>
+                    <span class="rank-label">판테놀</span>
+                  </button>
+                </li>
+                <li class="popular-rank-item">
+                  <button type="button" class="btn-popular-item" data-popular-ingredient="센텔라아시아티카">
+                    <span class="rank-badge rank-top">3</span>
+                    <span class="rank-label">센텔라아시아티카</span>
+                  </button>
+                </li>
+                <li class="popular-rank-item">
+                  <button type="button" class="btn-popular-item" data-popular-ingredient="스쿠알란">
+                    <span class="rank-badge">4</span>
+                    <span class="rank-label">스쿠알란</span>
+                  </button>
+                </li>
+                <li class="popular-rank-item">
+                  <button type="button" class="btn-popular-item" data-popular-ingredient="세라마이드NP">
+                    <span class="rank-badge">5</span>
+                    <span class="rank-label">세라마이드NP</span>
+                  </button>
+                </li>
+                <li class="popular-rank-item">
+                  <button type="button" class="btn-popular-item" data-popular-ingredient="아데노신">
+                    <span class="rank-badge">6</span>
+                    <span class="rank-label">아데노신</span>
+                  </button>
+                </li>
+                <li class="popular-rank-item">
+                  <button type="button" class="btn-popular-item" data-popular-ingredient="히알루론산">
+                    <span class="rank-badge">7</span>
+                    <span class="rank-label">히알루론산</span>
+                  </button>
+                </li>
+                <li class="popular-rank-item">
+                  <button type="button" class="btn-popular-item" data-popular-ingredient="자작나무수액">
+                    <span class="rank-badge">8</span>
+                    <span class="rank-label">자작나무수액</span>
+                  </button>
+                </li>
+                <li class="popular-rank-item">
+                  <button type="button" class="btn-popular-item" data-popular-ingredient="비타민C">
+                    <span class="rank-badge">9</span>
+                    <span class="rank-label">비타민C</span>
+                  </button>
+                </li>
+                <li class="popular-rank-item">
+                  <button type="button" class="btn-popular-item" data-popular-ingredient="베타글루칸">
+                    <span class="rank-badge">10</span>
+                    <span class="rank-label">베타글루칸</span>
+                  </button>
+                </li>
+              </ol>
+            </section>
 
-          {# 3. 추천 키워드 및 시즌 키워드 #}
-          <section class="search-section-block" aria-label="추천 키워드">
-            <div class="search-section-header">
-              <span class="search-section-title">추천 검색어</span>
-            </div>
-            <div class="keyword-tags-cloud">
-              <button type="button" class="keyword-tag-pill" data-quick-query="독도 토너">#독도 토너</button>
-              <button type="button" class="keyword-tag-pill" data-quick-query="수분 크림">#수분 크림</button>
-              <button type="button" class="keyword-tag-pill" data-quick-query="진정 세럼">#진정 세럼</button>
-              <button type="button" class="keyword-tag-pill" data-quick-query="나이아신">#나이아신아마이드</button>
-              <button type="button" class="keyword-tag-pill" data-quick-category="suncare">#선케어</button>
-              <button type="button" class="keyword-tag-pill" data-quick-query="클렌징 오일">#클렌징 오일</button>
-            </div>
-          </section>
+            {# Column 2: 인기 제품 #}
+            <section class="popular-ranking-col" aria-label="인기 제품">
+              <h4 class="popular-col-heading">인기 제품</h4>
+              <ol class="popular-rank-list">
+                <li class="popular-rank-item">
+                  <button type="button" class="btn-popular-item" data-popular-product="구달 청귤 비타C 세럼">
+                    <span class="rank-badge rank-top">1</span>
+                    <span class="rank-label">구달 청귤 비타C 세럼</span>
+                  </button>
+                </li>
+                <li class="popular-rank-item">
+                  <button type="button" class="btn-popular-item" data-popular-product="라운드랩 자작나무 선크림">
+                    <span class="rank-badge rank-top">2</span>
+                    <span class="rank-label">라운드랩 자작나무 선크림...</span>
+                  </button>
+                </li>
+                <li class="popular-rank-item">
+                  <button type="button" class="btn-popular-item" data-popular-product="에스네이처 스쿠알란 크림">
+                    <span class="rank-badge rank-top">3</span>
+                    <span class="rank-label">에스네이처 스쿠알란 크림...</span>
+                  </button>
+                </li>
+                <li class="popular-rank-item">
+                  <button type="button" class="btn-popular-item" data-popular-product="네오젠 나이아신 15 세럼">
+                    <span class="rank-badge">4</span>
+                    <span class="rank-label">네오젠 나이아신 15 세럼</span>
+                  </button>
+                </li>
+                <li class="popular-rank-item">
+                  <button type="button" class="btn-popular-item" data-popular-product="아누아 피치 70 세럼">
+                    <span class="rank-badge">5</span>
+                    <span class="rank-label">아누아 피치 70 세럼</span>
+                  </button>
+                </li>
+                <li class="popular-rank-item">
+                  <button type="button" class="btn-popular-item" data-popular-product="달바 비타 캡슐 세럼">
+                    <span class="rank-badge">6</span>
+                    <span class="rank-label">달바 비타 캡슐 세럼</span>
+                  </button>
+                </li>
+                <li class="popular-rank-item">
+                  <button type="button" class="btn-popular-item" data-popular-product="토리든 다이브인 세럼">
+                    <span class="rank-badge">7</span>
+                    <span class="rank-label">토리든 다이브인 세럼</span>
+                  </button>
+                </li>
+                <li class="popular-rank-item">
+                  <button type="button" class="btn-popular-item" data-popular-product="스킨1004 센텔라 앰플">
+                    <span class="rank-badge">8</span>
+                    <span class="rank-label">스킨1004 센텔라 앰플</span>
+                  </button>
+                </li>
+                <li class="popular-rank-item">
+                  <button type="button" class="btn-popular-item" data-popular-product="이니스프리 비타C 세럼">
+                    <span class="rank-badge">9</span>
+                    <span class="rank-label">이니스프리 비타C 세럼</span>
+                  </button>
+                </li>
+                <li class="popular-rank-item">
+                  <button type="button" class="btn-popular-item" data-popular-product="메디힐 수분흔적 세럼">
+                    <span class="rank-badge">10</span>
+                    <span class="rank-label">메디힐 수분흔적 세럼</span>
+                  </button>
+                </li>
+              </ol>
+            </section>
+          </div>
         </div>
       {% endif %}
     </div>
@@ -488,12 +597,12 @@
   // 3) 검색 결과 제출 상태: 제출된 검색어와 동일 -> X (클리어) 아이콘 노출 (동일 트레일링 슬롯)
   function updateTrailingSlot() {
     const currentVal = query.value.trim();
-    if (submittedQuery && currentVal === submittedQuery) {
-      if (clearBtn) clearBtn.classList.remove('hidden');
-      if (submitBtn) submitBtn.classList.add('hidden');
-    } else {
-      if (clearBtn) clearBtn.classList.add('hidden');
-      if (submitBtn) submitBtn.classList.remove('hidden');
+    if (clearBtn) {
+      if (currentVal.length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
     }
   }
 
@@ -701,6 +810,39 @@
       chip.classList.add('active');
       closeSuggestions();
       form.submit();
+    });
+  });
+
+  // 인기 제품 / 인기 성분 클릭 인터랙션 핸들러
+  function handlePopularSelection(term) {
+    const clean = (term || '').trim();
+    if (!clean) return;
+    query.value = clean;
+    submittedQuery = clean;
+    addRecentSearch(clean);
+    // 카테고리 필터 초기화 후 쿼리 기준 검색 결과 페이지로 이동 (상세 직행 금지)
+    if (categorySelect) categorySelect.value = '';
+    categoryChips.forEach(function (c) {
+      if (c.getAttribute('data-category') === '') {
+        c.classList.add('active');
+      } else {
+        c.classList.remove('active');
+      }
+    });
+    updateTrailingSlot();
+    closeSuggestions();
+    form.submit();
+  }
+
+  document.querySelectorAll('[data-popular-product]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      handlePopularSelection(btn.getAttribute('data-popular-product'));
+    });
+  });
+
+  document.querySelectorAll('[data-popular-ingredient]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      handlePopularSelection(btn.getAttribute('data-popular-ingredient'));
     });
   });
 

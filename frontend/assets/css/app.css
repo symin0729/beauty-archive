@@ -3603,10 +3603,41 @@ a, button, input, summary {
   border-radius: 9999px;
   height: 42px;
   min-height: 42px;
-  padding: 0 6px 0 16px;
+  padding: 0 6px 0 10px;
   box-sizing: border-box;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
   transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-search-leading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border: none;
+  background: transparent;
+  color: var(--color-action, #356AE6);
+  cursor: pointer;
+  margin-right: 4px;
+  flex-shrink: 0;
+  transition: opacity 0.15s, transform 0.1s;
+}
+
+.btn-search-leading svg {
+  width: 20px;
+  height: 20px;
+  stroke: var(--color-action, #356AE6);
+  stroke-width: 2.2;
+  fill: none;
+}
+
+.btn-search-leading:hover {
+  opacity: 0.85;
+  transform: scale(1.05);
 }
 
 .search-input-box:focus-within,
@@ -4143,6 +4174,120 @@ a, button, input, summary {
   padding: 16px 4px;
   color: #9CA3AF;
   font-size: 13px;
+}
+
+/* ── 2열 나란히 배치: 인기 성분 & 인기 제품 랭킹 ── */
+.popular-columns-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 20px;
+  row-gap: 16px;
+  margin-top: 10px;
+  padding: 2px 4px;
+}
+
+@media (max-width: 340px) {
+  .popular-columns-grid {
+    column-gap: 12px;
+  }
+}
+
+.popular-ranking-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.popular-col-heading {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text, #111827);
+  margin: 0 0 14px 2px;
+  letter-spacing: -0.01em;
+}
+
+.popular-rank-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.popular-rank-item {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.btn-popular-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 3px 2px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+  font-size: 13.5px;
+  min-width: 0;
+  border-radius: 6px;
+  transition: background-color 0.12s, color 0.12s;
+}
+
+.btn-popular-item:hover {
+  background-color: #F8FAFC;
+  color: var(--color-action, #356AE6);
+}
+
+.rank-badge {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1E293B;
+  width: 22px;
+  text-align: left;
+  flex-shrink: 0;
+}
+
+.rank-badge.rank-top {
+  color: var(--color-action, #356AE6);
+}
+
+.rank-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: #1E293B;
+  margin-right: 4px;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+
+.btn-popular-item:hover .rank-label {
+  color: var(--color-action, #356AE6);
+}
+
+.rank-trend-up {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  color: #E11D48;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.rank-trend-up svg {
+  width: 12px;
+  height: 12px;
+  stroke: currentColor;
+  fill: none;
 }
 
 /* 2열 랭킹 그리드 (지금 많이 찾는 브랜드) */
