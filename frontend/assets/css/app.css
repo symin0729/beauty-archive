@@ -560,8 +560,8 @@ a, button, input, summary {
 }
 
 .brand-strip-home .brand-symbol {
-  width: 38px;
-  height: 26px;
+  width: 34px;
+  height: 23px;
   object-fit: contain;
   display: block;
 }
@@ -764,6 +764,13 @@ a, button, input, summary {
   z-index: 100;
   padding-bottom: env(safe-area-inset-bottom, 0px);
   box-sizing: border-box;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+}
+
+.bottom-tab.tab-hidden {
+  transform: translate(-50%, 100%);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .tab-item {
@@ -2026,6 +2033,11 @@ a, button, input, summary {
   width: 100%;
 }
 
+.home-search-box-container {
+  position: relative;
+  width: 100%;
+}
+
 .home-search-box {
   display: flex;
   align-items: center;
@@ -2459,8 +2471,8 @@ a, button, input, summary {
   position: relative;
   width: 100%;
   height: 116px;
-  background: #FFFFFF;
-  border: 1px solid #ECEEF2;
+  background: #F8FAFC;
+  border: none;
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -5135,6 +5147,15 @@ a, button, input, summary {
     right: 16px;
     bottom: calc(var(--tab-height, 56px) + 14px);
   }
+}
+
+.btn-scroll-top {
+  transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease, bottom 0.25s ease;
+}
+
+.tab-is-hidden ~ .btn-scroll-top,
+body.tab-is-hidden .btn-scroll-top {
+  bottom: 24px;
 }
 
 .no-bottom-space ~ .btn-scroll-top {

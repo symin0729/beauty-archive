@@ -9,7 +9,7 @@
 .app-shell .page-header-root .header-title { font-size: 22px; }
 .app-shell.no-bottom-space > .page { padding-bottom: 32px; }
 .app-shell .page-description { margin-bottom: 20px; font-size: 14px; }
-.app-shell-detail .brand-strip { display: none; }
+.app-shell-detail .brand-strip { display: none !important; }
 .app-shell-detail .page-header { min-height: 56px; position: sticky; top: 0; background: #fff; }
 .app-shell-detail .header-title { font-size: 18px; }
 .app-shell .bottom-tab, .app-shell .bottom-action-bar { max-width: none; }
@@ -101,7 +101,23 @@
   .app-shell .facts-table .row-label { width: 110px; }
 }
 
-.header-home { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; color: var(--color-action); font-size: 14px; text-decoration: none; }
+.header-home { 
+  display: inline-flex; 
+  align-items: center; 
+  justify-content: center; 
+  min-width: 48px; 
+  min-height: 48px; 
+  color: #356AE6; 
+  text-decoration: none; 
+  border-radius: 8px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.header-home:hover {
+  background-color: #F1F5FD;
+}
+.header-home svg {
+  display: block;
+}
 .pagination { display: flex; gap: 12px; align-items: center; margin-top: 20px; }
 .pagination .btn { flex: 1; margin: 0; }
 @media (min-width: 900px) {
@@ -193,8 +209,8 @@
     height: auto;
   }
   .app-shell .brand-strip-home .brand-symbol {
-    width: 36px;
-    height: 24px;
+    width: 34px;
+    height: 23px;
   }
 }
 @media (max-width: 360px) {
@@ -217,7 +233,7 @@
     margin-right: -4px;
   }
   .app-shell .brand-strip-home .brand-symbol {
-    width: 28px;
+    width: 30px;
     height: 20px;
   }
   .app-shell .brand-strip-home .brand-wordmark-image {
