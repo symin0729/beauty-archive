@@ -25,7 +25,7 @@ def test_navigation_preserves_context(guest_client, db_session):
 def test_search_catalog_only_after_query(guest_client, db_session):
     seed_products(db_session)
     initial = guest_client.get('/search?purpose=vanity')
-    assert '검색어를 입력하거나 카테고리를 선택하세요.' in initial.text
+    assert '검색어를 입력하거나 카테고리를 선택해 주세요.' in initial.text
     assert 'class="card search-result"' not in initial.text
     assert '테스트 토너' not in guest_client.get('/vanity').text
     results = guest_client.get('/search?purpose=vanity&q=테스트')

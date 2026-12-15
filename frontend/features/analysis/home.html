@@ -21,13 +21,13 @@
 <div class="analysis-empty-layout">
 <section class="card analysis-welcome" aria-labelledby="analysis-start-title">
   <h2 id="analysis-start-title">분석할 제품이 없어요</h2>
-  <p>루틴에 제품을 2개 이상 추가하세요.</p>
+  <p>루틴에 제품을 2개 이상 추가해 주세요.</p>
   <a class="btn btn-primary" href="/search?purpose=vanity">제품 추가</a>
 </section>
 <section class="analysis-routine-picker"><div class="section-heading"><h2>분석할 루틴</h2></div>
 {% for routine in routines %}
 <div class="routine-summary">
-  <div><h3>{{ ROUTINE_LABELS[routine.routine_type] }}</h3><p>제품 없음</p></div>
+  <div><h3>{{ ROUTINE_LABELS[routine.routine_type] }}</h3><p>등록된 제품이 없어요</p></div>
   <a class="text-link" href="/vanity?routine={{ routine.routine_type }}" aria-label="{{ ROUTINE_LABELS[routine.routine_type] }} 구성하기">구성하기 <span aria-hidden="true">&nbsp;›</span></a>
 </div>
 {% endfor %}
@@ -45,12 +45,12 @@
   <form action="/analysis/routine" method="post"><input type="hidden" name="routine_type" value="{{ routine.routine_type }}"><button class="btn btn-primary">{{ ROUTINE_LABELS[routine.routine_type] }} 분석하기</button></form>
   <a class="btn btn-secondary u-mt-8" href="/replace?routine_type={{ routine.routine_type }}" style="display: block; text-align: center;">바꿔서 분석하기</a>
   {% else %}
-  <p class="routine-empty">분석하려면 제품 1개를 더 추가하세요.</p>
+  <p class="routine-empty">분석하려면 제품 1개를 더 추가해 주세요.</p>
   <a class="btn btn-secondary" href="/vanity?routine={{ routine.routine_type }}">루틴 구성하기</a>
   {% endif %}
 </section>
 {% else %}
-<div class="routine-summary"><div><h3>{{ ROUTINE_LABELS[routine.routine_type] }}</h3><p>제품 없음</p></div><a class="text-link" href="/vanity?routine={{ routine.routine_type }}" aria-label="{{ ROUTINE_LABELS[routine.routine_type] }} 구성하기">구성하기 <span aria-hidden="true">&nbsp;›</span></a></div>
+<div class="routine-summary"><div><h3>{{ ROUTINE_LABELS[routine.routine_type] }}</h3><p>등록된 제품이 없어요</p></div><a class="text-link" href="/vanity?routine={{ routine.routine_type }}" aria-label="{{ ROUTINE_LABELS[routine.routine_type] }} 구성하기">구성하기 <span aria-hidden="true">&nbsp;›</span></a></div>
 {% endif %}
 {% endfor %}
 </div>
