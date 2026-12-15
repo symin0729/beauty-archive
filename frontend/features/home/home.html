@@ -258,16 +258,17 @@
             loading="lazy"
             onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'"
           >
-          {% if p.category and ui.category_name(p.category) %}
-          <span class="home-card-img-badge">{{ ui.category_name(p.category) }}</span>
-          {% endif %}
         </div>
         <div class="home-card-info">
           <span class="home-card-brand">{{ p.brand }}</span>
           <a href="/products/{{ p.product_id }}" class="home-card-title">{{ p.product_name }}</a>
           <span class="home-card-meta">
-            {% if p.volume %}{{ p.volume }} · {% endif %}전성분 등록
+            {% if p.category and ui.category_name(p.category) %}{{ ui.category_name(p.category) }}{% endif %}
+            {% if p.volume %}{% if p.category %} · {% endif %}{{ p.volume }}{% endif %}
           </span>
+          {% if p.price is defined and p.price is not none %}
+          <span class="home-card-price">{{ p.price }}원</span>
+          {% endif %}
         </div>
         <div class="home-card-actions">
           {% if p.product_id in vanity_product_ids|default([]) %}
@@ -275,10 +276,9 @@
           {% else %}
             <form method="post" action="/vanity/add" class="home-vanity-form">
               <input type="hidden" name="product_id" value="{{ p.product_id }}">
-              <button type="submit" class="home-btn-add">+ 화장대 추가</button>
+              <button type="submit" class="home-btn-add">+ 화장대에 추가</button>
             </form>
           {% endif %}
-          <a href="/products/{{ p.product_id }}" class="home-btn-detail">상세</a>
         </div>
       </article>
       {% endfor %}

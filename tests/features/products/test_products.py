@@ -63,7 +63,7 @@ def test_search_by_brand_or_name(client, products):
     body = client.get("/api/products", params={"q": "라운드랩"}).json()
     assert body["total"] == 2 and body["page"] == 1 and body["size"] == 20
     assert {i["product_id"] for i in body["items"]} == {8, 15}
-    assert set(body["items"][0]) == {"product_id", "product_name", "brand", "category", "volume", "image_url", "verification_status"}
+    assert set(body["items"][0]) == {"product_id", "product_name", "brand", "category", "volume", "price", "image_url", "verification_status"}
     assert client.get("/api/products", params={"q": "토너"}).json()["total"] == 2
 
 
@@ -281,6 +281,9 @@ def test_search_result_images_fill_square_cards():
     assert "aspect-ratio: 1 / 1;" in css
     assert "object-fit: cover;" in css
     assert "padding: 0;" in css
+    assert "border: none;" in css
+    assert "min-height: 2.7em;" in css
+    assert ".grid-card-action" in css
 
 
 def test_search_page_needs_user(client, products):

@@ -80,6 +80,9 @@
       {% if p.volume %}<span> · {{ p.volume }}</span>{% endif %}
       {% if extra_badge %} <span>{{ extra_badge }}</span>{% endif %}
     </div>
+    {% if p.price is defined and p.price is not none %}
+    <div class="grid-card-price">{{ p.price }}원</div>
+    {% endif %}
   </div>
   {% if action_html %}
     <div class="grid-card-action">

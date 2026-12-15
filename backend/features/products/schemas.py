@@ -11,6 +11,7 @@ class ProductSummary(BaseModel):
     brand: str
     category: str
     volume: str | None
+    price: int | None
     image_url: str | None
     verification_status: str | None
 

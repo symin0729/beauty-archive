@@ -230,6 +230,9 @@
                 <span>{{ ui.category_name(p.category) }}</span>
                 {% if p.volume %}<span> · {{ p.volume }}</span>{% endif %}
               </div>
+              {% if p.price is defined and p.price is not none %}
+              <div class="grid-card-price">{{ p.price }}원</div>
+              {% endif %}
               {% if p.matched_ingredient %}
               <div class="grid-card-matched-ingredient" style="margin-top: 4px;">
                 <span class="pill pill-subtle" style="font-size: 11px; color: var(--color-primary, #356AE6); background: #eff6ff; border: 1px solid #dbeafe; border-radius: 4px; padding: 2px 6px; display: inline-block;">{{ p.matched_ingredient }} 포함</span>
@@ -646,23 +649,34 @@
 
     try {
       const cat = categorySelect ? categorySelect.value : '';
-      const params = new URLSearchParams({ q: val, size: '8' });
-      if (cat) params.set('category', cat);
+      const prodParams = new URLSearchParams({ q: val, size: '5' });
+      if (cat) prodParams.set('category', cat);
+      const ingParams = new URLSearchParams({ q: val, size: '3' });
 
-      const res = await fetch('/api/products?' + params.toString(), {
-        signal: currentController.signal,
-        headers: { 'Accept': 'application/json' }
-      });
+      const [prodRes, ingRes] = await Promise.all([
+        fetch('/api/products?' + prodParams.toString(), {
+          signal: currentController.signal,
+          headers: { 'Accept': 'application/json' }
+        }),
+        fetch('/api/ingredients?' + ingParams.toString(), {
+          signal: currentController.signal,
+          headers: { 'Accept': 'application/json' }
+        }).catch(() => null)
+      ]);
+
       if (thisSeq !== latestRequestSeq) return;
-      if (!res.ok) throw new Error('fetch error');
-      const data = await res.json();
+      if (!prodRes.ok) throw new Error('fetch error');
+      const prodData = await prodRes.json();
+      const ingData = (ingRes && ingRes.ok) ? await ingRes.json() : { items: [] };
       if (thisSeq !== latestRequestSeq) return;
 
-      const items = data.items || [];
+      const products = prodData.items || [];
+      const ingredients = ingData.items || [];
       list.innerHTML = '';
       activeIndex = -1;
 
-      if (items.length === 0) {
+      if (products.length === 0 && ingredients.length === 0) {
+        empty.textContent = '일치하는 등록 제품 또는 성분이 없어요.';
         empty.hidden = false;
         panel.hidden = false;
         query.setAttribute('aria-expanded', 'true');
@@ -670,18 +684,28 @@
       }
 
       empty.hidden = true;
-      items.forEach(function (item, idx) {
+      let itemIdx = 0;
+
+      // 1. 성분 추천 항목 렌더링
+      ingredients.forEach(function (ing) {
         const li = document.createElement('li');
-        li.className = 'suggestion-item';
+        li.className = 'suggestion-item suggestion-item-ingredient';
         li.role = 'option';
-        li.id = 'suggestion-item-' + idx;
+        li.id = 'suggestion-item-' + (itemIdx++);
         li.tabIndex = -1;
 
-        const detailUrl = `/products/${item.product_id}?back_url=` + encodeURIComponent(window.location.pathname + window.location.search);
+        const targetUrl = `/search?purpose=explore&q=${encodeURIComponent(ing.standard_name)}&ingredient_id=${ing.ingredient_id}` + (cat ? `&category=${encodeURIComponent(cat)}` : '');
+        const engText = ing.english_name ? `<span class="suggestion-subtext">${escapeHTML(ing.english_name)}</span>` : '';
+        const countText = ing.product_count ? `<span class="suggestion-count-pill">제품 ${ing.product_count}개</span>` : '';
+
         li.innerHTML = `
-          <a href="${detailUrl}" class="suggestion-link" style="display:flex;align-items:center;width:100%;text-decoration:none;color:inherit;gap:8px;">
-            <span class="suggestion-brand">[${highlightMatch(item.brand, val)}]</span>
-            <span class="suggestion-name">${highlightMatch(item.product_name, val)}</span>
+          <a href="${targetUrl}" class="suggestion-link" style="display:flex;align-items:center;width:100%;text-decoration:none;color:inherit;gap:8px;">
+            <span class="suggestion-type-badge suggestion-badge-ingredient">성분</span>
+            <div class="suggestion-main-info" style="flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;overflow:hidden;">
+              <span class="suggestion-name" style="font-weight:600;color:#1E293B;">${highlightMatch(ing.standard_name, val)}</span>
+              ${engText}
+              ${countText}
+            </div>
             <svg class="suggestion-arrow" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M7 17L17 7M17 7H7M17 7V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
@@ -691,8 +715,44 @@
           e.preventDefault();
         });
         li.addEventListener('click', function (e) {
+          e.preventDefault();
+          query.value = ing.standard_name;
+          submittedQuery = ing.standard_name;
+          addRecentSearch(ing.standard_name);
+          closeSuggestions();
+          window.location.href = targetUrl;
+        });
+        list.appendChild(li);
+      });
+
+      // 2. 제품 추천 항목 렌더링
+      products.forEach(function (item) {
+        const li = document.createElement('li');
+        li.className = 'suggestion-item suggestion-item-product';
+        li.role = 'option';
+        li.id = 'suggestion-item-' + (itemIdx++);
+        li.tabIndex = -1;
+
+        const detailUrl = `/products/${item.product_id}?back_url=` + encodeURIComponent(window.location.pathname + window.location.search);
+        li.innerHTML = `
+          <a href="${detailUrl}" class="suggestion-link" style="display:flex;align-items:center;width:100%;text-decoration:none;color:inherit;gap:8px;">
+            <span class="suggestion-type-badge suggestion-badge-product">제품</span>
+            <div class="suggestion-main-info" style="flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;overflow:hidden;">
+              <span class="suggestion-brand" style="font-weight:500;color:#64748B;">[${highlightMatch(item.brand, val)}]</span>
+              <span class="suggestion-name" style="color:#111827;">${highlightMatch(item.product_name, val)}</span>
+            </div>
+            <svg class="suggestion-arrow" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 17L17 7M17 7H7M17 7V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+        `;
+        li.addEventListener('mousedown', function (e) {
+          e.preventDefault();
+        });
+        li.addEventListener('click', function (e) {
+          e.preventDefault();
           addRecentSearch(item.product_name);
-          // 앵커 클릭 동작으로 상세 페이지 이동
+          closeSuggestions();
           window.location.href = detailUrl;
         });
         list.appendChild(li);
@@ -703,7 +763,7 @@
     } catch (err) {
       if (err.name !== 'AbortError' && thisSeq === latestRequestSeq) {
         list.innerHTML = '';
-        empty.textContent = '일치하는 등록 제품이 없어요.';
+        empty.textContent = '일치하는 등록 제품 또는 성분이 없어요.';
         empty.hidden = false;
         panel.hidden = false;
         query.setAttribute('aria-expanded', 'true');

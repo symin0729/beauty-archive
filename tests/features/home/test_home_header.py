@@ -111,12 +111,7 @@ from sqlalchemy import text
 
 
 def test_home_content_card_image_badge(guest_client, db_session):
-    """홈 화면 콘텐츠 카드 이미지 우측 하단 뱃지 렌더링 및 타 화면 격리 검증.
-    
-    - 올리브영 UI 스타일: 이미지 우측 하단에 반투명 뱃지 노출
-    - 실제 데이터(category)가 있을 때만 한글 카테고리명 표시
-    - 타 화면(검색 등)에는 적용되지 않음
-    """
+    """홈 제품 카드가 검색 결과와 같은 텍스트 구조를 사용하는지 확인한다."""
     with db_session() as db:
         db.execute(text(
             "INSERT INTO evidence_source (source_id, source_name, source_url, source_type, accessed_at) VALUES "
@@ -124,8 +119,8 @@ def test_home_content_card_image_badge(guest_client, db_session):
         ))
         db.execute(text(
             "INSERT INTO product (product_id, goods_no, product_name, brand, category, ingredients_raw, "
-            "functional_check_status, functional_checked_at, verification_status, source_id, product_version, volume, image_url) "
-            "VALUES (8, 'G8', '독도 토너', '라운드랩', 'toner', '정제수', 'not_registered', NULL, 'verified', 4, '2026-12-10', '200ml', 'https://example.com/tokdo.jpg')"
+            "functional_check_status, functional_checked_at, verification_status, source_id, product_version, volume, price, image_url) "
+            "VALUES (8, 'G8', '독도 토너', '라운드랩', 'toner', '정제수', 'not_registered', NULL, 'verified', 4, '2026-12-10', '200ml', 16900, 'https://example.com/tokdo.jpg')"
         ))
         db.commit()
 
@@ -133,11 +128,12 @@ def test_home_content_card_image_badge(guest_client, db_session):
     assert response.status_code == 200
     html = response.text
 
-    # 1. 홈 카드 이미지 래퍼 내 우측 하단 뱃지 노출 확인 (카테고리: 토너)
-    assert 'class="home-card-img-badge"' in html
-    assert '토너' in html
+    assert 'class="home-card-img-wrap"' in html
+    assert 'class="home-card-meta"' in html
+    assert '16900원' in html
+    assert '+ 화장대에 추가' in html
+    assert 'class="home-card-img-badge"' not in html
 
-    # 2. 검색 화면 등 타 페이지에서는 home-card-img-badge가 노출되지 않음
     search_res = guest_client.get("/search?purpose=explore&q=독도")
     assert search_res.status_code == 200
     assert 'class="home-card-img-badge"' not in search_res.text
