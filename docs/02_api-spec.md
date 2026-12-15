@@ -163,6 +163,7 @@
   "brand": "디오디너리",
   "category": "toner",
   "volume": "240ml",
+  "price": 16900,
   "image_url": "https://image.oliveyoung.co.kr/...",
   "verification_status": "verified"
 }
@@ -428,7 +429,7 @@
 
 ```json
 {
-  "items": [ { "product_id": 101, "product_name": "...", "clean_name": "...", "brand": "...", "category": "toner", "volume": "240ml", "image_url": "...", "verification_status": "verified" } ],
+  "items": [ { "product_id": 101, "product_name": "...", "clean_name": "...", "brand": "...", "category": "toner", "volume": "240ml", "price": 16900, "image_url": "...", "verification_status": "verified" } ],
   "total": 1,
   "page": 1,
   "size": 20

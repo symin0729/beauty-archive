@@ -18,12 +18,12 @@ def _write(path: Path, text: str) -> None:
 
 
 # 데이터 약속 3-1 열 그대로 (검사 기능이 열 이름·순서를 보므로 테스트 CSV도 약속 모양으로)
-PRODUCTS_HEADER = ("product_id,goods_no,product_name,clean_name,brand,category,volume,image_url,ingredients_raw,"
+PRODUCTS_HEADER = ("product_id,goods_no,product_name,clean_name,brand,category,volume,price,image_url,ingredients_raw,"
                    "functional_check_status,functional_checked_at,verification_status,source_id,product_version\n")
 
 
 def _product(pid, goods, name, status="unconfirmed", verification="verified", raw="정제수"):
-    return f"{pid},{goods},{name},{name},브랜드A,toner,200ml,,{raw},{status},,{verification},,\n"
+    return f"{pid},{goods},{name},{name},브랜드A,toner,200ml,10000,,{raw},{status},,{verification},,\n"
 
 
 def test_builds_with_real_seed_folder(tmp_path):

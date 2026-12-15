@@ -275,33 +275,9 @@
     </p>
 
     {% if products and products|length > 0 %}
-    <div class="ingredient-products-grid" id="ingredient-products-grid">
+    <div class="ingredient-products-grid product-grid" id="ingredient-products-grid">
       {% for p in products %}
-      <article class="ingredient-product-card">
-        <div class="product-thumb-wrap">
-          <a href="/products/{{ p.product_id }}" aria-label="{{ p.product_name }} 상세 보기">
-            <img 
-              class="product-thumb-img" 
-              src="{{ p.image_url if p.image_url else '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" 
-              alt="{{ p.product_name }}"
-              loading="lazy"
-              onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'"
-            >
-          </a>
-        </div>
-        <div class="product-info-wrap">
-          <span class="product-cat-name">{{ ui.category_name(p.category) }}</span>
-          <span class="product-brand-name">{{ p.brand }}</span>
-          <a href="/products/{{ p.product_id }}" class="product-title-link">
-            <h3 class="product-name-heading">{{ p.product_name }}</h3>
-          </a>
-        </div>
-        <div class="product-action-wrap">
-          <a href="/products/{{ p.product_id }}" class="btn btn-outline btn-block btn-sm product-detail-link">
-            제품 상세 보기
-          </a>
-        </div>
-      </article>
+      {{ ui.product_grid_card(p, action_html='<a href="/products/' ~ p.product_id ~ '" class="btn btn-outline btn-block btn-sm product-detail-link">제품 상세 보기</a>') }}
       {% endfor %}
     </div>
 
@@ -410,36 +386,43 @@
             const fragment = document.createDocumentFragment();
             data.products.forEach(p => {
               const article = document.createElement('article');
-              article.className = 'ingredient-product-card';
+              article.className = 'card search-grid-card ingredient-product-card';
               
               const imgUrl = p.image_url || '/static/img/brand/symbol/beauty-archive_symbol.svg';
-              let catName = p.category;
+              let catName = p.category || '';
               if (catName === 'cleanser') catName = '클렌저';
               else if (catName === 'toner') catName = '토너';
               else if (catName === 'ampoule') catName = '앰플';
               else if (catName === 'lotion/cream') catName = '로션/크림';
               else if (catName === 'suncare') catName = '선케어';
+              else if (catName === 'mist') catName = '미스트';
+
+              const volumeText = p.volume ? ` · ${escapeHTML(p.volume)}` : '';
+              const priceHtml = (p.price !== undefined && p.price !== null) ? `<div class="grid-card-price">${p.price}원</div>` : '';
 
               article.innerHTML = `
-                <div class="product-thumb-wrap">
-                  <a href="/products/${p.product_id}" aria-label="${p.product_name} 상세 보기">
+                <div class="grid-card-img-wrap">
+                  <a href="/products/${p.product_id}" aria-label="${escapeHTML(p.product_name)} 상세 보기" class="grid-card-img-link">
                     <img 
-                      class="product-thumb-img" 
+                      class="grid-card-img" 
                       src="${imgUrl}" 
-                      alt="${p.product_name}"
+                      alt="${escapeHTML(p.product_name)}"
                       loading="lazy"
                       onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'"
                     >
                   </a>
                 </div>
-                <div class="product-info-wrap">
-                  <span class="product-cat-name">${catName}</span>
-                  <span class="product-brand-name">${p.brand}</span>
-                  <a href="/products/${p.product_id}" class="product-title-link">
-                    <h3 class="product-name-heading">${p.product_name}</h3>
+                <div class="grid-card-content">
+                  <div class="grid-card-brand">${escapeHTML(p.brand)}</div>
+                  <a href="/products/${p.product_id}" class="grid-card-name-link">
+                    <h4 class="grid-card-name">${escapeHTML(p.product_name)}</h4>
                   </a>
+                  <div class="grid-card-meta">
+                    <span>${catName}</span>${volumeText ? `<span>${volumeText}</span>` : ''}
+                  </div>
+                  ${priceHtml}
                 </div>
-                <div class="product-action-wrap">
+                <div class="grid-card-action product-action-wrap">
                   <a href="/products/${p.product_id}" class="btn btn-outline btn-block btn-sm product-detail-link">
                     제품 상세 보기
                   </a>

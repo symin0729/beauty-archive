@@ -81,6 +81,7 @@ SPECS: dict[str, tuple[list[Col], list[tuple[str, ...]]]] = {
             Col("brand", True),
             Col("category", True, "code", CATEGORIES),
             Col("volume"),
+            Col("price", kind="int"),
             Col("image_url", kind="url"),
             Col("ingredients_raw"),
             Col("functional_check_status", True, "code", ("registered", "not_registered", "unconfirmed")),

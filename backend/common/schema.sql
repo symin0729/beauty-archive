@@ -34,6 +34,7 @@ CREATE TABLE product (
     brand                    TEXT NOT NULL,
     category                 TEXT NOT NULL,
     volume                   TEXT,
+    price                    INTEGER,
     image_url                TEXT,
     ingredients_raw          TEXT,
     functional_check_status  TEXT NOT NULL CHECK (functional_check_status IN

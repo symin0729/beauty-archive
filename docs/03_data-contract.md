@@ -72,6 +72,7 @@ J (저장소 밖, 엑셀 등)                         저장소                 
 | `brand` | 예 | 문자 | 브랜드 |
 | `category` | 예 | 문자 | 5종: `cleanser`, `toner`, `ampoule`, `lotion/cream`, `suncare`. 합치거나 바꾸지 않음 |
 | `volume` | 아니오 | 문자 | 용량 (예: `240ml`) |
+| `price` | 아니오 | 정수 | 원화 정수 판매가 (예: `16900`). 엑셀 `확정` 시트의 `price` 열 |
 | `image_url` | 아니오 | URL | 제품 사진. 없으면 빈칸 (화면은 기본 이미지) |
 | `ingredients_raw` | 아니오 | 문자 | 전성분 원문 한 줄 그대로. 없으면 빈칸. 옵션 상품은 첫 옵션의 전성분 (4-1) |
 | `functional_check_status` | 예 | 코드 | `registered` / `not_registered` / `unconfirmed` (공통규칙 1.5, 4-3) |
@@ -349,7 +350,7 @@ J (저장소 밖, 엑셀 등)                         저장소                 
 | `ingredients_list` (4-1로 나눔) | `product_ingredients.*` | 4-2 |
 
 - `data_grade`, `data_issue`는 `verification_status`를 정할 때만 씁니다 (4-6).
-- 원본의 나머지 열(판정 근거, 수집 이력, 오일프리, 가격, 세부 분류 등)은 seed에 넣지 않고 J의 작업용 엑셀에 보관합니다.
+- 원본의 나머지 열(판정 근거, 수집 이력, 오일프리, 세부 분류 등)은 seed에 넣지 않고 J의 작업용 엑셀에 보관합니다. 가격(`price`)은 화면 표시용으로 seed와 DB에 넣습니다.
 
 ---
 

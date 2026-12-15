@@ -204,7 +204,7 @@ def get_product_facts(db: Session, product_id: int) -> dict:
     if row is None:
         raise AppError("PRODUCT_NOT_FOUND")
     raw = row["ingredients_raw"] or None
-    summary_keys = ("product_id", "product_name", "clean_name", "brand", "category", "volume", "image_url", "verification_status")
+    summary_keys = ("product_id", "product_name", "clean_name", "brand", "category", "volume", "price", "image_url", "verification_status")
     source = repository.select_source(db, row["source_id"])
     ingredients = _mark_functional(db, _ingredients(db, product_id, raw)) if raw else []
     fragrance, fragrance_names = fragrance_info(ingredients, raw)

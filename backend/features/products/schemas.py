@@ -11,9 +11,10 @@ class ProductSummary(BaseModel):
     clean_name: str | None = None  # 예전 저장 기록에는 이 필드가 없음
     brand: str
     category: str
-    volume: str | None
-    image_url: str | None
-    verification_status: str | None
+    volume: str | None = None
+    price: int | None = None
+    image_url: str | None = None
+    verification_status: str | None = None
 
 
 class ProductSearch(BaseModel):

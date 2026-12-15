@@ -2058,7 +2058,7 @@ a, button, input, summary {
   background: var(--color-card, #FAFAF9);
   border: 1px solid #E2E5EE;
   border-radius: 9999px;
-  padding: 0 6px 0 16px;
+  padding: 0 6px 0 10px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
   transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -2083,7 +2083,7 @@ a, button, input, summary {
   border-radius: 50%;
   cursor: pointer;
   padding: 0;
-  margin: 0 0 0 4px;
+  margin: 0 4px 0 0;
   flex-shrink: 0;
   transition: opacity 0.15s ease, transform 0.1s ease;
 }
@@ -2452,19 +2452,19 @@ a, button, input, summary {
   flex: 0 0 180px;
   width: 180px;
   background: var(--color-card);
-  border: 1px solid #E5E8EF;
+  border: none;
   border-radius: 18px;
-  padding: 12px;
+  padding: 0;
   display: flex;
   flex-direction: column;
   scroll-snap-align: start;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  box-shadow: none;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .home-product-card-scroll:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+  transform: none;
+  box-shadow: none;
 }
 
 .home-card-badge {
@@ -2481,21 +2481,24 @@ a, button, input, summary {
 .home-card-img-wrap {
   position: relative;
   width: 100%;
-  height: 116px;
-  background: #F8FAFC;
+  aspect-ratio: 1 / 1;
+  height: auto;
+  background: #FFFFFF;
   border: none;
-  border-radius: 12px;
+  border-radius: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .home-card-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  border-radius: 0;
+  padding: 0;
 }
 
 /* 올리브영 스타일 홈 콘텐츠 이미지 우측 하단 반투명 정보 뱃지 */
@@ -2524,11 +2527,10 @@ a, button, input, summary {
 }
 
 .home-card-info {
-  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin-bottom: 12px;
+  margin-bottom: 0;
 }
 
 .home-card-brand {
@@ -2548,6 +2550,7 @@ a, button, input, summary {
   -webkit-box-orient: vertical;
   overflow: hidden;
   min-height: 35px;
+  margin-bottom: 2px;
 }
 
 .home-card-title:hover {
@@ -2557,7 +2560,7 @@ a, button, input, summary {
 .home-card-meta {
   font-size: 11px;
   color: #9CA3AF;
-  margin-top: 2px;
+  margin-top: 0;
 }
 
 .home-card-actions {
@@ -2579,11 +2582,11 @@ a, button, input, summary {
   height: 32px;
   min-height: 32px;
   padding: 0 8px;
-  background: #EFF4FE;
+  background: #FFFFFF;
   color: var(--color-action, #356AE6);
   font-size: 12px;
   font-weight: 600;
-  border: none;
+  border: 1px solid #D1D5DB;
   border-radius: 8px;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -3738,7 +3741,7 @@ a, button, input, summary {
 
 /* ── 2. 가로 스크롤 카테고리 칩 바 ── */
 .search-category-bar {
-  display: flex;
+  display: none !important;
   gap: 8px;
   overflow-x: auto;
   padding: 8px 0 0px;
@@ -3885,6 +3888,45 @@ a, button, input, summary {
   flex-shrink: 0;
 }
 
+.suggestion-type-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  line-height: 1.2;
+}
+
+.suggestion-badge-ingredient {
+  background: #EFF6FF;
+  color: #2563EB;
+  border: 1px solid #DBEAFE;
+}
+
+.suggestion-badge-product {
+  background: #F1F5F9;
+  color: #475569;
+  border: 1px solid #E2E8F0;
+}
+
+.suggestion-subtext {
+  font-size: 11.5px;
+  color: #64748B;
+  font-weight: 400;
+  margin-left: 4px;
+}
+
+.suggestion-count-pill {
+  font-size: 11px;
+  color: #64748B;
+  margin-left: auto;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 /* ── 4. 2열 모바일 쇼핑 그리드 & 컴팩트 카드 ── */
 .search-results-section {
   position: relative;
@@ -3921,31 +3963,34 @@ a, button, input, summary {
 }
 
 .search-grid-card,
+.search-grid-borderless-card,
 .product-grid .search-result {
   display: flex;
   flex-direction: column;
   background: #FFFFFF;
-  border: 1px solid var(--color-border);
+  border: none;
   border-radius: 12px;
-  padding: 12px;
+  padding: 0;
   height: 100%;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  box-shadow: none;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .search-grid-card:hover,
+.search-grid-borderless-card:hover,
 .product-grid .search-result:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.07);
+  transform: none;
+  box-shadow: none;
 }
 
 .grid-card-img-wrap {
   width: 100%;
-  height: 110px;
-  max-height: 110px;
-  border-radius: 8px;
+  aspect-ratio: 1 / 1;
+  height: auto;
+  max-height: none;
+  border-radius: 0;
   background: #FFFFFF;
-  border: 1px solid #F1F3F5;
+  border: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3965,16 +4010,17 @@ a, button, input, summary {
 .grid-card-img {
   width: 100%;
   height: 100%;
-  max-height: 110px;
-  object-fit: contain;
+  border-radius: 0;
+  overflow: hidden;
+  object-fit: cover;
   background-color: #FFFFFF;
-  padding: 4px;
+  padding: 0;
 }
 
 .grid-card-content {
-  flex: 1;
   display: flex;
   flex-direction: column;
+  flex: 1;
   min-width: 0;
 }
 
@@ -4006,20 +4052,29 @@ a, button, input, summary {
   word-break: keep-all;
   overflow-wrap: break-word;
   min-height: 2.7em;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .grid-card-meta {
   font-size: 11px;
   color: #64748B;
-  margin-top: auto;
-  margin-bottom: 8px;
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.grid-card-price,
+.home-card-price {
+  font-size: 14px;
+  font-weight: 700;
+  color: #356AE6;
+  margin-top: 4px;
+  line-height: 1.2;
 }
 
 .grid-card-action {
   margin-top: auto;
-  padding-top: 8px;
-  border-top: 1px solid #F1F5F9;
+  padding-top: 0;
+  border-top: none;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -4038,6 +4093,7 @@ a, button, input, summary {
   font-size: 12px;
   padding: 0 8px;
   border-radius: 8px;
+  border: 1px solid #D1D5DB;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -4876,6 +4932,7 @@ a, button, input, summary {
 .ingredient-name-row {
   display: flex;
   flex-direction: column;
+  flex: 1;
   gap: 2px;
 }
 
@@ -5439,31 +5496,32 @@ a, button, input, summary {
 
 .ingredient-product-card {
   background-color: var(--color-card);
-  border: 1px solid #E2E8F0;
-  border-radius: 14px;
-  padding: 12px;
+  border: none;
+  border-radius: 12px;
+  padding: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
+  gap: 0;
 }
 
 .product-thumb-wrap {
   width: 100%;
   aspect-ratio: 1 / 1;
-  background-color: #EEF4FF;
-  border-radius: 10px;
+  background-color: #FFFFFF;
+  border-radius: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  margin-bottom: 8px;
 }
 
 .product-thumb-img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  padding: 12px;
+  object-fit: cover;
+  padding: 0;
 }
 
 .product-info-wrap {

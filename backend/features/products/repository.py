@@ -3,7 +3,7 @@
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-SUMMARY_COLUMNS = "product_id, product_name, clean_name, brand, category, volume, image_url, verification_status"
+SUMMARY_COLUMNS = "product_id, product_name, clean_name, brand, category, volume, price, image_url, verification_status"
 
 
 def _like(word: str) -> str:

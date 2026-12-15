@@ -12,28 +12,34 @@
     <form method="get" action="/search" class="home-search-form" id="home-search-form" autocomplete="off">
       <input type="hidden" name="purpose" value="explore">
       <div class="home-search-box-container">
-        <div class="home-search-box">
+        <div class="home-search-box integrated-search-field">
           <label for="home-search-input" class="sr-only">제품명, 브랜드, 성분을 검색해 보세요</label>
-          <input 
-            id="home-search-input" 
-            name="q" 
-            type="search" 
-            placeholder="제품명, 브랜드, 성분을 검색해 보세요" 
-            autocomplete="off"
-            aria-autocomplete="list"
-            aria-controls="home-suggestions-panel"
-            aria-expanded="false"
-          >
-          <button type="submit" class="home-search-submit-btn" aria-label="검색" title="검색">
+          <button type="submit" class="home-search-submit-btn btn-search-action btn-search-leading" aria-label="검색" title="검색">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#356AE6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="10.5" cy="10.5" r="6.5"/>
               <line x1="15.5" y1="15.5" x2="20.5" y2="20.5"/>
             </svg>
           </button>
+          <input 
+            id="home-search-input" 
+            name="q" 
+            type="search" 
+            placeholder="브랜드·제품명 또는 성분 검색" 
+            autocomplete="off"
+            aria-autocomplete="list"
+            aria-controls="home-suggestions-panel"
+            aria-expanded="false"
+            class="search-input-field"
+          >
+          <button type="button" id="home-search-clear" class="btn-search-action btn-search-clear hidden" aria-label="검색어 지우기" title="검색어 지우기">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
         </div>
 
         {# 실시간 등록 제품 검색 결과 드롭다운 패널 #}
-        <div id="home-suggestions-panel" class="search-suggestions-panel" role="region" aria-label="제품 검색 결과" hidden>
+        <div id="home-suggestions-panel" class="search-suggestions-panel" role="region" aria-label="검색 결과" hidden>
           <ul id="home-suggestions-list" class="suggestions-list" role="listbox" aria-label="제품 검색 목록"></ul>
           <div id="home-suggestions-empty" class="suggestions-empty" hidden>
             <span>일치하는 등록 제품이 없어요.</span>
@@ -258,16 +264,17 @@
             loading="lazy"
             onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'"
           >
-          {% if p.category and ui.category_name(p.category) %}
-          <span class="home-card-img-badge">{{ ui.category_name(p.category) }}</span>
-          {% endif %}
         </div>
         <div class="home-card-info">
           <span class="home-card-brand">{{ p.brand }}</span>
           <a href="/products/{{ p.product_id }}" class="home-card-title">{{ p.product_name }}</a>
           <span class="home-card-meta">
-            {% if p.volume %}{{ p.volume }} · {% endif %}전성분 등록
+            {% if p.category and ui.category_name(p.category) %}{{ ui.category_name(p.category) }}{% endif %}
+            {% if p.volume %}{% if p.category %} · {% endif %}{{ p.volume }}{% endif %}
           </span>
+          {% if p.price is defined and p.price is not none %}
+          <span class="home-card-price">{{ p.price }}원</span>
+          {% endif %}
         </div>
         <div class="home-card-actions">
           {% if p.product_id in vanity_product_ids|default([]) %}
@@ -275,10 +282,9 @@
           {% else %}
             <form method="post" action="/vanity/add" class="home-vanity-form">
               <input type="hidden" name="product_id" value="{{ p.product_id }}">
-              <button type="submit" class="home-btn-add">+ 화장대 추가</button>
+              <button type="submit" class="home-btn-add">+ 화장대에 추가</button>
             </form>
           {% endif %}
-          <a href="/products/{{ p.product_id }}" class="home-btn-detail">상세</a>
         </div>
       </article>
       {% endfor %}
@@ -622,6 +628,7 @@
   const panel = document.getElementById('home-suggestions-panel');
   const list = document.getElementById('home-suggestions-list');
   const empty = document.getElementById('home-suggestions-empty');
+  const clearButton = document.getElementById('home-search-clear');
 
   if (!form || !input || !panel || !list) return;
 
@@ -706,6 +713,9 @@
 
   input.addEventListener('input', function () {
     const val = input.value.trim();
+    if (clearButton) {
+      clearButton.classList.toggle('hidden', val.length === 0);
+    }
     if (debounceTimer) clearTimeout(debounceTimer);
 
     if (val.length >= 1) {
@@ -716,6 +726,15 @@
       closeSuggestions();
     }
   });
+
+  if (clearButton) {
+    clearButton.addEventListener('click', function () {
+      input.value = '';
+      clearButton.classList.add('hidden');
+      closeSuggestions();
+      input.focus();
+    });
+  }
 
   input.addEventListener('keydown', function (e) {
     if (panel.hidden) return;
