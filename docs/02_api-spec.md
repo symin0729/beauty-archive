@@ -1,6 +1,6 @@
 # 뷰티 아카이브 API 명세서
 
-> 문서 버전: **v3.4** · 3-3 `general_tags`에 성분마다 문헌 근거 요약 `evidences` (태그 B 근거를 MVP 화면에, 2026-12-14, M) · 이전: v3.3 3-3·3-4·3-5 기능성 고시 성분을 식약처 기능성 데이터의 주성분 기준으로 (11개 → 28개, 2026-12-14, M) · 이전: v3.2 5-2 홈 검색에서 성분도 찾기 `ingredient_items`, 4-23 흔한 이름 짝 목록·자동 바꿈 규칙, 5-2 홈 검색 제품 결과에 성분이 든 제품 (S9, 2026-12-14, M) · 이전: v3.1 3-3 기능성 태그에 식약처 번호·SPF·PA (J-2 ⑦, 2026-12-14, M) · v3.0 3-3 `general_tags` 태그 B 채움 (MVP M11, planning/06 v0.3, 2026-12-14, M) · v2.9 Should S9 성분 조회 3-5·4-23·4-24·5장 (H-8, 2026-12-14, M) · v2.8 5-3 구현 현황을 12-13 기준으로(2026-12-13, M) · v2.7 4-9 루틴 분석 #2·#3을 Must(M10)로 · v2.6 4-9 루틴 분석 #2·#3 서버 만듦 · v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
+> 문서 버전: **v3.5** · 제품 카드·검색·상세에 `clean_name` 추가 (H-10·J-9, 2026-12-15, M) · 이전: **v3.4** · 3-3 `general_tags`에 성분마다 문헌 근거 요약 `evidences` (태그 B 근거를 MVP 화면에, 2026-12-14, M) · 이전: v3.3 3-3·3-4·3-5 기능성 고시 성분을 식약처 기능성 데이터의 주성분 기준으로 (11개 → 28개, 2026-12-14, M) · 이전: v3.2 5-2 홈 검색에서 성분도 찾기 `ingredient_items`, 4-23 흔한 이름 짝 목록·자동 바꿈 규칙, 5-2 홈 검색 제품 결과에 성분이 든 제품 (S9, 2026-12-14, M) · 이전: v3.1 3-3 기능성 태그에 식약처 번호·SPF·PA (J-2 ⑦, 2026-12-14, M) · v3.0 3-3 `general_tags` 태그 B 채움 (MVP M11, planning/06 v0.3, 2026-12-14, M) · v2.9 Should S9 성분 조회 3-5·4-23·4-24·5장 (H-8, 2026-12-14, M) · v2.8 5-3 구현 현황을 12-13 기준으로(2026-12-13, M) · v2.7 4-9 루틴 분석 #2·#3을 Must(M10)로 · v2.6 4-9 루틴 분석 #2·#3 서버 만듦 · v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
 > 함께 볼 문서: [`docs/01_공통규칙.md`](01_공통규칙.md) (코드값 1.5, 응답 규칙 3.4, 부록 A~D) · [`docs/planning/02_screen-design.md`](planning/02_screen-design.md) (화면 구성·흐름 원본) · [`docs/planning/01_mvp-scope.md`](planning/01_mvp-scope.md) (Must/Should)
 >
 > **표시**
@@ -159,6 +159,7 @@
 {
   "product_id": 101,
   "product_name": "글리코릭 애시드 7% 엑스폴리에이팅 토너",
+  "clean_name": "글리코릭 애시드 7% 엑스폴리에이팅 토너",
   "brand": "디오디너리",
   "category": "toner",
   "volume": "240ml",
@@ -167,6 +168,7 @@
 }
 ```
 
+- `clean_name`은 데이터 담당자가 판촉 문구·브랜드 접두어·용량을 뺀 순수 상품명입니다 (데이터 약속 v0.13 3-1). 검색·상세 응답의 `ProductSummary`에 포함됩니다. 원래 `product_name`도 유지합니다. 예전 저장 기록에는 없어 `null`이며, 화면에서는 `clean_name`이 없으면 `product_name`을 씁니다.
 - `category`는 데이터의 원본 값을 그대로 씁니다: `cleanser`, `toner`, `ampoule`, `lotion/cream`, `suncare` (5종 확정, 공통규칙 2.6). 이 값이 그대로 루틴 단계입니다.
 - `image_url`은 제품 카드 사진 주소입니다. 값이 없거나 깨지면 기본 이미지를 보여줍니다 (공통규칙 4.2.1).
 
@@ -426,7 +428,7 @@
 
 ```json
 {
-  "items": [ { "product_id": 101, "product_name": "...", "brand": "...", "category": "toner", "volume": "240ml", "image_url": "...", "verification_status": "verified" } ],
+  "items": [ { "product_id": 101, "product_name": "...", "clean_name": "...", "brand": "...", "category": "toner", "volume": "240ml", "image_url": "...", "verification_status": "verified" } ],
   "total": 1,
   "page": 1,
   "size": 20
@@ -964,7 +966,7 @@
   "ingredient": { "ingredient_id": 98, "standard_name": "마카다미아씨오일", "english_name": "Macadamia Ternifolia Seed Oil", "product_count": 100, "is_functional_ingredient": false, "allergen_name": null, "oil_type": "oil" },
   "aliases": [],
   "kcia_definition": "이 원료는 마카다미아 Macadamia ternifolia의 씨에서 얻은 고정유(불휘발성 오일)이다.",
-  "products": [ { "product_id": 1194, "product_name": "...", "brand": "AHC", "category": "ampoule", "volume": "40ml", "image_url": "...", "verification_status": "verified" } ],
+  "products": [ { "product_id": 1194, "product_name": "...", "clean_name": "...", "brand": "AHC", "category": "ampoule", "volume": "40ml", "image_url": "...", "verification_status": "verified" } ],
   "page": 1,
   "size": 20
 }
@@ -1219,6 +1221,7 @@
 
 | 버전 | 날짜 | 내용 | 작성 |
 |---|---|---|---|
+| v3.5 | 2026-12-15 | H-10·J-9: 3-1 ProductSummary에 `clean_name` 추가, 4-1 검색·4-2 상세 및 공통 제품 응답에 전달. 예전 기록은 null. 데이터 버전 2026-12-15.1 | M |
 | v3.4 | 2026-12-14 | **3-3 `general_tags[].evidences` 추가 (태그 B 근거를 MVP 화면에, M 결정, planning/06 v0.4)**: 성분마다 `{raw_ingredient_name, evidence_summary}`, `verified`만, `ingredient_names`와 같은 순서. 화면 문구 1줄(펼쳐서 "연구 요약", 안내 문장). 기존 필드는 그대로. 비교 표·루틴 분석 #3도 같은 값. 서버·테스트 있음, 화면은 H (M-20) | M |
 | v3.3 | 2026-12-14 | **기능성 고시 성분을 데이터 기준으로**: 3-3 `is_functional_ingredient`, 3-4 `functional_overlap.ingredients`, 3-5 성분 카드가 쓰는 목록을 손으로 적은 11개에서 식약처 기능성 데이터의 주성분(`active_ingredient`) 기준으로 바꿈 (공통규칙 2.5, seed 기준 28개, 자외선 차단 성분 등 15개가 빠져 있었음). 값 이름·모양은 그대로. 3-4의 잘못된 참조(공통규칙 1.5 → 2.5) 고침. 루틴 분석 `rule_version` 0.2.0 → **0.3.0**. 서버·테스트 있음, 화면 코드는 바꿀 것 없음 (화면설계서 문구는 H, M-21) | M |
 | v3.2 | 2026-12-14 | **5-2 홈 검색에서 성분도 찾기 (S9)**: 검색 화면 `explore`일 때 `ingredient_items`(최대 4개)·`ingredient_total`·`ingredient_search_url`. **4-23 흔한 이름 짝 목록**(예: 히알루론산 → 하이알루로)·**자동 바꿈 규칙**(표기 18가지, "○○산" → "○○애씨드", "○○유" → "○○오일")·띄어쓰기·붙임표 무시. 짝 목록은 `common_names.csv`(성분마다 한 줄, 흔한 이름 있는 성분 260개, AI 후보·자동 검증, 사람 확인 전). **5-2 홈 검색 제품 결과에 검색한 성분이 든 제품도**(`matched_ingredient`). 서버·테스트 있음, 화면은 H (M-19 3-1) | M |
