@@ -87,6 +87,24 @@
 - [x] 스크롤 200px 감지 플로팅 탑(Scroll-to-Top) 버튼 구현, 누를 때(:active)만 파란색 피드백 및 포커스 해제 처리
 - [x] 홈 탭 QA 개선 (HOME-07 제품 카드 중복 테두리 제거, HOME-03/09 실시간 자동완성 패널 추가, HOME-04 스크롤 방향 하단 탭 숨김/노출)
 
+**제품 탐색(S-01-1) UI/UX 고도화 및 피그마 레퍼런스 일치화 (12-15)**
+- [x] 상단 헤더: 뒤로가기(←), '제품 탐색' 타이틀, 홈 아이콘(`header-home`) 배치 및 탐색 모드 하단 탭바 정리
+- [x] 접이식 성분 검색 결과: `#F4F6FC` 톤 컨테이너, '성분 더 보기 →' / '성분 접기 ↑' 토글 컨트롤 및 동의어 필 칩
+- [x] 2열 무테 제품 그리드: `#EDF2FE` 배경 이미지 래퍼, 볼드 블루 가격 표시, '+ 화장대 추가' / '✓ 추가됨' 상태 스타일링
+- [x] 자동완성 및 초기 화면 개선: 브랜드 제거 단일 제품명 1열 리스트화, 드롭다운 오버레이(A안 플로팅 레이어) 적용, 최근 검색어 칩 세로폭 축소(4px 10px) 및 인기 성분/제품 랭킹 간격(gap: 10px) 최적화
+- [x] 검색 빈 상태 정책 개선: 자동완성 타이핑 시 일치 항목 있을 때만 드롭다운 노출(0건 시 드롭다운 닫힘), 검색어 제출(Enter/클릭) 시 검색 결과 페이지 본문에서 등록되지 않은 제품 Empty State 안내
+- [x] 최근 검색어 칩 스타일 및 카테고리 필터 위치 개편: 탐색 검색창 상단 카테고리 바 숨김 처리, 최근 검색어 영역 상단 배치 및 모서리 둥글기·보더 스타일(카테고리 칩형, height 32px, border-radius 20px) 통일
+- [x] 검색 상단 중앙 알약형 세그먼트 탭(Pill Tab) 및 모드 분리 구현:
+  - 검색창에 진입한 초기 상태(`not (q or category)`)에서만 상단 중앙에 컴팩트 알약 탭(`[제품·브랜드]` / `[성분]`) 노출 (검색 결과 화면에서는 불필요한 노출 제거)
+  - 알약 탭의 전체 컨테이너 및 활성화 원 크기 슬림화 축소(`height: 30px`, 버튼 `26px`, 폰트 `12px`)
+  - 로딩창 심볼 컬러 시스템 연동: 제품·브랜드 탭 활성화 시 왼쪽 심볼 핑크(`--brand-pink: #FFA3A1`), 성분 탭 활성화 시 오른쪽 심볼 블루(`--brand-blue: #769FE5`)로 감각적 색상 구분
+  - 탭 선택에 따른 검색창 플레이스홀더 동적 변경 (제품명/브랜드 ↔ 성분명/영문명/효능)
+  - 랭킹 섹션 분리: 제품·브랜드 탭 선택 시 '실시간 인기 제품 TOP 10'(1열 와이드 뷰), 성분 탭 선택 시 '테마별 성분 둘러보기 칩(알레르기 25종/진정/미백 등)' + '실시간 인기 성분 TOP 10' 노출
+- [x] 검색 결과 화면에서 검색창 재클릭 시 초기 검색 뷰 복귀 인터랙션 통일: 제품 탐색/화장대/비교 검색 화면 및 성분 아카이브 검색 결과 화면에서 검색 입력창 클릭 시 즉시 초기 검색 화면으로 복귀하도록 리셋 핸들러 추가
+- [x] 검색 결과 화면에서 검색창 재클릭 시 초기 검색 뷰 복귀 인터랙션 통일: 제품 탐색/화장대/비교 검색 화면 및 성분 아카이브 검색 결과 화면에서 검색 입력창 클릭 시 즉시 초기 검색 화면으로 복귀하도록 리셋 핸들러 추가
+- [x] 탐색 화면 타이틀 워딩 '제품 탐색' -> '검색'으로 변경 및 테스트 동기화
+- [x] 회귀 테스트 검증 완료 (전체 228개 테스트 100% 통과)
+
 
 ---
 
@@ -299,6 +317,13 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 날짜 | 작업명 | 수정 파일 | 주요 변경 내용 | 테스트 결과 | Git 상태 | 다른 담당자가 알아야 할 사항 |
 |---|---|---|---|---|---|---|
+| 12-15 | 화장대 탭 하단 제품 추가 버튼 플로팅 고정 해제 및 구분선 제거 | `frontend/features/vanity/vanity.html`<br>`frontend/assets/css/app.css` | • 화장대 탭 하단 고정 바(`.bottom-action-bar.with-tab`)를 일반 인라인 버튼(`.vanity-add-action-wrap`)으로 전환하여 스크롤 시 화면을 가리지 않고 본문 흐름에 맞게 노출<br>• 버튼 주변 불필요한 상단 구분선(`border-top`) 제거 | `pytest tests/features/vanity/` (16 통과) | 미커밋 | 없음 |
+| 12-15 | 통합 분석 내 제품 간 비교 상단 여백 정돈 및 이전 분석·비교 기록 직접 노출 적용 | `frontend/features/analysis/home.html`<br>`frontend/assets/css/app.css` | • 제품 간 비교하기 카드 상단 제목 여백(`margin-top: 0`) 제거 및 서브탭 상단 정돈<br>• 이전 분석·비교 기록 안내 카드를 제거하고 최근 기록 목록을 카드 형태로 직접 렌더링 | `pytest tests/features/analysis/` (29 통과) | 미커밋 | 없음 |
+| 12-15 | 제품 카드명과 용량·가격 사이 여백 제거 | `frontend/assets/css/app.css` | • 제품 카드명(`.grid-card-name`)의 고정 높이(`min-height: 2.7em`) 제거<br>• 용량·가격 영역(`.grid-card-meta`)의 `margin-top: auto`를 `margin-top: 2px`로 조정하여 제품명 바로 아래로 밀착 | `pytest` (테스트 6건 통과) | 미커밋 | 없음 |
+| 12-15 | 검색 및 전체 탭 스크롤 시 하단 탭 정상 노출 처리 (search.html show_bottom_tab 활성화) | `frontend/features/products/search.html` | • 제품 탐색 및 검색 결과 화면(`purpose=explore`)에서 하단 탭이 비활성화(`desktop-only-nav`)되어 스크롤 시 하단 탭이 나오지 않던 문제를 `show_bottom_tab = true`로 변경하여 해결.<br>• 홈, 화장대, 통합분석, 성분 아카이브, 마이아카이브 등 전체 탭에서 스크롤 다운 시 숨김/스크롤 업 시 재노출 인터랙션 일관성 점검 완료.<br>• 전체 회귀 테스트 100% 통과. | `.\.venv\Scripts\python -m pytest` (228 통과) | 작업 완료 | 없음 |
+| 12-15 | 검색 결과 화면 검색창 돋보기 숨김·X 우측 배치 및 '총 N개' 스타일(색상 강조 제거·regular) 적용 | `frontend/features/products/search.html`<br>`frontend/assets/css/app.css`<br>`tests/features/products/test_search_ux.py` | • 검색 완료(결과 표출) 상태에서 불필요한 검색(돋보기) 아이콘을 숨기고 X(지우기) 버튼만 우측 끝에 배치되도록 조정.<br>• 검색 결과 건수 표기('총 N개')에서 숫자 파란색 강조 컬러를 제거하고 기본 regular 두께(font-weight: 400, #4B5563)로 통일.<br>• UX 테스트 코드(`test_search_ux.py`)에 해당 상태 검증 반영 및 통과. | `.\.venv\Scripts\python -m pytest` (228 통과) | 미커밋 | 없음 |
+| 12-15 | 제품 탐색 검색 결과 화면 상단 헤더 타이틀 '검색 결과' 및 건수 표기 '총 N개'로 변경 | `frontend/features/products/search.html`<br>`tests/features/products/test_search_ux.py` | • 제품 탐색(`purpose=explore`) 시 검색어(`q`) 또는 카테고리(`category`)가 입력된 결과 상태에서는 상단 헤더 및 페이지 타이틀을 '제품 탐색' 대신 '검색 결과'로 동적 변경.<br>• 검색 결과 건수 표시 영역 문구를 '검색 결과 N개'에서 '총 N개'로 통일.<br>• 초기 진입 상태에서는 기존 '제품 탐색' 타이틀 유지.<br>• 전체 회귀 테스트 100% 통과. | `.\.venv\Scripts\python -m pytest` (228 통과) | 작업 완료 | 없음 |
+| 12-15 | 제품 탐색(S-01-1) 성분 동의어 검색 및 접기/펼치기 UI 구현 | `backend/features/ingredients/service.py`<br>`backend/features/products/pages.py`<br>`backend/features/products/repository.py`<br>`backend/features/products/service.py`<br>`frontend/features/products/search.html`<br>`tests/features/products/test_search_ux.py` | • 제품 탐색 화면 기존 2열 그리드/카테고리 칩/버튼 보존.<br>• 성분 검색 결과 접기/펼치기 컨트롤(기본 2개 노출, 더보기/접기 토글) 구현.<br>• 나이아신/나이아신아마이드 엄격 분리 및 영문·INCI·검증된 이명(common_names.csv) 동의어 칩 노출·필터링 지원.<br>• 전체 226개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (226 통과) | 작업 완료 | **공통**: 제품 검색 성분 동의어 및 접기/펼치기 반영 완료 |
 | 12-15 | GitHub Actions CI 테스트 오류 수정 (test_search_ux.py 격리 DB 빌드 적용) | `tests/features/products/test_search_ux.py`<br>`docs/team/H_프론트엔드.md` | • `test_all_10_popular_ingredients_match_registered_products`가 `SessionLocal()` 대신 `tmp_path` 기반 격리 DB를 빌드하여 테스트하도록 수정<br>• CI 환경 `no such table: ingredient` 오류 해결 및 전체 228개 테스트 100% 통과 | `.\.venv\Scripts\python -m pytest` (228 통과) | PR 생성 | 없음 |
 | 12-15 | 제품 검색 전용 화면/최근 검색어·인기 브랜드/실시간 자동완성 개편 및 순수 상품명(clean_name) 컬럼 추가 요청(H-10) 등록 | `frontend/features/products/search.html`<br>`frontend/features/home/home.html`<br>`frontend/assets/css/app.css`<br>`docs/team/H_프론트엔드.md` | • **제품 검색 전용 화면 및 UX 개편**: 초기 진입 시 최근 검색어(개별 삭제/전체 삭제/localStorage 연동), 지금 많이 찾는 브랜드 TOP 10 2열 랭킹, 추천 키워드 태그 클라우드 배치.<br>• **실시간 자동완성 개선**: '추천 검색어를 찾는 중...' 문구 제거, 입력 시 등록 제품 DB 즉시 검색 매칭, [브랜드명] + 제품명 표시 및 키워드 하이라이트, 클릭 시 제품 상세 즉시 이동, 빈 상태("일치하는 등록 제품이 없어요.") 처리.<br>• **H-10 요청 등록**: 기획/프로모션 수식어가 제거된 순수 상품명(`clean_name`) 컬럼 추가 및 데이터 적재 요청을 J, M에게 전달.<br>• 전체 226개 테스트 100% 통과. | `.\.venv\Scripts\python -m pytest` (226 통과) | 작업 완료 | **J, M**: H-10 요청 (product 테이블 및 products.csv에 순수 상품명 clean_name 컬럼 추가) 확인 부탁 |
 | 12-15 | M-19·M-20·M-21·J-3 처리: 성분 아카이브 S-09·S-10 연동, 원료적 효능(태그 B) 및 근거 펼치기, 고시 성분 28개 기준 화면설계서 동기화 | `frontend/features/ingredients/search.html`<br>`frontend/features/ingredients/detail.html`<br>`frontend/features/home/home.html`<br>`frontend/features/products/search.html`<br>`frontend/features/products/detail.html`<br>`frontend/common/components/comparison_table.html`<br>`docs/planning/02_screen-design.md` | • **성분 아카이브(M-19)**: S-09 성분 검색/목록 및 S-10 성분 상세 템플릿 연동, 홈 화면 `featured_ingredients` 카드 바인딩, 탐색 모드 성분 결과 및 제품 카드 매칭 성분("○○ 포함") 뱃지 표기.<br>• **원료적 효능 태그 B(J-3, M-20)**: 제품 상세 및 비교 표에 `general_tags` 및 연구 요약(`evidences`) 아코디언 구현, 기능성 태그에 SPF/PA 및 식약처 보고번호 표시 연동.<br>• **기능성 고시 성분 28개 기준(M-21)**: 화면설계서 및 비교 표 식약처 주성분 기준 28개 성분 🟣 하이라이트 동기화 완료.<br>• 전체 226개 테스트 100% 통과. | `.\.venv\Scripts\python -m pytest` (226 통과) | PR 생성 | **M, J**: J-3, M-19, M-20, M-21 요청 사항 반영 완료 확인 및 요청함 '끝남' 정리 부탁 |
