@@ -96,6 +96,9 @@ def test_popular_products_and_ingredients_interactions(guest_client, db_session)
     for prod in popular_products:
         assert f'data-popular-product="{prod}"' in r_init.text
 
+    # 과거 순위 변동 근거 없는 상승 트렌드 화살표가 제거되었는지 검증
+    assert 'rank-trend-up' not in r_init.text
+
     # 2. 인기 제품 클릭 시: 제품 상세로 직행하지 않고 해당 제품명을 쿼리로 검색 결과 페이지 이동
     r_prod = guest_client.get('/search?purpose=explore&q=구달 청귤 비타C 세럼')
     assert r_prod.status_code == 200
@@ -112,18 +115,30 @@ def test_popular_products_and_ingredients_interactions(guest_client, db_session)
     assert 'href="/ingredients/' in r_ing.text
 
 
-def test_all_10_popular_ingredients_match_registered_products():
-    """실제 등록 전성분 DB 기준으로 10대 인기 성분 매칭 및 등록 제품 조회 검증."""
-    from backend.common.db import SessionLocal
+def test_all_10_popular_ingredients_match_registered_products(tmp_path):
+    """실제 등록 전성분 DB(data/seed) 기준으로 10대 인기 성분 매칭 및 등록 제품 조회 검증."""
+    import importlib.util
+    from pathlib import Path
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
     from backend.features.ingredients.service import matching_ingredient_ids
     from backend.features.products.service import explore_products
 
-    popular_ingredients = [
-        '나이아신아마이드', '판테놀', '센텔라아시아티카', '스쿠알란', '세라마이드NP',
-        '아데노신', '히알루론산', '자작나무수액', '비타민C', '베타글루칸'
-    ]
-    db = SessionLocal()
+    root = Path(__file__).resolve().parents[3]
+    spec = importlib.util.spec_from_file_location("build_db", root / "data" / "scripts" / "build_db.py")
+    build_db = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build_db)
+
+    db_path = tmp_path / "seed_test.db"
+    build_db.build(db_path)
+    engine = create_engine(f"sqlite:///{db_path}")
+    Session = sessionmaker(bind=engine)
+    db = Session()
     try:
+        popular_ingredients = [
+            '나이아신아마이드', '판테놀', '센텔라아시아티카', '스쿠알란', '세라마이드NP',
+            '아데노신', '히알루론산', '자작나무수액', '비타민C', '베타글루칸'
+        ]
         for ing in popular_ingredients:
             ids = matching_ingredient_ids(db, ing, 5)
             assert len(ids) > 0, f"성분 '{ing}'은(는) 등록된 성분 ID와 매칭되어야 합니다."
@@ -131,6 +146,7 @@ def test_all_10_popular_ingredients_match_registered_products():
             assert res['total'] > 0, f"성분 '{ing}'은(는) 전성분에 포함된 등록 제품을 반환해야 합니다 (반환: {res['total']}개)."
     finally:
         db.close()
+        engine.dispose()
 
 
 def test_product_detail_back_url_safety(guest_client, db_session):
