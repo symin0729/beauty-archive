@@ -9,7 +9,7 @@
 .app-shell .page-header-root .header-title { font-size: 22px; }
 .app-shell.no-bottom-space > .page { padding-bottom: 32px; }
 .app-shell .page-description { margin-bottom: 20px; font-size: 14px; }
-.app-shell-detail .brand-strip { display: none; }
+.app-shell-detail .brand-strip { display: none !important; }
 .app-shell-detail .page-header { min-height: 56px; position: sticky; top: 0; background: #fff; }
 .app-shell-detail .header-title { font-size: 18px; }
 .app-shell .bottom-tab, .app-shell .bottom-action-bar { max-width: none; }
@@ -49,11 +49,11 @@
 
 /* PC는 흰 상단 바의 브랜드·탭과 넓은 본문을 사용한다. */
 @media (min-width: 900px) {
-  .app-body { background: linear-gradient(to bottom, #FFFFFF 0 72px, var(--color-bg-page) 72px); }
+  .app-body { background: #FFFFFF; }
   .app-shell { display: grid; grid-template-columns: minmax(220px, 1fr) auto; grid-template-rows: 72px auto 1fr; align-content: start; min-height: 100dvh; max-width: 1280px; margin-inline: auto; background: transparent; }
   .app-shell .brand-strip { display: flex; position: static; grid-column: 1; grid-row: 1; width: auto; height: 72px; min-height: 72px; padding: 0 32px; background: #FFFFFF; }
 
-  .app-shell .bottom-tab { display: flex; position: static; grid-column: 2; grid-row: 1; transform: none; width: auto; height: 72px; padding: 0 32px 0 0; border: 0; border-bottom: 1px solid var(--color-border); background: #FFFFFF; flex-direction: row; justify-content: flex-end; align-items: stretch; gap: 20px; }
+  .app-shell .bottom-tab { display: flex; position: static; grid-column: 2; grid-row: 1; transform: none; width: auto; height: 72px; padding: 0 32px 0 0; border: 0; background: #FFFFFF; flex-direction: row; justify-content: flex-end; align-items: stretch; gap: 20px; }
   .app-shell .tab-item { flex: none; flex-direction: row; height: 72px; padding: 0 4px; gap: 8px; font-size: 14px; border-radius: 0; border-bottom: 2px solid transparent; align-self: stretch; justify-content: center; white-space: nowrap; }
   .app-shell .tab-item.active { background: transparent; border-bottom-color: var(--color-action); }
   .app-shell .tab-item:hover { background: transparent; color: var(--color-action); }
@@ -101,7 +101,23 @@
   .app-shell .facts-table .row-label { width: 110px; }
 }
 
-.header-home { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; color: var(--color-action); font-size: 14px; text-decoration: none; }
+.header-home { 
+  display: inline-flex; 
+  align-items: center; 
+  justify-content: center; 
+  min-width: 48px; 
+  min-height: 48px; 
+  color: #356AE6; 
+  text-decoration: none; 
+  border-radius: 8px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.header-home:hover {
+  background-color: #F1F5FD;
+}
+.header-home svg {
+  display: block;
+}
 .pagination { display: flex; gap: 12px; align-items: center; margin-top: 20px; }
 .pagination .btn { flex: 1; margin: 0; }
 @media (min-width: 900px) {
@@ -133,6 +149,24 @@
   .app-shell .analysis-welcome h2 { font-size: 22px; }
   .app-shell .brand-strip .brand-symbol { width: 28px; height: 24px; }
   .app-shell .brand-strip .brand-wordmark-image { width: 132px; }
+
+  /* PC 홈 헤더: 햄버거 메뉴 숨김 및 좌측 정렬 복원 */
+  .brand-strip-home {
+    justify-content: flex-start;
+  }
+  .brand-strip-home .home-hamburger-btn,
+  .brand-strip-home .brand-strip-spacer {
+    display: none !important;
+  }
+  .brand-strip-home .brand-logo-link {
+    position: static;
+    transform: none;
+    left: auto;
+    top: auto;
+  }
+  .brand-strip-actions {
+    display: none !important;
+  }
 }
 
 .search-filter-form { display: block; }
@@ -142,27 +176,95 @@
 .search-category-row select { max-width: 240px; font-size: 14px; height: 48px; }
 .search-feedback { min-height: 20px; margin-top: 10px; font-size: 13px; color: #626773; }
 
-/* 모바일 최상위 화면은 심볼과 내 정보만 남긴다. PC 브랜드는 그대로 둔다. (홈 화면은 영문 워드마크 노출) */
-.app-shell .brand-strip .mobile-account-link { display: none; }
+/* 모바일 최상위 화면 헤더 규격 통일 (64px, 좌우 패딩 20px, 브랜드 심볼, 제목 및 우측 액션) */
 @media (max-width: 899px) {
-  .app-shell .brand-strip { justify-content: space-between; height: 56px; min-height: 56px; }
-  .app-shell .brand-strip .brand-wordmark-image { display: none; }
-  .app-shell .brand-strip .mobile-account-link { display: inline-flex; gap: 6px; color: #505562; font-size: 13px; }
-  .mobile-account-link svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
-  
-  /* 홈 화면(S-00-H): 모바일 상단 바에서도 공식 영문 워드마크 노출 및 로고 좌측 정렬 */
-  .screen-home .brand-strip {
-    justify-content: flex-start;
+  .app-shell .brand-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    min-height: 64px;
+    padding: 0 20px;
+    gap: 12px;
   }
-  .screen-home .brand-strip .brand-wordmark-image {
+  .app-shell .brand-strip:not(.brand-strip-home) .brand-wordmark-image {
+    display: none;
+  }
+  .app-shell .brand-strip .brand-symbol {
+    width: 34px;
+    height: 23px;
     display: block;
-    width: 118px;
+  }
+  
+  /* 홈 화면(S-00-H): 모바일 상단 바 64px, 햄버거(좌)·중앙 로고·공식 영문 워드마크 */
+  .app-shell .brand-strip-home {
+    height: 64px;
+    min-height: 64px;
+    padding: 0 20px;
+    justify-content: space-between;
+  }
+  .app-shell .brand-strip-home .brand-wordmark-image {
+    display: block !important;
+    width: 130px;
     height: auto;
+  }
+  .app-shell .brand-strip-home .brand-symbol {
+    width: 34px;
+    height: 23px;
   }
 }
 @media (max-width: 360px) {
-  .screen-home .brand-strip .brand-wordmark-image {
-    width: 104px;
+  .app-shell .brand-strip,
+  .brand-strip-home {
+    padding: 0 12px;
+  }
+  .app-shell .brand-strip {
+    gap: 8px;
+  }
+  .app-shell .brand-strip .brand-symbol {
+    width: 30px;
+    height: 20px;
+  }
+  .mobile-search-link {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
+    margin-right: -4px;
+  }
+  .app-shell .brand-strip-home .brand-symbol {
+    width: 30px;
+    height: 20px;
+  }
+  .app-shell .brand-strip-home .brand-wordmark-image {
+    display: block !important;
+    width: 108px;
+  }
+  .app-shell .brand-strip-home .brand-logo-link {
+    gap: 6px;
+  }
+  .app-shell .home-hamburger-btn {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
+    margin-left: -4px;
+  }
+  .app-shell .brand-strip-spacer {
+    width: 38px;
+    height: 38px;
+    margin-right: -4px;
+  }
+  .home-search-box {
+    height: 48px;
+    min-height: 48px;
+    padding: 0 12px 0 8px;
+  }
+  .home-search-box input[type="search"] {
+    font-size: 13.5px;
+  }
+  .home-search-box input[type="search"]::placeholder {
+    font-size: 13px;
   }
 }
 
@@ -210,10 +312,9 @@
 .mobile-header-title { display: none; }
 @media (max-width: 899px) {
   .app-shell .brand-strip { gap: 12px; }
-  .app-shell .mobile-header-title { display: block; flex: 1; min-width: 0; font-size: 18px; line-height: 1.3; letter-spacing: -.4px; font-weight: 650; }
+  .app-shell .mobile-header-title { display: block; flex: 1; min-width: 0; font-size: 18px; line-height: 1.3; letter-spacing: -.4px; font-weight: 700; color: #1F2120; margin: 0; }
   .app-shell .page-header-root { display: none; }
   .app-shell:has(.page-header-root) > .page { padding-top: 20px; }
-  .app-shell .brand-strip .mobile-account-link { flex-shrink: 0; }
 }
 
 /* 기본 사용법을 반복하지 않고 짧은 조건 안내만 표시한다. */
@@ -230,6 +331,7 @@
 
 /* ─── 홈 및 상세 화면 반응형 보완 (관리: H) ───────────────────────── */
 @media (min-width: 900px) {
+  .btn-scroll-top { right: 32px; bottom: 32px; }
   .home-search-box { min-height: 48px; padding: 0 8px 0 18px; }
   .home-search-box input[type="search"] { padding: 12px 0; font-size: 14.5px; }
   .home-search-submit-btn { width: 34px; height: 34px; min-width: 34px; min-height: 34px; }
@@ -248,14 +350,14 @@
 
 @media (max-width: 480px) {
   .category-label { font-size: 11px; }
-  .mobile-account-link span { display: none; }
   .home-shortcuts-grid-2 { gap: 10px; }
   .home-shortcut-card { padding: 14px 12px 12px; border-radius: 16px; }
   .home-shortcut-title { font-size: 14.5px; }
   .home-shortcut-desc { font-size: 11.5px; min-height: 34px; margin-bottom: 12px; }
   .home-shortcut-graphic-box { height: 100px; border-radius: 12px; margin-bottom: 12px; }
   .home-shortcut-btn { padding: 10px 10px; font-size: 12px; border-radius: 10px; gap: 4px; }
-  .home-banner-card { min-height: 176px; padding: 20px 16px; }
+  .home-banner-card { min-height: 184px; padding: 18px 16px 36px 16px; }
+  .home-carousel-controls { left: 16px; bottom: 12px; }
   .home-banner-content { max-width: 185px; }
   .home-banner-title { font-size: 17.5px; }
   .home-banner-desc { font-size: 11.5px; }

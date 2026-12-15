@@ -123,10 +123,10 @@ def select_ingredients(db: Session, product_id: int) -> list[dict]:
 
 
 def select_active_ingredient_texts(db: Session) -> list[str]:
-    """모든 제품의 기능성 주성분 칸(active_ingredient, `|` 구분) 값. 빈칸과 식약처 대조에서 취소된(rejected) 줄은 뺀다."""
+    """모든 제품의 기능성 주성분 칸(active_ingredient, `|` 구분) 값. 검증 완료(verified)된 줄만 조회한다."""
     return list(db.execute(text(
         "SELECT DISTINCT active_ingredient FROM functional_cosmetics_claim "
-        "WHERE COALESCE(active_ingredient, '') <> '' AND COALESCE(verification_status, '') <> 'rejected'"
+        "WHERE COALESCE(active_ingredient, '') <> '' AND verification_status = 'verified'"
     )).scalars().all())
 
 

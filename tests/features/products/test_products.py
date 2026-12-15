@@ -32,7 +32,7 @@ def products(db_session):
         db.execute(text(
             "INSERT INTO functional_cosmetics_claim (product_id, functional_category_id, api_efficacy_text, registration_status, "
             "active_ingredient, is_estimated, source_id, mapping_status, verification_status, taxonomy_version) VALUES "
-            "(8, 'FT02', '주름 개선', NULL, '아데노신|나이아신아마이드', 1, 1, 'mapped', 'not_reviewed', '1.0')"
+            "(8, 'FT02', '주름 개선', NULL, '아데노신|나이아신아마이드', 1, 1, 'mapped', 'verified', '1.0')"
         ))
         db.execute(text("INSERT INTO allergen (allergen_id, allergen_name, match_names, source_id) VALUES (17, '리날룰', '리날룰', 3)"))
         db.execute(text("INSERT INTO product_allergen (product_id, allergen_id, raw_ingredient_name) VALUES (8, 17, '리날룰(0.01%)')"))
