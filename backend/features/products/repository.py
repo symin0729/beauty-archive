@@ -36,11 +36,13 @@ def search(
 
 
 def search_with_ingredients(
-    db: Session, words: list[str], ingredient_ids: list[int], category: str | None, limit: int, offset: int
+    db: Session, words: list[str], ingredient_ids: list[int], category: str | None, limit: int, offset: int,
+    require_ingredient_match: bool = False,
 ) -> tuple[list[dict], int]:
     """홈 검색(explore): 낱말이 모두 제품명·브랜드에 있거나, 성분 번호 중 하나가 전성분에 든 제품. (목록, 전체 개수)
 
     제품명·브랜드로 맞은 제품이 먼저(name_match=1), 그다음 성분으로 맞은 제품. 각 묶음 안에서는 브랜드·이름순.
+    require_ingredient_match: True이면 성분 칩을 직접 선택한 경우로서 해당 정규 성분이 반드시 포함된 제품만 조회.
     """
     params: dict = {"limit": limit, "offset": offset}
     name_cond = []
@@ -54,7 +56,10 @@ def search_with_ingredients(
         ing_sql = f"product_id IN (SELECT product_id FROM product_ingredient WHERE ingredient_id IN ({marks}))"
     else:
         ing_sql = "0"
-    cond = f"(({name_sql}) OR {ing_sql})"
+    if require_ingredient_match:
+        cond = ing_sql
+    else:
+        cond = f"(({name_sql}) OR {ing_sql})"
     if category:
         cond += " AND category = :category"
         params["category"] = category

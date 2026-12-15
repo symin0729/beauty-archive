@@ -63,15 +63,11 @@
       </span>
     </div>
 
-    {# 실시간 자동완성 추천 드롭다운 패널 #}
-    <div id="search-suggestions-panel" class="search-suggestions-panel" role="region" aria-label="추천 검색어" hidden>
-      <div id="suggestions-loading" class="suggestions-loading" hidden>
-        <span class="suggestion-spinner" aria-hidden="true"></span>
-        <span>추천 검색어를 찾는 중...</span>
-      </div>
-      <ul id="suggestions-list" class="suggestions-list" role="listbox" aria-label="추천 검색어 목록"></ul>
+    {# 실시간 등록 제품 검색 결과 드롭다운 패널 #}
+    <div id="search-suggestions-panel" class="search-suggestions-panel" role="region" aria-label="제품 검색 결과" hidden>
+      <ul id="suggestions-list" class="suggestions-list" role="listbox" aria-label="제품 검색 목록"></ul>
       <div id="suggestions-empty" class="suggestions-empty" hidden>
-        <span>일치하는 추천 검색어가 없어요.</span>
+        <span>일치하는 등록 제품이 없어요.</span>
       </div>
     </div>
   </div>
@@ -113,26 +109,79 @@
 
     <div id="search-results">
       {% if q or category %}
-        <div class="section-heading search-results-heading">
-          <h3>검색 결과</h3>
-          <span class="muted search-results-count" role="status">{{ total }}개</span>
+        <div class="section-heading search-results-heading" style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; margin-bottom: 10px;">
+          <div style="display: flex; align-items: baseline; gap: 6px;">
+            <h3 style="font-size: 15px; font-weight: 700; color: #111827; margin: 0;">검색 결과</h3>
+            <span class="muted search-results-count" role="status" style="font-size: 15px; font-weight: 700; color: #2563EB;">{{ total }}개</span>
+          </div>
+          <span style="font-size: 11px; color: #9CA3AF; font-weight: 400;">전성분 데이터 기준</span>
         </div>
 
-        {% if purpose == 'explore' and ingredient_items and ingredient_items|length > 0 %}
-        <section class="search-ingredient-section card" aria-label="성분 검색 결과" style="margin-bottom: var(--space-4, 16px); padding: var(--space-3, 12px) var(--space-4, 16px); background: var(--color-bg-subtle, #f8fafc); border: 1px solid var(--color-border-subtle, #e2e8f0); border-radius: 12px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <span style="font-size: 13px; font-weight: 600; color: var(--color-text-main, #1e293b);">성분 검색 결과 ({{ ingredient_total }}개)</span>
-            {% if ingredient_search_url %}
-            <a href="{{ ingredient_search_url }}" class="text-link" style="font-size: 12px; color: var(--color-primary, #356AE6); text-decoration: none;">성분 더 보기 →</a>
-            {% endif %}
+        {% if purpose == 'explore' and (synonym_chips or ingredient_items) %}
+        <section class="search-ingredient-section card" aria-label="성분 검색 결과" style="margin-bottom: 14px; padding: 12px 14px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span style="font-size: 13px; font-weight: 700; color: #1E293B;">성분 검색 결과</span>
+              {% if ingredient_id %}
+              <span style="font-size: 11px; color: #2563EB; background: #EFF6FF; border: 1px solid #DBEAFE; border-radius: 12px; padding: 1px 7px;">성분 필터 적용 중</span>
+              {% endif %}
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              {% if synonym_chips|length > 2 %}
+              <button 
+                type="button" 
+                id="btn-toggle-ingredient-synonyms" 
+                class="btn-text-toggle" 
+                aria-expanded="false" 
+                aria-controls="ingredient-synonyms-container"
+                style="background: none; border: none; padding: 0; font-size: 12px; font-weight: 600; color: #2563EB; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"
+              >
+                <span id="btn-toggle-text">성분 더 보기</span>
+                <svg id="btn-toggle-icon" viewBox="0 0 24 24" style="width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s ease;">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+              {% elif ingredient_search_url %}
+              <a href="{{ ingredient_search_url }}" class="text-link" style="font-size: 12px; color: #2563EB; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+                <span>성분 더 보기</span>
+                <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </a>
+              {% endif %}
+            </div>
           </div>
-          <div class="search-ingredient-chips" style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin;">
-            {% for ing in ingredient_items %}
-            <a href="/ingredients/{{ ing.ingredient_id }}" class="pill" style="white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: #fff; border: 1px solid var(--color-border-subtle, #cbd5e1); border-radius: 20px; font-size: 12px; color: var(--color-text-main, #334155);">
-              <strong>{{ ing.standard_name }}</strong>
-              <span class="muted" style="font-size: 11px; color: var(--color-text-muted, #64748b);">제품 {{ ing.product_count }}개</span>
-            </a>
-            {% endfor %}
+
+          {# 성분 칩 목록: 접힌 상태(기본 2개만 한 줄 표시) / 펼쳐진 상태(모든 칩 노출) #}
+          <div id="ingredient-synonyms-container" class="search-ingredient-chips ingredient-synonyms-compact" style="display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none;">
+            {% if synonym_chips %}
+              {% for chip in synonym_chips %}
+              {% set is_chip_active = (ingredient_id == chip.ingredient_id) %}
+              <a 
+                href="/search?purpose=explore&q={{ q|urlencode }}{% if not is_chip_active %}&ingredient_id={{ chip.ingredient_id }}{% endif %}{% if category %}&category={{ category }}{% endif %}" 
+                class="ingredient-synonym-pill {% if is_chip_active %}active-pill{% endif %}"
+                data-chip-index="{{ loop.index0 }}"
+                style="white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: {% if is_chip_active %}#EFF6FF{% else %}#FFFFFF{% endif %}; border: 1px solid {% if is_chip_active %}#2563EB{% else %}#E2E8F0{% endif %}; border-radius: 9999px; font-size: 12.5px; color: {% if is_chip_active %}#2563EB{% else %}#1E293B{% endif %}; font-weight: {% if is_chip_active %}700{% else %}500{% endif %}; transition: all 0.15s ease; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02); flex-shrink: 0;"
+                title="{{ chip.standard_name }} ({{ '정규 성분' if chip.is_canonical else ('등록 이명' if chip.type == 'alias' else '영문/INCI') }}) 제품 {{ chip.product_count }}개"
+              >
+                <span>{{ chip.name }}</span>
+                {% if not chip.is_exact_synonym and not chip.is_canonical %}
+                <span style="font-size: 10px; color: #64748B; background: #F1F5F9; border-radius: 4px; padding: 1px 4px;">연관</span>
+                {% endif %}
+              </a>
+              {% endfor %}
+            {% else %}
+              {% for ing in ingredient_items %}
+              <a 
+                href="/search?purpose=explore&q={{ q|urlencode }}&ingredient_id={{ ing.ingredient_id }}{% if category %}&category={{ category }}{% endif %}" 
+                class="ingredient-synonym-pill" 
+                data-chip-index="{{ loop.index0 }}"
+                style="white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 9999px; font-size: 12.5px; color: #1E293B; font-weight: 500; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02); flex-shrink: 0;"
+              >
+                <span>{{ ing.standard_name }}</span>
+              </a>
+              {% endfor %}
+            {% endif %}
           </div>
         </section>
         {% endif %}
@@ -207,18 +256,72 @@
           {% if has_more %}<a class="btn btn-secondary next-page" href="{{ next_page_url }}">다음 제품 보기 →</a>{% endif %}
         </div>
       {% else %}
-        {# 초기 상태 (State 1: Initial calm state) #}
-        <div class="empty-state search-initial-state card">
-          <img src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="" class="empty-state-symbol">
-          <p>검색어를 입력하거나 카테고리를 선택하세요.</p>
-          <span class="muted">브랜드명이나 제품명으로 검색하거나 상단 카테고리를 눌러 원하는 제품을 둘러보세요.</span>
-          <div class="initial-popular-chips">
-            <span class="chips-title">추천 검색어:</span>
-            <button type="button" class="tag-chip" data-quick-query="라운드랩">라운드랩</button>
-            <button type="button" class="tag-chip" data-quick-query="독도 토너">독도 토너</button>
-            <button type="button" class="tag-chip" data-quick-query="수분 크림">수분 크림</button>
-            <button type="button" class="tag-chip" data-quick-category="suncare">선케어</button>
-          </div>
+        {# 전용 검색 화면 초기 상태 (최근 검색어 + 실시간 랭킹 + 추천 키워드) #}
+        <div class="search-view-container card" id="search-view-explore">
+          <p class="search-initial-prompt" style="margin-bottom: 20px; font-weight: 500; color: var(--color-text-sub, #64748b);">검색어를 입력하거나 카테고리를 선택하세요.</p>
+
+          {# 1. 최근 검색어 섹션 #}
+          <section class="search-section-block" id="recent-searches-section" aria-label="최근 검색어">
+            <div class="search-section-header">
+              <span class="search-section-title">최근 검색어</span>
+              <button type="button" class="btn-text-clear" id="btn-clear-all-recent">모두 지우기</button>
+            </div>
+            <div class="recent-chips-wrap" id="recent-search-chips" role="list" aria-label="최근 검색어 목록">
+              <!-- JavaScript에서 로컬스토리지 기반으로 렌더링 -->
+            </div>
+            <div class="recent-empty-hint" id="recent-empty-hint" hidden>
+              최근 검색한 내역이 없어요.
+            </div>
+          </section>
+
+          {# 2. 지금 많이 찾는 브랜드 (인기 랭킹) #}
+          <section class="search-section-block" aria-label="지금 많이 찾는 브랜드">
+            <div class="search-section-header">
+              <span class="search-section-title">지금 많이 찾는 브랜드</span>
+              <span class="search-section-badge">실시간 인기</span>
+            </div>
+            <div class="popular-ranking-grid">
+              <button type="button" class="ranking-item" data-quick-query="디오디너리">
+                <span class="ranking-num">1</span>
+                <span class="ranking-text">디오디너리</span>
+              </button>
+              <button type="button" class="ranking-item" data-quick-query="닥터지">
+                <span class="ranking-num">4</span>
+                <span class="ranking-text">닥터지</span>
+              </button>
+              <button type="button" class="ranking-item" data-quick-query="라운드랩">
+                <span class="ranking-num">2</span>
+                <span class="ranking-text">라운드랩</span>
+              </button>
+              <button type="button" class="ranking-item" data-quick-query="토리든">
+                <span class="ranking-num">5</span>
+                <span class="ranking-text">토리든</span>
+              </button>
+              <button type="button" class="ranking-item" data-quick-query="아누아">
+                <span class="ranking-num">3</span>
+                <span class="ranking-text">아누아</span>
+              </button>
+              <button type="button" class="ranking-item" data-quick-query="넘버즈인">
+                <span class="ranking-num">6</span>
+                <span class="ranking-text">넘버즈인</span>
+              </button>
+            </div>
+          </section>
+
+          {# 3. 추천 키워드 및 시즌 키워드 #}
+          <section class="search-section-block" aria-label="추천 키워드">
+            <div class="search-section-header">
+              <span class="search-section-title">추천 검색어</span>
+            </div>
+            <div class="keyword-tags-cloud">
+              <button type="button" class="keyword-tag-pill" data-quick-query="독도 토너">#독도 토너</button>
+              <button type="button" class="keyword-tag-pill" data-quick-query="수분 크림">#수분 크림</button>
+              <button type="button" class="keyword-tag-pill" data-quick-query="진정 세럼">#진정 세럼</button>
+              <button type="button" class="keyword-tag-pill" data-quick-query="나이아신">#나이아신아마이드</button>
+              <button type="button" class="keyword-tag-pill" data-quick-category="suncare">#선케어</button>
+              <button type="button" class="keyword-tag-pill" data-quick-query="클렌징 오일">#클렌징 오일</button>
+            </div>
+          </section>
         </div>
       {% endif %}
     </div>
@@ -255,7 +358,6 @@
   const submitBtn = document.getElementById('btn-search-submit');
   const panel = document.getElementById('search-suggestions-panel');
   const list = document.getElementById('suggestions-list');
-  const loading = document.getElementById('suggestions-loading');
   const empty = document.getElementById('suggestions-empty');
   const categoryChips = document.querySelectorAll('.category-chip');
   const toastContainer = document.getElementById('toast-container');
@@ -267,6 +369,106 @@
   let currentController = null;
   let latestRequestSeq = 0;
   let composing = false;
+
+  const RECENT_KEY = 'beauty_archive_recent_searches';
+  const recentChipsContainer = document.getElementById('recent-search-chips');
+  const recentEmptyHint = document.getElementById('recent-empty-hint');
+  const clearAllRecentBtn = document.getElementById('btn-clear-all-recent');
+
+  function getRecentSearches() {
+    try {
+      const data = localStorage.getItem(RECENT_KEY);
+      return data ? JSON.parse(data) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveRecentSearches(list) {
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+    } catch (_) {}
+  }
+
+  function addRecentSearch(term) {
+    const cleanTerm = (term || '').trim();
+    if (!cleanTerm) return;
+    let list = getRecentSearches();
+    list = list.filter(item => item.toLowerCase() !== cleanTerm.toLowerCase());
+    list.unshift(cleanTerm);
+    if (list.length > 10) list = list.slice(0, 10);
+    saveRecentSearches(list);
+    renderRecentSearches();
+  }
+
+  function deleteRecentSearch(term) {
+    let list = getRecentSearches();
+    list = list.filter(item => item !== term);
+    saveRecentSearches(list);
+    renderRecentSearches();
+  }
+
+  function clearAllRecentSearches() {
+    saveRecentSearches([]);
+    renderRecentSearches();
+  }
+
+  function renderRecentSearches() {
+    if (!recentChipsContainer) return;
+    const list = getRecentSearches();
+    recentChipsContainer.innerHTML = '';
+    if (list.length === 0) {
+      if (recentEmptyHint) recentEmptyHint.hidden = false;
+      return;
+    }
+    if (recentEmptyHint) recentEmptyHint.hidden = true;
+
+    list.forEach(function (term) {
+      const chip = document.createElement('div');
+      chip.className = 'recent-search-chip';
+      chip.setAttribute('role', 'listitem');
+
+      const textBtn = document.createElement('button');
+      textBtn.type = 'button';
+      textBtn.className = 'recent-chip-text';
+      textBtn.textContent = term;
+      textBtn.addEventListener('click', function () {
+        query.value = term;
+        submittedQuery = term.trim();
+        addRecentSearch(term);
+        updateTrailingSlot();
+        closeSuggestions();
+        form.submit();
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn-delete-recent';
+      delBtn.setAttribute('aria-label', term + ' 삭제');
+      delBtn.innerHTML = `
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      `;
+      delBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        deleteRecentSearch(term);
+      });
+
+      chip.appendChild(textBtn);
+      chip.appendChild(delBtn);
+      recentChipsContainer.appendChild(chip);
+    });
+  }
+
+  if (clearAllRecentBtn) {
+    clearAllRecentBtn.addEventListener('click', function () {
+      clearAllRecentSearches();
+    });
+  }
+
+  // 초기 로드 시 최근 검색어 렌더링
+  renderRecentSearches();
 
   function showToast(message, isError) {
     if (!toastContainer) return;
@@ -322,7 +524,7 @@
   }
 
   async function fetchSuggestions(val) {
-    if (val.length < 2) {
+    if (val.length < 1) {
       closeSuggestions();
       return;
     }
@@ -332,13 +534,6 @@
       currentController.abort();
     }
     currentController = new AbortController();
-
-    panel.hidden = false;
-    query.setAttribute('aria-expanded', 'true');
-    loading.hidden = false;
-    empty.hidden = true;
-    list.innerHTML = '';
-    activeIndex = -1;
 
     try {
       const cat = categorySelect ? categorySelect.value : '';
@@ -353,47 +548,70 @@
       if (!res.ok) throw new Error('fetch error');
       const data = await res.json();
       if (thisSeq !== latestRequestSeq) return;
-      loading.hidden = true;
 
       const items = data.items || [];
+      list.innerHTML = '';
+      activeIndex = -1;
+
       if (items.length === 0) {
         empty.hidden = false;
+        panel.hidden = false;
+        query.setAttribute('aria-expanded', 'true');
         return;
       }
 
+      empty.hidden = true;
       items.forEach(function (item, idx) {
         const li = document.createElement('li');
         li.className = 'suggestion-item';
         li.role = 'option';
         li.id = 'suggestion-item-' + idx;
         li.tabIndex = -1;
+
+        const detailUrl = `/products/${item.product_id}?back_url=` + encodeURIComponent(window.location.pathname + window.location.search);
         li.innerHTML = `
-          <span class="suggestion-brand">[${escapeHTML(item.brand)}]</span>
-          <span class="suggestion-name">${highlightMatch(item.product_name, val)}</span>
-          <svg class="suggestion-arrow" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M7 17L17 7M17 7H7M17 7V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+          <a href="${detailUrl}" class="suggestion-link" style="display:flex;align-items:center;width:100%;text-decoration:none;color:inherit;gap:8px;">
+            <span class="suggestion-brand">[${highlightMatch(item.brand, val)}]</span>
+            <span class="suggestion-name">${highlightMatch(item.product_name, val)}</span>
+            <svg class="suggestion-arrow" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 17L17 7M17 7H7M17 7V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
         `;
         li.addEventListener('mousedown', function (e) {
           e.preventDefault();
         });
-        li.addEventListener('click', function () {
-          selectSuggestion(item.product_name);
+        li.addEventListener('click', function (e) {
+          addRecentSearch(item.product_name);
+          // 앵커 클릭 동작으로 상세 페이지 이동
+          window.location.href = detailUrl;
         });
         list.appendChild(li);
       });
+
+      panel.hidden = false;
+      query.setAttribute('aria-expanded', 'true');
     } catch (err) {
       if (err.name !== 'AbortError' && thisSeq === latestRequestSeq) {
-        loading.hidden = true;
-        empty.textContent = '추천 검색어를 불러올 수 없어요.';
+        list.innerHTML = '';
+        empty.textContent = '일치하는 등록 제품이 없어요.';
         empty.hidden = false;
+        panel.hidden = false;
+        query.setAttribute('aria-expanded', 'true');
       }
     }
   }
 
-  function selectSuggestion(name) {
+  function selectSuggestion(item) {
+    if (typeof item === 'object' && item.product_id) {
+      addRecentSearch(item.product_name);
+      window.location.href = `/products/${item.product_id}?back_url=` + encodeURIComponent(window.location.pathname + window.location.search);
+      return;
+    }
+    const name = typeof item === 'string' ? item : (item.product_name || '');
     query.value = name;
     submittedQuery = name.trim();
+    addRecentSearch(name);
     updateTrailingSlot();
     closeSuggestions();
     form.submit();
@@ -418,7 +636,7 @@
     updateTrailingSlot();
     const val = query.value.trim();
     clearTimeout(debounceTimer);
-    if (val.length >= 2) {
+    if (val.length >= 1) {
       debounceTimer = setTimeout(function () { fetchSuggestions(val); }, 250);
     } else {
       closeSuggestions();
@@ -430,7 +648,7 @@
     if (composing || (e && e.isComposing)) return;
     const val = query.value.trim();
     clearTimeout(debounceTimer);
-    if (val.length >= 2) {
+    if (val.length >= 1) {
       debounceTimer = setTimeout(function () {
         fetchSuggestions(val);
       }, 250);
@@ -486,6 +704,7 @@
     });
   });
 
+  // H-2: 추천 검색어 클릭 시 검색어와 카테고리가 상호 배타적으로 동작하도록 보장
   document.querySelectorAll('[data-quick-query], [data-quick-category]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       const qVal = btn.getAttribute('data-quick-query');
@@ -493,12 +712,21 @@
       if (qVal) {
         query.value = qVal;
         submittedQuery = qVal.trim();
-      } else {
+        addRecentSearch(qVal);
+        // 추천 검색어 텍스트 클릭 시 기존 카테고리 필터 초기화
+        if (categorySelect) categorySelect.value = '';
+        categoryChips.forEach(function (c) {
+          if (c.getAttribute('data-category') === '') {
+            c.classList.add('active');
+          } else {
+            c.classList.remove('active');
+          }
+        });
+      } else if (catVal) {
+        // 카테고리 클릭 시 기존 검색어 초기화
         query.value = '';
         submittedQuery = '';
-      }
-      if (catVal && categorySelect) {
-        categorySelect.value = catVal;
+        if (categorySelect) categorySelect.value = catVal;
         categoryChips.forEach(function (c) {
           if (c.getAttribute('data-category') === catVal) {
             c.classList.add('active');
@@ -522,9 +750,22 @@
   form.addEventListener('submit', function (e) {
     if (e.submitter && e.submitter.hasAttribute('data-add-to-vanity')) return;
     submittedQuery = query.value.trim();
+    if (submittedQuery) {
+      addRecentSearch(submittedQuery);
+    }
     updateTrailingSlot();
     closeSuggestions();
   });
+
+  // HOME-03: URL에 focus=1이 있으면 검색창에 자동 포커스
+  try {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('focus') === '1' && query) {
+      setTimeout(function () {
+        query.focus();
+      }, 50);
+    }
+  } catch (_) {}
 
   // 상세 페이지 이동 시 검색 상태 및 스크롤 위치 보존
   document.addEventListener('click', function (e) {
@@ -600,6 +841,47 @@
       showToast('화장대에 추가하지 못했어요. 다시 시도해 주세요.', true);
     }
   });
+
+  // 성분 검색 결과 접기/펼치기 제어
+  const toggleSynonymsBtn = document.getElementById('btn-toggle-ingredient-synonyms');
+  const synonymsContainer = document.getElementById('ingredient-synonyms-container');
+  const toggleText = document.getElementById('btn-toggle-text');
+  const toggleIcon = document.getElementById('btn-toggle-icon');
+
+  if (toggleSynonymsBtn && synonymsContainer) {
+    let isExpanded = false;
+    const chips = synonymsContainer.querySelectorAll('.ingredient-synonym-pill');
+
+    function applyCollapseState() {
+      if (isExpanded) {
+        synonymsContainer.style.flexWrap = 'wrap';
+        synonymsContainer.style.overflowX = 'visible';
+        chips.forEach(function (chip) {
+          chip.style.display = 'inline-flex';
+        });
+        if (toggleText) toggleText.textContent = '성분 접기';
+        if (toggleIcon) toggleIcon.style.transform = 'rotate(-90deg)';
+        toggleSynonymsBtn.setAttribute('aria-expanded', 'true');
+      } else {
+        synonymsContainer.style.flexWrap = 'nowrap';
+        synonymsContainer.style.overflowX = 'auto';
+        chips.forEach(function (chip, idx) {
+          // 접힌 상태: 모바일 화면 기준 첫 2개(또는 active 상태인 칩) 유지, 가로 스크롤 가능
+          chip.style.display = 'inline-flex';
+        });
+        if (toggleText) toggleText.textContent = '성분 더 보기';
+        if (toggleIcon) toggleIcon.style.transform = 'rotate(0deg)';
+        toggleSynonymsBtn.setAttribute('aria-expanded', 'false');
+      }
+    }
+
+    toggleSynonymsBtn.addEventListener('click', function () {
+      isExpanded = !isExpanded;
+      applyCollapseState();
+    });
+
+    applyCollapseState();
+  }
 
   updateTrailingSlot();
 })();

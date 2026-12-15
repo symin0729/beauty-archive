@@ -32,15 +32,11 @@
           </button>
         </div>
 
-        {# 실시간 자동완성 추천 드롭다운 패널 #}
-        <div id="home-suggestions-panel" class="search-suggestions-panel" role="region" aria-label="추천 검색어" hidden>
-          <div id="home-suggestions-loading" class="suggestions-loading" hidden>
-            <span class="suggestion-spinner" aria-hidden="true"></span>
-            <span>추천 검색어를 찾는 중...</span>
-          </div>
-          <ul id="home-suggestions-list" class="suggestions-list" role="listbox" aria-label="추천 검색어 목록"></ul>
+        {# 실시간 등록 제품 검색 결과 드롭다운 패널 #}
+        <div id="home-suggestions-panel" class="search-suggestions-panel" role="region" aria-label="제품 검색 결과" hidden>
+          <ul id="home-suggestions-list" class="suggestions-list" role="listbox" aria-label="제품 검색 목록"></ul>
           <div id="home-suggestions-empty" class="suggestions-empty" hidden>
-            <span>일치하는 추천 검색어가 없어요.</span>
+            <span>일치하는 등록 제품이 없어요.</span>
           </div>
         </div>
       </div>
@@ -625,7 +621,6 @@
   const input = document.getElementById('home-search-input');
   const panel = document.getElementById('home-suggestions-panel');
   const list = document.getElementById('home-suggestions-list');
-  const loading = document.getElementById('home-suggestions-loading');
   const empty = document.getElementById('home-suggestions-empty');
 
   if (!form || !input || !panel || !list) return;
@@ -653,23 +648,21 @@
   }
 
   async function fetchSuggestions(queryText) {
-    loading.hidden = false;
-    empty.hidden = true;
     list.innerHTML = '';
-    panel.hidden = false;
-    input.setAttribute('aria-expanded', 'true');
     activeIndex = -1;
 
     try {
-      const resp = await fetch(`/api/products/suggest?q=${encodeURIComponent(queryText)}&limit=6`);
+      const resp = await fetch(`/api/products?q=${encodeURIComponent(queryText)}&size=6`, {
+        headers: { 'Accept': 'application/json' }
+      });
       if (!resp.ok) throw new Error('API 응답 실패');
       const data = await resp.json();
-      const suggestions = (data && data.suggestions) ? data.suggestions : [];
-
-      loading.hidden = true;
+      const suggestions = (data && data.items) ? data.items : [];
 
       if (!suggestions.length) {
         empty.hidden = false;
+        panel.hidden = false;
+        input.setAttribute('aria-expanded', 'true');
         return;
       }
 
@@ -684,26 +677,32 @@
         const highlightedBrand = highlightMatch(item.brand, queryText);
 
         li.innerHTML = `
-          <a href="/products/${item.product_id}" class="suggestion-link">
-            <span class="suggestion-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="10.5" cy="10.5" r="6.5"/>
-                <line x1="15.5" y1="15.5" x2="20.5" y2="20.5"/>
-              </svg>
-            </span>
-            <span class="suggestion-text">
-              <span class="suggestion-name">${highlightedName}</span>
-              <span class="suggestion-brand">${highlightedBrand}</span>
-            </span>
+          <a href="/products/${item.product_id}?back_url=${encodeURIComponent('/home')}" class="suggestion-link" style="display:flex;align-items:center;width:100%;text-decoration:none;color:inherit;gap:8px;">
+            <span class="suggestion-brand">[${highlightedBrand}]</span>
+            <span class="suggestion-name">${highlightedName}</span>
+            <svg class="suggestion-arrow" viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;color:#94A3B8;flex-shrink:0;">
+              <path d="M7 17L17 7M17 7H7M17 7V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
           </a>
         `;
         list.appendChild(li);
       });
+      panel.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
     } catch (err) {
-      loading.hidden = true;
       empty.hidden = false;
+      panel.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
     }
   }
+
+  // 홈 검색창 클릭 또는 포커스 시 전용 검색 화면으로 이동 (필요 시 전용 탐색)
+  // 단, 폼 제출 시에는 action="/search?purpose=explore" 로 정상 전송됨
+  input.addEventListener('click', function () {
+    if (!input.value.trim()) {
+      window.location.href = '/search?purpose=explore';
+    }
+  });
 
   input.addEventListener('input', function () {
     const val = input.value.trim();

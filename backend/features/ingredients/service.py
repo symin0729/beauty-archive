@@ -43,7 +43,32 @@ def _load_common_names() -> dict[str, list[str]]:
     return names
 
 
+def _load_ingredient_synonyms_data() -> dict[int, dict]:
+    """성분 번호별 표준 이름, 영문(INCI) 이름, 등록된 다른 표기(이명/별칭) 및 흔한 이름 맵."""
+    data: dict[int, dict] = {}
+    if not COMMON_NAMES_FILE.exists():
+        return data
+    with COMMON_NAMES_FILE.open(encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            if row["확인"].strip() == "❌":
+                continue
+            try:
+                iid = int(row["성분_번호"])
+            except (ValueError, TypeError):
+                continue
+            aliases = [a.strip() for a in (row.get("이미_있는_다른_표기") or "").split("|") if a.strip()]
+            commons = [c.strip() for c in (row.get("흔한_이름") or "").split("|") if c.strip()]
+            data[iid] = {
+                "standard_name": (row.get("표준_이름") or "").strip(),
+                "english_name": (row.get("영문_이름") or "").strip(),
+                "aliases": aliases,
+                "common_names": commons,
+            }
+    return data
+
+
 COMMON_NAMES: dict[str, list[str]] = _load_common_names()
+INGREDIENT_SYNONYMS_DATA: dict[int, dict] = _load_ingredient_synonyms_data()
 
 
 # 자동 바꿈 규칙 (12-14, M): 짝 목록에 없어도 흔한 표기 차이를 KCIA 표준 표기로 바꿔 함께 찾는다.
@@ -221,3 +246,88 @@ def get_ingredient_detail(db: Session, ingredient_id: int, page: int = 1, size: 
         "page": page,
         "size": size,
     }
+
+
+def search_ingredient_synonyms(db: Session, q: str | None, selected_ingredient_id: int | None = None) -> list[dict]:
+    """검색어(한글/영문/INCI/이명)와 매칭되는 표준 성분 및 등록된 동의어/이명/별칭 칩 목록을 반환한다.
+    
+    - 기존 등록된 성분 데이터(ingredient 테이블 및 common_names.csv 검증 목록)만 사용 (성분 지어내기 금지).
+    - 나이아신과 나이아신아마이드를 동일 성분으로 간주하지 않고 표준 성분별로 엄격히 구분.
+    - 검색어와 표준 성분/동의어의 매칭 성격(정확 매칭 vs 연관 성분)을 명확히 구분.
+    """
+    clean_q = (q or "").strip()
+    if not clean_q:
+        return []
+
+    q_lower = clean_q.lower()
+    # 1. 기존 search_ingredients 로직으로 매칭 성분 조회
+    matched = search_ingredients(db, q=clean_q, page=1, size=20).get("items", [])
+    if not matched and selected_ingredient_id:
+        single = repository.select_ingredient(db, selected_ingredient_id)
+        if single:
+            matched = _with_marks(db, [single])
+
+    chips: list[dict] = []
+    seen_names: set[str] = set()
+
+    for item in matched:
+        iid = item["ingredient_id"]
+        std_name = item["standard_name"]
+        eng_name = (item.get("english_name") or "").strip()
+        syn_info = INGREDIENT_SYNONYMS_DATA.get(iid, {"aliases": [], "common_names": []})
+
+        # DB row aliases도 병합
+        db_row = repository.select_ingredient(db, iid)
+        db_aliases = [a.strip() for a in (db_row.get("aliases") or "").split("|") if a.strip()] if db_row else []
+
+        # 1) 표준 한글 성분명 칩
+        if std_name not in seen_names:
+            seen_names.add(std_name)
+            is_exact = (q_lower in std_name.lower())
+            chips.append({
+                "name": std_name,
+                "ingredient_id": iid,
+                "standard_name": std_name,
+                "english_name": eng_name,
+                "is_canonical": True,
+                "is_exact_synonym": is_exact,
+                "type": "standard",
+                "product_count": item.get("product_count", 0),
+                "is_selected": (selected_ingredient_id == iid) if selected_ingredient_id else False,
+            })
+
+        # 2) 등록된 이명 / 흔한 이름 / 별칭 칩
+        all_aliases = list(dict.fromkeys(syn_info.get("common_names", []) + syn_info.get("aliases", []) + db_aliases))
+        for alias in all_aliases:
+            if alias and alias not in seen_names and alias != std_name:
+                seen_names.add(alias)
+                is_exact = (q_lower in alias.lower())
+                chips.append({
+                    "name": alias,
+                    "ingredient_id": iid,
+                    "standard_name": std_name,
+                    "english_name": eng_name,
+                    "is_canonical": False,
+                    "is_exact_synonym": is_exact,
+                    "type": "alias",
+                    "product_count": item.get("product_count", 0),
+                    "is_selected": (selected_ingredient_id == iid) if selected_ingredient_id else False,
+                })
+
+        # 3) 영문명 / INCI 이름 칩
+        if eng_name and eng_name not in seen_names and eng_name != std_name:
+            if q_lower in eng_name.lower():
+                seen_names.add(eng_name)
+                chips.append({
+                    "name": eng_name,
+                    "ingredient_id": iid,
+                    "standard_name": std_name,
+                    "english_name": eng_name,
+                    "is_canonical": False,
+                    "is_exact_synonym": True,
+                    "type": "inci",
+                    "product_count": item.get("product_count", 0),
+                    "is_selected": (selected_ingredient_id == iid) if selected_ingredient_id else False,
+                })
+
+    return chips

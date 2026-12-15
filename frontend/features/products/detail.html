@@ -29,16 +29,21 @@
       </div>
     </div>
 
-    {# 액션 버튼 (화장대 추가 / 비교 담기) #}
-    <div class="product-detail-actions">
-      {% if in_vanity %}
-        <span class="pill pill-in-vanity">내 화장대에 있어요</span>
-      {% else %}
-        <form method="post" action="/vanity/add" class="product-detail-add-form">
-          <input type="hidden" name="product_id" value="{{ p.product_id }}">
-          <button type="submit" class="btn btn-primary btn-block">+ 내 화장대에 추가</button>
-        </form>
-      {% endif %}
+    {# 액션 버튼 (화장대 추가 / 비교 담기) (추가-01~03) #}
+    <div class="product-detail-actions" id="detail-actions-wrap">
+      <div class="detail-vanity-slot" id="detail-vanity-slot" data-product-id="{{ p.product_id }}">
+        {% if in_vanity %}
+          <div class="vanity-registered-group" style="display: flex; gap: 8px; width: 100%;">
+            <span class="pill pill-in-vanity" style="flex: 1; text-align: center; padding: 10px 0;">내 화장대에 있어요</span>
+            <button type="button" class="btn btn-secondary btn-sm btn-detail-remove-vanity" data-remove-from-vanity data-product-id="{{ p.product_id }}" style="white-space: nowrap;">삭제</button>
+          </div>
+        {% else %}
+          <form method="post" action="/vanity/add" class="product-detail-add-form" id="detail-vanity-form">
+            <input type="hidden" name="product_id" value="{{ p.product_id }}">
+            <button type="submit" class="btn btn-primary btn-block" data-add-to-vanity data-product-id="{{ p.product_id }}">+ 내 화장대에 추가</button>
+          </form>
+        {% endif %}
+      </div>
       <a href="/search?purpose=compare&base_product_id={{ p.product_id }}" class="btn btn-secondary btn-block">이 제품으로 비교하기</a>
     </div>
   </section>
@@ -319,6 +324,9 @@
   <a href="/search" class="btn btn-primary" style="margin-top: 16px;">제품 검색으로 돌아가기</a>
 </div>
 {% endif %}
+
+{# 토스트 알림 컨테이너 #}
+<div id="toast-container" class="toast-container" aria-live="polite"></div>
 {% endblock %}
 
 {% block scripts %}
@@ -351,6 +359,108 @@
     } catch (_) {}
 
     // 3. 그 외(직접 방문, 외부 링크 등)는 서버에서 검증된 safe back_url(기본 /search?purpose=explore)로 이동
+  });
+
+  // 추가-01~03: 화장대 추가/삭제 비동기 AJAX 처리 및 제자리 상태 업데이트
+  const toastContainer = document.getElementById('toast-container');
+  const vanitySlot = document.getElementById('detail-vanity-slot');
+
+  function showToast(message, isError) {
+    if (!toastContainer) return;
+    const toast = document.createElement('div');
+    toast.className = 'toast' + (isError ? ' toast-error' : '');
+    toast.textContent = message;
+    toastContainer.appendChild(toast);
+    setTimeout(() => {
+      toast.classList.add('fade-out');
+      setTimeout(() => toast.remove(), 300);
+    }, 2500);
+  }
+
+  function renderInVanityState(productId) {
+    if (!vanitySlot) return;
+    vanitySlot.innerHTML = `
+      <div class="vanity-registered-group" style="display: flex; gap: 8px; width: 100%;">
+        <span class="pill pill-in-vanity" style="flex: 1; text-align: center; padding: 10px 0;">내 화장대에 있어요</span>
+        <button type="button" class="btn btn-secondary btn-sm btn-detail-remove-vanity" data-remove-from-vanity data-product-id="${productId}" style="white-space: nowrap;">삭제</button>
+      </div>
+    `;
+  }
+
+  function renderNotInVanityState(productId) {
+    if (!vanitySlot) return;
+    vanitySlot.innerHTML = `
+      <form method="post" action="/vanity/add" class="product-detail-add-form" id="detail-vanity-form">
+        <input type="hidden" name="product_id" value="${productId}">
+        <button type="submit" class="btn btn-primary btn-block" data-add-to-vanity data-product-id="${productId}">+ 내 화장대에 추가</button>
+      </form>
+    `;
+  }
+
+  document.addEventListener('click', async function (e) {
+    const addBtn = e.target.closest('[data-add-to-vanity]');
+    if (addBtn) {
+      e.preventDefault();
+      const productId = addBtn.getAttribute('data-product-id');
+      if (!productId || addBtn.disabled) return;
+
+      addBtn.disabled = true;
+      const prevText = addBtn.textContent;
+      addBtn.textContent = '추가 중...';
+
+      try {
+        const res = await fetch('/api/vanity', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({ product_id: parseInt(productId, 10) })
+        });
+
+        if (res.ok || res.status === 409) {
+          renderInVanityState(productId);
+          showToast('내 화장대에 추가했어요.');
+        } else {
+          throw new Error('add failed');
+        }
+      } catch (err) {
+        addBtn.disabled = false;
+        addBtn.textContent = prevText;
+        showToast('화장대에 추가하지 못했어요. 다시 시도해 주세요.', true);
+      }
+      return;
+    }
+
+    const removeBtn = e.target.closest('[data-remove-from-vanity]');
+    if (removeBtn) {
+      e.preventDefault();
+      const productId = removeBtn.getAttribute('data-product-id');
+      if (!productId || removeBtn.disabled) return;
+
+      removeBtn.disabled = true;
+      const prevText = removeBtn.textContent;
+      removeBtn.textContent = '삭제 중...';
+
+      try {
+        const res = await fetch(`/api/vanity/${productId}`, {
+          method: 'DELETE',
+          headers: { 'Accept': 'application/json' }
+        });
+
+        if (res.ok || res.status === 204) {
+          renderNotInVanityState(productId);
+          showToast('내 화장대에서 삭제했어요.');
+        } else {
+          throw new Error('delete failed');
+        }
+      } catch (err) {
+        removeBtn.disabled = false;
+        removeBtn.textContent = prevText;
+        showToast('화장대에서 삭제하지 못했어요. 다시 시도해 주세요.', true);
+      }
+      return;
+    }
   });
 
   // 4. 원료적 효능 태그 칩 클릭/탭 전환 인터랙션
