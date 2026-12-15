@@ -1,5 +1,7 @@
 """카드 4 제품 검색: 4-1·4-2 JSON API, /search 화면 주소 (API 명세서 3-3·4-1·4-2·5장)."""
 
+from pathlib import Path
+
 import pytest
 from sqlalchemy import text
 
@@ -271,6 +273,14 @@ def test_in_vanity(guest_client, db_session, products):
 
 
 # ── /search 화면 주소 ─────────────────────────────────────
+
+
+def test_search_result_images_fill_square_cards():
+    css = Path("frontend/assets/css/app.css").read_text(encoding="utf-8")
+
+    assert "aspect-ratio: 1 / 1;" in css
+    assert "object-fit: cover;" in css
+    assert "padding: 0;" in css
 
 
 def test_search_page_needs_user(client, products):
