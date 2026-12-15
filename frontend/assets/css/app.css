@@ -4272,23 +4272,6 @@ a, button, input, summary {
   color: var(--color-action, #356AE6);
 }
 
-.rank-trend-up {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
-  color: #E11D48;
-  flex-shrink: 0;
-  margin-left: auto;
-}
-
-.rank-trend-up svg {
-  width: 12px;
-  height: 12px;
-  stroke: currentColor;
-  fill: none;
-}
 
 /* 2열 랭킹 그리드 (지금 많이 찾는 브랜드) */
 .popular-ranking-grid {
