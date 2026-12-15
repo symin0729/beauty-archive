@@ -18,12 +18,12 @@ def _write(path: Path, text: str) -> None:
 
 
 # 데이터 약속 3-1 열 그대로 (검사 기능이 열 이름·순서를 보므로 테스트 CSV도 약속 모양으로)
-PRODUCTS_HEADER = ("product_id,goods_no,product_name,brand,category,volume,image_url,ingredients_raw,"
+PRODUCTS_HEADER = ("product_id,goods_no,product_name,clean_name,brand,category,volume,image_url,ingredients_raw,"
                    "functional_check_status,functional_checked_at,verification_status,source_id,product_version\n")
 
 
 def _product(pid, goods, name, status="unconfirmed", verification="verified", raw="정제수"):
-    return f"{pid},{goods},{name},브랜드A,toner,200ml,,{raw},{status},,{verification},,\n"
+    return f"{pid},{goods},{name},{name},브랜드A,toner,200ml,,{raw},{status},,{verification},,\n"
 
 
 def test_builds_with_real_seed_folder(tmp_path):
@@ -34,6 +34,12 @@ def test_builds_with_real_seed_folder(tmp_path):
     assert result["product_general_tags.csv"] > 0 and result["ingredient_functions.csv"] > 0
     assert result["ingredient_oil_types.csv"] > 0 and result["product_oil_ingredients.csv"] > 0  # J-6
     assert result["profile_options.csv"] == 16
+    import csv
+    with (ROOT / 'data/seed/products.csv').open(encoding='utf-8-sig', newline='') as source:
+        expected = {int(row['product_id']): row['clean_name'] for row in csv.DictReader(source)}
+    with sqlite3.connect(db) as loaded:
+        assert dict(loaded.execute('SELECT product_id, clean_name FROM product')) == expected
+        assert 'idx_product_clean_name' in {row[1] for row in loaded.execute('PRAGMA index_list(product)')}
     conn = sqlite3.connect(db)
     tables = {r[0] for r in conn.execute("select name from sqlite_master where type='table'")}
     assert {"product", "app_user", "user_routine_item", "analysis_run"} <= tables
