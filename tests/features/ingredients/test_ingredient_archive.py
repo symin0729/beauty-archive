@@ -160,7 +160,7 @@ def test_ingredient_detail_html_page_rendering(guest_client, archive_data):
     assert "grid-card-price" in html
 
     # 추정 정보 안내 문구 표시 검증
-    notice = "추정 표기는 제품 보고 내용을 바탕으로 연결한 결과이며, 식약처가 해당 성분의 기능성을 별도로 인정했다는 의미는 아닙니다."
+    notice = "추정 표기는 제품 보고 내용을 바탕으로 연결한 결과이며, 식약처가 해당 성분의 기능성을 별도로 인정했다는 의미는 아니에요."
     assert notice in html
 
 
@@ -175,8 +175,8 @@ def test_ingredient_detail_definition_separated_from_formulation(guest_client, a
     assert "스쿠알렌에 수소를 첨가한 탄화수소이다." in html
 
     # 배합목적 영역에는 빈 상태 문구 노출
-    assert "현재 등록된 배합목적 정보가 없습니다." in html
+    assert "현재 등록된 배합목적 정보가 없어요." in html
 
     # 추정 정보가 없으므로 추정 안내 문구 미노출
-    notice = "추정 표기는 제품 보고 내용을 바탕으로 연결한 결과이며, 식약처가 해당 성분의 기능성을 별도로 인정했다는 의미는 아닙니다."
+    notice = "추정 표기는 제품 보고 내용을 바탕으로 연결한 결과이며, 식약처가 해당 성분의 기능성을 별도로 인정했다는 의미는 아니에요."
     assert notice not in html

@@ -38,7 +38,7 @@
         <span class="char-lead char-pink">B</span><span class="char-expand">eauty</span><span class="word-space"> </span><span class="char-lead char-blue">A</span><span class="char-expand">rchive</span>
       </h1>
       {# 슬로건 (공식 문구 확정 반영) #}
-      <p class="brand-slogan">내 화장대 성분, 한눈에</p>
+      <p class="brand-slogan">나의 화장품을 기록하고 분석하는<br>개인 맞춤형 뷰티 아카이브</p>
     </div>
 
     {# 하단 액션 영역 #}
@@ -120,7 +120,7 @@
         <h2 class="brand-wordmark brand-wordmark-intro">
           <span class="char-pink">B</span>eauty <span class="char-blue">A</span>rchive
         </h2>
-        <p class="brand-slogan brand-slogan-intro">내 화장대 성분, 한눈에</p>
+        <p class="brand-slogan brand-slogan-intro">나의 화장품을 기록하고 분석하는<br>개인 맞춤형 뷰티 아카이브</p>
       </div>
 
       {# 3대 핵심 기능 소개 카드 #}
@@ -150,7 +150,7 @@
 
       {# 비의료 정보 및 저장 안내 박스 #}
       <div class="medical-notice-box">
-        정보 제공 목적의 서비스이며 의학적 진단·처방이 아닙니다. 데이터 누락 시 확인 가능한 범위만 안내하며, 비회원은 현재 브라우저에 저장됩니다.
+        정보 제공 목적의 서비스이며 의학적 진단·처방이 아니에요. 데이터 누락 시 확인 가능한 범위만 안내하며, 비회원은 현재 브라우저에 저장돼요.
       </div>
 
       {# 하단 CTA: 시작하기 #}
@@ -508,6 +508,7 @@
   .brand-slogan {
     margin-top: 8px;
     font-size: 13.5px;
+    line-height: 1.45;
     font-weight: 500;
     color: #666666;
     letter-spacing: -0.2px;
@@ -1248,7 +1249,7 @@
     // 소셜 로그인 클릭 시 MVP 정책 안내
     window.handleSocialLogin = function(provider) {
       if (provider === '구글' || provider === '네이버') {
-        alert(provider + ' 로그인은 준비 중입니다.\n카카오 로그인 또는 [비회원으로 간편 시작]을 이용해 주세요.');
+        alert(provider + ' 로그인은 준비 중이에요.\n카카오 로그인 또는 [비회원으로 간편 시작]을 이용해 주세요.');
         return;
       }
       if (provider === '카카오') {

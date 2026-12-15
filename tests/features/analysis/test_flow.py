@@ -20,7 +20,7 @@ def test_connected_flow_and_snapshot(member_client, db_session):
     assert 'href="/profile"' in member_client.get('/me').text
     assert '내 프로필' in member_client.get('/profile').text
     home = member_client.get('/analysis')
-    assert home.status_code == 200 and '루틴에 제품을 2개 이상 추가하세요.' in home.text
+    assert home.status_code == 200 and '루틴에 제품을 2개 이상 추가해 주세요.' in home.text
     assert home.text.count('class="tab-label"') == 4
     assert '제품 간 비교</span>' in home.text
     for pid in (1, 2):
