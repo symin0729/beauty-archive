@@ -10,12 +10,11 @@ def test_search_ux_elements(guest_client, db_session):
     assert r_init.status_code == 200
     html_init = r_init.text
 
-    # Check trailing slot in initial state: submit visible, clear hidden
+    # Check leading search icon / submit button and trailing clear button
     assert 'id="btn-search-clear"' in html_init
     assert 'btn-search-clear hidden' in html_init
     assert 'id="btn-search-submit"' in html_init
-    assert 'btn-search-submit' in html_init
-    assert 'btn-search-submit hidden' not in html_init
+    assert 'btn-search-leading' in html_init
 
     # Check category bar has all 6 chips
     assert 'class="search-category-bar"' in html_init
@@ -26,14 +25,21 @@ def test_search_ux_elements(guest_client, db_session):
     assert 'data-category="lotion/cream"' in html_init
     assert 'data-category="suncare"' in html_init
 
+    # Check two-column popular rankings layout
+    assert '인기 성분' in html_init
+    assert '인기 제품' in html_init
+    assert 'data-popular-ingredient="나이아신아마이드"' in html_init
+    assert 'data-popular-product="구달 청귤 비타C 세럼"' in html_init
+    assert '최근 검색어' in html_init
+    assert 'btn-clear-all-recent' in html_init
+
     # 2. Test submitted search page with q
     r_q = guest_client.get('/search?purpose=explore&q=테스트')
     assert r_q.status_code == 200
     html_q = r_q.text
 
-    # Check trailing slot in submitted state: clear visible, submit hidden
+    # Clear button visible when query present
     assert 'btn-search-clear hidden' not in html_q
-    assert 'btn-search-submit hidden' in html_q
 
     # Check that redundant '비교에 담기' is NOT in explore mode cards
     assert 'btn-compact-compare' not in html_q
@@ -52,9 +58,79 @@ def test_search_ux_elements(guest_client, db_session):
 def test_suncare_quick_chip_markup(guest_client):
     r = guest_client.get('/search?purpose=explore')
     assert r.status_code == 200
-    # Option A: suncare category chip must not contain data-quick-query="선케어"
-    assert 'data-quick-category="suncare"' in r.text
+    # Suncare category chip must be present in category bar
+    assert 'data-category="suncare"' in r.text
     assert 'data-quick-query="선케어"' not in r.text
+
+
+def test_popular_products_and_ingredients_interactions(guest_client, db_session):
+    """인기 제품 및 인기 성분 클릭 인터랙션, 쿼리 보존, 전성분 매칭, 상세 직행 방지 테스트."""
+    from sqlalchemy import text
+
+    # Seed test data in test db
+    with db_session() as session:
+        session.execute(text("INSERT OR IGNORE INTO evidence_source (source_id, source_name, source_type) VALUES (4, '올리브영', 'retailer_page')"))
+        session.execute(text("INSERT OR IGNORE INTO ingredient (ingredient_id, standard_name, english_name, aliases) VALUES (7, '나이아신아마이드', 'Niacinamide', '나이아신아마이드(비타민B3)')"))
+        session.execute(text("INSERT OR IGNORE INTO product (product_id, goods_no, product_name, brand, category, functional_check_status, source_id) VALUES (201, 'G201', '구달 청귤 비타C 잡티케어 세럼', '구달', 'ampoule', 'registered', 4)"))
+        session.execute(text("INSERT OR IGNORE INTO product_ingredient (product_id, ingredient_order, raw_ingredient_name, ingredient_id, mapping_status) VALUES (201, 1, '나이아신아마이드', 7, 'mapped')"))
+        session.commit()
+
+    # 1. 초기 explore 페이지에 인기 성분 및 인기 제품 버튼 노출
+    r_init = guest_client.get('/search?purpose=explore')
+    assert r_init.status_code == 200
+
+    popular_ingredients = [
+        '나이아신아마이드', '판테놀', '센텔라아시아티카', '스쿠알란', '세라마이드NP',
+        '아데노신', '히알루론산', '자작나무수액', '비타민C', '베타글루칸'
+    ]
+    for ing in popular_ingredients:
+        assert f'data-popular-ingredient="{ing}"' in r_init.text
+        # 초기 화면의 인기 성분 목록은 상세 페이지로 직행하지 않음
+        assert f'href="/ingredients/{ing}"' not in r_init.text
+
+    popular_products = [
+        '구달 청귤 비타C 세럼', '라운드랩 자작나무 선크림', '에스네이처 스쿠알란 크림',
+        '네오젠 나이아신 15 세럼', '아누아 피치 70 세럼', '달바 비타 캡슐 세럼',
+        '토리든 다이브인 세럼', '스킨1004 센텔라 앰플', '이니스프리 비타C 세럼', '메디힐 수분흔적 세럼'
+    ]
+    for prod in popular_products:
+        assert f'data-popular-product="{prod}"' in r_init.text
+
+    # 2. 인기 제품 클릭 시: 제품 상세로 직행하지 않고 해당 제품명을 쿼리로 검색 결과 페이지 이동
+    r_prod = guest_client.get('/search?purpose=explore&q=구달 청귤 비타C 세럼')
+    assert r_prod.status_code == 200
+    assert '검색 결과' in r_prod.text
+    assert '구달' in r_prod.text
+
+    # 3. 인기 성분 클릭 시: 성분 상세로 직행하지 않고 해당 성분을 포함한 제품 검색 결과 페이지 이동
+    r_ing = guest_client.get('/search?purpose=explore&q=나이아신아마이드')
+    assert r_ing.status_code == 200
+    assert '검색 결과' in r_ing.text
+    assert '성분 검색 결과' in r_ing.text
+    # 성분 정보 명시적 요청 시를 위한 성분 아카이브 상세 페이지 이동 경로 제공
+    assert 'link-ingredient-archive-detail' in r_ing.text
+    assert 'href="/ingredients/' in r_ing.text
+
+
+def test_all_10_popular_ingredients_match_registered_products():
+    """실제 등록 전성분 DB 기준으로 10대 인기 성분 매칭 및 등록 제품 조회 검증."""
+    from backend.common.db import SessionLocal
+    from backend.features.ingredients.service import matching_ingredient_ids
+    from backend.features.products.service import explore_products
+
+    popular_ingredients = [
+        '나이아신아마이드', '판테놀', '센텔라아시아티카', '스쿠알란', '세라마이드NP',
+        '아데노신', '히알루론산', '자작나무수액', '비타민C', '베타글루칸'
+    ]
+    db = SessionLocal()
+    try:
+        for ing in popular_ingredients:
+            ids = matching_ingredient_ids(db, ing, 5)
+            assert len(ids) > 0, f"성분 '{ing}'은(는) 등록된 성분 ID와 매칭되어야 합니다."
+            res = explore_products(db, ing, ids, page=1, size=5)
+            assert res['total'] > 0, f"성분 '{ing}'은(는) 전성분에 포함된 등록 제품을 반환해야 합니다 (반환: {res['total']}개)."
+    finally:
+        db.close()
 
 
 def test_product_detail_back_url_safety(guest_client, db_session):

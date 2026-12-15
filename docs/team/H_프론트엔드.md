@@ -145,6 +145,7 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 번호 | 날짜 | 받는 사람 | 요청 | 상태 |
 |---|---|---|---|---|
+| H-10 | 12-15 | J, M | product 테이블 및 products.csv에 기획/프로모션 수식어가 제거된 순수 상품명(clean_name) 컬럼 추가 및 데이터 적재 요청 | 보냄 |
 | H-9 | 12-14 | M | 태그 B 표시 결정(planning/06) 5장 결정 기록 H 4개 모두 👍 찬성 완료 공유 및 M 확인 요청 | 끝남 |
 | H-8 | 12-14 | M | 홈 화면 성분 아카이브 연동을 위한 성분 조회 라우트(GET /ingredients, GET /ingredients/{id}) 신설 및 홈 템플릿 context 연계 요청 | 끝남 |
 | H-7 | 12-13 | J, M | 태그 B(J-3) PM 검토 결과 공유: MVP 내 실제 태그 노출 보류 및 기존 '준비 중' 유지, 루틴 분석 미포함 (J 신규 매핑 보류, M API 보류 유지) | 끝남 |
@@ -154,6 +155,34 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 | H-3 | 12-12 | M | 화면설계서 v3.6 반영에 따른 공통규칙(4.3·부록 A) 및 API 명세서(5장)의 S-00 온보딩 2단계 분리 플로우 설명 동기화 요청 | 끝남 |
 | H-2 | 12-12 | M | M-7(동의 체크박스 2종 및 처리방침 ⑤ 쿠키 추가) 반영 완료 확인 및 M-7 상태 '끝남' 갱신 요청 | 끝남 |
 | H-1 | 12-11 | M | 화면설계서 v3.3·API 명세서 v1.8·공통규칙의 화면 연결 기록 확인 및 추가된 분석·비교 서버 코드 검토 (문서 동기화 완료) | 끝남 |
+
+### H-10 자세히
+
+1. **배경 및 필요성**:
+   - 현재 `product` 테이블 및 `data/seed/products.csv`의 `product_name` 컬럼에는 `[단독기획]`, `[1+1 기획]`, `(증정)` 등 쇼핑몰 프로모션/기획 수식어가 함께 포함되어 있습니다.
+   - 제품 검색 실시간 자동완성 및 검색 결과 UI에서 순수 제품명을 깔끔하게 노출하고, 향후 정밀한 상품명 매칭 검색을 지원하기 위해 프로모션 문구가 정제된 순수 상품명(`clean_name`) 컬럼 신설을 요청합니다.
+
+2. **J (데이터 담당자) 요청 사항**:
+   - `data/seed/products.csv`에 `clean_name` 컬럼 추가 및 기존 `product_name`에서 `[단독기획]`, `1+1`, `기획세트` 등의 수식어를 제거한 정제된 상품명 데이터 기입.
+   - `docs/03_data-contract.md` 2장 `products.csv` 컬럼 정의에 `clean_name` (텍스트, 필수/선택 여부 및 규칙) 명시.
+
+3. **M (백엔드 담당자) 요청 사항**:
+   - `backend/common/schema.sql`의 `product` 테이블에 `clean_name TEXT` 컬럼 추가 및 인덱스(`CREATE INDEX IF NOT EXISTS idx_product_clean_name ON product(clean_name);`) 생성.
+   - `data/scripts/check_seed.py` 및 `data/scripts/build_db.py`에 `clean_name` 컬럼 검증 및 DB 삽입 로직 매핑.
+   - `docs/02_api-spec.md` 제품 검색/상세 API 응답 스키마에 `clean_name` 필드 추가 반영.
+
+4. **추천 작업 순서 및 명령어**:
+   ```bash
+   # 1. products.csv에 clean_name 컬럼 추가 및 데이터 정제 작업
+   # 2. 시드 데이터 검증
+   .\.venv\Scripts\python data/scripts/check_seed.py
+
+   # 3. schema.sql 수정 후 DB 리빌드
+   .\.venv\Scripts\python data/scripts/build_db.py
+
+   # 4. 전체 회귀 테스트 실행
+   .\.venv\Scripts\python -m pytest
+   ```
 
 ### H-9 자세히
 
@@ -270,6 +299,7 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 날짜 | 작업명 | 수정 파일 | 주요 변경 내용 | 테스트 결과 | Git 상태 | 다른 담당자가 알아야 할 사항 |
 |---|---|---|---|---|---|---|
+| 12-15 | 제품 검색 전용 화면/최근 검색어·인기 브랜드/실시간 자동완성 개편 및 순수 상품명(clean_name) 컬럼 추가 요청(H-10) 등록 | `frontend/features/products/search.html`<br>`frontend/features/home/home.html`<br>`frontend/assets/css/app.css`<br>`docs/team/H_프론트엔드.md` | • **제품 검색 전용 화면 및 UX 개편**: 초기 진입 시 최근 검색어(개별 삭제/전체 삭제/localStorage 연동), 지금 많이 찾는 브랜드 TOP 10 2열 랭킹, 추천 키워드 태그 클라우드 배치.<br>• **실시간 자동완성 개선**: '추천 검색어를 찾는 중...' 문구 제거, 입력 시 등록 제품 DB 즉시 검색 매칭, [브랜드명] + 제품명 표시 및 키워드 하이라이트, 클릭 시 제품 상세 즉시 이동, 빈 상태("일치하는 등록 제품이 없어요.") 처리.<br>• **H-10 요청 등록**: 기획/프로모션 수식어가 제거된 순수 상품명(`clean_name`) 컬럼 추가 및 데이터 적재 요청을 J, M에게 전달.<br>• 전체 226개 테스트 100% 통과. | `.\.venv\Scripts\python -m pytest` (226 통과) | 작업 완료 | **J, M**: H-10 요청 (product 테이블 및 products.csv에 순수 상품명 clean_name 컬럼 추가) 확인 부탁 |
 | 12-15 | M-19·M-20·M-21·J-3 처리: 성분 아카이브 S-09·S-10 연동, 원료적 효능(태그 B) 및 근거 펼치기, 고시 성분 28개 기준 화면설계서 동기화 | `frontend/features/ingredients/search.html`<br>`frontend/features/ingredients/detail.html`<br>`frontend/features/home/home.html`<br>`frontend/features/products/search.html`<br>`frontend/features/products/detail.html`<br>`frontend/common/components/comparison_table.html`<br>`docs/planning/02_screen-design.md` | • **성분 아카이브(M-19)**: S-09 성분 검색/목록 및 S-10 성분 상세 템플릿 연동, 홈 화면 `featured_ingredients` 카드 바인딩, 탐색 모드 성분 결과 및 제품 카드 매칭 성분("○○ 포함") 뱃지 표기.<br>• **원료적 효능 태그 B(J-3, M-20)**: 제품 상세 및 비교 표에 `general_tags` 및 연구 요약(`evidences`) 아코디언 구현, 기능성 태그에 SPF/PA 및 식약처 보고번호 표시 연동.<br>• **기능성 고시 성분 28개 기준(M-21)**: 화면설계서 및 비교 표 식약처 주성분 기준 28개 성분 🟣 하이라이트 동기화 완료.<br>• 전체 226개 테스트 100% 통과. | `.\.venv\Scripts\python -m pytest` (226 통과) | PR 생성 | **M, J**: J-3, M-19, M-20, M-21 요청 사항 반영 완료 확인 및 요청함 '끝남' 정리 부탁 |
 | 12-15 | 통합분석 서브탭 상단 여백/패딩 압축(-6px 마진, 8px 패딩) 및 마이메뉴 카드 세로 슬림화(52px) | `frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css` | • **통합분석 상단 여백 불균형 해소**: `.analysis-subnav`의 서브탭 버튼 내부 상단 패딩(12px→8px) 및 네비게이션 상단 마진(`margin-top: -6px`) 적용으로 로고와의 간격을 타 탭(홈·화장대·마이아카이브)과 시각적으로 완전히 일치시킴.<br>• **전체 화면 상단 여백 밀착화**: 홈·화장대·통합분석·마이아카이브 상단 `.page` 패딩을 0px로 밀착.<br>• **마이 아카이브 메뉴 카드 슬림화**: `menu-card-compact` 최소 높이를 76px에서 52px로 축소.<br>• 전체 225개 테스트 100% 통과. | `.\.venv\Scripts\pytest -q` (225 통과) | 미커밋 | 없음 |
 | 12-15 | 제품 탐색 상단 브랜드 로고/여백 제거 및 헤더 정상 위치 보정, 우측 상단 홈 링크 아이콘화 | `frontend/assets/css/responsive.css`<br>`frontend/base.html` | • **제품 탐색 상단 여백 및 중복 로고 제거**: 상세/하위 화면(`.app-shell-detail .brand-strip`)에서 모바일 브랜드 스트립이 숨겨지도록 `display: none !important;` 보강하여 불필요한 좌측 로고 및 상단 여백 문제 해결.<br>• **우측 상단 홈 아이콘 교체**: 서브 화면 헤더 우측 '홈' 텍스트를 직관적인 홈 SVG 아웃라인 아이콘(22×22px, `header-home`)으로 교체하여 시각적 완성도 및 터치 사용성 개선.<br>• 전체 225개 테스트 100% 통과. | `.\.venv\Scripts\pytest` (225 통과) | 미커밋 | 없음 |
@@ -299,6 +329,7 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 | 12-14 | 홈 화면 배너 캐러셀 자동 전환 적용, 정지 버튼/기능 제거 및 인디케이터 정돈 | `frontend/features/home/home.html`<br>`frontend/assets/css/app.css` | • 피그마 시안 및 사용자 피드백 반영: 배너 캐러셀 하단의 정지/재생 버튼 마크업 및 JS 토글 로직 완전 제거.<br>• 배너 콘텐츠 4.5초 주기 매끄러운 자동 롤링(auto-scroll) 적용. 터치 스와이프 및 도트 클릭 시에도 자동 전환 안정적 지속.<br>• 하단 인디케이터 도트를 좌측 정렬(피그마 CTA 버튼 하단 기준)로 깔끔하게 정돈하고 CSS 클래스 최적화.<br>• 전체 167개 테스트 100% 통과 유지. | `.\.venv\Scripts\pytest.exe` (167 통과) | 미커밋 | **공통**: 홈 화면 상단 배너 캐러셀 자동 롤링 전면 적용 및 불필요한 컨트롤 제거 완료. |
 | 12-14 | 홈 화면(S-00-H) UI/UX 개선: A안 검색, 4대 배너 캐러셀, 분석 바로가기, 성분 아카이브 오연동 수정, 카테고리별 둘러보기 리스트 구현 | `frontend/base.html`<br>`frontend/features/home/home.html`<br>`frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css`<br>`frontend/docs/홈_UIUX개선및성분아카이브연동정리_v1.0.md` | • 헤더 우측 중복 검색·프로필 제거 및 중앙 통합 검색창 단일화(A안 확정).<br>• 4대 배너 캐러셀(제품탐색/성분아카이브/제품비교/루틴분석), 5초 자동전환, 일시정지 버튼, 스와이프, 키보드/호버 일시정지, 모션감소 대응.<br>• 분석 기능 바로가기(제품 비교 /analysis?tab=compare, 루틴 분석 /analysis) 2열 대칭 카드 배치.<br>• 성분 아카이브 /analysis 오연동 원천 차단 및 연동 대기/성분 정보 준비 중 상태 명시.<br>• 카테고리별 둘러보기 01~05 세로 리스트 구현.<br>• 브랜드 공식 컬러(#356AE6 등) 유지 및 390px 모바일 터치 타깃 48dp 최적화.<br>• 전체 167개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (167 통과) | 미커밋 | **공통**: 홈 화면 UI/UX 개선 및 성분 아카이브 오연동 수정 완료. 백엔드 API 계약 유지. M에게 성분 사전 라우트 신설 요구사항 전달. |
 | 12-15 | 상단 구분선 제거, 제품 탐색 검색창 디자인 홈과 통일, 카테고리 칩 여백 축소 및 검색 결과 개수 표시 | `frontend/assets/css/app.css`<br>`frontend/features/products/search.html`<br>`frontend/features/ingredients/search.html` | • 모든 탭 및 상세 상단 헤더(.page-header, .analysis-subnav) 하단 구분선(border-bottom) 제거.<br>• 제품 탐색 검색창을 홈 화면 검색창과 동일한 완전 둥근 필 모양(height: 42px, border-radius: 9999px, #FAFAF9/테두리 1px) 및 원형 돋보기/지우기 버튼으로 통일.<br>• 카테고리 칩 바와 본문 검색 결과 사이 여백 축소(상단 마진 및 패딩 밀착).<br>• 제품 및 성분 검색 결과 타이틀 옆에 총 건수(예: 22개) 강조 표시.<br>• 전체 225개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (225 통과) | 작업 완료 | **공통**: 상단 구분선 제거 및 검색창·결과 UI 통일 완료 |
+| 12-15 | 제품 탐색 성분 동의어 검색·접기/펼치기 UI 및 정밀 매핑 구현 | `backend/features/ingredients/service.py`<br>`backend/features/products/pages.py`<br>`backend/features/products/repository.py`<br>`frontend/features/products/search.html`<br>`tests/features/products/test_search_ux.py` | • 제품 탐색 화면 내 접이식 성분 검색 결과 섹션 및 토글 컨트롤(`성분 더 보기 →` / `성분 접기`) 구현.<br>• 성분 동의어/이명(`common_names.csv` 및 INCI/영문명) 검색 칩 노출 및 선택 시 표준 성분 기반 엄격 필터링 연동.<br>• 나이아신(id 1279)과 나이아신아마이드(id 7)의 비동일성 유지 및 기존 2열 그리드·카테고리 필터 보존.<br>• 전체 226개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (226 통과) | 작업 완료 | **공통**: 제품 탐색 성분 동의어 검색 및 접이식 UI 구현 완료 |
 | 12-14 | 홈 화면(S-00-H) 상단 헤더 공식 영문 워드마크(B 핑크/A 블루) 노출 및 화면설계서 v4.1 반영 | `frontend/assets/css/responsive.css`<br>`frontend/base.html`<br>`docs/planning/02_screen-design.md` | • 모바일 홈 상단 바에서 심볼 원 옆에 공식 워드마크 SVG(B 핑크 #FFA3A1 / A 블루 #769FE5) 노출 처리.<br>• 화면설계서 v4.1 동기화.<br>• 전체 167개 테스트 통과. | `.\.venv\Scripts\pytest.exe` (167 통과) | 커밋 완료 | **공통**: 홈 화면 모바일 헤더 영문 로고 노출 반영 완료 |
 | 12-14 | 홈 화면(S-00-H) HOME.png 기반 레이아웃 개선 및 중복 카테고리 리스트 정리 | `frontend/features/home/home.html`<br>`frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css` | • HOME.png 기반 상단 필 검색창, 메인 배너, 5대 카테고리 벡터 아이콘, 가로 스크롤 제품 둘러보기 및 성분 아카이브 구현.<br>• 브랜드 기존 컬러(#356AE6 등) 유지 및 하단 중복 카테고리 리스트 제거.<br>• 전체 167개 테스트 100% 통과. | `.\.venv\Scripts\pytest.exe` (167 통과) | 커밋 완료 | **공통**: 홈 화면 UI 개선 완료. 백엔드 API 및 라우트 계약 100% 유지됨 |
 | 12-13 | 태그 B(J-3) PM 검토 결과 공유(H-7 등록) | `docs/team/H_프론트엔드.md` | • 태그 B(원료적 효능) MVP 노출 보류 및 기존 '준비 중' 유지, 루틴 분석 미포함 결정 요청함(H-7) 등록.<br>• J(데이터) 신규 매핑 보류, M(백엔드) API 보류 정책 유지 요청. | - | 커밋 완료 | **J, M**: H-7 확인 부탁 (태그 B MVP 보류) |
