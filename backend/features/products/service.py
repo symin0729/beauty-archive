@@ -26,9 +26,7 @@ FRAGRANCE_NAMES = {"향료"}
 # 예전에는 손으로 적은 11개였는데, 자외선 차단 성분 등 15개가 빠져 있었다 (12-14 M 확인).
 # 기능성 태그 옆 성분 이름과 같은 데이터라, 태그와 🟣 색칠이 어긋나지 않는다. 데이터가 바뀌면 저절로 따라간다.
 # 비교 표 🟣, 루틴 분석 🟠 겹침, 성분 검색·상세의 "기능성 고시 성분" 표시에 쓴다.
-#
-# 식약처 표기와 성분 사전 표기가 달라 그대로 맞지 않는 이름 (12-14). 성분 사전 다른 표기 칸에 들어가면 여기서 지운다.
-ACTIVE_NAME_FIXES = {"3-O-에칠아스코베이트": "3-O-에틸아스코빅애씨드"}
+# 식약처 표기가 사전 표기와 다르면 성분 사전 다른 표기 칸(aliases)에 넣는다 (예: 3-O-에칠아스코베이트, 12-15 M-22).
 
 
 def _no_space(name: str) -> str:
@@ -43,7 +41,7 @@ def functional_ingredient_names(db: Session) -> frozenset[str]:
         for name in value.split("|"):
             name = name.strip()
             if name:
-                reported.add(_no_space(ACTIVE_NAME_FIXES.get(name, name)))
+                reported.add(_no_space(name))
     names = set()
     for row in repository.select_ingredient_names(db):
         candidates = [row["standard_name"], *(row["aliases"] or "").split("|")]

@@ -238,11 +238,11 @@ def test_functional_ingredient_flag(client, products, db_session):
 
 
 def test_functional_ingredient_names_from_data(products, db_session):
-    """12-14: 기능성 고시 성분 목록은 주성분 칸에서 만든다. 띄어쓰기 무시, 표기 차이 짝, 다른 표기, 취소(rejected) 줄은 뺌."""
+    """12-14: 기능성 고시 성분 목록은 주성분 칸에서 만든다. 띄어쓰기 무시, 다른 표기(식약처 표기는 사전 aliases, 12-15 M-22), 취소(rejected) 줄은 뺌."""
     with db_session() as db:
         db.execute(text(
             "INSERT INTO ingredient (ingredient_id, standard_name, aliases) VALUES "
-            "(134, '디에칠아미노하이드록시벤조일헥실벤조에이트', NULL), (121, '3-O-에틸아스코빅애씨드', NULL), "
+            "(134, '디에칠아미노하이드록시벤조일헥실벤조에이트', NULL), (121, '3-O-에틸아스코빅애씨드', '3-O-에칠아스코베이트'), "
             "(50, '에칠헥실트리아존', NULL), (51, '옥토크릴렌', NULL), (52, '호모살레이트', '호모살리실레이트')"
         ))
         db.execute(text(
