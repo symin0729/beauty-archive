@@ -77,7 +77,7 @@ SPECS: dict[str, tuple[list[Col], list[tuple[str, ...]]]] = {
             Col("product_id", True, "int"),
             Col("goods_no", True),
             Col("product_name", True),
-            Col("clean_name"),
+            Col("clean_name", True),
             Col("brand", True),
             Col("category", True, "code", CATEGORIES),
             Col("volume"),

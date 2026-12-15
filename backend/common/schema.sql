@@ -30,6 +30,7 @@ CREATE TABLE product (
     product_id               INTEGER PRIMARY KEY,
     goods_no                 TEXT NOT NULL UNIQUE,
     product_name             TEXT NOT NULL,
+    clean_name               TEXT,  -- 데이터 약속 v0.13: 판촉 문구를 뺀 순수 상품명
     brand                    TEXT NOT NULL,
     category                 TEXT NOT NULL,
     volume                   TEXT,
@@ -47,6 +48,7 @@ CREATE TABLE product (
 );
 CREATE INDEX idx_product_category ON product(category);
 CREATE INDEX idx_product_name ON product(product_name);
+CREATE INDEX IF NOT EXISTS idx_product_clean_name ON product(clean_name);
 CREATE INDEX idx_product_brand ON product(brand);
 
 -- 성분 사전 (ingredients.csv, 데이터 약속 3-2)

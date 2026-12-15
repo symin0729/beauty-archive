@@ -95,6 +95,7 @@ def load_csv(conn: sqlite3.Connection, csv_path: Path, table: str) -> int:
     with csv_path.open(encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
         header = [h.strip() for h in (reader.fieldnames or [])]
+        # clean_name도 schema와 CSV의 같은 이름으로 자동 적재한다 (데이터 약속 v0.13).
         use = [c for c in columns if c in header]  # CSV에만 있는 대조용 열(goods_no 등)은 넣지 않음
         if not use:
             raise SeedError(f"{csv_path.name}: 표 '{table}'와 같은 이름의 열이 하나도 없어요. 첫 줄(열 이름)을 확인해 주세요.")

@@ -237,3 +237,9 @@ def test_oil_rules(tmp_path):
     assert "ingredient_oil_types.csv의 같은 성분과 달라요" in text   # 10번은 oil인데 silicone
     assert "전성분(product_ingredients.csv)에 이 성분이" in text      # 2번 제품 전성분엔 정제수가 없음
     assert "wax" in text                                            # 정해진 코드가 아님
+
+
+def test_clean_name_is_required(tmp_path):
+    row = _product(1, 'G1').replace('토너 1,토너 1,', '토너 1,,')
+    report = _check(_seed(tmp_path, products__csv=PRODUCTS + row))
+    assert "'clean_name'은 꼭 있어야 하는데 비어 있어요" in _problems(report.errors)

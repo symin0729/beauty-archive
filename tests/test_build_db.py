@@ -34,6 +34,12 @@ def test_builds_with_real_seed_folder(tmp_path):
     assert result["product_general_tags.csv"] > 0 and result["ingredient_functions.csv"] > 0
     assert result["ingredient_oil_types.csv"] > 0 and result["product_oil_ingredients.csv"] > 0  # J-6
     assert result["profile_options.csv"] == 16
+    import csv
+    with (ROOT / 'data/seed/products.csv').open(encoding='utf-8-sig', newline='') as source:
+        expected = {int(row['product_id']): row['clean_name'] for row in csv.DictReader(source)}
+    with sqlite3.connect(db) as loaded:
+        assert dict(loaded.execute('SELECT product_id, clean_name FROM product')) == expected
+        assert 'idx_product_clean_name' in {row[1] for row in loaded.execute('PRAGMA index_list(product)')}
     conn = sqlite3.connect(db)
     tables = {r[0] for r in conn.execute("select name from sqlite_master where type='table'")}
     assert {"product", "app_user", "user_routine_item", "analysis_run"} <= tables

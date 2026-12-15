@@ -63,7 +63,7 @@ def test_search_by_brand_or_name(client, products):
     body = client.get("/api/products", params={"q": "라운드랩"}).json()
     assert body["total"] == 2 and body["page"] == 1 and body["size"] == 20
     assert {i["product_id"] for i in body["items"]} == {8, 15}
-    assert set(body["items"][0]) == {"product_id", "product_name", "brand", "category", "volume", "price", "image_url", "verification_status"}
+    assert set(body["items"][0]) == {"product_id", "product_name", "clean_name", "brand", "category", "volume", "price", "image_url", "verification_status"}
     assert client.get("/api/products", params={"q": "토너"}).json()["total"] == 2
 
 
@@ -455,3 +455,23 @@ def test_search_page_explore(guest_client, db_session, products, seen):
     assert ctx["purpose"] == "explore"  # compare로 바뀌지 않음
     assert ctx["vanity_product_ids"] == [8]
     assert "action_urls" not in ctx
+
+
+def test_clean_name_is_shared_by_search_and_detail(client, products, db_session):
+    """판촉 원문과 순수 상품명이 각각 검색·상세에 전달된다."""
+    with db_session() as db:
+        db.execute(text("UPDATE product SET product_name = '[기획] 독도 토너 200ml', clean_name = '독도 토너' WHERE product_id = 8"))
+        db.commit()
+    item = client.get('/api/products', params={'q': '독도'}).json()['items'][0]
+    detail = client.get('/api/products/8').json()['product']
+    assert item['product_name'] == detail['product_name'] == '[기획] 독도 토너 200ml'
+    assert item['clean_name'] == detail['clean_name'] == '독도 토너'
+
+
+def test_old_product_summary_without_clean_name():
+    """이전 분석·비교 기록은 새 필드 없이도 열 수 있다."""
+    from backend.features.products.schemas import ProductSummary
+
+    summary = ProductSummary(product_id=1, product_name='예전 토너', brand='테스트',
+                             category='toner', volume=None, image_url=None, verification_status=None)
+    assert summary.clean_name is None
