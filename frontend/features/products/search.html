@@ -2,15 +2,29 @@
 {% extends "base.html" %}
 {% import "common/_macros.html" as ui %}
 {% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'home' if purpose == 'explore' else ('compare' if purpose == 'compare' else 'vanity') %}
-{% set back_url = '/home' if purpose == 'explore' else '/vanity' %}
+{% set back_url = '/home' if purpose == 'explore' else ('/replace?routine_type=' ~ (routine_type or 'main') if purpose == 'replace' else '/vanity') %}
 {% set has_bottom_action = purpose == 'compare' %}
 {% set is_root_page = purpose == 'compare' %}{% if is_root_page %}{% set back_url = none %}{% endif %}
 {% block title %}{{ '검색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }} — Beauty Archive{% endblock %}
 {% block page_title %}{{ '검색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }}{% endblock %}
+<<<<<<< HEAD
+=======
+{% block head %}{% if purpose == 'replace' %}<link rel="stylesheet" href="{{ url_for('static', path='css/replace.css') }}?v=20261216-2">{% endif %}{% endblock %}
+>>>>>>> 1fd135d6cac4e1fb5c608c99339a60dd03b36753
 {# 내 화장대 빈 루틴 칸의 [제품 추가]로 왔을 때(?routine=main|sub1|sub2): 고른 제품을 화장대에 넣으면서 그 루틴 칸에도 바로 넣는다. #}
 {% set slot_routine = request.query_params.get('routine') if purpose == 'vanity' and request.query_params.get('routine') in ['main', 'sub1', 'sub2'] else none %}
 {% set slot_name = {'main':'메인 루틴','sub1':'서브 루틴 1','sub2':'서브 루틴 2'}[slot_routine] if slot_routine else '' %}
 {% block content %}
+{% if purpose == 'replace' and current_product %}
+<section class="replace-current" aria-label="지금 바꾸는 제품">
+  <img src="{{ current_product.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" alt="" onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'">
+  <div class="replace-product-text">
+    <small>{{ ROUTINE_LABELS[routine_type] }} · {{ ui.category_name(category) }} 바꾸는 중</small>
+    <strong>{{ current_product.clean_name or current_product.product_name }}</strong>
+  </div>
+  <a href="/replace?routine_type={{ routine_type }}">다시 고르기</a>
+</section>
+{% endif %}
 <form method="get" action="/search" class="search-form-v2 search-combobox" id="product-search-form" autocomplete="off">
   {% if slot_routine %}<input type="hidden" name="routine" value="{{ slot_routine }}">{% endif %}
   <input type="hidden" name="purpose" id="search-purpose" value="{{ purpose }}">
@@ -263,7 +277,11 @@
                   <button class="btn btn-secondary btn-sm btn-compact-add" type="submit" name="product_id" value="{{ p.product_id }}" formaction="/vanity/add" formmethod="post" data-add-to-vanity data-product-id="{{ p.product_id }}">+ 화장대에 추가</button>
                 {% endif %}
               {% elif purpose == 'replace' %}
+                {% if current_product and p.product_id == current_product.product_id %}
+                <button class="btn btn-secondary btn-sm btn-compact-replace" type="button" disabled>현재 사용 중인 제품</button>
+                {% else %}
                 <button class="btn btn-primary btn-sm btn-compact-replace" type="submit" name="new_product_id" value="{{ p.product_id }}" formaction="/analysis/replace" formmethod="post">이 제품으로 바꿔 분석하기</button>
+                {% endif %}
               {% else %}
                 <span class="muted">교체 분석은 준비 중이에요.</span>
               {% endif %}

@@ -1,0 +1,135 @@
+{# S-02 교체 분석 결과의 "두 제품 비교" 탭 (화면설계서 8-8): 다른 점·같은 점 → 전성분 비교 → 비교 표 전체(접기).
+   저장된 결과(result)만 쓰고 새로 판정하지 않는다. "더 좋아요" 같은 평가·추천 문구는 쓰지 않는다 (공통규칙 1.4). #}
+{% set before = result.replacement.before_product %}
+
+{# 비교 한 칸. 두 칸의 글이 같으면 "같은 점", 다르면 "다른 점"이 된다. #}
+{% macro fact(key, col) -%}
+{%- if key == 'functional' -%}
+  {%- if col.functional_check_status == 'registered' and col.functional_tags -%}
+    {%- for tag in col.functional_tags|sort(attribute='function_name') -%}<span class="reg-chip reg-chip-on">✓ {{ tag.function_name }}{% if tag.spf %} SPF{{ tag.spf }}{% endif %}{% if tag.pa %} PA{{ tag.pa }}{% endif %}</span>{%- endfor -%}
+  {%- elif col.functional_check_status == 'registered' -%}등록은 확인했지만 종류는 아직 확인하지 못했어요
+  {%- elif col.functional_check_status == 'not_registered' -%}{% if col.ingredients|selectattr('is_functional_ingredient')|list %}<span class="reg-chip reg-chip-none">— 등록 없음</span>{% else %}등록된 기능성이 없어요{% endif %}
+  {%- else -%}<span class="reg-chip reg-chip-none">? 확인 전</span>{%- endif -%}
+{%- elif key == 'general' -%}
+  {%- if col.general_tags is defined and col.general_tags is not none -%}{{ col.general_tags|map(attribute='function_name')|sort|join(' · ') or '검토된 성분 없음' }}
+  {%- else -%}확인할 수 없어요{%- endif -%}
+{%- elif not col.ingredients -%}전성분 정보가 없어요
+{%- elif key == 'ingredient' -%}
+  {%- set names = col.ingredients|selectattr('is_functional_ingredient')|map(attribute='raw_ingredient_name')|unique|sort|list -%}
+  {%- for name in names -%}<span class="rv-line ing-functional">{{ name }}</span>{%- else -%}없음{%- endfor -%}
+{%- elif key == 'allergen' -%}{{ col.allergens|map(attribute='allergen_name')|sort|join(', ') or '표기에서 찾지 못했어요' }}
+{%- elif key == 'fragrance' -%}{{ {'listed': '표기 있음', 'not_listed': '표기 없음'}.get(col.fragrance_status, '확인할 수 없어요') }}
+{%- elif key == 'oil' -%}
+  {%- set oils = col.oil_ingredients or {} -%}
+  {%- set lines = [] -%}
+  {%- for code, label in [('oil', '오일/유지'), ('essential_oil', '에센셜 오일'), ('silicone', '실리콘'), ('solubilizer', '가용화제')] if oils[code] -%}{%- set _ = lines.append(label ~ ': ' ~ oils[code]|sort|join(', ')) -%}{%- endfor -%}
+  {%- for line in lines -%}<span class="rv-line">{{ line }}</span>{%- else -%}표기 없음{%- endfor -%}
+{%- endif -%}
+{%- endmacro %}
+
+{# 정보가 부족해 같다·다르다를 말할 수 없는 칸인지 #}
+{% macro is_unknown(key, col) -%}
+{%- if key == 'functional' -%}{{ '1' if col.functional_check_status not in ('registered', 'not_registered') or (col.functional_check_status == 'registered' and not col.functional_tags) }}
+{%- elif key == 'general' -%}{{ '1' if col.general_tags is not defined or col.general_tags is none }}
+{%- elif key == 'fragrance' -%}{{ '1' if col.fragrance_status not in ('listed', 'not_listed') }}
+{%- else -%}{{ '1' if not col.ingredients }}{%- endif -%}
+{%- endmacro %}
+
+{% macro fact_rows(keys, a, b) %}
+<ul class="rv-rows">
+  {% for key, title in keys %}
+  <li>
+    <h4>{{ title }}</h4>
+    <div><span class="sr-only">원래 쓰던 제품: </span>{{ fact(key, a) }}</div>
+    <div class="rv-new"><span class="sr-only">새 제품: </span>{{ fact(key, b) }}</div>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro ingredient_names(title, items) %}
+<h4>{{ title }} <small>{{ items|length }}개</small></h4>
+{% if items %}<ul class="rv-chips">{% for item in items if item.is_functional_ingredient %}<li class="ing-functional">{{ item.raw_ingredient_name }}</li>{% endfor %}{% for item in items if not item.is_functional_ingredient %}<li>{{ item.raw_ingredient_name }}</li>{% endfor %}</ul>
+{% else %}<p class="rv-note">해당하는 성분이 없어요.</p>{% endif %}
+{% endmacro %}
+
+{% if result.pair_comparison %}
+{% set a = result.pair_comparison.columns[0] %}
+{% set b = result.pair_comparison.columns[1] %}
+{% set groups = {'diff': [], 'same': [], 'unknown': []} %}
+{% for row in [('functional', '식약처 등록 기능성'), ('ingredient', '기능성 성분'), ('general', '연구가 있는 성분'), ('allergen', '알레르기 유발 성분'), ('fragrance', '향료'), ('oil', '오일류')] %}
+  {% if is_unknown(row[0], a) or is_unknown(row[0], b) %}{% set _ = groups.unknown.append(row) %}
+  {% elif fact(row[0], a) == fact(row[0], b) %}{% set _ = groups.same.append(row) %}
+  {% else %}{% set _ = groups.diff.append(row) %}{% endif %}
+{% endfor %}
+
+{# ② 다른 점 → 같은 점 → 아직 비교할 수 없는 것 #}
+<section class="rv-section">
+  <h3>{% if groups.diff %}이런 점이 달라요 <small>{{ groups.diff|length }}가지</small>{% else %}확인한 항목에서는 다른 점이 없어요{% endif %}</h3>
+  <div class="rv-card">
+    {% if groups.diff or groups.unknown %}
+    <div class="rv-head" aria-hidden="true"><span></span><span>원래 쓰던 제품</span><span class="rv-new">새 제품</span></div>
+    {% endif %}
+    {% if groups.diff %}{{ fact_rows(groups.diff, a, b) }}{% endif %}
+    {% if groups.unknown %}
+    <p class="rv-subtitle">정보가 부족해 아직 비교할 수 없어요</p>
+    {{ fact_rows(groups.unknown, a, b) }}
+    {% endif %}
+    {% if groups.same %}
+    <div class="rv-same">
+      <p class="rv-subtitle">두 제품이 같아요</p>
+      <ul>{% for key, title in groups.same %}<li><strong>{{ title }}</strong><span>{{ fact(key, a) }}</span></li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+  </div>
+  <p class="rv-note">전성분 표기 기준이에요. 알레르기 유발 성분은 함량이 적으면 표기되지 않을 수 있고, 연구가 있는 성분은 제품 효과를 뜻하지 않아요.</p>
+</section>
+
+{# ③ 성분 비교. 사전에서 확인하지 못한 성분은 같은지 알 수 없어 따로 센다. #}
+{% if a.ingredients and b.ingredients %}
+{% set shared = result.pair_comparison.shared_ingredient_ids %}
+{% set both = a.ingredients|selectattr('ingredient_id', 'in', shared)|unique(attribute='ingredient_id')|list %}
+{% set only_a = a.ingredients|selectattr('ingredient_id')|rejectattr('ingredient_id', 'in', shared)|unique(attribute='ingredient_id')|list %}
+{% set only_b = b.ingredients|selectattr('ingredient_id')|rejectattr('ingredient_id', 'in', shared)|unique(attribute='ingredient_id')|list %}
+{% set unmatched = a.ingredients|rejectattr('ingredient_id')|list|length + b.ingredients|rejectattr('ingredient_id')|list|length %}
+<section class="rv-section">
+  <h3>전성분은 {{ both|length }}개가 같아요</h3>
+  <div class="rv-card">
+    <div class="rv-counts">
+      <div><small>원래 제품에만</small><strong>{{ only_a|length }}</strong></div>
+      <div class="rv-count-both"><small>둘 다</small><strong>{{ both|length }}</strong></div>
+      <div class="rv-new"><small>새 제품에만</small><strong>{{ only_b|length }}</strong></div>
+    </div>
+    <details class="rv-fold rv-names">
+      <summary>성분 이름 보기</summary>
+      {{ ingredient_names('원래 쓰던 제품에만 든 성분', only_a) }}
+      {{ ingredient_names('새 제품에만 든 성분', only_b) }}
+      {{ ingredient_names('두 제품에 모두 든 성분', both) }}
+    </details>
+  </div>
+  <p class="rv-note"><span class="ing-functional">보라 글씨</span>는 기능성 성분이에요.{% if unmatched %} 이름을 확인하지 못한 성분 {{ unmatched }}개는 비교에서 뺐어요.{% endif %}</p>
+</section>
+{% endif %}
+{% endif %}
+
+{# 원래 쓰던 제품은 바꾼 루틴 리포트에 없으니, 그 제품에서 확인하지 못한 것을 여기서 보여 준다 (AC-09). #}
+{% set missing = result.routine_report.missing|selectattr('product_id', 'equalto', before.product_id)|list %}
+{% if missing %}
+<section class="rv-section">
+  <h3>원래 쓰던 제품에서 확인하지 못한 것</h3>
+  <div class="rv-card"><ul class="rv-missing">{% for m in missing %}<li>{{ m.detail }}</li>{% endfor %}</ul></div>
+</section>
+{% endif %}
+
+{% if result.pair_comparison %}
+<div class="rv-card rv-full-table">
+  <details class="rv-fold">
+    <summary>비교 표 전체 <small>근거·출처 포함</small></summary>
+    <div class="rv-fold-body">
+    {% set columns = result.pair_comparison.columns %}
+    {% set shared_ingredient_ids = result.pair_comparison.shared_ingredient_ids %}
+    {% include 'common/components/comparison_table.html' %}
+    </div>
+  </details>
+</div>
+{% endif %}

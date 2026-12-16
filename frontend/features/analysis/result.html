@@ -8,6 +8,8 @@
 {% block title %}{{ '교체 분석' if result.analysis_type == 'replace' else '루틴 분석' }} — Beauty Archive{% endblock %}
 {% block page_title %}{{ ROUTINE_LABELS[result.routine_type] }} {{ '교체 분석' if result.analysis_type == 'replace' else '분석' }}{% endblock %}
 
+{% block head %}{% if result.analysis_type == 'routine' %}<link rel="stylesheet" href="{{ url_for('static', path='css/routine_matrix.css') }}?v=20261216-20">{% else %}<link rel="stylesheet" href="{{ url_for('static', path='css/routine_matrix.css') }}?v=20261216-20"><link rel="stylesheet" href="{{ url_for('static', path='css/replace_result.css') }}?v=20261216-4">{% endif %}{% endblock %}
+
 {% macro render_overlap_report(report, report_title='', report_badge='') %}
   {% if report_title %}
   <div class="section-heading u-mt-20">
@@ -31,7 +33,11 @@
           {% if pid not in overlap_pids %}{% set _ = overlap_pids.append(pid) %}{% endif %}
         {% endfor %}
       {% endfor %}
-      <h2>루틴 제품 {{ overlap_pids|length }}개에 같은 기능성 태그나 기능성 성분이 함께 있어요.</h2>
+      {% set full = '루틴 제품 ' ~ overlap_pids|length ~ '개에 같은 기능성 태그나 기능성 성분이 함께 있어요.' %}
+      {% if report.functional_overlap['items'] %}
+      {# 휴대폰에서는 겹치는 기능성 이름을 바로 말한다 (routine_matrix.css) #}
+      <h2><span class="routine-wide-only">{{ full }}</span><span class="routine-narrow-only">{{ report.functional_overlap['items']|map(attribute='function_name')|join(' · ') }} 기능성이 겹쳐요.</span></h2>
+      {% else %}<h2>{{ full }}</h2>{% endif %}
       <p>성분의 존재와 중복을 보여 주는 정보이며, 제품의 효능이나 적합도를 뜻하지 않아요.</p>
     {% elif report.result_status == 'no_overlap' %}
       <h2>같은 기능성 태그나 기능성 성분이 2개 이상 제품에 있지 않아요.</h2>
@@ -45,155 +51,101 @@
     {% endif %}
   </section>
 
-  {# 2. 겹치는 기능성 #}
-  <div class="section-heading">
-    <h3>겹치는 기능성</h3>
-    {{ ui.verdict_badge(report.functional_overlap.status) }}
-  </div>
-  <div class="card">
-    {% if report.functional_overlap.status == 'pending' and result.rule_version == '0.1.0' %}
-      <p class="notice-box">이 결과는 예전 기준으로 만들어졌어요. 다시 분석하면 새 기준으로 보여 드려요.</p>
-    {% elif not report.functional_overlap['items'] and not report.functional_overlap.ingredients %}
-      <p class="notice-box">같은 기능성 태그나 기능성 성분이 2개 이상 제품에 있지 않아요.</p>
-    {% else %}
-      <ul class="result-list">
-        {% for it in report.functional_overlap['items'] %}
-        <li>
-          <strong>[{{ it.function_name }}]</strong>
-          <small>
-            {% for rec in report.products if rec.product.product_id in it.product_ids %}
-              {{ rec.product.product_name }}{% if not loop.last %} · {% endif %}
-            {% endfor %}
-          </small>
-        </li>
-        {% endfor %}
-        {% for ing in report.functional_overlap.ingredients %}
-        <li>
-          <strong>{{ ing.standard_name }}</strong>
-          <small>
-            {% for rec in report.products if rec.product.product_id in ing.product_ids %}
-              {% set rn = (ing.raw_names | selectattr('product_id', 'equalto', rec.product.product_id) | first) %}
-              {% set extra = '' %}
-              {% if rn and '(' in rn.raw_ingredient_name and ')' in rn.raw_ingredient_name %}
-                {% set extra = '(' ~ rn.raw_ingredient_name.split('(')[1] %}
-              {% endif %}
-              {{ rec.product.product_name }}{{ extra }}{% if not loop.last %} · {% endif %}
-            {% endfor %}
-          </small>
-        </li>
-        {% endfor %}
-      </ul>
-    {% endif %}
-  </div>
-
-  {# 3. 확인하지 못한 것 #}
-  {% if report.missing %}
-  <div class="section-heading">
-    <h3>확인하지 못한 것</h3>
-    <span class="pill">{{ report.missing|length }}건</span>
-  </div>
-  <div class="card">
-    <ul class="result-list">
-      {% for missing in report.missing %}
-      <li>
-        {% for record in report.products if record.product.product_id == missing.product_id %}
-          <strong>{{ record.product.product_name }}</strong>
-        {% endfor %}
-        <small>{{ missing.detail }}</small>
-      </li>
-      {% endfor %}
-    </ul>
-  </div>
-  {% endif %}
-
-  {# 4. 겹치는 성분 전체 (접기) #}
-  <div class="section-heading">
-    <h3>공통 성분</h3>
-    {{ ui.verdict_badge(report.common_ingredients.status) }}
-  </div>
-  <div class="card">
-    <details>
-      <summary style="cursor: pointer; font-weight: 600; padding: 4px 0;">겹치는 성분 전체 ({{ report.common_ingredients['items']|length }}개) ▸</summary>
-      <ul class="result-list u-mt-8">
-        {% for item in report.common_ingredients['items'] %}
-        <li>
-          <strong>{{ item.standard_name }}</strong>
-          <small>
-            {% for record in report.products if record.product.product_id in item.product_ids %}
-              {{ record.product.product_name }}{% if not loop.last %} · {% endif %}
-            {% endfor %}
-          </small>
-        </li>
-        {% else %}
-        <li>
-          {{ '정보가 부족해 공통 성분을 확인하지 못했어요.' if report.result_status == 'pending' else '확인한 범위에서 겹치는 성분이 확인되지 않았어요.' }}
-          <small>보유 데이터 기준이며 모든 성분이 검증됐다는 뜻은 아니에요.</small>
-        </li>
-        {% endfor %}
-      </ul>
-    </details>
-  </div>
-
-  {# 5. 분석한 제품 #}
-  <div class="section-heading">
-    <h3>분석한 제품</h3>
-    <span class="muted">{{ report.products|length }}개</span>
-  </div>
-  {% for record in report.products %}
-  <div class="card {{ 'excluded' if not record.included else '' }} u-mb-10">
-    {{ ui.product_card(record.product) }}
-    {% if not record.included %}
-    <p class="muted u-mt-8">정보 부족으로 분석에서 제외됐어요.</p>
-    {% endif %}
-  </div>
-  {% endfor %}
+  {# ① 제품 ② 기능성 태그와 성분 ③ 전성분. 고른 루틴 분석과 교체 분석(바꾼 루틴)이 같은 형식을 쓴다. #}
+  {% include 'features/analysis/routine_matrix.html' %}
 {% endmacro %}
 
 {% block content %}
 {% if result.analysis_type == 'replace' %}
-  {# 교체 분석 상단 배너 #}
-  <section class="card result-hero u-mb-16">
-    <h2>{{ ui.category_name(result.replacement.category) }}를 {{ result.replacement.before_product.product_name }}에서 {{ result.replacement.after_product.product_name }}(으)로 바꾸면 이렇게 돼요.</h2>
-    <p>실제 루틴은 바뀌지 않아요. 원래 루틴(#1), 바꾼 루틴(#2), 두 제품 비교(#3)를 한눈에 확인해 보세요.</p>
-  </section>
-
-  {# #1 지금 루틴 #}
-  {{ render_overlap_report(result.routine_report, '#1 지금 루틴', ROUTINE_LABELS.get(result.routine_type, '루틴') if result.routine_type is defined else none) }}
-
-  {# #2 새 제품 루틴 #}
-  {% if result.replaced_report %}
-  {{ render_overlap_report(result.replaced_report, '#2 ' ~ result.replacement.after_product.product_name ~ ' 교체 시', '새 루틴') }}
-  {% endif %}
-
-  {# #3 A vs B 비교 표 #}
-  {% if result.pair_comparison %}
-  <div class="section-heading u-mt-24">
-    <h2>#3 원래 쓰던 제품 vs 새 제품 비교</h2>
-    <span class="pill">A vs B</span>
+  {# 원래 쓰던 제품 VS 새 제품 → 탭: 바꾼 루틴 분석(고른 루틴 분석과 같은 리포트) / 두 제품 비교. 한 번에 하나만 보여 준다. #}
+  {% include 'features/analysis/replace_vs.html' %}
+  <div class="rv-tabs" role="tablist" aria-label="교체 분석 결과">
+    <button type="button" role="tab" id="rv-tab-routine" aria-controls="rv-routine" aria-selected="true">바꾼 루틴 분석</button>
+    <button type="button" role="tab" id="rv-tab-pair" aria-controls="rv-pair" aria-selected="false" tabindex="-1">두 제품 비교</button>
   </div>
-  {% set columns = result.pair_comparison.columns %}
-  {% set shared_ingredient_ids = result.pair_comparison.shared_ingredient_ids %}
-  {% include 'common/components/comparison_table.html' %}
-  {% endif %}
-
+  <div id="rv-routine" role="tabpanel" aria-labelledby="rv-tab-routine">
+  {{ render_overlap_report(result.replaced_report or result.routine_report) }}
+  </div>
+  <div id="rv-pair" role="tabpanel" aria-labelledby="rv-tab-pair">
+  {% include 'features/analysis/replace_result.html' %}
+  </div>
+  <script>
+    (function () {
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('.rv-tabs [role="tab"]'));
+      function show(tab) {
+        tabs.forEach(function (t) {
+          var on = t === tab;
+          t.setAttribute('aria-selected', String(on));
+          t.tabIndex = on ? 0 : -1;
+          document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+        });
+      }
+      tabs.forEach(function (tab, i) {
+        tab.addEventListener('click', function () { show(tab); });
+        tab.addEventListener('keydown', function (e) {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          var next = tabs[(i + 1) % tabs.length];
+          show(next);
+          next.focus();
+        });
+      });
+      show(tabs[0]);
+    })();
+  </script>
 {% else %}
   {# 기본 루틴 분석 결과 (#1) #}
   {{ render_overlap_report(result.routine_report) }}
 {% endif %}
 
-<div class="section-heading card u-mt-16">
+{% if result.analysis_type == 'routine' %}
+<div class="section-heading card u-mt-16 routine-soon">
   <h3>원료적 효능</h3>
   <span class="pill">준비 중</span>
 </div>
 <p class="notice-box">원료적 효능 정보는 준비 중이에요.</p>
+{% endif %}
 
-<p class="version-note">
-  분석 시각 {{ result.created_at }}<br>
-  데이터 {{ result.data_version }} / 규칙 {{ result.rule_version }}
-</p>
+{# 분석 시각·데이터 버전·규칙 버전은 사용자에게 보여 주지 않는다. 저장값과 API 응답에는 있다. #}
 
 <div class="u-flex u-gap-8 u-mt-16">
+  {% if result.analysis_type == 'replace' %}
+  {# 바꿔 본 새 제품을 보유 제품에 추가하고 내 화장대로 간다. 루틴은 바꾸지 않는다. #}
+  <form method="post" action="/vanity/add" id="rv-add-form">
+    <input type="hidden" name="product_id" value="{{ result.replacement.after_product.product_id }}">
+    <button class="btn btn-primary">보유 화장품으로 추가하기</button>
+    <p class="form-error" id="rv-add-error" role="alert" hidden>추가하지 못했어요. 다시 시도해 주세요.</p>
+  </form>
+  <script>
+    document.getElementById('rv-add-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var button = this.querySelector('button');
+      var error = document.getElementById('rv-add-error');
+      if (button.disabled) return;
+      button.disabled = true;
+      error.hidden = true;
+      fetch('/api/vanity', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ product_id: {{ result.replacement.after_product.product_id }} })
+      }).then(function (res) {
+        // 409: 이미 보유한 제품 → 그대로 내 화장대에서 보여 준다
+        if (!res.ok && res.status !== 409) throw new Error('add failed');
+        location.href = '/vanity?routine={{ result.routine_type }}#owned-{{ result.replacement.category|replace('/', '-') }}';
+      }).catch(function () {
+        error.hidden = false;
+      }).finally(function () {
+        button.disabled = false;
+      });
+    });
+  </script>
+  {% else %}
   <a class="btn btn-primary" href="/vanity?routine={{ result.routine_type }}">내 화장대로</a>
-  <a class="btn btn-secondary" href="/replace?routine_type={{ result.routine_type }}">바꿔서 분석하기</a>
+  {% endif %}
+  {% if result.analysis_type == 'replace' %}
+  <a class="btn btn-secondary u-mt-8" href="/search?purpose=replace&routine_type={{ result.routine_type }}&category={{ result.replacement.category|urlencode }}">다른 제품과 비교하기</a>
+  {% else %}
+  <a class="btn btn-secondary u-mt-8" href="/replace?routine_type={{ result.routine_type }}">제품 교체 미리보기</a>
+  {% endif %}
 </div>
+{% if result.analysis_type == 'routine' %}<p class="text-small muted u-mt-8">지금 루틴에서 제품 하나를 바꾸면 무엇이 달라지는지 미리 볼 수 있어요. 화장대의 제품은 바뀌지 않아요.</p>{% endif %}
 {% endblock %}

@@ -1,0 +1,28 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "beauty-archive",
+      "runtimeExecutable": ".venv/bin/uvicorn",
+      "runtimeArgs": [
+        "main:app",
+        "--reload",
+        "--port",
+        "8000"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "beauty-archive-qa",
+      "runtimeExecutable": "/Users/msy/beauty-archive-qa/.venv/bin/uvicorn",
+      "runtimeArgs": [
+        "main:app",
+        "--app-dir",
+        "/Users/msy/beauty-archive-qa",
+        "--port",
+        "8002"
+      ],
+      "port": 8002
+    }
+  ]
+}
