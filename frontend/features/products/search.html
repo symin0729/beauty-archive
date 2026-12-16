@@ -2,13 +2,28 @@
 {% extends "base.html" %}
 {% import "common/_macros.html" as ui %}
 {% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'home' if purpose == 'explore' else ('compare' if purpose == 'compare' else 'vanity') %}
-{% set back_url = '/home' if purpose == 'explore' else '/vanity' %}
+{% set back_url = '/home' if purpose == 'explore' else ('/replace?routine_type=' ~ (routine_type or 'main') if purpose == 'replace' else '/vanity') %}
 {% set has_bottom_action = purpose == 'compare' %}
 {% set is_root_page = purpose == 'compare' %}{% if is_root_page %}{% set back_url = none %}{% endif %}
 {% block title %}{{ '검색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }} — Beauty Archive{% endblock %}
 {% block page_title %}{{ '검색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }}{% endblock %}
+{% block head %}{% if purpose == 'replace' %}<link rel="stylesheet" href="{{ url_for('static', path='css/replace.css') }}?v=20261216-2">{% endif %}{% endblock %}
+{# 내 화장대 빈 루틴 칸의 [제품 추가]로 왔을 때(?routine=main|sub1|sub2): 고른 제품을 화장대에 넣으면서 그 루틴 칸에도 바로 넣는다. #}
+{% set slot_routine = request.query_params.get('routine') if purpose == 'vanity' and request.query_params.get('routine') in ['main', 'sub1', 'sub2'] else none %}
+{% set slot_name = {'main':'메인 루틴','sub1':'서브 루틴 1','sub2':'서브 루틴 2'}[slot_routine] if slot_routine else '' %}
 {% block content %}
+{% if purpose == 'replace' and current_product %}
+<section class="replace-current" aria-label="지금 바꾸는 제품">
+  <img src="{{ current_product.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" alt="" onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'">
+  <div class="replace-product-text">
+    <small>{{ ROUTINE_LABELS[routine_type] }} · {{ ui.category_name(category) }} 바꾸는 중</small>
+    <strong>{{ current_product.clean_name or current_product.product_name }}</strong>
+  </div>
+  <a href="/replace?routine_type={{ routine_type }}">다시 고르기</a>
+</section>
+{% endif %}
 <form method="get" action="/search" class="search-form-v2 search-combobox" id="product-search-form" autocomplete="off">
+  {% if slot_routine %}<input type="hidden" name="routine" value="{{ slot_routine }}">{% endif %}
   <input type="hidden" name="purpose" id="search-purpose" value="{{ purpose }}">
   {% if base_product is defined and base_product %}<input type="hidden" name="base_product_id" value="{{ base_product.product_id }}">{% endif %}
   {% for p in compare_products|default([]) %}<input type="hidden" name="product_ids" value="{{ p.product_id }}">{% endfor %}
@@ -99,6 +114,11 @@
     </section>
     {% endif %}
 
+    {% if purpose == 'vanity' and not slot_routine %}
+    {# 화장대에 추가: 카테고리별로 나눠 보기 (검색창은 위에 그대로) #}
+    <nav class="routine-tabs vanity-category-tabs" aria-label="카테고리로 보기">{% for code, label in CATEGORY_LABELS.items() %}<a class="routine-tab {{ 'active' if category == code else '' }}" href="/search?purpose=vanity&amp;category={{ code|urlencode }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}"{% if category == code %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+    {% endif %}
+    {% if slot_routine %}<p class="notice-box">{{ slot_name }}{% if category %}의 {{ CATEGORY_LABELS[category] }} 칸{% endif %}에 넣을 제품을 골라 주세요.</p>{% endif %}
     <div id="search-results">
       {% if q or category %}
         <div class="section-heading search-results-heading" style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; margin-bottom: 10px;">
@@ -232,11 +252,13 @@
               {% endif %}
             </div>
             <div class="card-footer grid-card-action">
-              {% if purpose == 'vanity' %}
+              {% if purpose == 'vanity' and slot_routine %}
+                <button type="button" class="btn btn-primary btn-sm btn-compact-add" data-add-to-slot data-product-id="{{ p.product_id }}" data-owned="{{ '1' if p.product_id in vanity_product_ids else '0' }}">+ {{ slot_name }}에 넣기</button>
+              {% elif purpose == 'vanity' %}
                 {% if p.product_id in vanity_product_ids %}
-                  <span class="pill pill-in-vanity">화장대에 있어요</span>
+                  <button type="button" class="pill pill-in-vanity" data-remove-from-vanity data-product-id="{{ p.product_id }}" data-product-name="{{ p.product_name }}" data-brand="{{ p.brand }}" data-image="{{ p.image_url or '' }}" data-category="{{ p.category }}" aria-label="화장대에 있어요. 누르면 화장대에서 빼요">화장대에 있어요</button>
                 {% else %}
-                  <button class="btn btn-secondary btn-sm btn-compact-add" type="submit" name="product_id" value="{{ p.product_id }}" formaction="/vanity/add" formmethod="post" data-add-to-vanity data-product-id="{{ p.product_id }}">+ 화장대에 추가</button>
+                  <button type="button" class="btn btn-secondary btn-sm btn-compact-add" data-pick-for-vanity data-product-id="{{ p.product_id }}" data-product-name="{{ p.product_name }}" data-brand="{{ p.brand }}" data-image="{{ p.image_url or '' }}" data-category="{{ p.category }}" aria-pressed="false">+ 화장대에 추가</button>
                 {% endif %}
               {% elif purpose == 'compare' %}
                 {% set action_url = action_urls.get(p.product_id, action_urls.get(p.product_id|string)) %}
@@ -252,7 +274,11 @@
                   <button class="btn btn-secondary btn-sm btn-compact-add" type="submit" name="product_id" value="{{ p.product_id }}" formaction="/vanity/add" formmethod="post" data-add-to-vanity data-product-id="{{ p.product_id }}">+ 화장대에 추가</button>
                 {% endif %}
               {% elif purpose == 'replace' %}
+                {% if current_product and p.product_id == current_product.product_id %}
+                <button class="btn btn-secondary btn-sm btn-compact-replace" type="button" disabled>현재 사용 중인 제품</button>
+                {% else %}
                 <button class="btn btn-primary btn-sm btn-compact-replace" type="submit" name="new_product_id" value="{{ p.product_id }}" formaction="/analysis/replace" formmethod="post">이 제품으로 바꿔 분석하기</button>
+                {% endif %}
               {% else %}
                 <span class="muted">교체 분석은 준비 중이에요.</span>
               {% endif %}
@@ -269,7 +295,7 @@
 
         <div class="pagination" aria-label="검색 결과 페이지">
           {% if page|default(1) > 1 %}<a class="btn btn-secondary" href="{{ request.url.include_query_params(page=page-1) }}">← 이전 제품 보기</a>{% endif %}
-          {% if has_more %}<a class="btn btn-secondary next-page" href="{{ next_page_url }}">다음 제품 보기 →</a>{% endif %}
+          {% if has_more %}<a class="btn btn-secondary next-page" href="{{ next_page_url }}{% if slot_routine %}&amp;routine={{ slot_routine }}{% endif %}">다음 제품 보기 →</a>{% endif %}
         </div>
       {% else %}
         {# 전용 검색 화면 초기 상태 (최근 검색어 + 인기 성분 / 인기 제품 실시간 랭킹) #}
@@ -436,6 +462,16 @@
 
 {# 토스트 알림 컨테이너 #}
 <div id="toast-container" class="toast-container" aria-live="polite"></div>
+{% if purpose == 'vanity' and not slot_routine %}
+{# 고른 제품 모음: [+ 화장대에 추가]로 고르면 여기에 쌓이고, [화장대 등록]으로 한 번에 등록한다. #}
+<div class="bottom-action-bar with-tab vanity-pick-tray" id="vanity-pick-tray" hidden>
+  <div class="pick-tray-list" id="pick-tray-list"></div>
+  <div class="pick-tray-footer">
+    <p class="pick-tray-question"><strong id="pick-tray-count">0개</strong> 화장대에 등록할까요?</p>
+    <button type="button" class="btn btn-primary pick-tray-submit" id="pick-tray-submit">화장대 등록</button>
+  </div>
+</div>
+{% endif %}
 
 {% if purpose == 'compare' %}
 <div class="bottom-action-bar with-tab">
@@ -453,6 +489,14 @@
 
 {% block scripts %}
 <script>
+  const VANITY_TOGGLE = {{ 'true' if purpose == 'vanity' else 'false' }}; // 화장대 탭에서 연 제품 찾기인지
+  const addedHere = new Set(); // 이 화면에서 방금 화장대에 넣은 제품 번호
+  const SLOT_ROUTINE = '{{ slot_routine or '' }}'; // 루틴 칸의 [제품 추가]로 왔으면 그 루틴
+  const SLOT_NAME = '{{ slot_name }}';
+  {% if purpose == 'vanity' and not slot_routine and not q and not category %}
+  // 화장대에 추가는 카테고리별로 나눠 보는 화면이라, 아무것도 안 고르고 들어오면 첫 카테고리(클렌저)로 연다
+  location.replace('/search?purpose=vanity&category=cleanser');
+  {% endif %}
 (function () {
   const form = document.getElementById('product-search-form');
   if (!form) return;
@@ -1024,9 +1068,17 @@
       });
 
       if (res.ok || res.status === 409) {
-        const pill = document.createElement('span');
+        // 화장대 탭에서 연 제품 찾기: [화장대에 있어요]를 한 번 더 누르면 취소(화장대에서 빼기)할 수 있게 버튼으로 만든다.
+        const pill = document.createElement(VANITY_TOGGLE ? 'button' : 'span');
         pill.className = 'pill pill-in-vanity';
         pill.textContent = '화장대에 있어요';
+        if (VANITY_TOGGLE) {
+          pill.type = 'button';
+          pill.setAttribute('data-remove-from-vanity', '');
+          pill.setAttribute('data-product-id', productId);
+          pill.setAttribute('aria-label', '화장대에 있어요. 누르면 화장대에서 빼요');
+          if (res.ok) addedHere.add(String(productId));
+        }
         btn.replaceWith(pill);
         showToast('화장대에 추가했어요.');
       } else {
@@ -1036,6 +1088,206 @@
       btn.disabled = false;
       btn.textContent = prevText;
       showToast('화장대에 추가하지 못했어요. 다시 시도해 주세요.', true);
+    }
+  });
+
+  // 화장대에서 빼기 (화장대 탭에서 연 제품 찾기만): [화장대에 있어요] → 다시 [+ 화장대에 추가]
+  // 이 화면에서 방금 넣은 제품은 바로 빼고, 원래 화장대에 있던 제품은 루틴에서도 빠지므로 한 번 묻는다.
+  document.addEventListener('click', async function (e) {
+    const pill = e.target.closest('[data-remove-from-vanity]');
+    if (!pill || pill.disabled) return;
+    e.preventDefault();
+    const productId = pill.getAttribute('data-product-id');
+    if (!productId) return;
+    if (!addedHere.has(String(productId)) && !window.confirm('화장대에서 빼면 넣어 둔 루틴에서도 빠져요. 뺄까요?')) return;
+
+    pill.disabled = true;
+    try {
+      const res = await fetch('/api/vanity/' + encodeURIComponent(productId), {
+        method: 'DELETE',
+        headers: { 'Accept': 'application/json' }
+      });
+      if (!res.ok && res.status !== 404) throw new Error('remove failed');
+      const addBtn = document.createElement('button');
+      addBtn.className = 'btn btn-secondary btn-sm btn-compact-add';
+      addBtn.type = 'button';
+      addBtn.setAttribute('data-pick-for-vanity', '');
+      addBtn.setAttribute('data-product-id', productId);
+      addBtn.setAttribute('data-product-name', pill.getAttribute('data-product-name') || '');
+      addBtn.setAttribute('data-category', pill.getAttribute('data-category') || '');
+      addBtn.setAttribute('data-brand', pill.getAttribute('data-brand') || '');
+      addBtn.setAttribute('data-image', pill.getAttribute('data-image') || '');
+      addBtn.setAttribute('aria-pressed', 'false');
+      addBtn.textContent = '+ 화장대에 추가';
+      pill.replaceWith(addBtn);
+      addedHere.delete(String(productId));
+      showToast('화장대에서 뺐어요.');
+    } catch (err) {
+      pill.disabled = false;
+      showToast('화장대에서 빼지 못했어요. 다시 시도해 주세요.', true);
+    }
+  });
+
+  // 화장대에 추가(카테고리·검색): [+ 화장대에 추가]는 바로 저장하지 않고 고르기만 한다.
+  // 한 번 더 누르면 고르기 취소. 고른 제품은 아래 모음에 보이고 [화장대 등록]으로 한 번에 등록 → 내 화장대 보유 제품으로 이동.
+  // 카테고리를 바꾸거나 다시 검색해도 고른 것이 남도록 이 탭(sessionStorage)에 잠시 저장한다.
+  const pickTray = document.getElementById('vanity-pick-tray');
+  if (pickTray) {
+    const PICK_KEY = 'beautyArchive.vanityPicks';
+    const FALLBACK_IMG = '/static/img/brand/symbol/beauty-archive_symbol.svg';
+    const pickList = document.getElementById('pick-tray-list');
+    const pickCount = document.getElementById('pick-tray-count');
+    const pickSubmit = document.getElementById('pick-tray-submit');
+    const loadPicks = function () {
+      try { const v = JSON.parse(sessionStorage.getItem(PICK_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (err) { return []; }
+    };
+    let picks = loadPicks();
+    const savePicks = function () {
+      try { sessionStorage.setItem(PICK_KEY, JSON.stringify(picks)); } catch (err) { /* 저장 못 해도 이 화면에서는 동작 */ }
+    };
+    const isPicked = function (id) { return picks.some(function (p) { return p.id === String(id); }); };
+    const paintButtons = function () {
+      document.querySelectorAll('[data-pick-for-vanity]').forEach(function (b) {
+        const on = isPicked(b.getAttribute('data-product-id'));
+        b.classList.toggle('is-picked', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.textContent = on ? '✓ 골랐어요' : '+ 화장대에 추가';
+      });
+    };
+    const paintTray = function () {
+      pickTray.hidden = picks.length === 0;
+      pickCount.textContent = picks.length + '개';
+      pickList.replaceChildren();
+      // 고른 제품 미니 카드: 사진 + 브랜드 + 이름(두 줄) + ×
+      picks.forEach(function (p) {
+        const card = document.createElement('div');
+        card.className = 'pick-card';
+        const img = document.createElement('img');
+        img.className = 'pick-card-img';
+        img.alt = '';
+        img.src = p.image || FALLBACK_IMG;
+        img.onerror = function () { img.onerror = null; img.src = FALLBACK_IMG; };
+        const text = document.createElement('div');
+        text.className = 'pick-card-text';
+        const brand = document.createElement('span');
+        brand.className = 'pick-card-brand';
+        brand.textContent = p.brand || '';
+        const name = document.createElement('span');
+        name.className = 'pick-card-name';
+        name.textContent = p.name;
+        text.append(brand, name);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'pick-card-remove';
+        remove.setAttribute('data-unpick', p.id);
+        remove.setAttribute('aria-label', p.name + ' 고르기 취소');
+        remove.textContent = '×';
+        card.append(img, text, remove);
+        pickList.appendChild(card);
+      });
+    };
+    const paint = function () { savePicks(); paintButtons(); paintTray(); };
+
+    document.addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-pick-for-vanity]');
+      const chip = e.target.closest('[data-unpick]');
+      if (!btn && !chip) return;
+      e.preventDefault();
+      const id = String(btn ? btn.getAttribute('data-product-id') : chip.getAttribute('data-unpick'));
+      if (isPicked(id)) {
+        picks = picks.filter(function (p) { return p.id !== id; });
+      } else {
+        picks.push({
+          id: id,
+          name: btn.getAttribute('data-product-name') || '제품',
+          brand: btn.getAttribute('data-brand') || '',
+          image: btn.getAttribute('data-image') || '',
+          category: btn.getAttribute('data-category') || ''
+        });
+      }
+      paint();
+    });
+
+    pickSubmit.addEventListener('click', async function () {
+      if (!picks.length || pickSubmit.disabled) return;
+      pickSubmit.disabled = true;
+      pickSubmit.textContent = '등록 중...';
+      const failed = [];
+      for (const p of picks) {
+        try {
+          const res = await fetch('/api/vanity', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ product_id: parseInt(p.id, 10) })
+          });
+          if (!res.ok && res.status !== 409) failed.push(p); // 409: 이미 화장대에 있음 → 등록된 것으로 본다
+        } catch (err) {
+          failed.push(p);
+        }
+      }
+      if (failed.length) {
+        // 실패한 것만 남기고 다시 시도할 수 있게 한다
+        picks = failed;
+        paint();
+        pickSubmit.disabled = false;
+        pickSubmit.textContent = '화장대 등록';
+        showToast(failed.length + '개를 등록하지 못했어요. 다시 시도해 주세요.', true);
+        return;
+      }
+      const firstCategory = (picks[0].category || '').replace('/', '-');
+      picks = [];
+      savePicks();
+      window.location.href = '/vanity#owned-' + (firstCategory || 'products');
+    });
+
+    paintButtons();
+    paintTray();
+  }
+
+  // 루틴 칸의 [제품 추가]로 왔을 때: [+ 메인 루틴에 넣기] → 화장대에 추가 + 그 루틴 칸에 넣기 → 내 화장대로 돌아감
+  // 이미 화장대에 있는 제품은 루틴에만 넣는다. 칸에 다른 제품이 있으면 서버 문구로 바꿀지 묻는다.
+  document.addEventListener('click', async function (e) {
+    const btn = e.target.closest('[data-add-to-slot]');
+    if (!btn || btn.disabled || !SLOT_ROUTINE) return;
+    e.preventDefault();
+    const productId = parseInt(btn.getAttribute('data-product-id'), 10);
+    let owned = btn.getAttribute('data-owned') === '1';
+    const send = function (replace) {
+      const url = owned ? '/api/routines/' + SLOT_ROUTINE + '/items' : '/api/vanity';
+      const body = owned ? { product_id: productId, replace: replace } : { product_id: productId, routine_types: [SLOT_ROUTINE], replace: replace };
+      return fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(body)
+      });
+    };
+    const errorOf = async function (res) {
+      try { return ((await res.json()) || {}).error || {}; } catch (err) { return {}; }
+    };
+
+    btn.disabled = true;
+    try {
+      let res = await send(false);
+      if (res.status === 409) {
+        let error = await errorOf(res);
+        if (error.code === 'ALREADY_IN_VANITY') {
+          owned = true;
+          res = await send(false);
+          if (res.status === 409) error = await errorOf(res);
+        }
+        if (res.status === 409 && error.code === 'ROUTINE_STEP_OCCUPIED') {
+          if (!window.confirm(error.message)) { btn.disabled = false; return; }
+          res = await send(true);
+        }
+      }
+      if (!res.ok) throw new Error('slot add failed');
+      showToast(SLOT_NAME + '에 넣었어요.');
+      setTimeout(function () {
+        window.location.href = SLOT_ROUTINE === 'main' ? '/vanity' : '/vanity?routine=' + SLOT_ROUTINE;
+      }, 600);
+    } catch (err) {
+      btn.disabled = false;
+      showToast('넣지 못했어요. 다시 시도해 주세요.', true);
     }
   });
 

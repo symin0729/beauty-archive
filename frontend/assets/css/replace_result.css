@@ -1,0 +1,89 @@
+/* S-02 교체 분석 결과: 원래 쓰던 제품 VS 새 제품 (화면설계서 8-8). features/analysis/replace_result.html에서만 쓴다. */
+.rv-vs-card, .rv-card { border: 1px solid var(--color-border); border-radius: 16px; background: #fff; }
+.rv-vs-card { padding: 16px 12px; text-align: center; }
+
+/* 탭: 바꾼 루틴 분석 / 두 제품 비교 */
+.rv-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: 16px 0; padding: 4px; border-radius: 14px; background: #f0edf9; }
+.rv-tabs button { min-height: 48px; border: 0; border-radius: 10px; background: none; color: #5f6070; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.rv-tabs [aria-selected="true"] { background: #fff; color: #40365e; font-weight: 700; box-shadow: 0 1px 4px rgba(64, 54, 94, .16); }
+.rv-tabs button:focus-visible { outline: 2px solid var(--color-action); outline-offset: 2px; }
+#rv-pair > .rv-section:first-child { margin-top: 0; }
+.rv-full-table { margin-top: 28px; }
+.rv-full-table .rv-fold { border-top: 0; }
+.rv-place { margin: 0 0 12px; color: #40365e; font-size: 14px; font-weight: 700; }
+.rv-vs { display: grid; grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr); gap: 4px; }
+.rv-vs-mark { align-self: start; margin-top: 70px; justify-self: center; width: 36px; height: 36px; border-radius: 50%; background: #40365e; color: #fff; font-size: 13px; font-weight: 800; line-height: 36px; }
+.rv-product { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 10px 6px 12px; border-radius: 12px; background: #faf9fc; }
+.rv-product-new { background: var(--color-box-info); }
+.rv-label { font-size: 12px; font-weight: 700; color: #5f6070; }
+.rv-product-new .rv-label, .rv-head .rv-new, .rv-counts .rv-new { color: #2450b8; }
+.rv-product img { width: 88px; height: 88px; margin: 4px 0; border-radius: 12px; object-fit: cover; background: #fff; }
+.rv-product small { color: #5f6070; font-size: 12px; }
+.rv-product strong { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; word-break: keep-all; }
+.rv-product > :last-child { margin-top: auto; }
+.rv-safe { margin: 12px 0 0; color: #5f6070; font-size: 13px; }
+
+.rv-section { margin-top: 28px; }
+.rv-section h3 { margin: 0 0 10px; font-size: 18px; }
+.rv-section h3 small { color: #2450b8; font-size: 14px; }
+.rv-note { margin: 8px 4px 0; color: #5f6070; font-size: 12px; line-height: 1.6; }
+.rv-card { overflow: clip; }
+
+/* ② 다른 점: 왼쪽은 원래 제품, 오른쪽은 새 제품. 스크롤해도 제품 구분이 위에 남는다. */
+.rv-rows, .rv-same ul, .rv-missing, .rv-chips { margin: 0; padding: 0; list-style: none; }
+.rv-head, .rv-rows li { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rv-head { position: sticky; top: 55px; z-index: 2; border-bottom: 1px solid var(--color-border); background: #fff; font-size: 13px; font-weight: 700; color: #5f6070; }
+.rv-head > :first-child { display: none; }
+.rv-head > * { padding: 10px 14px; }
+.rv-rows li { border-bottom: 1px solid var(--color-border); background: linear-gradient(90deg, transparent 50%, #f7f9fe 50%); }
+.rv-rows h4 { grid-column: 1 / -1; margin: 0; padding: 12px 14px 0; color: #5f6070; font-size: 12px; font-weight: 600; }
+.rv-rows li > div { min-width: 0; padding: 6px 14px 14px; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.rv-head .rv-new { background: #f7f9fe; }
+.rv-rows .reg-chip { margin: 2px 4px 2px 0; }
+.rv-line { display: block; }
+.rv-line + .rv-line { margin-top: 4px; }
+.rv-subtitle { margin: 0; padding: 14px 14px 4px; font-size: 13px; font-weight: 700; color: #40365e; }
+.rv-same { background: #faf9fc; padding-bottom: 8px; }
+.rv-same li { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 8px; padding: 8px 14px; font-size: 13px; line-height: 1.6; }
+.rv-same strong { color: #5f6070; font-weight: 600; }
+.rv-card > .rv-rows:last-child > li:last-child { border-bottom: 0; }
+
+/* ③ 성분 비교 */
+.rv-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 14px 8px; text-align: center; }
+.rv-counts small { display: block; font-size: 12px; }
+.rv-counts strong { font-size: 24px; }
+.rv-count-both { border-inline: 1px solid var(--color-border); }
+.rv-fold { border-top: 1px solid var(--color-border); }
+.rv-fold > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 600; }
+.rv-fold > summary::-webkit-details-marker { display: none; }
+.rv-fold > summary::after { content: "펼치기"; flex: none; margin-left: auto; color: #665783; font-size: 13px; }
+.rv-fold[open] > summary::after { content: "접기"; }
+.rv-fold > summary small { color: #5f6070; font-weight: 400; }
+.rv-fold > .rv-note { margin: 0 14px 14px; }
+.rv-names h4 { margin: 0; padding: 8px 14px; font-size: 13px; }
+.rv-names h4 small { color: #5f6070; font-weight: 400; }
+.rv-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 14px 16px; }
+.rv-chips li { padding: 4px 10px; border-radius: 999px; background: #f0edf9; font-size: 13px; overflow-wrap: anywhere; }
+
+.rv-missing li { padding: 12px 14px; font-size: 13px; line-height: 1.6; }
+.rv-missing li + li { border-top: 1px solid var(--color-border); }
+.rv-missing strong { display: block; font-size: 14px; }
+
+/* 비교 표 전체 */
+.rv-fold-body { padding: 0 14px 16px; }
+
+@media (min-width: 900px) {
+  .rv-vs-card { padding: 20px; }
+  .rv-vs { grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); gap: 16px; }
+  .rv-vs-mark { width: 48px; height: 48px; margin-top: 80px; font-size: 16px; line-height: 48px; }
+  .rv-product img { width: 120px; height: 120px; }
+  .rv-product strong { font-size: 16px; }
+  .rv-head, .rv-rows li { grid-template-columns: 180px repeat(2, minmax(0, 1fr)); }
+  .rv-head { top: 0; }
+  .rv-rows li { background: none; }
+  .rv-rows .rv-new { background: #f7f9fe; }
+  .rv-head > :first-child { display: block; }
+  .rv-rows h4 { grid-column: auto; padding: 14px; background: #faf9fc; font-size: 13px; }
+  .rv-rows li > div { padding: 12px 14px; }
+  .rv-same li { grid-template-columns: 166px minmax(0, 1fr); gap: 14px; }
+}

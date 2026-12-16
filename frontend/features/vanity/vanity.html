@@ -2,7 +2,7 @@
 {% extends "base.html" %}{% import "common/_macros.html" as ui %}
 {% set is_select_mode = mode|default('') == 'select' %}
 {% set current_routine_type = routine|default('main', true) %}
-{% set show_header = true %}{% set show_bottom_tab = not is_select_mode %}{% set active_tab = 'vanity' %}{% set has_bottom_action = vanity_count > 0 %}
+{% set show_header = true %}{% set show_bottom_tab = not is_select_mode %}{% set active_tab = 'vanity' %}{% set has_bottom_action = is_select_mode and vanity_count > 0 %}
 {% set back_url = '/vanity' if is_select_mode else none %}
 {% set is_root_page = not is_select_mode %}
 {% block title %}내 화장대 — Beauty Archive{% endblock %}
@@ -17,22 +17,202 @@
 <div class="bottom-action-bar"><button class="btn btn-primary" id="delete-count">선택한 제품 삭제</button></div></form>
 {% else %}
 {% if not vanity_count %}
-<div class="card empty-state"><img src="/static/img/brand/symbol/beauty-archive_symbol.svg" class="empty-state-symbol" alt=""><p>아직 등록한 화장품이 없어요</p><a class="btn btn-primary u-mt-24" href="/search?purpose=vanity">제품 추가</a></div>
+<div class="card empty-state"><img src="/static/img/brand/symbol/beauty-archive_symbol.svg" class="empty-state-symbol" alt=""><p>아직 등록한 화장품이 없어요</p><a class="btn btn-primary u-mt-24" href="/search?purpose=vanity&amp;category=cleanser">제품 추가</a></div>
 <a class="menu-card card u-mt-16" href="/search?purpose=compare"><span><strong>제품 비교</strong></span><span class="menu-arrow">›</span></a>
 {% else %}
-<div class="section-heading u-mt-0"><h3>내 루틴</h3><span class="pill">보유 제품 {{ vanity_count }}개</span></div>
+{# 보유 제품: 맨 위 접는 칸. 누르면 펼쳐지고, 안에서 카테고리 탭(클렌저·토너…)으로 골라 본다. #}
+{% set owned_list = owned_groups|default(other_products) %}
+{% set owned_categories = owned_list|map(attribute='category')|list %}
+{% set routine_categories = ['cleanser', 'toner', 'ampoule', 'lotion/cream', 'suncare'] %}
+{% set tab_categories = routine_categories + (owned_categories|reject('in', routine_categories)|list) %}
+{% set first_category = owned_categories[0] if owned_categories else tab_categories[0] %}
+<details class="card owned-box" id="owned-products">
+<summary class="owned-box-summary"><h3>보유 제품</h3><span class="owned-box-right"><span class="pill">{{ vanity_count }}개</span><span class="owned-box-chevron" aria-hidden="true">›</span></span></summary>
+<div class="owned-box-body">
+<div class="owned-box-links"><a class="text-link" href="/search?purpose=vanity&amp;category={{ first_category|urlencode }}" data-owned-add>+ 제품 추가</a><a class="text-link" href="/vanity?mode=select">선택 삭제</a></div>
+<div class="routine-tabs owned-category-tabs" role="tablist" aria-label="보유 제품 카테고리">{% for cat in tab_categories %}{% set slug = cat|replace('/', '-') %}<button type="button" role="tab" class="routine-tab {{ 'active' if cat == first_category else '' }}" data-owned-tab="{{ slug }}" data-category="{{ cat }}" aria-selected="{{ 'true' if cat == first_category else 'false' }}">{{ ui.category_name(cat) }}</button>{% endfor %}</div>
+{% for cat in tab_categories %}{% set slug = cat|replace('/', '-') %}{% set group = owned_list|selectattr('category', 'equalto', cat)|first %}<div class="owned-group" id="owned-{{ slug }}" data-owned-panel="{{ slug }}" role="tabpanel"{% if cat != first_category %} hidden{% endif %}>
+{% if group %}{% for item in group['items'] %}<article class="card owned-card">{{ ui.product_card(item.product) }}{% if item.routine_types|default([]) %}<p class="muted owned-routines">{% for rt in item.routine_types %}{{ ROUTINE_LABELS[rt] }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}<div class="routine-actions">{% if group.category in CATEGORY_LABELS %}{% for rt in ['main','sub1','sub2'] %}{% set rt_name = {'main':'메인','sub1':'서브 1','sub2':'서브 2'}[rt] %}{% if rt in item.routine_types|default([]) %}<form action="/routines/{{ rt }}/{{ item.product.product_id }}/remove" method="post"><input type="hidden" name="product_id" value="{{ item.product.product_id }}"><button class="is-in-routine" aria-pressed="true" aria-label="{{ rt_name }} 루틴에 들어 있어요. 누르면 빼요">✓ {{ rt_name }}</button></form>{% else %}<form action="/routines/{{ rt }}/add" method="post"><input type="hidden" name="product_id" value="{{ item.product.product_id }}"><button aria-pressed="false">{{ rt_name }}에 넣기</button></form>{% endif %}{% endfor %}{% endif %}<form action="/vanity/delete" method="post"><input type="hidden" name="product_ids" value="{{ item.product.product_id }}"><button>삭제</button></form></div></article>{% endfor %}{% else %}<div class="notice-box u-text-center">보유한 {{ ui.category_name(cat) }} 제품이 없어요</div>{% endif %}
+</div>{% endfor %}
+</div>
+</details>
+<div class="section-heading"><h3>내 루틴</h3></div>
 <div class="routine-tabs">{% for rt in ['main','sub1','sub2'] %}<a class="routine-tab {{ 'active' if current_routine_type == rt else '' }}" href="/vanity?routine={{ rt }}">{{ {'main':'메인','sub1':'서브 1','sub2':'서브 2'}[rt] }}</a>{% endfor %}</div>
 {% set active_routine = routines|selectattr('routine_type','equalto',current_routine_type)|first %}
 <section class="card routine-board">
 {% for step in active_routine.steps %}<div class="routine-step"><div class="step-heading">{{ ui.category_name(step.category) }}{% if step.product %}<form action="/routines/{{ current_routine_type }}/{{ step.product.product_id }}/remove" method="post"><button aria-label="{{ step.product.product_name }} 루틴에서 빼기">빼기</button></form>{% endif %}</div>
-{% if step.product %}{{ ui.product_card(step.product) }}{% else %}<div class="empty-slot">아직 비어 있어요<a href="#owned-products">제품 선택</a></div>{% endif %}</div>{% endfor %}
+{% if step.product %}{{ ui.product_card(step.product) }}{% else %}<button type="button" class="empty-slot empty-slot-btn" data-open-sheet="{{ step.category|replace('/', '-') }}" aria-haspopup="dialog"><span>아직 비어 있어요</span><span class="empty-slot-cta">+ 제품 넣기</span></button>{% endif %}</div>{% endfor %}
 </section>
+{# 빈 칸의 [+ 제품 넣기] → 아래에서 올라오는 창: 내 보유 제품에서 [넣기], 없거나 새로 사면 [+ 새 ○○ 찾아서 넣기] (칸마다 버튼은 하나) #}
+{% set routine_name = {'main':'메인 루틴','sub1':'서브 루틴 1','sub2':'서브 루틴 2'}[current_routine_type] %}
+{% for step in active_routine.steps %}{% if not step.product %}{% set slug = step.category|replace('/', '-') %}{% set group = owned_list|selectattr('category', 'equalto', step.category)|first %}<div class="slot-sheet-backdrop" data-sheet="{{ slug }}" hidden>
+<section class="slot-sheet" role="dialog" aria-modal="true" aria-label="{{ routine_name }} {{ ui.category_name(step.category) }} 칸에 넣을 제품">
+<div class="slot-sheet-handle" aria-hidden="true"></div>
+<div class="slot-sheet-head"><h3>{{ routine_name }} · {{ ui.category_name(step.category) }}</h3><button type="button" class="slot-sheet-close" data-close-sheet aria-label="닫기">×</button></div>
+{% if group %}<p class="slot-sheet-label">내 보유 제품에서 고르기</p>
+{% for item in group['items'] %}<div class="slot-sheet-row"><img src="{{ item.product.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'"><span class="slot-sheet-text"><span class="slot-sheet-brand">{{ item.product.brand }}</span><span class="slot-sheet-name">{{ item.product.product_name }}</span></span><form action="/routines/{{ current_routine_type }}/add" method="post"><input type="hidden" name="product_id" value="{{ item.product.product_id }}"><button class="slot-sheet-put" aria-label="{{ item.product.product_name }} {{ routine_name }}에 넣기">넣기</button></form></div>{% endfor %}
+{% else %}<p class="slot-sheet-empty">보유한 {{ ui.category_name(step.category) }} 제품이 아직 없어요.</p>{% endif %}
+<a class="btn {{ 'btn-secondary' if group else 'btn-primary' }} slot-sheet-search" href="/search?purpose=vanity&amp;category={{ step.category|urlencode }}&amp;routine={{ current_routine_type }}">+ 새 {{ ui.category_name(step.category) }} 찾아서 넣기</a>
+</section>
+</div>{% endif %}{% endfor %}
 {% if active_routine.count >= 2 %}<form action="/analysis/routine" method="post" class="u-mt-16"><input type="hidden" name="routine_type" value="{{ current_routine_type }}"><button class="btn btn-primary">이 루틴 분석하기</button></form>{% else %}<div class="notice-box u-text-center">2개 이상 있어야 분석할 수 있어요</div>{% endif %}
-<div class="section-heading" id="owned-products"><h3>보유 제품</h3><a class="text-link" href="/vanity?mode=select">선택 삭제</a></div>
-{% for group in owned_groups|default(other_products) %}<p class="muted u-my-16-8">{{ ui.category_name(group.category) }}</p>{% for item in group['items'] %}<article class="card owned-card">{{ ui.product_card(item.product) }}{% if item.routine_types|default([]) %}<p class="muted owned-routines">{% for rt in item.routine_types %}{{ ROUTINE_LABELS[rt] }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}<div class="routine-actions">{% if group.category in CATEGORY_LABELS %}{% for rt in ['main','sub1','sub2'] %}<form action="/routines/{{ rt }}/add" method="post"><input type="hidden" name="product_id" value="{{ item.product.product_id }}"><button>{{ {'main':'메인','sub1':'서브 1','sub2':'서브 2'}[rt] }}에 넣기</button></form>{% endfor %}{% endif %}<form action="/vanity/delete" method="post"><input type="hidden" name="product_ids" value="{{ item.product.product_id }}"><button>삭제</button></form></div></article>{% endfor %}{% else %}<div class="notice-box u-text-center">보유 제품이 없어요</div>{% endfor %}
 <div class="section-heading card"><h3>회피 성분</h3><span class="pill">준비 중</span></div>
-<div class="bottom-action-bar with-tab"><a class="btn btn-primary" href="/search?purpose=vanity">+ 제품 추가</a></div>
 {% endif %}
 {% endif %}
 {% endblock %}
-{% block scripts %}{% if is_select_mode %}<script>document.getElementById('select-delete-form').addEventListener('change',function(){var n=this.querySelectorAll('input[name="product_ids"]:checked').length;document.getElementById('delete-count').textContent=n?n+'개 제품 삭제':'선택한 제품 삭제';});</script>{% endif %}{% endblock %}
+{% block scripts %}{% if is_select_mode %}<script>document.getElementById('select-delete-form').addEventListener('change',function(){var n=this.querySelectorAll('input[name="product_ids"]:checked').length;document.getElementById('delete-count').textContent=n?n+'개 제품 삭제':'선택한 제품 삭제';});</script>{% elif vanity_count %}
+<script>
+// 보유 제품의 [메인/서브 1/서브 2에 넣기]와 이미 넣은 [✓ 메인] 등(누르면 빼기): 화면을 새로 열지 않고 그 자리에서 저장·반영한다 (스크롤 위치 유지).
+// 서버 주소와 확인 문구는 기존 것(POST /routines/{루틴}/add, /routines/{루틴}/{제품}/remove, 확인 화면)을 그대로 쓴다. 문제가 생기면 예전처럼 화면을 넘긴다.
+(function () {
+  var LABELS = { main: '메인 루틴', sub1: '서브 루틴 1', sub2: '서브 루틴 2' };
+  var toastBox = document.createElement('div');
+  toastBox.className = 'toast-container';
+  toastBox.setAttribute('aria-live', 'polite');
+  toastBox.style.bottom = 'calc(148px + env(safe-area-inset-bottom, 0px))'; // 아래 [+ 제품 추가] 버튼을 가리지 않게
+  document.body.appendChild(toastBox);
+
+  function toast(message, isError) {
+    var t = document.createElement('div');
+    t.className = 'toast' + (isError ? ' toast-error' : '');
+    t.textContent = message;
+    toastBox.appendChild(t);
+    setTimeout(function () { t.classList.add('fade-out'); setTimeout(function () { t.remove(); }, 300); }, 1800);
+  }
+
+  function cardOf(productId) {
+    var input = document.querySelector('.owned-card input[name="product_id"][value="' + productId + '"]');
+    return input ? input.closest('.owned-card') : null;
+  }
+
+  // 보유 제품 칸: 펼치기, 카테고리 탭 고르기
+  function ownedBox() { return document.getElementById('owned-products'); }
+  function selectOwnedTab(slug) {
+    var box = ownedBox();
+    if (!box || !box.querySelector('[data-owned-panel="' + slug + '"]')) return;
+    box.querySelectorAll('[data-owned-tab]').forEach(function (tab) {
+      var on = tab.getAttribute('data-owned-tab') === slug;
+      tab.classList.toggle('active', on);
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    box.querySelectorAll('[data-owned-panel]').forEach(function (panel) {
+      panel.hidden = panel.getAttribute('data-owned-panel') !== slug;
+    });
+    // [+ 제품 추가]는 지금 고른 카테고리 제품부터 보이게 연다
+    var tabNow = box.querySelector('[data-owned-tab="' + slug + '"]');
+    var addLink = box.querySelector('[data-owned-add]');
+    if (tabNow && addLink) addLink.setAttribute('href', '/search?purpose=vanity&category=' + encodeURIComponent(tabNow.getAttribute('data-category')));
+  }
+  function activeOwnedTab() {
+    var tab = document.querySelector('#owned-products [data-owned-tab].active');
+    return tab ? tab.getAttribute('data-owned-tab') : null;
+  }
+  function openOwned(slug, scroll) {
+    var box = ownedBox();
+    if (!box) return;
+    box.open = true;
+    if (slug) selectOwnedTab(slug);
+    if (scroll) box.scrollIntoView({ block: 'start' });
+  }
+  function slugOfHash(hash) {
+    var m = (hash || '').match(/^#owned-(.+)$/);
+    return m && m[1] !== 'products' ? m[1] : null;
+  }
+  document.addEventListener('click', function (e) {
+    var tab = e.target.closest('[data-owned-tab]');
+    if (tab) { selectOwnedTab(tab.getAttribute('data-owned-tab')); return; }
+    // 빈 루틴 칸의 [제품 선택]: 보유 제품 칸을 펼치고 그 카테고리 탭으로
+    var link = e.target.closest('a[href^="#owned-"]');
+    if (link) { e.preventDefault(); openOwned(slugOfHash(link.getAttribute('href')), true); }
+  });
+  // 빈 루틴 칸의 [+ 제품 넣기] 창 열기·닫기 (바깥 어두운 곳, ×, Esc)
+  var lastOpener = null;
+  function closeSheets() {
+    document.querySelectorAll('.slot-sheet-backdrop:not([hidden])').forEach(function (s) { s.hidden = true; });
+    if (lastOpener && document.body.contains(lastOpener)) lastOpener.focus();
+    lastOpener = null;
+  }
+  document.addEventListener('click', function (e) {
+    var opener = e.target.closest('[data-open-sheet]');
+    if (opener) {
+      var sheet = document.querySelector('[data-sheet="' + opener.getAttribute('data-open-sheet') + '"]');
+      if (sheet) { lastOpener = opener; sheet.hidden = false; var first = sheet.querySelector('button, a'); if (first) first.focus(); }
+      return;
+    }
+    if (e.target.closest('[data-close-sheet]') || (e.target.classList && e.target.classList.contains('slot-sheet-backdrop'))) closeSheets();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheets(); });
+
+  // 제품 찾기에서 [화장대 등록] 후 /vanity#owned-products 로 오면 펼쳐서 보여 준다
+  if (location.hash.indexOf('#owned-') === 0) openOwned(slugOfHash(location.hash), true);
+
+  function post(action, form) {
+    return fetch(action, { method: 'POST', body: new FormData(form), credentials: 'same-origin' });
+  }
+
+  // 지금 보고 있는 화장대 화면을 다시 받아 본문만 바꾼다. 누른 카드는 화면에서 같은 높이에 남긴다.
+  function refresh(productId, keepScroll) {
+    var card = keepScroll ? null : cardOf(productId);
+    var topBefore = card ? card.getBoundingClientRect().top : null;
+    var scrollBefore = window.scrollY;
+    var wasOpen = ownedBox() ? ownedBox().open : false;
+    var tabBefore = activeOwnedTab();
+    return fetch(location.href, { credentials: 'same-origin' }).then(function (r) {
+      if (!r.ok) throw new Error('reload');
+      return r.text();
+    }).then(function (html) {
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      var fresh = doc.getElementById('main-content');
+      var main = document.getElementById('main-content');
+      if (!fresh || !main) throw new Error('reload');
+      main.innerHTML = fresh.innerHTML;
+      if (wasOpen) openOwned(tabBefore, false);
+      var after = keepScroll ? null : cardOf(productId);
+      if (after && topBefore !== null) {
+        window.scrollTo(0, window.scrollY + after.getBoundingClientRect().top - topBefore);
+      } else {
+        window.scrollTo(0, scrollBefore);
+      }
+    });
+  }
+
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    var match = (form.getAttribute('action') || '').match(/^\/routines\/(main|sub1|sub2)\/(add|\d+\/remove)$/);
+    var fromSheet = !!form.closest('.slot-sheet');
+    if (!match || !(form.closest('.owned-card') || fromSheet)) return;
+    e.preventDefault();
+    var routine = match[1];
+    var removing = match[2] !== 'add';
+    var productId = form.querySelector('input[name="product_id"]').value;
+    var button = form.querySelector('button');
+    if (button.disabled) return;
+    button.disabled = true;
+
+    post(form.action, form).then(function (r) {
+      if (!r.ok) throw new Error('fail');
+      if (r.redirected) return true;
+      // 그 자리에 다른 제품이 있으면 서버가 확인 화면을 준다 → 같은 문구로 물어보고, [확인]이면 바꾼다.
+      return r.text().then(function (html) {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var confirmForm = doc.querySelector('.confirm-form');
+        var message = doc.querySelector('.confirm-message');
+        if (!confirmForm || !message) throw new Error('fail');
+        if (!window.confirm(message.textContent.trim())) return false;
+        return post(confirmForm.getAttribute('action'), confirmForm).then(function (r2) {
+          if (!r2.ok || !r2.redirected) throw new Error('fail');
+          return true;
+        });
+      });
+    }).then(function (saved) {
+      if (!saved) return;
+      if (fromSheet) closeSheets();
+      return refresh(productId, fromSheet).then(function () { toast(LABELS[routine] + (removing ? '에서 뺐어요' : '에 넣었어요')); });
+    }).catch(function () {
+      toast('저장하지 못했어요. 다시 시도해 주세요.', true);
+    }).finally(function () {
+      button.disabled = false;
+    });
+  });
+})();
+</script>{% endif %}{% endblock %}
