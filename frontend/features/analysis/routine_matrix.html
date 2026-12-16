@@ -1,0 +1,327 @@
+{# 루틴 분석 결과 (메인·서브 공통): 기능성 태그(등록된 기능성)와 공통 기능성 성분(들어 있는 성분)을 섞지 않고 나눠 보여 준다.
+   저장된 중복 정보만 사용하며 미포함·미확인·분석 제외를 구분한다. #}
+{# 식약처 번호: 10자리는 보고번호, 9자리는 심사 품목번호 (데이터 약속 3-4) #}
+{% macro report_no(nos) %}<p class="routine-matrix-report-no">{% for no in nos %}{% if not loop.first %}, {% endif %}{{ '심사번호' if no|length == 9 else '보고번호' }} {{ no }}{% endfor %}</p>{% endmacro %}
+{# 휴대폰용 태그 하나의 제품 줄: 등록됐거나, 그 태그의 겹치는 성분이 있거나, 아직 확인 전인 제품만. 해당 없는 제품은 줄을 만들지 않는다. #}
+{% macro tag_rows(tag, records, checked, ui, note=true) %}
+{% set used = namespace(none=false, unknown=false) %}
+<ul class="tag-fold-rows">
+  {% for record in records if record.included %}
+  {% set pid = record.product.product_id %}
+  {% set cell = namespace(names=[]) %}
+  {% for ing in tag.ingredients|default([]) if pid in ing.product_ids %}
+    {% set raw = ing.raw_names|selectattr('product_id', 'equalto', pid)|first %}
+    {% set cell.names = cell.names + [raw.raw_ingredient_name if raw else ing.standard_name] %}
+  {% endfor %}
+  {% set registered = pid in tag.product_ids %}
+  {% if record.functional_check_status not in checked %}{% set used.unknown = true %}{% elif cell.names and not registered %}{% set used.none = true %}{% endif %}
+  {% if registered or cell.names or record.functional_check_status not in checked %}
+  <li>
+    <strong>{{ ui.category_name(record.product.category) }}</strong>
+    <div>
+      {# 판촉 문구·용량을 뺀 짧은 이름(clean_name). 예전 기록에는 없어서 원래 이름을 쓴다. #}
+      <span class="tag-fold-name"><small>{{ record.product.brand }}</small>{{ record.product.clean_name or record.product.product_name }}</span>
+      {% if registered %}<span class="reg-chip reg-chip-on">✓ 등록</span>
+      {% elif record.functional_check_status in checked %}<span class="reg-chip reg-chip-none">— 등록 없음</span>
+      {% else %}<span class="reg-chip reg-chip-none">? 확인 전</span>{% endif %}
+      {% if cell.names %}<span class="tag-fold-ingredient">{{ cell.names|join(', ') }}</span>{% endif %}
+      {% set nos = (record.report_nos|default({})).get(tag.function_id, []) if registered else [] %}
+      {% if nos %}{{ report_no(nos) }}{% endif %}
+    </div>
+  </li>
+  {% endif %}
+  {% endfor %}
+</ul>
+{% if note %}<p class="tag-fold-note">✓ 등록: 식약처에 등록된 기능성이에요{% if used.none %}<br>— 등록 없음: 식약처에 등록된 내역이 없어요{% endif %}{% if used.unknown %}<br>? 확인 전: 등록 여부를 아직 확인하지 못했어요{% endif %}</p>{% endif %}
+{% endmacro %}
+{% macro names_of(records, ids, ui) %}{% set out = namespace(names=[]) %}{% for r in records if r.product.product_id in ids %}{% set out.names = out.names + [ui.category_name(r.product.category)] %}{% endfor %}{{ out.names|join(' · ') }}{% endmacro %}
+{# 요약 카드의 작은 제품 사진 #}
+{% macro brief_products(records, ids, ui, new_id=none) %}
+<ul class="brief-products">
+  {% for record in records if record.product.product_id in ids %}
+  <li><img src="{{ record.product.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" alt="{{ record.product.product_name }}" loading="lazy" onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'"><span>{% if record.product.product_id == new_id %}<b>새 {{ ui.category_name(record.product.category) }}</b>{% else %}{{ ui.category_name(record.product.category) }}{% endif %}</span></li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{# 전성분 비교의 점 표: 성분 한 줄에 제품마다 든 곳을 점으로. 점은 화면 읽기 프로그램에 제품 이름으로 알린다.
+   칸은 ①·②와 맞추려고 모든 제품을 쓴다. 분석에서 뺀 제품의 칸은 휴대폰에서 숨긴다. #}
+{% macro shared_rows(items, records, functional_ids, ui) %}
+<ul class="shared-dots">
+  {% for item in items %}
+  <li><span class="shared-name{% if item.ingredient_id in functional_ids %} ing-functional{% endif %}">{{ item.standard_name }}</span>{% for record in records %}<span class="shared-dot{% if not record.included %} shared-excluded{% endif %}" aria-hidden="true">{% if record.product.product_id in item.product_ids %}●{% endif %}</span>{% endfor %}<span class="sr-only">{{ names_of(records, item.product_ids, ui) }}</span></li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{# 교체 분석(바꾼 루틴)에서 새로 넣은 제품. 고른 루틴 분석에서는 없다. #}
+{% set new_id = result.replacement.after_product.product_id if result.replacement else none %}
+{% if report.products %}
+    {# ② 태그마다 등록 여부(✓)와 그 태그의 공통 기능성 성분을 한 칸에. 묶음은 서버(functional.group_by_tag)가 만든다.
+       예전 저장 결과에는 groups가 없어서 태그와 성분을 따로 보여 준다. #}
+    {% set overlap = report.functional_overlap %}
+    {% set groups = overlap.groups if overlap.groups is defined else overlap['items'] %}
+    {% set ungrouped = overlap.ungrouped_ingredients if overlap.groups is defined else overlap.ingredients %}
+    {# 태그가 없는 칸: 그 태그의 성분이 들어 있을 때만 "등록 없음". 성분도 없으면 원래 해당하지 않는 제품이라 "—"만 둔다.
+       확인 전이거나 상태를 모르는 예전 기록은 "등록 없음"이라고 하지 않고 "확인 전". #}
+    {% set checked = ('registered', 'not_registered') %}
+    {% set included = report.products|selectattr('included')|list %}
+    {% set legend = namespace(none=false) %}
+    {% for tag in groups %}{% for ing in tag.ingredients|default([]) %}{% for record in included %}
+      {% if record.product.product_id in ing.product_ids and record.product.product_id not in tag.product_ids and record.functional_check_status in checked %}{% set legend.none = true %}{% endif %}
+    {% endfor %}{% endfor %}{% endfor %}
+    {% set has_unchecked = included|rejectattr('functional_check_status', 'in', checked)|list %}
+    {% set shared_items = report.common_ingredients['items'] %}
+    {% set shared_ids = shared_items|map(attribute='ingredient_id')|list %}
+    {% set has_full_list = report.products[0].ingredients is defined %}
+
+{# 휴대폰(900px 미만) 첫 화면: "무엇이 겹치나"만 카드로 먼저 보여 주고, 등록 여부·번호는 눌러야 나온다.
+   넓은 화면에서는 숨기고 아래 표(②)를 보여 준다. 두 곳 모두 같은 저장값을 쓴다. #}
+{% set folds = namespace(shared=[], single=[]) %}
+{% for tag in groups %}
+  {% if tag.product_ids|length >= 2 or tag.ingredients|default([]) %}{% set folds.shared = folds.shared + [tag] %}
+  {% else %}{% set folds.single = folds.single + [tag] %}{% endif %}
+{% endfor %}
+<section class="routine-brief" aria-label="겹치는 기능성 요약">
+  {% if folds.shared or ungrouped %}<h3 class="routine-brief-title">무엇이 겹치나요?</h3>{% endif %}
+  {% for tag in folds.shared %}
+  {% set by_tag = tag.product_ids|length >= 2 %}
+  {# 등록 제품이 2개 미만이면 겹치는 것은 기능성이 아니라 성분이다. 그때는 성분이 든 제품을 보여 준다. #}
+  {% set shown = namespace(ids=tag.product_ids if by_tag else []) %}
+  {% if not by_tag %}{% for ing in tag.ingredients %}{% set shown.ids = shown.ids + ing.product_ids %}{% endfor %}{% endif %}
+  <article class="card brief-card">
+    <h4>{{ tag.function_name }}</h4>
+    <p class="brief-lead">{% if by_tag %}제품 <strong>{{ shown.ids|length }}개</strong>가 {{ tag.function_name }} 기능성으로 등록돼 있어요.{% else %}{{ tag.function_name }} 성분이 제품 <strong>{{ shown.ids|unique|list|length }}개</strong>에 함께 들어 있어요.{% endif %}</p>
+    {{ brief_products(report.products, shown.ids, ui, new_id) }}
+    {% for ing in tag.ingredients|default([]) %}
+    <p class="brief-ingredient"><small>함께 든 성분</small> <strong>{{ ing.standard_name }}</strong>{% if by_tag %} <small>({{ names_of(report.products, ing.product_ids, ui) }})</small>{% endif %}</p>
+    {% endfor %}
+    <details class="brief-more">
+      <summary>제품별 등록 정보</summary>
+      {{ tag_rows(tag, report.products, checked, ui) }}
+    </details>
+  </article>
+  {% endfor %}
+  {% for ing in ungrouped %}
+  <article class="card brief-card">
+    <h4>{{ ing.standard_name }}</h4>
+    <p class="brief-lead">이 기능성 성분이 제품 <strong>{{ ing.product_ids|length }}개</strong>에 함께 들어 있어요.</p>
+    {{ brief_products(report.products, ing.product_ids, ui, new_id) }}
+  </article>
+  {% endfor %}
+  {% if overlap.status == 'pending' and result.rule_version == '0.1.0' %}
+  <p class="notice-box">이 결과는 예전 기준으로 만들어졌어요. 다시 분석하면 새 기준으로 보여 드려요.</p>
+  {% elif not folds.shared and not ungrouped and report.result_status in ('pending', 'partial') %}
+  <p class="notice-box">정보가 부족해 기능성 중복 여부를 확정할 수 없어요.</p>
+  {% endif %}
+  <h3 class="routine-brief-title">더 알아보기</h3>
+  {% if folds.single %}
+  <details class="card brief-single">
+    <summary class="routine-open-row"><span>제품 1개에서만 확인된 기능성</span> <small>{{ folds.single|length }}개</small></summary>
+    <ul class="tag-fold-rows brief-single-rows">
+      {% for tag in folds.single %}{% for record in report.products if record.product.product_id in tag.product_ids %}
+      {% set nos = (record.report_nos|default({})).get(tag.function_id, []) %}
+      <li><img src="{{ record.product.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" alt="{{ record.product.product_name }}" loading="lazy" onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'"><div><strong>{{ tag.function_name }}</strong><span>{{ ui.category_name(record.product.category) }}</span> <span class="reg-chip reg-chip-on">✓ 등록</span>{% if nos %}{{ report_no(nos) }}{% endif %}</div></li>
+      {% endfor %}{% endfor %}
+    </ul>
+    {% set unknown = included|rejectattr('functional_check_status', 'in', checked)|map(attribute='product.product_id')|list %}
+    {% if unknown %}<p class="tag-fold-note">등록 여부를 아직 확인하지 못한 제품: {{ names_of(report.products, unknown, ui) }}</p>{% endif %}
+  </details>
+  {% endif %}
+</section>
+<div class="routine-matrix-scroll" role="region" aria-label="루틴 제품별 기능성 성분 비교" tabindex="0">
+<table class="routine-matrix" style="--matrix-cols: {{ report.products|length }};">
+  <caption class="sr-only">분석한 제품과 제품별 중복 기능성·성분, 전성분 공통 성분</caption>
+  <thead>
+  <tr class="routine-matrix-section"><th colspan="{{ report.products|length + 1 }}" scope="colgroup">① 분석한 제품</th></tr>
+  <tr><th colspan="{{ report.products|length + 1 }}" class="routine-matrix-products-header">
+    {# 휴대폰에서는 접어 두고, 넓은 화면에서는 아래 스크립트가 펼쳐 둔다 (③도 같음). #}
+    <details class="routine-wide-open"><summary class="routine-open-row"><span>분석한 제품</span> <small>{{ report.products|length }}개</small></summary>
+    <div class="routine-matrix-products-grid">
+    <div class="routine-matrix-rowlabel">제품</div>
+    {% for record in report.products %}
+    <div class="routine-matrix-product">
+      <span class="pill">{{ ui.category_name(record.product.category) }}</span>{% if record.product.product_id == new_id %} <span class="pill pill-new">새 제품</span>{% endif %}
+      {{ ui.product_card(record.product) }}
+      {% if not record.included %}<p class="form-error text-small">정보 부족으로 분석 제외</p>{% endif %}
+    </div>
+    {% endfor %}
+    </div>
+    </details>
+  </th></tr></thead>
+  <tbody class="routine-wide-only">
+    <tr class="routine-matrix-section"><th colspan="{{ report.products|length + 1 }}" scope="colgroup">② 기능성 태그와 성분
+      <div class="reg-legend">
+        <span><span class="reg-chip reg-chip-on">✓ 등록</span> 식약처에 등록된 기능성이에요</span>
+        {% if legend.none %}<span><span class="reg-chip reg-chip-none">— 등록 없음</span> 식약처에 등록된 내역이 없어요</span>{% endif %}
+        {% if has_unchecked %}<span><span class="reg-chip reg-chip-none">? 확인 전</span> 등록 여부를 아직 확인하지 못했어요</span>{% endif %}
+      </div></th></tr>
+    {% if groups %}
+  </tbody>
+  {# 넓은 화면: 왼쪽 태그 이름 + 제품 열 (routine_matrix.css) #}
+  <tbody class="routine-matrix-tags routine-wide-only">
+    {% for tag in groups %}
+    <tr class="routine-matrix-function">
+      <th scope="row" class="routine-matrix-label">[{{ tag.function_name }}]<small>{% if tag.product_ids|length >= 2 %}제품 {{ tag.product_ids|length }}개 겹침{% elif tag.product_ids %}제품 1개만{% else %}등록 제품 없음{% endif %}</small></th>
+      {% for record in report.products %}
+      {% set pid = record.product.product_id %}
+      <td>
+        {% if not record.included %}<span class="muted">분석 제외</span>
+        {% else %}
+          {% set cell = namespace(ingredients=[]) %}
+          {% for ing in tag.ingredients|default([]) if pid in ing.product_ids %}{% set cell.ingredients = cell.ingredients + [ing] %}{% endfor %}
+          {% if pid in tag.product_ids %}<span class="reg-chip reg-chip-on">✓ 등록</span>
+          {% elif record.functional_check_status not in checked %}<span class="reg-chip reg-chip-none">? 확인 전</span>
+          {% elif cell.ingredients %}<span class="reg-chip reg-chip-none">— 등록 없음</span>
+          {% else %}<span class="muted" aria-hidden="true">—</span><span class="sr-only">해당 없음</span>{% endif %}
+          {% set nos = (record.report_nos|default({})).get(tag.function_id, []) if pid in tag.product_ids else [] %}
+          {% if nos %}{{ report_no(nos) }}{% endif %}
+          {% for ing in cell.ingredients %}
+            {% set raw = ing.raw_names|selectattr('product_id', 'equalto', pid)|first %}
+            <p class="routine-matrix-tag-ingredient">{{ (raw.raw_ingredient_name if raw else ing.standard_name)|e|replace('(', '<wbr>('|safe) }}</p>
+          {% endfor %}
+        {% endif %}
+      </td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+  <tbody class="routine-wide-only">
+    {% endif %}
+    {# 태그와 짝을 찾지 못한 공통 기능성 성분도 빠뜨리지 않는다. #}
+    {% for ing in ungrouped %}
+    <tr class="routine-matrix-ingredient-only">
+      <th scope="row" class="routine-matrix-label">공통 기능성 성분<small>{{ ing.standard_name }}</small></th>
+      {% for record in report.products %}
+      {% set pid = record.product.product_id %}
+      <td data-category="{{ ui.category_name(record.product.category) }}">
+        {% if not record.included %}<span class="muted">분석 제외</span>
+        {% elif pid in ing.product_ids %}
+          {% set raw = ing.raw_names|selectattr('product_id', 'equalto', pid)|first %}
+          <p class="routine-matrix-ingredient">{{ raw.raw_ingredient_name if raw else ing.standard_name }}</p>
+        {% else %}<span class="muted">— 확인되지 않음</span>{% endif %}
+      </td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+    {% if not overlap['items'] and not overlap.ingredients %}
+    <tr><td colspan="{{ report.products|length + 1 }}" class="notice-box">
+      {% if overlap.status == 'pending' and result.rule_version == '0.1.0' %}이 결과는 예전 기준으로 만들어졌어요. 다시 분석하면 새 기준으로 보여 드려요.
+      {% elif report.result_status in ('pending', 'partial') %}정보가 부족해 기능성 중복 여부를 확정할 수 없어요.
+      {% else %}같은 기능성 태그나 기능성 성분이 2개 이상 제품에 있지 않아요.{% endif %}
+    </td></tr>
+    {% endif %}
+
+  </tbody>
+  <tbody>
+    {# 제품마다 전성분을 원문 순서 그대로 보여 주고 공통 성분만 표시한다. 색 규칙은 제품 비교 표와 같다 (공통규칙 4.4).
+       예전 저장 결과에는 제품별 전성분이 없어서 공통 성분 목록만 보여 준다. #}
+    <tr class="routine-matrix-section"><th colspan="{{ report.products|length + 1 }}" scope="colgroup">③ 전성분 비교 <small>공통 성분 {{ shared_items|length }}개</small></th></tr>
+    <tr><td colspan="{{ report.products|length + 1 }}" class="routine-matrix-common">
+      <details class="routine-wide-open"><summary class="routine-open-row"><span>전성분 비교</span> <small>공통 성분 {{ shared_items|length }}개</small></summary>
+      {% if shared_items %}
+      {# 겹치는 성분부터. 모든 제품에 든 성분은 이름만, 일부에만 든 성분은 어느 제품인지 점으로. 기능성 성분 → 든 제품이 많은 순. #}
+      {% set functional_ids = overlap.ingredients|map(attribute='ingredient_id')|list %}
+      {% set pick = namespace(all=[], func=[], rest=[]) %}
+      {% for item in shared_items %}
+        {% if item.product_ids|length == included|length %}{% set pick.all = pick.all + [item] %}
+        {% elif item.ingredient_id in functional_ids %}{% set pick.func = pick.func + [item] %}
+        {% else %}{% set pick.rest = pick.rest + [item] %}{% endif %}
+      {% endfor %}
+      {% for n in range(included|length - 1, 1, -1) %}{% for item in pick.rest if item.product_ids|length == n %}{% set pick.func = pick.func + [item] %}{% endfor %}{% endfor %}
+      <div class="routine-shared">
+        {% if pick.all %}
+        <div class="shared-all">
+        <h4>제품 {{ included|length }}개에 모두 든 성분 <small>{{ pick.all|length }}개</small></h4>
+        <ul class="shared-chips">{% for item in pick.all if item.ingredient_id in functional_ids %}<li class="ing-functional">{{ item.standard_name }}</li>{% endfor %}{% for item in pick.all if item.ingredient_id not in functional_ids %}<li>{{ item.standard_name }}</li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+        {% if pick.func %}
+        {% set more_narrow = pick.func|length - 6 %}
+        {% set more_wide = pick.func|length - 10 %}
+        <h4 class="shared-some">일부 제품에 함께 든 성분 <small>{{ pick.func|length }}개</small></h4>
+        <div class="shared-matrix" style="--shared-cols: {{ included|length }};">
+        <div class="shared-head" aria-hidden="true"><span><span class="shared-head-title">일부 제품에 함께 든 성분 <small>{{ pick.func|length }}개</small></span></span>{% for record in report.products %}<span{% if not record.included %} class="shared-excluded"{% endif %}>{{ ui.category_name(record.product.category)|replace('/', '/<wbr>'|safe) }}{% if not record.included %} <small>분석 제외</small>{% endif %}</span>{% endfor %}</div>
+        {{ shared_rows(pick.func, report.products, functional_ids, ui) }}
+        {# 처음에는 휴대폰 6개, 넓은 화면 10개만 보인다 (routine_matrix.css). #}
+        {% if more_narrow > 0 %}
+        <button type="button" class="shared-toggle{% if more_wide <= 0 %} shared-toggle-narrow{% endif %}" aria-expanded="false"><span class="shared-toggle-rest">나머지 <span class="count-narrow">{{ more_narrow }}</span><span class="count-wide">{{ more_wide }}</span>개</span><span class="shared-toggle-open">펼치기</span><span class="shared-toggle-close">접기</span></button>
+        {% endif %}
+        </div>
+        {% endif %}
+        {% if overlap.ingredients %}<p class="shared-note"><span class="ing-functional">보라 글씨</span>는 기능성 성분이에요.</p>{% endif %}
+      </div>
+      {% endif %}
+      {% if has_full_list %}
+      {% if not shared_items %}<p class="text-small muted">{{ '정보가 부족해 공통 성분을 확인하지 못했어요.' if report.result_status == 'pending' else '확인한 범위에서 겹치는 성분이 확인되지 않았어요.' }}</p>{% endif %}
+      {# 보고 싶은 사람만 펼친다. 펼치면 휴대폰은 제품마다 다시 접혀 있고, 넓은 화면은 나란히 모두 보인다. #}
+      <details class="routine-full-list"><summary class="routine-open-row"><span>제품별 전성분</span> <small>제품 {{ report.products|length }}개</small></summary>
+      <p class="routine-narrow-legend"><span class="ing-shared">공통 성분</span> <span class="ing-functional">기능성 성분</span></p>
+      <div class="routine-ingredients-grid">
+      <div class="routine-matrix-rowlabel">전성분</div>
+      {% for record in report.products %}
+        {% set marks = namespace(count=0) %}
+        {% for ing in record.ingredients if record.included and ing.ingredient_id and ing.ingredient_id in shared_ids %}{% set marks.count = marks.count + 1 %}{% endfor %}
+        <section class="routine-ingredients-product">
+          {# 휴대폰에서는 접혀 있고 누르면 펼쳐진다. 넓은 화면에서는 아래 스크립트가 펼쳐 둔다. #}
+          <details class="routine-ingredients-fold">
+          <summary><strong>{{ ui.category_name(record.product.category) }}</strong> <small class="muted">전성분 {{ record.ingredients|length }}개 · 공통 {{ marks.count }}개</small></summary>
+          {% if not record.included %}<p class="text-small muted">정보 부족으로 분석 제외</p>{% endif %}
+          {% if record.ingredients %}
+          <ol class="routine-ingredients-list">
+          {% for ing in record.ingredients %}
+            {% set is_shared = record.included and ing.ingredient_id and ing.ingredient_id in shared_ids %}
+            <li><span class="{% if ing.is_functional_ingredient %}ing-functional{% endif %}{% if is_shared %} ing-shared{% endif %}">{{ ing.raw_ingredient_name }}{% if is_shared %}<span class="sr-only"> (공통 성분)</span>{% endif %}</span></li>
+          {% endfor %}
+          </ol>
+          {% else %}<p class="text-small muted">전성분 정보가 없어요.</p>{% endif %}
+          </details>
+        </section>
+      {% endfor %}
+      </div>
+      </details>
+      {% else %}
+      <ul class="routine-matrix-common-list">
+      {% for item in report.common_ingredients['items'] %}
+        <li><strong>{{ item.standard_name }}</strong>
+          {% if item.product_ids|length != report.products|length %}
+          <small>{% for record in report.products %}{% if record.product.product_id in item.product_ids %} {{ ui.category_name(record.product.category) }}{% endif %}{% endfor %}</small>
+          {% endif %}
+        </li>
+      {% else %}<li>{{ '정보가 부족해 공통 성분을 확인하지 못했어요.' if report.result_status == 'pending' else '확인한 범위에서 겹치는 성분이 확인되지 않았어요.' }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+      </details>
+    </td></tr>
+  </tbody>
+</table>
+</div>
+<script>
+  (function () {
+    var wide = window.matchMedia('(min-width: 900px)');
+    function sync() {
+      document.querySelectorAll('.routine-ingredients-fold, .routine-wide-open').forEach(function (el) { el.open = wide.matches; });
+    }
+    sync();
+    wide.addEventListener('change', sync);
+    // 점 표의 펼치기·접기: 접은 뒤 표가 화면 밖으로 밀려나지 않게 버튼 자리로 돌아간다.
+    document.querySelectorAll('.shared-toggle').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var open = button.parentElement.classList.toggle('is-open');
+        button.setAttribute('aria-expanded', String(open));
+        if (!open) button.scrollIntoView({ block: 'center' });
+      });
+    });
+  })();
+</script>
+{% else %}
+<p class="notice-box">고른 루틴에 제품이 없어요. 화장대에서 제품을 넣어 주세요.</p>
+{% endif %}
+
+{% if report.missing %}
+<div class="section-heading"><h3>확인하지 못한 것</h3><span class="pill">{{ report.missing|length }}건</span></div>
+<div class="card"><ul class="result-list">
+{% for missing in report.missing %}<li>
+  {% for record in report.products if record.product.product_id == missing.product_id %}<strong>{{ record.product.product_name }}</strong>{% endfor %}
+  <small>{{ missing.detail }}</small>
+</li>{% endfor %}
+</ul></div>
+{% endif %}

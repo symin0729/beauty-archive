@@ -1,0 +1,20 @@
+{# S-02 교체 분석 결과 맨 위: 원래 쓰던 제품 VS 새 제품 (화면설계서 8-8) #}
+{% import 'common/_macros.html' as ui %}
+{% macro vs_product(product, label, is_new=False) %}
+<div class="rv-product{% if is_new %} rv-product-new{% endif %}">
+  <span class="rv-label">{{ label }}</span>
+  <img src="{{ product.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" alt="" onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'">
+  <small>{{ product.brand }}</small>
+  <strong>{{ product.clean_name or product.product_name }}</strong>
+  <small>{% if product.volume %}{{ product.volume }}{% endif %}{% if product.volume and product.price %} · {% endif %}{% if product.price %}{{ '{:,}'.format(product.price) }}원{% endif %}</small>
+</div>
+{% endmacro %}
+<section class="rv-vs-card" aria-label="비교한 두 제품">
+  <p class="rv-place">{{ ROUTINE_LABELS.get(result.routine_type, '루틴') }} · {{ ui.category_name(result.replacement.category) }}</p>
+  <div class="rv-vs">
+    {{ vs_product(result.replacement.before_product, '원래 쓰던 제품') }}
+    <span class="rv-vs-mark">VS</span>
+    {{ vs_product(result.replacement.after_product, '새 제품', True) }}
+  </div>
+  <p class="rv-safe">미리보기예요. 실제 화장대는 바뀌지 않아요.</p>
+</section>

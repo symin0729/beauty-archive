@@ -6,7 +6,7 @@
 {% block content %}
 <p class="table-hint">표를 좌우로 밀어 확인해 보세요.</p>
 {% set columns = result.columns %}{% include 'common/components/comparison_table.html' %}
-<p class="version-note">만든 시각 {{ result.created_at }}<br>데이터 {{ result.data_version }} / 규칙 {{ result.rule_version }}</p>
-<a class="btn btn-primary" href="/search?purpose=compare&base_product_id={{ result.base_product_id }}{% for col in result.columns[1:] %}&product_ids={{ col.product.product_id }}{% endfor %}">다른 제품 담기</a>
+{# 만든 시각·데이터 버전·규칙 버전은 사용자에게 보여 주지 않는다. 저장값과 API 응답에는 있다. #}
+<a class="btn btn-primary u-mt-16" href="/search?purpose=compare&base_product_id={{ result.base_product_id }}{% for col in result.columns[1:] %}&product_ids={{ col.product.product_id }}{% endfor %}">다른 제품 담기</a>
 <a class="btn btn-secondary u-mt-10" href="/vanity">내 화장대로</a>
 {% endblock %}

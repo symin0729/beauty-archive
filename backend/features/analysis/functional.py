@@ -64,3 +64,44 @@ def functional_overlap(facts: list[dict], verified_tags: set[tuple[int, str]] | 
     ingredients.sort(key=lambda i: (-len(i["product_ids"]), i["standard_name"]))
 
     return {"found": bool(tags or ingredients), "tags": tags, "ingredients": ingredients}
+
+
+def single_product_tags(facts: list[dict], verified_tags: set[tuple[int, str]] | None = None) -> list[dict]:
+    """제품 1개에만 있는 기능성 태그. 겹침 판정에는 쓰지 않고, 화면에서 겹친 태그와 나란히 보여 줄 때만 쓴다.
+
+    제외 제품·검토 끝난 태그 기준은 functional_overlap과 같다.
+    """
+    found: dict[str, dict] = {}
+    for fact in facts:
+        product = fact["product"]
+        if not fact["ingredients_raw"] or product["verification_status"] in ("unverifiable", "manual_review"):
+            continue
+        pid = product["product_id"]
+        for tag in fact.get("functional_tags", []):
+            fid = tag["function_id"]
+            if verified_tags is not None and (pid, fid) not in verified_tags:
+                continue
+            entry = found.setdefault(fid, {"function_id": fid, "function_name": tag["function_name"], "product_ids": []})
+            if pid not in entry["product_ids"]:
+                entry["product_ids"].append(pid)
+    return [found[fid] for fid in sorted(found) if len(found[fid]["product_ids"]) == 1]
+
+
+def group_by_tag(tags: list[dict], single_tags: list[dict], ingredients: list[dict],
+                 ingredient_tags: dict[int, list[tuple[str, str]]] | None = None) -> tuple[list[dict], list[dict]]:
+    """화면용 묶음: 태그마다 등록 제품과 그 태그의 공통 기능성 성분. 판정은 바꾸지 않는다.
+
+    순서: 겹친 태그 → 제품 1개에만 있는 태그 → 등록 제품은 없고 공통 성분만 있는 태그(product_ids가 빈 목록).
+    태그와 짝이 없는 성분은 빠뜨리지 않고 두 번째 값으로 돌려준다.
+    """
+    groups = {t["function_id"]: {"function_id": t["function_id"], "function_name": t["function_name"],
+                                 "product_ids": t["product_ids"], "ingredients": []} for t in [*tags, *single_tags]}
+    ungrouped = []
+    for ing in ingredients:
+        linked = (ingredient_tags or {}).get(ing["ingredient_id"], [])
+        for fid, name in linked:
+            groups.setdefault(fid, {"function_id": fid, "function_name": name, "product_ids": [], "ingredients": []})
+            groups[fid]["ingredients"].append(ing)
+        if not linked:
+            ungrouped.append(ing)
+    return list(groups.values()), ungrouped

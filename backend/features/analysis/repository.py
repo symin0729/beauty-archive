@@ -83,3 +83,26 @@ def select_verified_claims(db: Session, product_ids: list[int]) -> set[tuple[int
         {f"p{i}": pid for i, pid in enumerate(product_ids)},
     ).all()
     return {(r[0], r[1]) for r in rows}
+
+
+def select_ingredient_tags(db: Session) -> dict[int, list[tuple[str, str]]]:
+    """표준 성분 번호 → 그 성분이 주성분으로 적힌 기능성 태그 [(기능 번호, 이름)]. 식약처 기능성 데이터 기준.
+
+    주성분 이름은 표준 이름이나 다른 표기와 띄어쓰기만 빼고 같으면 같은 성분으로 본다. 취소된(rejected) 줄은 뺀다.
+    """
+    by_name: dict[str, set[tuple[str, str]]] = {}
+    for fid, fname, names in db.execute(text(
+            "SELECT DISTINCT c.functional_category_id, f.function_name, c.active_ingredient "
+            "FROM functional_cosmetics_claim c JOIN function f ON f.function_id = c.functional_category_id "
+            "WHERE c.active_ingredient IS NOT NULL AND c.verification_status <> 'rejected'")):
+        for name in names.split("|"):
+            if name.strip():
+                by_name.setdefault("".join(name.split()), set()).add((fid, fname))
+    tags: dict[int, list[tuple[str, str]]] = {}
+    for iid, standard, aliases in db.execute(text("SELECT ingredient_id, standard_name, aliases FROM ingredient")):
+        found = set()
+        for name in [standard, *(aliases or "").split("|")]:
+            found |= by_name.get("".join(name.split()), set())
+        if found:
+            tags[iid] = sorted(found)
+    return tags

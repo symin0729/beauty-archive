@@ -1,0 +1,178 @@
+/* 루틴 분석 결과 표 (S-02): ① 분석한 제품 ② 기능성 태그와 성분 ③ 전성분
+   features/analysis/routine_matrix.html에서만 쓴다. 공통 스타일은 app.css, 색 표시(.ing-shared·.ing-functional)도 app.css 것을 쓴다.
+   휴대폰은 요약 카드(.routine-brief)가 먼저이고 ①·③은 접어 둔다. 900px부터 ①·②·③ 표. 넓은 화면에서는 ①·②·③이 같은 열 너비를 써서 세로줄이 맞는다. */
+
+/* 표 틀: 칸 배치를 grid로 하려고 표 요소를 block으로 바꾼다. */
+.routine-matrix-scroll { margin-top: 16px; overflow: clip; /* hidden이면 안쪽 줄 고정(.shared-head)이 안 된다 */ border: 1px solid var(--color-border); border-radius: 16px; background: #fff; }
+.routine-matrix, .routine-matrix thead, .routine-matrix tbody, .routine-matrix tr { display: block; width: 100%; }
+.routine-matrix th, .routine-matrix td { display: block; min-width: 0; padding: 12px; border-bottom: 1px solid var(--color-border); text-align: left; overflow-wrap: anywhere; }
+.routine-matrix tbody:last-child > tr:last-child > td { border-bottom: 0; }
+.routine-matrix small { font-weight: 400; }
+.routine-matrix .routine-matrix-section > th { padding: 14px 16px; background: #f0edf9; color: #40365e; }
+.routine-matrix .routine-matrix-label { background: #faf9fc; font-size: 13px; }
+.routine-matrix .routine-matrix-label small { display: block; margin-top: 8px; }
+.routine-matrix-rowlabel { display: none; }
+
+/* ① 분석한 제품 */
+.routine-matrix .routine-matrix-products-header, .routine-matrix .routine-matrix-common { padding: 0; }
+.routine-matrix-products-grid, .routine-ingredients-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+.routine-matrix-product { min-width: 0; padding: 12px; border-bottom: 1px solid var(--color-border); }
+.routine-matrix-product:last-child, .routine-ingredients-product:last-child { border-bottom: 0; }
+.routine-matrix-product .product-card { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.routine-matrix-product .product-img { flex-shrink: 0; width: 64px; height: 64px; }
+.routine-matrix-product .product-info { flex: 1; min-width: 0; }
+.routine-matrix-product .product-meta { display: none; } /* 카테고리는 위 라벨에 이미 있다. */
+
+/* 휴대폰 첫 화면: 무엇이 겹치나 → 더 알아보기 */
+.routine-matrix .routine-wide-only, .routine-wide-only, .routine-matrix .routine-matrix-section, .routine-soon { display: none; }
+.routine-brief-title { margin: 24px 0 10px; font-size: 17px; }
+.brief-card, .brief-single { background: #fff; }
+.brief-card { margin-bottom: 12px; padding: 16px 16px 4px; }
+.brief-card h4 { margin: 0; color: #40365e; font-size: 18px; }
+.brief-lead { margin: 4px 0 14px; font-size: 14px; line-height: 1.5; }
+.brief-lead strong { color: #2450b8; }
+.brief-products { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 14px; padding: 0; list-style: none; }
+.brief-products li { width: 60px; text-align: center; }
+.brief-products img { display: block; width: 60px; height: 60px; border: 1px solid var(--color-border); border-radius: 12px; object-fit: cover; background: #fff; }
+.brief-products b, .routine-matrix-product .pill-new { color: #2450b8; font-weight: 700; }
+.routine-matrix-product .pill-new { background: #e6edfd; }
+.brief-products span { display: block; margin-top: 4px; font-size: 12px; white-space: nowrap; }
+.brief-ingredient { margin: 0 0 10px; font-size: 14px; line-height: 1.5; }
+.brief-ingredient small { color: #5f6070; font-size: 12px; }
+.brief-more { margin: 0 -16px; border-top: 1px solid var(--color-border); }
+.brief-more > summary, .routine-open-row { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 600; }
+.brief-more > summary { color: #665783; font-size: 13px; }
+.brief-more > summary::-webkit-details-marker, .routine-open-row::-webkit-details-marker { display: none; }
+.brief-more > summary::after, .routine-open-row::after { content: "펼치기"; margin-left: auto; color: #665783; font-size: 13px; font-weight: 600; }
+.brief-more[open] > summary::after, details[open] > .routine-open-row::after { content: "접기"; }
+.routine-open-row small { color: #5f6070; font-size: 12px; }
+.brief-single { margin-bottom: 12px; padding: 0; }
+.routine-narrow-legend { display: flex; gap: 10px; margin: 0; padding: 4px 16px 8px; font-size: 12px; }
+.routine-brief + .routine-matrix-scroll { margin-top: 0; }
+
+/* ② 제품별 등록 정보 (휴대폰에서 펼친 곳) */
+.tag-fold-rows { margin: 0 16px 14px; padding: 4px 12px; border-radius: 10px; background: #faf9fc; list-style: none; }
+.tag-fold-rows li { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 8px; padding: 10px 0; font-size: 13px; }
+.tag-fold-rows li + li { border-top: 1px solid var(--color-border); }
+.tag-fold-rows strong { line-height: 1.45; color: #665783; font-weight: 600; }
+.tag-fold-rows li > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } /* 긴 성분 이름은 통째로 다음 줄로 */
+.tag-fold-rows .routine-matrix-report-no { flex-basis: 100%; margin: 0; }
+.brief-single-rows li { grid-template-columns: 60px minmax(0, 1fr); gap: 12px; align-items: center; }
+.brief-single-rows img { display: block; width: 60px; height: 60px; border: 1px solid var(--color-border); border-radius: 12px; object-fit: cover; background: #fff; }
+.brief-single-rows strong { flex-basis: 100%; padding: 0; color: #40365e; font-size: 14px; }
+.tag-fold-name { flex-basis: 100%; min-width: 0; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
+.tag-fold-name small { display: block; color: #6b6c7b; font-size: 12px; }
+.tag-fold-ingredient { min-width: 0; overflow-wrap: anywhere; }
+.tag-fold-note { margin: -6px 16px 14px; color: #5f6070; font-size: 12px; line-height: 1.6; }
+.routine-matrix-tag-ingredient { margin: 8px 0 0; font-size: 13px; line-height: 1.45; }
+.routine-matrix-report-no { margin: 4px 0 0; color: #6b6c7b; font-size: 12px; line-height: 1.45; }
+
+/* 등록 표시: 표 안과 설명에 같은 칩을 쓴다. 색만으로 구분하지 않게 기호·글자·테두리 모양도 다르게 한다. */
+.reg-chip { display: inline-block; padding: 3px 10px; border: 1px solid transparent; border-radius: 999px; font-size: 13px; line-height: 1.5; white-space: nowrap; }
+.reg-chip-on { background: #e6edfd; border-color: #b9ccf8; color: #2450b8; font-weight: 700; }
+.reg-chip-none { background: #fff; border: 1px dashed #a9a9b8; color: #5f6070; font-weight: 500; }
+.reg-legend { display: none; flex-wrap: wrap; gap: 8px 20px; margin-top: 10px; color: #5f6070; font-size: 13px; font-weight: 400; }
+.reg-legend > span { display: inline-flex; align-items: center; gap: 8px; }
+
+/* 태그와 짝이 없는 공통 기능성 성분 (예전 기록 포함): 휴대폰에서는 제품 이름을 칸 앞에 붙인다. */
+.routine-matrix-ingredient-only > td { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 6px 12px; }
+.routine-matrix-ingredient-only > td::before { content: attr(data-category); color: #665783; font-size: 13px; font-weight: 600; }
+.routine-matrix-ingredient { margin: 0; font-weight: 600; }
+
+/* ③ 전성분: 휴대폰에서는 접어 두고, 넓은 화면에서는 늘 펼친다 (펼침은 routine_matrix.html의 스크립트). */
+.routine-matrix-common > p, .routine-matrix-common > ul { margin: 14px 16px; }
+.routine-ingredients-product { min-width: 0; padding: 4px 16px; border-bottom: 1px solid var(--color-border); }
+.routine-ingredients-fold[open] { padding-bottom: 12px; }
+.routine-ingredients-fold > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; list-style: none; font-size: 14px; }
+.routine-ingredients-fold > summary::-webkit-details-marker { display: none; }
+.routine-ingredients-fold > summary::after { content: "펼치기"; flex-shrink: 0; margin-left: auto; color: #665783; font-size: 13px; font-weight: 600; }
+.routine-ingredients-fold[open] > summary::after { content: "접기"; }
+.routine-ingredients-fold > summary small { font-size: 12px; }
+.routine-ingredients-list { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 2; overflow-wrap: anywhere; }
+.routine-ingredients-list li { display: inline; }
+.routine-ingredients-list li:not(:last-child)::after { content: ", "; color: #8a8a99; }
+.routine-matrix-common-list { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
+.routine-matrix-common-list li { max-width: 100%; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: 10px; font-size: .875rem; overflow-wrap: anywhere; }
+
+/* ③ 전성분 비교: 겹치는 성분부터. 넓은 화면에서는 점을 ①·②와 같은 제품 칸에 맞춘다. */
+.routine-shared { padding: 0 16px; }
+.routine-shared h4 { margin: 18px 0 10px; font-size: 14px; }
+.routine-shared h4:first-child { margin-top: 4px; }
+.routine-shared h4 small { color: #5f6070; font-size: 12px; }
+.shared-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.shared-chips li { padding: 5px 10px; border-radius: 999px; background: #f0edf9; }
+.shared-head, .shared-dots li { display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--shared-cols), 44px); align-items: center; }
+/* 스크롤해도 제품 이름 줄은 상단 제목(높이 56px) 바로 아래에 붙어 있다. */
+.shared-head { position: sticky; top: 55px; z-index: 2; padding: 8px 0 6px; background: #fff; border-bottom: 1px solid var(--color-border); color: #665783; font-size: 11px; font-weight: 600; line-height: 1.3; text-align: center; }
+.shared-dots { margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.shared-dots li { position: relative; min-height: 36px; border-bottom: 1px solid #f0f0f4; }
+.shared-name { padding: 4px 4px 4px 0; line-height: 1.35; overflow-wrap: anywhere; }
+.shared-dot { color: #4a6fd8; font-size: 14px; text-align: center; }
+.shared-excluded, .shared-head-title, .count-wide { display: none; }
+.shared-matrix:not(.is-open) .shared-dots li:nth-child(n+7) { display: none; }
+.shared-toggle { display: flex; align-items: center; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: #665783; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.shared-toggle-open, .shared-toggle-close { margin-left: auto; }
+.shared-toggle-close, .is-open .shared-toggle-open, .is-open .shared-toggle-rest { display: none; }
+.is-open .shared-toggle-close { display: inline; }
+.shared-note { margin: 10px 0 14px; color: #5f6070; font-size: 12px; }
+.routine-shared + .routine-matrix-common-list { display: none; } /* 예전 기록: 같은 목록을 두 번 보여 주지 않는다 */
+
+/* 휴대폰의 "분석한 제품": 옆으로 나란히. 4개까지 한 화면에 들어오고 5개부터는 이 줄만 옆으로 민다. */
+@media (max-width: 899.98px) {
+  .routine-full-list { border-top: 1px solid var(--color-border); }
+  .routine-matrix-products-grid { display: flex; gap: 8px; padding: 4px 12px 16px; overflow-x: auto; }
+  .routine-matrix-product { flex: 1 0 66px; max-width: 120px; padding: 0; border-bottom: 0; text-align: center; }
+  .routine-matrix-product > .pill { display: block; padding: 0; background: none; color: #665783; font-size: 12px; white-space: nowrap; }
+  .routine-matrix-product .product-card { flex-direction: column; align-items: stretch; gap: 6px; margin-top: 6px; }
+  .routine-matrix-product .product-img { align-self: center; width: 60px; height: 60px; }
+  .routine-matrix-product .product-brand { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+  .routine-matrix-product .grid-card-price { font-size: 12px; }
+  .routine-matrix-product .product-name { display: -webkit-box; overflow: hidden; font-size: 12px; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+}
+
+@media (min-width: 900px) {
+  .routine-matrix-products-grid, .routine-ingredients-grid,
+  .routine-matrix .routine-matrix-function, .routine-matrix .routine-matrix-ingredient-only { display: grid; grid-template-columns: 140px repeat(var(--matrix-cols), minmax(0, 1fr)); }
+  .reg-legend { display: flex; }
+  .routine-matrix .routine-wide-only, .routine-matrix .routine-matrix-section { display: block; }
+  .routine-wide-only { display: inline; }
+  .routine-soon { display: flex; }
+  .routine-brief, .routine-narrow-only, .routine-matrix .routine-wide-open > .routine-open-row, .shared-some, .shared-toggle-narrow { display: none; }
+  .routine-shared { padding: 0; }
+  .shared-all, .shared-head, .shared-dots li { display: grid; grid-template-columns: 140px repeat(var(--matrix-cols), minmax(0, 1fr)); align-items: stretch; }
+  .shared-all { border-bottom: 1px solid var(--color-border); }
+  .routine-shared .shared-all h4, .shared-head > :first-child, .shared-name { margin: 0; padding: 12px 16px; background: #faf9fc; font-size: 13px; }
+  .shared-all h4, .shared-head > *, .shared-dots .shared-name, .shared-dots .shared-dot { border-right: 1px solid var(--color-border); }
+  .shared-head > :last-child, .shared-dots .shared-dot:nth-last-child(2) { border-right: 0; }
+  .shared-chips { grid-column: 2 / -1; align-content: center; padding: 12px 16px; }
+  .shared-head { top: 0; padding: 0; font-size: 13px; text-align: left; }
+  .shared-head > * { padding: 12px 16px; }
+  .shared-head-title { display: block; color: #1f1f1f; }
+  .shared-excluded { display: block; }
+  .shared-dots li { border-bottom-color: var(--color-border); }
+  .shared-dots .shared-name { padding-block: 9px; }
+  .shared-dots .shared-dot { padding: 8px 16px; text-align: left; }
+  .shared-matrix:not(.is-open) .shared-dots li:nth-child(n+7) { display: grid; }
+  .shared-matrix:not(.is-open) .shared-dots li:nth-child(n+11) { display: none; }
+  .shared-toggle { padding: 0 16px; }
+  .count-narrow { display: none; }
+  .count-wide { display: inline; }
+  .shared-note { margin: 10px 16px 14px; }
+  .routine-full-list { border-top: 1px solid var(--color-border); }
+  .routine-full-list[open] > .routine-open-row, .routine-full-list[open] > .routine-narrow-legend { border-bottom: 0; }
+  .routine-full-list .routine-ingredients-grid { border-top: 1px solid var(--color-border); }
+  .routine-brief + .routine-matrix-scroll { margin-top: 16px; }
+  .routine-matrix .routine-matrix-tags > tr > td { position: relative; } /* 숨은 글씨(.sr-only) 기준 위치 */
+  .routine-matrix .routine-matrix-tags > .routine-matrix-function { display: grid; }
+  .routine-matrix-rowlabel { display: block; padding: 16px; border-right: 1px solid var(--color-border); background: #faf9fc; font-size: 13px; font-weight: 700; }
+  .routine-matrix .routine-matrix-tags > tr > *, .routine-matrix .routine-matrix-ingredient-only > * { display: block; padding: 16px; border-right: 1px solid var(--color-border); }
+  .routine-matrix .routine-matrix-ingredient-only > td::before { content: none; }
+  .routine-matrix-product, .routine-ingredients-product { padding: 16px; border-right: 1px solid var(--color-border); border-bottom: 0; }
+  .routine-matrix .routine-matrix-ingredient-only > :last-child, .routine-matrix-product:last-child, .routine-ingredients-product:last-child { border-right: 0; }
+  .routine-matrix-product .product-card { flex-direction: column; align-items: flex-start; margin-top: 16px; }
+  .routine-matrix-product .product-img { width: 72px; height: 72px; }
+  .routine-matrix-product .product-info { width: 100%; }
+  .routine-ingredients-fold[open] { padding-bottom: 0; }
+  .routine-ingredients-fold > summary { min-height: 0; margin-bottom: 10px; pointer-events: none; }
+  .routine-ingredients-fold > summary::after, .routine-ingredients-fold[open] > summary::after { content: none; }
+}

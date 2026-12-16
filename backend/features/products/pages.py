@@ -158,6 +158,13 @@ def search_page(
     context["synonym_chips"] = synonym_chips
     context["synonym_chips_count"] = len(synonym_chips)
 
+    # S-02-1 ③: 무엇을 바꾸는 중인지 화면 위에 보여 준다 (고른 루틴·단계의 지금 제품)
+    if purpose == "replace":
+        routines = vanity_service.get_vanity(db, user_id)["routines"]
+        selected = next((r for r in routines if r["routine_type"] == routine_type), None)
+        step = next((s for s in selected["steps"] if s["category"] == category), None) if selected else None
+        context["current_product"] = step["product"] if step else None
+
     if purpose == "compare":
         base = service.get_summaries(db, [base_product_id]) if base_product_id else []
         context["base_product"] = base[0] if base else None
