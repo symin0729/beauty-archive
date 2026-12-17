@@ -1,4 +1,4 @@
-{# S-00-H 홈 화면: 제품 탐색 및 발견, 검색 진입점, 카테고리별 탐색, 등록된 제품 목록 #}
+{# S-00-H 홈 화면: 기획안 08번에 맞춘 3개 핵심 카드 구조 (제품 비교 / 메인 루틴 or 등록 / 오늘의 다이어리) #}
 {% extends "base.html" %}
 {% import "common/_macros.html" as ui %}
 {% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'home' %}
@@ -6,781 +6,199 @@
 {% block title %}홈 — Beauty Archive{% endblock %}
 {% block page_title %}홈{% endblock %}
 {% block content %}
-<div class="home-container">
-  {# 1. 중앙 통합 검색창 #}
-  <section class="home-search-section" aria-label="제품 및 성분 검색">
-    <form method="get" action="/search" class="home-search-form" id="home-search-form" autocomplete="off">
-      <input type="hidden" name="purpose" value="explore">
-      <div class="home-search-box-container">
-        <div class="home-search-box integrated-search-field">
-          <label for="home-search-input" class="sr-only">제품명, 브랜드, 성분을 검색해 보세요</label>
-          <button type="submit" class="home-search-submit-btn btn-search-action btn-search-leading" aria-label="검색" title="검색">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#356AE6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="10.5" cy="10.5" r="6.5"/>
-              <line x1="15.5" y1="15.5" x2="20.5" y2="20.5"/>
-            </svg>
-          </button>
-          <input 
-            id="home-search-input" 
-            name="q" 
-            type="search" 
-            placeholder="브랜드·제품명 또는 성분 검색" 
-            autocomplete="off"
-            aria-autocomplete="list"
-            aria-controls="home-suggestions-panel"
-            aria-expanded="false"
-            class="search-input-field"
-          >
-          <button type="button" id="home-search-clear" class="btn-search-action btn-search-clear hidden" aria-label="검색어 지우기" title="검색어 지우기">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-          </button>
-        </div>
+<div class="home-container home-v2-container">
+  {# 홈 핵심 카드 섹션 (기획안 08번 2.1 홈 화면 구조) #}
+  <div class="home-cards-wrapper">
 
-        {# 실시간 등록 제품 검색 결과 드롭다운 패널 #}
-        <div id="home-suggestions-panel" class="search-suggestions-panel" role="region" aria-label="검색 결과" hidden>
-          <ul id="home-suggestions-list" class="suggestions-list" role="listbox" aria-label="제품 검색 목록"></ul>
-          <div id="home-suggestions-empty" class="suggestions-empty" hidden>
-            <span>일치하는 등록 제품이 없어요.</span>
+    {# 카드 1: 상단 스마트 비교 히어로 배너 (다크 네이비 / 스마트 컴페어) #}
+    <section class="home-smart-compare-hero" aria-label="제품 비교 시작하기">
+      <div class="hero-body-row">
+        <div class="hero-text-wrap">
+          <h2 class="hero-main-heading">사기 전에<br>내 제품과 비교해 보세요.</h2>
+          <p class="hero-sub-desc">내 화장대 제품과 성분·기능성을 한눈에 비교해요.</p>
+        </div>
+        <div class="hero-character-wrap" aria-hidden="true">
+          <div class="hero-character-circle">
+            <div class="hero-char-eyes">
+              <span class="char-eye"></span>
+              <span class="char-eye"></span>
+            </div>
+            <div class="hero-char-blush blush-left"></div>
+            <div class="hero-char-blush blush-right"></div>
           </div>
+          <div class="hero-sparkle-star">✦</div>
         </div>
       </div>
-    </form>
-  </section>
-
-  {# 2. 메인 배너 캐러셀 (4대 핵심 주제) #}
-  <section class="home-banner-section" aria-label="주요 서비스 배너">
-    <div class="home-carousel" role="region" aria-roledescription="carousel" aria-label="주요 서비스 둘러보기">
-      <div class="home-carousel-viewport">
-        <div class="home-carousel-track" id="home-banner-track">
-        {# 슬라이드 1: 제품 탐색 #}
-        <article class="home-carousel-slide is-active" role="group" aria-roledescription="slide" aria-label="1 / 4: 제품 탐색">
-          <div class="home-banner-card banner-theme-product">
-            <div class="home-banner-content">
-              <h2 class="home-banner-title">다양한 뷰티 제품을<br>한곳에서 발견하다</h2>
-              <p class="home-banner-desc">제품 정보부터 전성분까지 편리하게 탐색해 보세요.</p>
-              <a href="/search?purpose=explore" class="home-banner-cta">제품 둘러보기</a>
-            </div>
-            <div class="home-banner-graphic" aria-hidden="true">
-              <svg viewBox="0 0 140 130" fill="none" class="banner-svg-art">
-                <rect x="22" y="32" width="38" height="74" rx="12" stroke="#356AE6" stroke-width="2.2" fill="#FFFFFF"/>
-                <path d="M33 32V24C33 21.8 34.8 20 37 20H45C47.2 20 49 21.8 49 24V32" stroke="#356AE6" stroke-width="2.2" fill="#EEF2FA"/>
-                <line x1="32" y1="56" x2="50" y2="56" stroke="#769FE5" stroke-width="2" stroke-linecap="round"/>
-                <line x1="32" y1="64" x2="44" y2="64" stroke="#769FE5" stroke-width="2" stroke-linecap="round"/>
-                <rect x="70" y="52" width="46" height="42" rx="10" stroke="#766691" stroke-width="2" fill="#FFFFFF"/>
-                <path d="M72 52V45C72 42.8 73.8 41 76 41H110C112.2 41 114 42.8 114 45V52" stroke="#766691" stroke-width="2" fill="#F4EDF8"/>
-                <circle cx="94" cy="28" r="10" stroke="#356AE6" stroke-width="2.2" fill="#FFFFFF"/>
-                <line x1="102" y1="36" x2="114" y2="48" stroke="#356AE6" stroke-width="2.5" stroke-linecap="round"/>
-              </svg>
-            </div>
-          </div>
-        </article>
-
-        {# 슬라이드 2: 성분 아카이브 #}
-        <article class="home-carousel-slide" role="group" aria-roledescription="slide" aria-label="2 / 4: 성분 아카이브" aria-hidden="true">
-          <div class="home-banner-card banner-theme-archive">
-            <div class="home-banner-content">
-              <h2 class="home-banner-title">화장품 속 성분을<br>더 자세히 알아보다</h2>
-              <p class="home-banner-desc">궁금했던 성분의 정보와 표기 내용을 확인해 보세요.</p>
-              <a href="#home-archive" class="home-banner-cta">성분 아카이브 보기</a>
-            </div>
-            <div class="home-banner-graphic" aria-hidden="true">
-              <svg viewBox="0 0 140 130" fill="none" class="banner-svg-art">
-                <rect x="25" y="18" width="90" height="96" rx="20" fill="#FFFFFF" stroke="#E5E8EF" stroke-width="1.5"/>
-                <polygon points="70,32 94,46 94,74 70,88 46,74 46,46" stroke="#356AE6" stroke-width="2.2" fill="none"/>
-                <circle cx="70" cy="60" r="6" stroke="#769FE5" stroke-width="2" fill="#FFFFFF"/>
-                <circle cx="70" cy="32" r="3.5" fill="#356AE6"/>
-                <circle cx="94" cy="74" r="3.5" fill="#766691"/>
-                <circle cx="46" cy="74" r="3.5" fill="#769FE5"/>
-                <line x1="42" y1="100" x2="80" y2="100" stroke="#356AE6" stroke-width="3" stroke-linecap="round"/>
-                <line x1="42" y1="107" x2="98" y2="107" stroke="#E5E8EF" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-            </div>
-          </div>
-        </article>
-
-        {# 슬라이드 3: 제품 비교 #}
-        <article class="home-carousel-slide" role="group" aria-roledescription="slide" aria-label="3 / 4: 제품 비교" aria-hidden="true">
-          <div class="home-banner-card banner-theme-compare">
-            <div class="home-banner-content">
-              <h2 class="home-banner-title">궁금했던 제품을<br>나란히 비교하다</h2>
-              <p class="home-banner-desc">제품의 전성분과 기능성 정보를 한눈에 확인해 보세요.</p>
-              <a href="/analysis?tab=compare" class="home-banner-cta">제품 비교하기</a>
-            </div>
-            <div class="home-banner-graphic" aria-hidden="true">
-              <svg viewBox="0 0 140 130" fill="none" class="banner-svg-art">
-                <rect x="18" y="26" width="38" height="84" rx="10" stroke="#356AE6" stroke-width="2" fill="#FFFFFF"/>
-                <rect x="28" y="18" width="18" height="10" rx="3" fill="#356AE6"/>
-                <line x1="26" y1="46" x2="48" y2="46" stroke="#769FE5" stroke-width="1.8" stroke-linecap="round"/>
-                <line x1="26" y1="54" x2="44" y2="54" stroke="#769FE5" stroke-width="1.8" stroke-linecap="round"/>
-                <rect x="84" y="26" width="38" height="84" rx="10" stroke="#766691" stroke-width="2" fill="#FFFFFF"/>
-                <rect x="94" y="18" width="18" height="10" rx="3" fill="#766691"/>
-                <line x1="92" y1="46" x2="114" y2="46" stroke="#B4A7D6" stroke-width="1.8" stroke-linecap="round"/>
-                <line x1="92" y1="54" x2="110" y2="54" stroke="#B4A7D6" stroke-width="1.8" stroke-linecap="round"/>
-                <circle cx="70" cy="68" r="14" fill="#EEF2FA" stroke="#356AE6" stroke-width="1.5"/>
-                <path d="M65 65l3-3 3 3M71 62H65M75 71l-3 3-3-3M69 74h6" stroke="#356AE6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </div>
-          </div>
-        </article>
-
-        {# 슬라이드 4: 루틴 분석 #}
-        <article class="home-carousel-slide" role="group" aria-roledescription="slide" aria-label="4 / 4: 루틴 분석" aria-hidden="true">
-          <div class="home-banner-card banner-theme-routine">
-            <div class="home-banner-content">
-              <h2 class="home-banner-title">내가 사용하는 제품의<br>조합을 살펴보다</h2>
-              <p class="home-banner-desc">나의 스킨케어 루틴을 데이터로 확인해 보세요.</p>
-              <a href="/analysis" class="home-banner-cta">루틴 분석하기</a>
-            </div>
-            <div class="home-banner-graphic" aria-hidden="true">
-              <svg viewBox="0 0 140 130" fill="none" class="banner-svg-art">
-                <circle cx="72" cy="65" r="48" fill="#F4EDF8" opacity="0.6"/>
-                <g transform="translate(14, 30)">
-                  <rect x="4" y="16" width="20" height="42" rx="5" stroke="#9CA3AF" stroke-width="1.5" fill="#FFFFFF"/>
-                  <rect x="8" y="12" width="12" height="5" rx="1.5" fill="#D1D5DB"/>
-                  <text x="14" y="72" text-anchor="middle" font-size="10" font-weight="600" fill="#6B7280">1</text>
-                </g>
-                <g transform="translate(42, 22)">
-                  <rect x="4" y="14" width="22" height="52" rx="6" stroke="#356AE6" stroke-width="2" fill="#FFFFFF"/>
-                  <rect x="8" y="8" width="14" height="7" rx="2" fill="#356AE6"/>
-                  <text x="15" y="80" text-anchor="middle" font-size="10" font-weight="700" fill="#356AE6">2</text>
-                </g>
-                <g transform="translate(72, 24)">
-                  <rect x="4" y="14" width="22" height="48" rx="6" stroke="#766691" stroke-width="2" fill="#FFFFFF"/>
-                  <rect x="8" y="8" width="14" height="7" rx="2" fill="#766691"/>
-                  <text x="15" y="78" text-anchor="middle" font-size="10" font-weight="700" fill="#766691">3</text>
-                </g>
-                <g transform="translate(102, 34)">
-                  <rect x="4" y="14" width="18" height="34" rx="5" stroke="#9CA3AF" stroke-width="1.5" fill="#FFFFFF"/>
-                  <rect x="7" y="10" width="12" height="5" rx="1.5" fill="#D1D5DB"/>
-                  <text x="13" y="62" text-anchor="middle" font-size="10" font-weight="600" fill="#6B7280">4</text>
-                </g>
-              </svg>
-            </div>
-          </div>
-        </article>
-        </div>
+      <div class="hero-action-wrap">
+        <a href="/analysis#compare" class="btn-hero-compare">
+          <span>사기 전에 제품과 비교하기</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </a>
       </div>
+      <p class="hero-bottom-hint">보유 제품이 없어도 검색으로 바로 비교할 수 있어요</p>
+    </section>
 
-      {# 캐러셀 인디케이터 #}
-      <div class="home-carousel-controls">
-        <div class="home-carousel-dots" role="tablist" aria-label="배너 선택">
-          <button type="button" class="home-carousel-dot is-active" role="tab" aria-selected="true" aria-label="1번 슬라이드: 제품 탐색" data-slide-index="0"></button>
-          <button type="button" class="home-carousel-dot" role="tab" aria-selected="false" aria-label="2번 슬라이드: 성분 아카이브" data-slide-index="1"></button>
-          <button type="button" class="home-carousel-dot" role="tab" aria-selected="false" aria-label="3번 슬라이드: 제품 비교" data-slide-index="2"></button>
-          <button type="button" class="home-carousel-dot" role="tab" aria-selected="false" aria-label="4번 슬라이드: 루틴 분석" data-slide-index="3"></button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  {# 3. 제품 카테고리 (5종) #}
-  <section class="home-category-section" aria-label="제품 카테고리">
-    <div class="home-section-header">
-      <h2 class="home-section-title">카테고리</h2>
-      <span class="home-section-count">5종</span>
-    </div>
-    <div class="home-category-grid">
-      <a href="/search?purpose=explore&category=cleanser" class="category-card" aria-label="클렌저 카테고리">
-        <div class="category-icon-box box-cleanser">
-          <svg class="category-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-            <rect x="13" y="14" width="14" height="20" rx="4" stroke="#4A6EB5" stroke-width="1.8"/>
-            <path d="M17 14V11C17 9.89543 17.8954 9 19 9H21C22.1046 9 23 9.89543 23 11V14" stroke="#4A6EB5" stroke-width="1.8"/>
-            <path d="M20 9V6M20 6H16M20 6H24" stroke="#4A6EB5" stroke-width="1.8" stroke-linecap="round"/>
-            <rect x="18" y="18" width="4" height="6" rx="1" fill="#769FE5" opacity="0.4"/>
-          </svg>
-        </div>
-        <span class="category-label">클렌저</span>
-      </a>
-
-      <a href="/search?purpose=explore&category=toner" class="category-card" aria-label="토너 카테고리">
-        <div class="category-icon-box box-toner">
-          <svg class="category-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-            <rect x="14" y="14" width="12" height="20" rx="3" stroke="#5E63B6" stroke-width="1.8"/>
-            <path d="M16 14V10C16 9.44772 16.4477 9 17 9H23C23.5523 9 24 9.44772 24 10V14" stroke="#5E63B6" stroke-width="1.8"/>
-            <line x1="17" y1="20" x2="23" y2="20" stroke="#769FE5" stroke-width="1.5" stroke-linecap="round"/>
-            <line x1="17" y1="24" x2="21" y2="24" stroke="#769FE5" stroke-width="1.5" stroke-linecap="round"/>
-          </svg>
-        </div>
-        <span class="category-label">토너</span>
-      </a>
-
-      <a href="/search?purpose=explore&category=ampoule" class="category-card" aria-label="앰플 카테고리">
-        <div class="category-icon-box box-ampoule">
-          <svg class="category-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-            <rect x="14" y="16" width="12" height="17" rx="3" stroke="#D16D72" stroke-width="1.8"/>
-            <path d="M17 16V12H23V16" stroke="#D16D72" stroke-width="1.8"/>
-            <path d="M20 7C18.8954 7 18 7.89543 18 9V12H22V9C22 7.89543 21.1046 7 20 7Z" fill="#FFA3A1" stroke="#D16D72" stroke-width="1.5"/>
-            <rect x="17" y="21" width="6" height="7" rx="1" fill="#FFA3A1" opacity="0.45"/>
-          </svg>
-        </div>
-        <span class="category-label">앰플</span>
-      </a>
-
-      <a href="/search?purpose=explore&category=lotion%2Fcream" class="category-card" aria-label="로션 및 크림 카테고리">
-        <div class="category-icon-box box-cream">
-          <svg class="category-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-            <rect x="11" y="17" width="18" height="15" rx="4" stroke="#685888" stroke-width="1.8"/>
-            <path d="M13 17V13C13 11.8954 13.8954 11 15 11H25C26.1046 11 27 11.8954 27 13V17" stroke="#685888" stroke-width="1.8"/>
-            <line x1="11" y1="17" x2="29" y2="17" stroke="#685888" stroke-width="1.8"/>
-            <rect x="15" y="22" width="10" height="4" rx="1" fill="#766691" opacity="0.35"/>
-          </svg>
-        </div>
-        <span class="category-label">로션/크림</span>
-      </a>
-
-      <a href="/search?purpose=explore&category=suncare" class="category-card" aria-label="선케어 카테고리">
-        <div class="category-icon-box box-suncare">
-          <svg class="category-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-            <circle cx="20" cy="20" r="6" stroke="#D98A1E" stroke-width="1.8" fill="#FDE68A" fill-opacity="0.4"/>
-            <path d="M20 7V10M20 30V33M7 20H10M30 20H33M11 11L13 13M27 27L29 29M11 29L13 27M27 13L29 11" stroke="#D98A1E" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-        </div>
-        <span class="category-label">선케어</span>
-      </a>
-    </div>
-  </section>
-
-  {# 4. 제품 둘러보기 (가로 스크롤 카드) #}
-  <section class="home-products-section" aria-label="등록된 제품 둘러보기">
-    <div class="home-section-header">
-      <div class="home-section-title-wrap">
-        <h2 class="home-section-title">제품 둘러보기</h2>
-        <p class="home-section-sub">다양한 제품의 정보와 성분을 확인해 보세요.</p>
-      </div>
-      <a href="/search?purpose=explore" class="home-more-link">전체 보기</a>
-    </div>
-
-    {% if items and items|length > 0 %}
-    <div class="home-product-scroll" role="region" aria-label="제품 가로 스크롤 목록">
-      {% for p in items %}
-      <article class="home-product-card-scroll">
-        <div class="home-card-img-wrap">
-          <img 
-            class="home-card-img" 
-            src="{{ p.image_url if p.image_url else '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" 
-            alt="{{ p.product_name }}" 
-            loading="lazy"
-            onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'"
-          >
-        </div>
-        <div class="home-card-info">
-          <span class="home-card-brand">{{ p.brand }}</span>
-          <a href="/products/{{ p.product_id }}" class="home-card-title">{{ p.product_name }}</a>
-          <span class="home-card-meta">
-            {% if p.category and ui.category_name(p.category) %}{{ ui.category_name(p.category) }}{% endif %}
-            {% if p.volume %}{% if p.category %} · {% endif %}{{ p.volume }}{% endif %}
-          </span>
-          {% if p.price is defined and p.price is not none %}
-          <span class="home-card-price">{{ p.price }}원</span>
-          {% endif %}
-        </div>
-        <div class="home-card-actions">
-          {% if p.product_id in vanity_product_ids|default([]) %}
-            <span class="home-pill-in-vanity">화장대에 있어요</span>
-          {% else %}
-            <form method="post" action="/vanity/add" class="home-vanity-form">
-              <input type="hidden" name="product_id" value="{{ p.product_id }}">
-              <button type="submit" class="home-btn-add">+ 화장대에 추가</button>
-            </form>
-          {% endif %}
-        </div>
-      </article>
-      {% endfor %}
-    </div>
-    {% else %}
-    <div class="card home-intro-card">
-      <div class="home-intro-content">
-        <img src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="" class="home-intro-symbol" width="40" height="32">
-        <h3>관심 있는 화장품을 찾아보세요</h3>
-        <p class="muted">
-          상단 검색창이나 카테고리를 눌러 원하는 제품의 성분을 확인하고, 내 화장대나 제품 비교에 담아보세요.
-        </p>
-        <div class="home-intro-actions">
-          <a href="/search?purpose=explore" class="btn btn-primary">화장품 검색하기</a>
-          <a href="/search?purpose=explore&category=toner" class="btn btn-secondary">토너 카테고리 둘러보기</a>
-        </div>
-      </div>
-    </div>
-    {% endif %}
-  </section>
-
-  {# 5. 분석 기능 바로가기 (제품 비교, 루틴 분석 2개 카드) #}
-  <section class="home-analysis-shortcuts-section" aria-label="분석 기능 바로가기">
-    <div class="home-section-header">
-      <div class="home-section-title-wrap">
-        <h2 class="home-section-title">분석 기능 바로가기</h2>
-        <p class="home-section-sub">제품과 루틴을 데이터로 확인해 보세요.</p>
-      </div>
-    </div>
-    <div class="home-shortcuts-grid-2">
-      <div class="home-shortcut-card">
-        <h3 class="home-shortcut-title">제품 비교</h3>
-        <p class="home-shortcut-desc">두 제품의 성분과 정보를<br>나란히 비교해 보세요.</p>
-        <div class="home-shortcut-graphic-box box-compare" aria-hidden="true">
-          <svg class="home-shortcut-svg" viewBox="0 0 160 110" fill="none">
-            <!-- Left bottle (Brand Primary Blue #356AE6) -->
-            <rect x="26" y="30" width="32" height="54" rx="9" fill="#FFFFFF" stroke="#356AE6" stroke-width="2"/>
-            <rect x="34" y="22" width="16" height="8" rx="2.5" fill="#356AE6"/>
-            <line x1="33" y1="48" x2="51" y2="48" stroke="#769FE5" stroke-width="2" stroke-linecap="round"/>
-            <line x1="33" y1="58" x2="47" y2="58" stroke="#D1D5DB" stroke-width="1.8" stroke-linecap="round"/>
-            <line x1="33" y1="68" x2="43" y2="68" stroke="#E5E7EB" stroke-width="1.8" stroke-linecap="round"/>
-            <!-- Center exchange icon -->
-            <circle cx="80" cy="57" r="12" fill="#FFFFFF" stroke="#D3DEF5" stroke-width="1.5"/>
-            <path d="M74 53h10M81 50l3 3-3 3" stroke="#356AE6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M86 61H76M79 58l-3 3 3 3" stroke="#356AE6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <!-- Right jar (Brand Purple #766691) -->
-            <rect x="102" y="36" width="32" height="8" rx="2.5" fill="#F4EDF8" stroke="#766691" stroke-width="1.8"/>
-            <rect x="98" y="44" width="40" height="40" rx="8" fill="#FFFFFF" stroke="#766691" stroke-width="2"/>
-            <rect x="106" y="56" width="24" height="3.5" rx="1.75" fill="#766691"/>
-            <line x1="108" y1="68" x2="128" y2="68" stroke="#D1D5DB" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-        </div>
-        <a href="/analysis?tab=compare" class="home-shortcut-btn btn-compare">
-          <span>비교하러 가기</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14">
-            <path d="m9 18 6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    {# 카드 2: 메인 루틴 섹션 #}
+    <section class="home-routine-dashboard-section" aria-label="메인 루틴 밸런스">
+      <div class="routine-section-header">
+        <h3 class="routine-section-title">메인 루틴</h3>
+        <a href="/analysis" class="routine-more-link">
+          <span>루틴 분석하기</span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
           </svg>
         </a>
       </div>
 
-      <div class="home-shortcut-card">
-        <h3 class="home-shortcut-title">루틴 분석</h3>
-        <p class="home-shortcut-desc">사용 중인 스킨케어 루틴의<br>구성을 살펴보세요.</p>
-        <div class="home-shortcut-graphic-box box-routine" aria-hidden="true">
-          <svg class="home-shortcut-svg" viewBox="0 0 180 110" fill="none">
-            <!-- Dashed connecting line -->
-            <line x1="20" y1="46" x2="160" y2="46" stroke="#D1D5DB" stroke-width="1.8" stroke-dasharray="3.5 3.5"/>
-            <!-- Bottle 1 -->
-            <rect x="26" y="28" width="12" height="6" rx="2" fill="#D1D5DB"/>
-            <rect x="20" y="34" width="24" height="40" rx="7" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.8"/>
-            <text x="32" y="88" text-anchor="middle" font-size="11" font-weight="600" fill="#6B7280">1</text>
-            <!-- Bottle 2 (Brand Blue #356AE6) -->
-            <rect x="64" y="20" width="14" height="7" rx="2" fill="#356AE6"/>
-            <rect x="58" y="27" width="26" height="47" rx="8" fill="#FFFFFF" stroke="#356AE6" stroke-width="2"/>
-            <text x="71" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#356AE6">2</text>
-            <!-- Bottle 3 (Brand Purple #766691) -->
-            <rect x="102" y="20" width="14" height="7" rx="2" fill="#766691"/>
-            <rect x="96" y="27" width="26" height="47" rx="8" fill="#FFFFFF" stroke="#766691" stroke-width="2"/>
-            <text x="109" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#766691">3</text>
-            <!-- Bottle 4 -->
-            <rect x="142" y="28" width="12" height="6" rx="2" fill="#D1D5DB"/>
-            <rect x="136" y="34" width="24" height="40" rx="7" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.8"/>
-            <text x="148" y="88" text-anchor="middle" font-size="11" font-weight="600" fill="#6B7280">4</text>
-          </svg>
+      {% if has_products %}
+        {# 제품이 등록되어 있을 때: 2분할 대시보드 (좌측 5축 밸런스, 우측 조합 체크 + 주의성분) #}
+        <div class="routine-dashboard-grid">
+          {# 좌측 카드: 기능성 5축 밸런스 #}
+          <div class="routine-dash-card balance-card">
+            <div class="dash-card-badge">내 화장대 · {{ vanity_count }}개</div>
+            <h4 class="dash-card-title">기능성 5축 밸런스</h4>
+            <div class="balance-bars-list">
+              {% for key, item in functional_balance.items() %}
+              <div class="balance-bar-row">
+                <span class="bar-label">{{ item.label }}</span>
+                <div class="bar-track">
+                  <div class="bar-fill" style="width: {{ item.pct }}%;"></div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          {# 우측 열: 2개 서브 카드 #}
+          <div class="routine-dash-side-col">
+            {# 우측 상단: 조합 체크 #}
+            <div class="routine-dash-card check-card">
+              <div class="dash-card-badge badge-check">조합 체크</div>
+              <div class="check-status-main">
+                {% if overlap_count > 0 %}
+                  겹침 {{ overlap_count }}건 · 유의
+                {% else %}
+                  겹침 없음 · 양호
+                {% endif %}
+              </div>
+              <div class="check-status-sub">{{ overlap_ingredients_str }}</div>
+            </div>
+
+            {# 우측 하단: 향료/주의성분 #}
+            <div class="routine-dash-card allergen-card">
+              <div class="dash-card-badge badge-allergen">향료 · 25종 주의</div>
+              <div class="allergen-status-main">
+                {% if allergen_detected_count > 0 %}
+                  {{ allergen_detected_count }}개 제품 검출
+                {% else %}
+                  검출 성분 없음
+                {% endif %}
+              </div>
+              <div class="allergen-status-sub">
+                {{ allergen_names_sample|join(' · ') }}
+              </div>
+            </div>
+          </div>
         </div>
-        <a href="/analysis" class="home-shortcut-btn btn-routine">
-          <span>분석하러 가기</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14">
-            <path d="m9 18 6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      {% else %}
+        {# 화장대가 비어 있는 경우: 제품 등록 유도 카드 #}
+        <div class="home-hub-card home-register-card" style="margin-top: 4px;">
+          <div class="hub-card-body">
+            <div class="hub-card-text">
+              <span class="hub-card-badge badge-gray">화장대 비어있음</span>
+              <h2 class="hub-card-title">내 화장대에 제품을 채워보세요</h2>
+              <p class="hub-card-desc">사용 중인 스킨케어 제품을 등록하면 루틴 밸런스를 바로 분석할 수 있어요.</p>
+            </div>
+            <div class="hub-card-visual" aria-hidden="true">
+              <svg viewBox="0 0 80 80" width="64" height="64" fill="none">
+                <rect x="22" y="22" width="36" height="38" rx="8" stroke="#356AE6" stroke-width="1.8" stroke-dasharray="4 4" fill="#F8FAFC"/>
+                <line x1="40" y1="33" x2="40" y2="49" stroke="#356AE6" stroke-width="2" stroke-linecap="round"/>
+                <line x1="32" y1="41" x2="48" y2="41" stroke="#356AE6" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </div>
+          <div class="hub-card-action">
+            <a href="/search?purpose=vanity" class="btn-hub-primary">
+              <span>제품 등록하기</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </a>
+          </div>
+        </div>
+      {% endif %}
+    </section>
+
+    {# 카드 3: 오늘의 다이어리 (미니 캘린더 위젯) #}
+    <section class="home-hub-card home-calendar-card" aria-label="오늘의 다이어리">
+      <div class="calendar-card-header">
+        <div class="calendar-title-wrap">
+          <span class="calendar-badge">오늘의 다이어리</span>
+          <h2 class="calendar-month-title">{{ calendar_data.year }}년 {{ calendar_data.month }}월</h2>
+        </div>
+        <a href="/me" class="btn-calendar-today-link">
+          <span>오늘 {{ calendar_data.month }}/{{ calendar_data.today }}</span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
           </svg>
         </a>
       </div>
-    </div>
-  </section>
 
-  {# 6. 성분 아카이브 #}
-  <section class="home-archive-section" id="home-archive" aria-label="성분 아카이브">
-    <div class="home-section-header">
-      <div class="home-section-title-wrap">
-        <h2 class="home-section-title">성분 아카이브</h2>
-        <p class="home-section-sub">화장품 속 성분을 더 자세히 알아보세요.</p>
-      </div>
-      <a href="/ingredients" class="home-more-link">전체 보기</a>
-    </div>
+      <div class="calendar-widget-body">
+        <div class="calendar-weekdays-row" aria-hidden="true">
+          <span class="col-sun">일</span>
+          <span>월</span>
+          <span>화</span>
+          <span>수</span>
+          <span>목</span>
+          <span>금</span>
+          <span class="col-sat">토</span>
+        </div>
 
-    {% if featured_ingredients and featured_ingredients|length > 0 %}
-    <div class="home-archive-scroll" role="region" aria-label="추천 성분 가로 스크롤 목록">
-      {% for ing in featured_ingredients %}
-      <article class="home-archive-card">
-        <div class="home-archive-card-top">
-          {% if ing.is_functional_ingredient %}
-            <span class="home-archive-badge badge-dict">기능성 고시</span>
-          {% elif ing.allergen_name %}
-            <span class="home-archive-badge badge-label">알레르기 고시</span>
-          {% elif ing.oil_type %}
-            <span class="home-archive-badge badge-dict">오일류</span>
-          {% else %}
-            <span class="home-archive-badge badge-dict">성분 사전</span>
-          {% endif %}
-          <span class="home-status-tag">{{ ing.product_count }}개 제품</span>
-        </div>
-        <h3 class="home-archive-name">
-          <a href="/ingredients/{{ ing.ingredient_id }}" style="color: inherit; text-decoration: none;">{{ ing.standard_name }}</a>
-        </h3>
-        <p class="home-archive-desc">
-          {% if ing.english_name %}{{ ing.english_name }} · {% endif %}
-          {% if ing.is_functional_ingredient %}
-            식약처 기능성 고시 성분 정보를 확인해 보세요.
-          {% elif ing.allergen_name %}
-            식약처 고시 알레르기 유발 성분 표기 기준을 확인해 보세요.
-          {% elif ing.oil_type %}
-            오일류 원료 정의 및 배합 제품을 확인해 보세요.
-          {% else %}
-            성분 정보와 배합된 화장품 목록을 확인해 보세요.
-          {% endif %}
-        </p>
-        <div class="home-archive-action-wrap">
-          <a href="/ingredients/{{ ing.ingredient_id }}" class="home-archive-link" aria-label="{{ ing.standard_name }} 성분 상세 보기" style="width: 100%; border-top: none; padding-top: 0;">
-            <span>성분 정보 보기</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14">
-              <path d="m9 18 6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-            </svg>
-          </a>
-        </div>
-      </article>
-      {% endfor %}
-    </div>
-    {% else %}
-    <div class="card home-intro-card">
-      <div class="home-intro-content">
-        <img src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="" class="home-intro-symbol" width="40" height="32">
-        <h3>궁금한 화장품 성분을 찾아보세요</h3>
-        <p class="muted">
-          식약처 기능성 고시 성분부터 전성분 사전까지, 성분 정보와 해당 성분이 들어간 제품을 검색해 보세요.
-        </p>
-        <div class="home-intro-actions">
-          <a href="/ingredients" class="btn btn-primary">성분 사전 둘러보기</a>
+        <div class="calendar-days-grid" role="grid" aria-label="{{ calendar_data.month }}월 달력">
+          {% for week in calendar_data.weeks %}
+            <div class="calendar-week-row" role="row">
+              {% for d in week %}
+                {% if d == 0 %}
+                  <div class="calendar-day-cell is-empty" role="gridcell" aria-hidden="true"></div>
+                {% elif d == calendar_data.today %}
+                  <div class="calendar-day-cell is-today" role="gridcell" aria-label="{{ d }}일 오늘">
+                    <a href="/me" class="day-link">
+                      <span class="day-num">{{ d }}</span>
+                      <span class="today-dot" aria-hidden="true"></span>
+                    </a>
+                  </div>
+                {% else %}
+                  <div class="calendar-day-cell" role="gridcell" aria-label="{{ d }}일">
+                    <span class="day-num">{{ d }}</span>
+                  </div>
+                {% endif %}
+              {% endfor %}
+            </div>
+          {% endfor %}
         </div>
       </div>
-    </div>
-    {% endif %}
-  </section>
 
-  {# 7. 카테고리별 둘러보기 (세로형 리스트) #}
-  <section class="home-category-list-section" aria-label="카테고리별 둘러보기">
-    <div class="home-section-header">
-      <div class="home-section-title-wrap">
-        <h2 class="home-section-title">카테고리별 둘러보기</h2>
-        <p class="home-section-sub">원하는 카테고리의 전체 제품을 한눈에 탐색해 보세요.</p>
+      <div class="calendar-card-footer">
+        <div class="calendar-hint-text">
+          <span class="hint-bullet">●</span>
+          <span>오늘의 루틴 사용감과 피부 상태를 기록해 보세요.</span>
+        </div>
+        <a href="/me" class="btn-calendar-record-action">
+          <span>기록하기</span>
+        </a>
       </div>
-    </div>
-    <nav class="home-category-list" aria-label="카테고리별 전체 보기 목록">
-      <a href="/search?purpose=explore&category=cleanser" class="home-category-list-item">
-        <div class="home-category-list-left">
-          <span class="home-category-num">01</span>
-          <span class="home-category-list-name">클렌저 전체 보기</span>
-        </div>
-        <span class="home-category-arrow" aria-hidden="true">&rsaquo;</span>
-      </a>
+    </section>
 
-      <a href="/search?purpose=explore&category=toner" class="home-category-list-item">
-        <div class="home-category-list-left">
-          <span class="home-category-num">02</span>
-          <span class="home-category-list-name">토너 전체 보기</span>
-        </div>
-        <span class="home-category-arrow" aria-hidden="true">&rsaquo;</span>
-      </a>
+  </div>
 
-      <a href="/search?purpose=explore&category=ampoule" class="home-category-list-item">
-        <div class="home-category-list-left">
-          <span class="home-category-num">03</span>
-          <span class="home-category-list-name">앰플 전체 보기</span>
-        </div>
-        <span class="home-category-arrow" aria-hidden="true">&rsaquo;</span>
-      </a>
-
-      <a href="/search?purpose=explore&category=lotion%2Fcream" class="home-category-list-item">
-        <div class="home-category-list-left">
-          <span class="home-category-num">04</span>
-          <span class="home-category-list-name">로션/크림 전체 보기</span>
-        </div>
-        <span class="home-category-arrow" aria-hidden="true">&rsaquo;</span>
-      </a>
-
-      <a href="/search?purpose=explore&category=suncare" class="home-category-list-item">
-        <div class="home-category-list-left">
-          <span class="home-category-num">05</span>
-          <span class="home-category-list-name">선케어 전체 보기</span>
-        </div>
-        <span class="home-category-arrow" aria-hidden="true">&rsaquo;</span>
-      </a>
-    </nav>
-  </section>
-
-  {# 8. 서비스 안내 및 비의료 고지 푸터 #}
+  {# 서비스 안내 및 비의료 고지 푸터 #}
   <footer class="home-service-footer">
     <p class="home-footer-brand">BEAUTY ARCHIVE · 제품 정보 및 전성분 데이터 탐색 서비스</p>
     <p class="home-footer-disclaimer">정보 제공 목적이며 의학적 진단·처방을 대신하지 않아요.</p>
   </footer>
 </div>
-{% endblock %}
-
-{% block scripts %}
-<script>
-(function() {
-  // 홈 화면 메인 배너 캐러셀 (자동 롤링 및 인디케이터)
-  const carousel = document.querySelector('.home-carousel');
-  const track = document.getElementById('home-banner-track');
-  if (!carousel || !track) return;
-
-  const slides = Array.from(track.querySelectorAll('.home-carousel-slide'));
-  const dots = Array.from(carousel.querySelectorAll('.home-carousel-dot'));
-
-  if (slides.length <= 1) return;
-
-  let currentIndex = 0;
-  let timer = null;
-  const INTERVAL = 4500; // 4.5초 간격 자동 전환
-
-  // prefers-reduced-motion 확인: 모션 감소 선호 시 자동 전환 비활성화
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  function updateSlide(index) {
-    currentIndex = (index + slides.length) % slides.length;
-    track.style.transform = `translateX(-${currentIndex * 100}%)`;
-
-    slides.forEach((slide, idx) => {
-      const isActive = idx === currentIndex;
-      slide.classList.toggle('is-active', isActive);
-      slide.setAttribute('aria-hidden', isActive ? 'false' : 'true');
-    });
-
-    dots.forEach((dot, idx) => {
-      const isActive = idx === currentIndex;
-      dot.classList.toggle('is-active', isActive);
-      dot.setAttribute('aria-selected', isActive ? 'true' : 'false');
-    });
-  }
-
-  function nextSlide() {
-    updateSlide(currentIndex + 1);
-  }
-
-  function startAutoplay() {
-    if (prefersReducedMotion) return;
-    stopAutoplay();
-    timer = setInterval(nextSlide, INTERVAL);
-  }
-
-  function stopAutoplay() {
-    if (timer) {
-      clearInterval(timer);
-      timer = null;
-    }
-  }
-
-  // 인디케이터 도트 클릭
-  dots.forEach((dot) => {
-    dot.addEventListener('click', function() {
-      const idx = parseInt(this.getAttribute('data-slide-index'), 10);
-      if (!isNaN(idx)) {
-        updateSlide(idx);
-        startAutoplay();
-      }
-    });
-  });
-
-  // 호버 및 키보드 포커스 시 일시 정지 후 복귀
-  carousel.addEventListener('mouseenter', stopAutoplay);
-  carousel.addEventListener('mouseleave', startAutoplay);
-
-  carousel.addEventListener('focusin', stopAutoplay);
-  carousel.addEventListener('focusout', startAutoplay);
-
-  // 모바일 터치 스와이프 지원
-  let touchStartX = 0;
-  let touchStartY = 0;
-  let touchEndX = 0;
-  let isSwiping = false;
-
-  track.addEventListener('touchstart', (e) => {
-    touchStartX = e.touches[0].clientX;
-    touchStartY = e.touches[0].clientY;
-    isSwiping = true;
-    stopAutoplay();
-  }, { passive: true });
-
-  track.addEventListener('touchmove', (e) => {
-    if (!isSwiping) return;
-    touchEndX = e.touches[0].clientX;
-  }, { passive: true });
-
-  track.addEventListener('touchend', (e) => {
-    if (!isSwiping) return;
-    isSwiping = false;
-    const diffX = touchStartX - touchEndX;
-    const diffY = Math.abs(e.changedTouches[0].clientY - touchStartY);
-
-    // 수평 스와이프 판단 (최소 40px 이동, 수직 스크롤 오작동 방지)
-    if (Math.abs(diffX) > 40 && Math.abs(diffX) > diffY) {
-      if (diffX > 0) {
-        updateSlide(currentIndex + 1);
-      } else {
-        updateSlide(currentIndex - 1);
-      }
-    }
-    startAutoplay();
-  });
-
-  // 초기 자동 롤링 시작
-  updateSlide(0);
-  if (!prefersReducedMotion) {
-    startAutoplay();
-  }
-})();
-
-// 홈 검색창 실시간 자동완성 및 검색 페이지 연동 (HOME-03, HOME-09)
-(function() {
-  const form = document.getElementById('home-search-form');
-  const input = document.getElementById('home-search-input');
-  const panel = document.getElementById('home-suggestions-panel');
-  const list = document.getElementById('home-suggestions-list');
-  const empty = document.getElementById('home-suggestions-empty');
-  const clearButton = document.getElementById('home-search-clear');
-
-  if (!form || !input || !panel || !list) return;
-
-  let debounceTimer = null;
-  let activeIndex = -1;
-
-  function closeSuggestions() {
-    panel.hidden = true;
-    input.setAttribute('aria-expanded', 'false');
-    activeIndex = -1;
-  }
-
-  function escapeHTML(str) {
-    return (str || '').replace(/[&<>'"]/g, function (tag) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag;
-    });
-  }
-
-  function highlightMatch(text, q) {
-    if (!q) return escapeHTML(text);
-    const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`(${escapedQ})`, 'gi');
-    return escapeHTML(text).replace(regex, '<strong class="suggestion-highlight">$1</strong>');
-  }
-
-  async function fetchSuggestions(queryText) {
-    list.innerHTML = '';
-    activeIndex = -1;
-
-    try {
-      const resp = await fetch(`/api/products?q=${encodeURIComponent(queryText)}&size=6`, {
-        headers: { 'Accept': 'application/json' }
-      });
-      if (!resp.ok) throw new Error('API 응답 실패');
-      const data = await resp.json();
-      const suggestions = (data && data.items) ? data.items : [];
-
-      if (!suggestions.length) {
-        empty.hidden = false;
-        panel.hidden = false;
-        input.setAttribute('aria-expanded', 'true');
-        return;
-      }
-
-      empty.hidden = true;
-      suggestions.forEach(function (item, idx) {
-        const li = document.createElement('li');
-        li.className = 'suggestion-item';
-        li.setAttribute('role', 'option');
-        li.setAttribute('id', `home-suggest-item-${idx}`);
-
-        const highlightedName = highlightMatch(item.product_name, queryText);
-        const highlightedBrand = highlightMatch(item.brand, queryText);
-
-        li.innerHTML = `
-          <a href="/products/${item.product_id}?back_url=${encodeURIComponent('/home')}" class="suggestion-link" style="display:flex;align-items:center;width:100%;text-decoration:none;color:inherit;gap:8px;">
-            <span class="suggestion-brand">[${highlightedBrand}]</span>
-            <span class="suggestion-name">${highlightedName}</span>
-            <svg class="suggestion-arrow" viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;color:#94A3B8;flex-shrink:0;">
-              <path d="M7 17L17 7M17 7H7M17 7V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </a>
-        `;
-        list.appendChild(li);
-      });
-      panel.hidden = false;
-      input.setAttribute('aria-expanded', 'true');
-    } catch (err) {
-      empty.hidden = false;
-      panel.hidden = false;
-      input.setAttribute('aria-expanded', 'true');
-    }
-  }
-
-  // 홈 검색창 클릭 또는 포커스 시 전용 검색 화면으로 이동 (필요 시 전용 탐색)
-  // 단, 폼 제출 시에는 action="/search?purpose=explore" 로 정상 전송됨
-  input.addEventListener('click', function () {
-    if (!input.value.trim()) {
-      window.location.href = '/search?purpose=explore';
-    }
-  });
-
-  input.addEventListener('input', function () {
-    const val = input.value.trim();
-    if (clearButton) {
-      clearButton.classList.toggle('hidden', val.length === 0);
-    }
-    if (debounceTimer) clearTimeout(debounceTimer);
-
-    if (val.length >= 1) {
-      debounceTimer = setTimeout(function () {
-        fetchSuggestions(val);
-      }, 250);
-    } else {
-      closeSuggestions();
-    }
-  });
-
-  if (clearButton) {
-    clearButton.addEventListener('click', function () {
-      input.value = '';
-      clearButton.classList.add('hidden');
-      closeSuggestions();
-      input.focus();
-    });
-  }
-
-  input.addEventListener('keydown', function (e) {
-    if (panel.hidden) return;
-    const items = list.querySelectorAll('.suggestion-item');
-    if (!items.length) return;
-
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      activeIndex = (activeIndex + 1) % items.length;
-      updateActiveSuggestion(items);
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      activeIndex = (activeIndex - 1 + items.length) % items.length;
-      updateActiveSuggestion(items);
-    } else if (e.key === 'Enter') {
-      if (activeIndex >= 0 && items[activeIndex]) {
-        e.preventDefault();
-        const link = items[activeIndex].querySelector('.suggestion-link');
-        if (link) link.click();
-      }
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      closeSuggestions();
-    }
-  });
-
-  function updateActiveSuggestion(items) {
-    items.forEach(function (el, idx) {
-      if (idx === activeIndex) {
-        el.classList.add('active');
-        el.scrollIntoView({ block: 'nearest' });
-      } else {
-        el.classList.remove('active');
-      }
-    });
-  }
-
-  document.addEventListener('pointerdown', function (e) {
-    if (!form.contains(e.target)) {
-      closeSuggestions();
-    }
-  });
-
-  form.addEventListener('submit', function () {
-    closeSuggestions();
-  });
-})();
-</script>
 {% endblock %}

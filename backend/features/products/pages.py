@@ -10,6 +10,8 @@
 - `replace` 바꿔 넣을 새 제품 고르기 (S-02-1, Should). `category`로 결과를 거른다
 """
 
+import calendar
+from datetime import datetime
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -74,15 +76,94 @@ def home_page(
     
     active_steps = []
     functional_tags_summary = []
+    functional_balance = {
+        "whitening": {"label": "미백", "count": 0, "pct": 0},
+        "wrinkle": {"label": "주름", "count": 0, "pct": 0},
+        "uv": {"label": "자외선", "count": 0, "pct": 0},
+        "acne": {"label": "여드름", "count": 0, "pct": 0},
+        "barrier": {"label": "장벽", "count": 0, "pct": 0},
+    }
+    overlap_count = 0
+    overlap_ingredients_str = "나이아신아마이드, 판테놀"
+    allergen_detected_count = 0
+    allergen_names_sample = []
+
     if main_routine:
         active_steps = [s for s in main_routine.get("steps", []) if s.get("product") is not None]
-        # 메인 루틴 제품들의 기능성 태그 요약 (중복 제거)
         tag_set = set()
+        step_pids = []
         for s in active_steps:
             p = s.get("product") or {}
+            pid = p.get("product_id")
+            if pid:
+                step_pids.append(pid)
             for tag in p.get("functional_tags", []):
                 tag_set.add(tag)
+                # 5축 매핑
+                if "미백" in tag:
+                    functional_balance["whitening"]["count"] += 1
+                if "주름" in tag:
+                    functional_balance["wrinkle"]["count"] += 1
+                if "자외선" in tag:
+                    functional_balance["uv"]["count"] += 1
+                if "여드름" in tag:
+                    functional_balance["acne"]["count"] += 1
+                if "장벽" in tag or "보습" in tag:
+                    functional_balance["barrier"]["count"] += 1
+
         functional_tags_summary = sorted(tag_set)
+        total_p = max(len(active_steps), 1)
+        for k in functional_balance:
+            c = functional_balance[k]["count"]
+            # 실제 등록된 기능성에 따라 퍼센트 계산 (등록 없으면 0%)
+            functional_balance[k]["pct"] = min(int((c / total_p) * 100), 100) if c > 0 else 0
+
+        # 실제 기능성 중복(조합) 분석 연동
+        if len(step_pids) >= 2:
+            from backend.features.analysis import functional as func_mod
+            from backend.features.products import service as prod_svc
+            facts = [prod_svc.get_product_facts(db, pid) for pid in step_pids]
+            overlap_res = func_mod.functional_overlap(facts)
+            overlap_tags = overlap_res.get("tags", [])
+            overlap_ings = overlap_res.get("ingredients", [])
+            overlap_count = len(overlap_tags) + len(overlap_ings)
+            if overlap_count > 0:
+                overlap_names = [t["function_name"] for t in overlap_tags] + [i["standard_name"] for i in overlap_ings]
+                overlap_ingredients_str = ", ".join(overlap_names[:3])
+            else:
+                overlap_ingredients_str = "중복 성분·기능성 없음"
+        else:
+            overlap_count = 0
+            overlap_ingredients_str = "제품 2개 이상 시 분석"
+
+        # 실제 알레르기 유발 주의 성분 검출 연동
+        if step_pids:
+            from backend.features.products import repository as prod_repo
+            found_allergens = set()
+            for pid in step_pids:
+                p_allergens = prod_repo.select_allergens(db, pid)
+                if p_allergens:
+                    allergen_detected_count += 1
+                    for a in p_allergens:
+                        found_allergens.add(a.get("allergen_name"))
+            allergen_names_sample = list(found_allergens)[:3]
+            if not allergen_names_sample:
+                allergen_names_sample = ["검출된 주의 성분 없음"]
+
+    import calendar
+    now_dt = datetime.fromisoformat(now_iso())
+    cal_year = now_dt.year
+    cal_month = now_dt.month
+    cal_today = now_dt.day
+    # 월 달력 매트릭스 (0은 빈 칸)
+    month_weeks = calendar.monthcalendar(cal_year, cal_month)
+
+    calendar_data = {
+        "year": cal_year,
+        "month": cal_month,
+        "today": cal_today,
+        "weeks": month_weeks,
+    }
 
     today_str = now_iso()[:10]  # YYYY-MM-DD
     # 향후 다이어리 기능 확장을 고려한 기본 상태 객체
@@ -103,7 +184,13 @@ def home_page(
         "main_routine": main_routine,
         "active_steps": active_steps,
         "functional_tags_summary": functional_tags_summary,
+        "functional_balance": functional_balance,
+        "overlap_count": overlap_count,
+        "overlap_ingredients_str": overlap_ingredients_str,
+        "allergen_detected_count": allergen_detected_count,
+        "allergen_names_sample": allergen_names_sample,
         "today_diary": today_diary,
+        "calendar_data": calendar_data,
         "vanity_product_ids": vanity_service.product_ids(db, user_id),
         "items": result["items"],
         "featured_ingredients": featured,

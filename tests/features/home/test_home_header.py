@@ -34,12 +34,8 @@ def test_home_header_layout(guest_client):
     # 4. 우측 균형용 스페이서 확인 (우측에 별도 검색/프로필 아이콘 없음)
     assert 'class="brand-strip-spacer"' in html
 
-    # 5. 통합 검색창: 좌측 블루 돋보기 아이콘 및 플레이스홀더
-    assert 'class="home-search-box integrated-search-field"' in html
-    assert 'class="home-search-submit-btn btn-search-action btn-search-leading"' in html
-    assert 'stroke="#356AE6"' in html
-    assert 'placeholder="브랜드·제품명 또는 성분 검색"' in html
-    assert 'name="purpose" value="explore"' in html
+    # 5. 홈 화면 검색창은 탐색 탭(/explore)으로 완전히 분리되어 홈 헤더/본문에서 제거됨
+    assert 'class="home-search-box integrated-search-field"' not in html
 
     # 6. CSS 내 워드마크 가시성, 햄버거 아이콘 20px 사양, 상단 브랜드 스트립 하단 구분선 제거(border-bottom: none) 검증
     from pathlib import Path
@@ -107,7 +103,7 @@ from sqlalchemy import text
 
 
 def test_home_content_card_image_badge(guest_client, db_session):
-    """홈 제품 카드가 검색 결과와 같은 텍스트 구조를 사용하는지 확인한다."""
+    """탐색 제품 카드가 올바른 텍스트 구조를 사용하는지 확인한다."""
     with db_session() as db:
         db.execute(text(
             "INSERT INTO evidence_source (source_id, source_name, source_url, source_type, accessed_at) VALUES "
@@ -119,16 +115,6 @@ def test_home_content_card_image_badge(guest_client, db_session):
             "VALUES (8, 'G8', '독도 토너', '라운드랩', 'toner', '정제수', 'not_registered', NULL, 'verified', 4, '2026-12-10', '200ml', 16900, 'https://example.com/tokdo.jpg')"
         ))
         db.commit()
-
-    response = guest_client.get("/home")
-    assert response.status_code == 200
-    html = response.text
-
-    assert 'class="home-card-img-wrap"' in html
-    assert 'class="home-card-meta"' in html
-    assert '16900원' in html
-    assert '+ 화장대에 추가' in html
-    assert 'class="home-card-img-badge"' not in html
 
     search_res = guest_client.get("/search?purpose=explore&q=독도")
     assert search_res.status_code == 200
