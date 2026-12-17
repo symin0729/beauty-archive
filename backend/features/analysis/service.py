@@ -171,17 +171,27 @@ def _verified_tags(db: Session, facts: list[dict]) -> set[tuple[int, str]] | Non
     return repository.select_verified_claims(db, [f["product"]["product_id"] for f in facts])
 
 
+def _extract_tag_name(item: dict | str) -> str:
+    if isinstance(item, dict):
+        return item.get("function_name") or item.get("function_id") or ""
+    return str(item)
+
+
 def build_routine_summary(routine_report: dict) -> dict:
     """2.6 루틴 분석 결과 상단 요약 3줄 생성."""
     functional = routine_report.get("functional_overlap") or {}
-    overlap_tags = functional.get("items") or []
-    single_tags = functional.get("single_items") or []
-    all_routine_tags = sorted(set(overlap_tags + single_tags))
+    raw_overlap_tags = functional.get("items") or []
+    raw_single_tags = functional.get("single_items") or []
+
+    overlap_tag_names = [_extract_tag_name(t) for t in raw_overlap_tags if _extract_tag_name(t)]
+    single_tag_names = [_extract_tag_name(t) for t in raw_single_tags if _extract_tag_name(t)]
+
+    all_routine_tags = sorted(set(overlap_tag_names + single_tag_names))
     missing = routine_report.get("missing") or []
 
     # 1. 겹치는 것
-    if overlap_tags:
-        overlap_str = ", ".join(overlap_tags)
+    if overlap_tag_names:
+        overlap_str = ", ".join(sorted(set(overlap_tag_names)))
         line_overlap = f"{overlap_str} 기능성이 2개 이상 제품에 겹쳐 있어요."
     else:
         line_overlap = "기능성 성분이나 효능이 겹치는 제품은 없어요."
@@ -211,14 +221,19 @@ def build_replace_summary(before_report: dict, after_report: dict) -> dict:
     b_func = before_report.get("functional_overlap") or {}
     a_func = after_report.get("functional_overlap") or {}
 
-    b_all = set((b_func.get("items") or []) + (b_func.get("single_items") or []))
-    a_all = set((a_func.get("items") or []) + (a_func.get("single_items") or []))
+    b_overlap = [_extract_tag_name(t) for t in (b_func.get("items") or []) if _extract_tag_name(t)]
+    b_single = [_extract_tag_name(t) for t in (b_func.get("single_items") or []) if _extract_tag_name(t)]
+    b_all = set(b_overlap + b_single)
+
+    a_overlap = [_extract_tag_name(t) for t in (a_func.get("items") or []) if _extract_tag_name(t)]
+    a_single = [_extract_tag_name(t) for t in (a_func.get("single_items") or []) if _extract_tag_name(t)]
+    a_all = set(a_overlap + a_single)
 
     added_tags = sorted(a_all - b_all)
     removed_tags = sorted(b_all - a_all)
 
-    b_overlap_cnt = len(b_func.get("items") or [])
-    a_overlap_cnt = len(a_func.get("items") or [])
+    b_overlap_cnt = len(b_overlap)
+    a_overlap_cnt = len(a_overlap)
 
     line_added = f"새로 생기는 기능성: {', '.join(added_tags)}" if added_tags else "새로 추가되는 기능성은 없어요."
     line_removed = f"빠지는 기능성: {', '.join(removed_tags)}" if removed_tags else "이번 교체로 빠지는 기능성은 없어요."

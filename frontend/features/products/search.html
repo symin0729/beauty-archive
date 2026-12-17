@@ -124,10 +124,10 @@
     {% endif %}
     {% if slot_routine %}<p class="notice-box">{{ slot_name }}{% if category %}의 {{ CATEGORY_LABELS[category] }} 칸{% endif %}에 넣을 제품을 골라 주세요.</p>{% endif %}
     <div id="search-results">
-      {% if q or category %}
+      {% if q or category or (purpose == 'explore' and items) %}
         <div class="section-heading search-results-heading" style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; margin-bottom: 10px;">
           <div style="display: flex; align-items: baseline; gap: 6px;">
-            <h3 style="font-size: 15px; font-weight: 700; color: #111827; margin: 0;">검색 결과</h3>
+            <h3 style="font-size: 15px; font-weight: 700; color: #111827; margin: 0;">{% if q or category %}검색 결과{% else %}추천 둘러보기{% endif %}</h3>
             <span class="muted search-results-count" role="status" style="font-size: 15px; font-weight: 700; color: #2563EB;">{{ total }}개</span>
           </div>
           <span style="font-size: 11px; color: #9CA3AF; font-weight: 400;">전성분 데이터 기준</span>
@@ -224,7 +224,7 @@
         {% endif %}
 
         <div class="product-list product-grid" id="product-grid">
-          {% for p in items if q or category %}
+          {% for p in items if q or category or (purpose == 'explore' and items) %}
           <article class="card search-result">
             <div class="grid-card-img-wrap">
               <a href="/products/{{ p.product_id }}{% if current_url %}?back_url={{ current_url|urlencode }}{% endif %}" aria-label="{{ p.product_name }} 상세 보기" class="grid-card-img-link" data-detail-link>
