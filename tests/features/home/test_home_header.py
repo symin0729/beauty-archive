@@ -156,7 +156,7 @@ def test_bottom_navigation_spec(guest_client):
 
     assert '<nav class="bottom-tab' in html
     assert 'href="/home" class="tab-item active" aria-current="page"' in html
-    assert 'href="/search?purpose=explore" class="tab-item' in html
+    assert 'href="/explore" class="tab-item' in html
     assert 'href="/vanity" class="tab-item' in html
     assert 'href="/analysis" class="tab-item' in html
     assert 'href="/me" class="tab-item' in html
