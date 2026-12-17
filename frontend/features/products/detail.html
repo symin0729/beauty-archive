@@ -29,8 +29,9 @@
       </div>
     </div>
 
-    {# 액션 버튼 (화장대 추가 / 비교 담기) (추가-01~03) #}
+    {# 액션 버튼 (추가-01~03). 08 개편안 2.5: [이 제품으로 비교하기]가 주 버튼(위), 화장대 추가는 보조(아래) #}
     <div class="product-detail-actions" id="detail-actions-wrap">
+      <a href="/search?purpose=compare&base_product_id={{ p.product_id }}" class="btn btn-primary btn-block btn-detail-compare">이 제품으로 비교하기</a>
       <div class="detail-vanity-slot" id="detail-vanity-slot" data-product-id="{{ p.product_id }}">
         {% if in_vanity %}
           <div class="vanity-registered-group" style="display: flex; gap: 8px; width: 100%;">
@@ -40,11 +41,10 @@
         {% else %}
           <form method="post" action="/vanity/add" class="product-detail-add-form" id="detail-vanity-form">
             <input type="hidden" name="product_id" value="{{ p.product_id }}">
-            <button type="submit" class="btn btn-primary btn-block" data-add-to-vanity data-product-id="{{ p.product_id }}">+ 내 화장대에 추가</button>
+            <button type="submit" class="btn btn-secondary btn-block" data-add-to-vanity data-product-id="{{ p.product_id }}">+ 내 화장대에 추가</button>
           </form>
         {% endif %}
       </div>
-      <a href="/search?purpose=compare&base_product_id={{ p.product_id }}" class="btn btn-secondary btn-block">이 제품으로 비교하기</a>
     </div>
   </section>
 
@@ -392,7 +392,7 @@
     vanitySlot.innerHTML = `
       <form method="post" action="/vanity/add" class="product-detail-add-form" id="detail-vanity-form">
         <input type="hidden" name="product_id" value="${productId}">
-        <button type="submit" class="btn btn-primary btn-block" data-add-to-vanity data-product-id="${productId}">+ 내 화장대에 추가</button>
+        <button type="submit" class="btn btn-secondary btn-block" data-add-to-vanity data-product-id="${productId}">+ 내 화장대에 추가</button>
       </form>
     `;
   }
