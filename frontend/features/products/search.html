@@ -2,12 +2,12 @@
 {% extends "base.html" %}
 {% import "common/_macros.html" as ui %}
 {% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'explore' if purpose == 'explore' else ('compare' if purpose == 'compare' else 'vanity') %}
-{% set back_url = '/home' if purpose == 'explore' else ('/replace?routine_type=' ~ (routine_type or 'main') if purpose == 'replace' else '/vanity') %}
+{% set back_url = '/search?purpose=explore' if purpose == 'explore' else ('/replace?routine_type=' ~ (routine_type or 'main') if purpose == 'replace' else '/vanity') %}
 {% set has_bottom_action = purpose == 'compare' %}
-{% set is_root_page = purpose == 'compare' %}{% if is_root_page %}{% set back_url = none %}{% endif %}
+{% set is_root_page = purpose == 'compare' or (purpose == 'explore' and not q and not category) %}{% if is_root_page %}{% set back_url = none %}{% endif %}
 {% block title %}{{ '탐색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }} — Beauty Archive{% endblock %}
 {% block page_title %}{{ '탐색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }}{% endblock %}
-{% block head %}{% if purpose == 'replace' %}<link rel="stylesheet" href="{{ url_for('static', path='css/replace.css') }}?v=20261216-2">{% endif %}{% endblock %}
+{% block head %}{% if purpose == 'explore' %}<style>/* 탐색 검색 결과 카테고리 탭: 전체+5종이 한 줄에 들어가게 (08 개편안 2.2) */ .explore-category-tabs .routine-tab { flex: 1 1 auto; min-width: 0; padding: 0 4px; }</style>{% endif %}{% if purpose == 'replace' %}<link rel="stylesheet" href="{{ url_for('static', path='css/replace.css') }}?v=20261216-2">{% endif %}{% endblock %}
 {# 내 화장대 빈 루틴 칸의 [제품 추가]로 왔을 때(?routine=main|sub1|sub2): 고른 제품을 화장대에 넣으면서 그 루틴 칸에도 바로 넣는다. #}
 {% set slot_routine = request.query_params.get('routine') if purpose == 'vanity' and request.query_params.get('routine') in ['main', 'sub1', 'sub2'] else none %}
 {% set slot_name = {'main':'메인 루틴','sub1':'서브 루틴 1','sub2':'서브 루틴 2'}[slot_routine] if slot_routine else '' %}
@@ -117,6 +117,10 @@
     {% if purpose == 'vanity' and not slot_routine %}
     {# 화장대에 추가: 카테고리별로 나눠 보기 (검색창은 위에 그대로) #}
     <nav class="routine-tabs vanity-category-tabs" aria-label="카테고리로 보기">{% for code, label in CATEGORY_LABELS.items() %}<a class="routine-tab {{ 'active' if category == code else '' }}" href="/search?purpose=vanity&amp;category={{ code|urlencode }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}"{% if category == code %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+    {% endif %}
+    {% if purpose == 'explore' and (q or category) %}
+    {# 탐색 검색 결과: 카테고리로 나눠 보기 (전체 + 5종 탭 한 줄) #}
+    <nav class="routine-tabs vanity-category-tabs explore-category-tabs" aria-label="카테고리로 보기"><a class="routine-tab {{ '' if category else 'active' }}" href="/search?purpose=explore{% if q %}&amp;q={{ q|urlencode }}{% endif %}"{% if not category %} aria-current="page"{% endif %}>전체</a>{% for code, label in CATEGORY_LABELS.items() %}<a class="routine-tab {{ 'active' if category == code else '' }}" href="/search?purpose=explore&amp;category={{ code|urlencode }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}"{% if category == code %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
     {% endif %}
     {% if slot_routine %}<p class="notice-box">{{ slot_name }}{% if category %}의 {{ CATEGORY_LABELS[category] }} 칸{% endif %}에 넣을 제품을 골라 주세요.</p>{% endif %}
     <div id="search-results">
@@ -296,6 +300,43 @@
         <div class="pagination" aria-label="검색 결과 페이지">
           {% if page|default(1) > 1 %}<a class="btn btn-secondary" href="{{ request.url.include_query_params(page=page-1) }}">← 이전 제품 보기</a>{% endif %}
           {% if has_more %}<a class="btn btn-secondary next-page" href="{{ next_page_url }}{% if slot_routine %}&amp;routine={{ slot_routine }}{% endif %}">다음 제품 보기 →</a>{% endif %}
+        </div>
+      {% elif purpose == 'explore' %}
+        {# 탐색 탭 첫 화면 (화면설계서 8-6, 08 개편안 2.2): 검색창 아래에 성분 아카이브(짧은 가로 줄) + 제품 둘러보기만 #}
+        <div class="home-container explore-home" id="search-view-explore" style="margin-top: 14px;">
+          {# 1. 성분 아카이브: 홈과 같은 카드 모양 (아래 스크립트가 API 4-23 기능성 고시 성분 4개로 채움). 카드·전체 보기 연결은 홈과 같음 #}
+          <section class="home-archive-section" id="explore-archive" aria-label="성분 아카이브">
+            <div class="home-section-header">
+              <div class="home-section-title-wrap">
+                <h2 class="home-section-title">성분 아카이브</h2>
+                <p class="home-section-sub">화장품 속 성분을 더 자세히 알아보세요.</p>
+              </div>
+              <a href="/ingredients" class="home-more-link">전체 보기</a>
+            </div>
+            <div class="home-archive-scroll" id="explore-archive-scroll" role="region" aria-label="성분 가로 스크롤 목록"></div>
+            <div class="card home-intro-card" id="explore-archive-empty" hidden>
+              <div class="home-intro-content">
+                <img src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="" class="home-intro-symbol" width="40" height="32">
+                <h3>궁금한 화장품 성분을 찾아보세요</h3>
+                <p class="muted">식약처 기능성 고시 성분부터 전성분 사전까지, 성분 정보와 해당 성분이 들어간 제품을 검색해 보세요.</p>
+                <div class="home-intro-actions">
+                  <a href="/ingredients" class="btn btn-primary">성분 사전 둘러보기</a>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {# 2. 제품 둘러보기: 카테고리를 돌아가며, 브랜드당 최대 2개 (아래 스크립트가 API 4-1로 채움) #}
+          <section class="home-products-section explore-browse-section" aria-label="제품 둘러보기">
+            <div class="home-section-header">
+              <div class="home-section-title-wrap">
+                <h2 class="home-section-title">제품 둘러보기</h2>
+                <p class="home-section-sub">카테고리별로 골고루, 브랜드당 최대 2개씩 보여 드려요.</p>
+              </div>
+            </div>
+            <p class="muted explore-browse-status" id="explore-browse-status" role="status">제품을 불러오는 중이에요.</p>
+            <div class="product-list product-grid" id="explore-browse-grid"></div>
+          </section>
         </div>
       {% else %}
         {# 전용 검색 화면 초기 상태 (최근 검색어 + 인기 성분 / 인기 제품 실시간 랭킹) #}
@@ -488,6 +529,185 @@
 {% endblock %}
 
 {% block scripts %}
+{% if purpose == 'explore' and not q and not category %}
+<script>
+  // 탐색 첫 화면 "제품 둘러보기"·"성분 아카이브" (08 개편안 2.2): 한 브랜드(AHC 등)가 앞에 몰리지 않게
+  // 둘러보기: 카테고리마다 앞 50개를 받아(API 4-1) 브랜드당 최대 2개만 남기고, 카테고리를 돌아가며 하나씩 24개를 고른다.
+  (function () {
+    const grid = document.getElementById('explore-browse-grid');
+    const status = document.getElementById('explore-browse-status');
+    if (!grid) return;
+    const CATEGORIES = {{ CATEGORY_LABELS|tojson }};
+    const CATEGORY_ORDER = {{ CATEGORY_LABELS.keys()|list|tojson }}; // tojson은 이름순으로 바꾸므로 순서는 따로 (클렌저→선케어)
+    const OWNED = new Set(({{ (vanity_product_ids|default([]))|list|tojson }}).map(String));
+    const PER_BRAND = 2;
+    const TOTAL = 24;
+    const FALLBACK_IMG = '/static/img/brand/symbol/beauty-archive_symbol.svg';
+    const BACK = encodeURIComponent('/search?purpose=explore');
+
+    function load(code) {
+      const params = new URLSearchParams({ category: code, size: '50' });
+      return fetch('/api/products?' + params.toString(), { headers: { 'Accept': 'application/json' } })
+        .then(function (res) { return res.ok ? res.json() : { items: [] }; })
+        .catch(function () { return { items: [] }; });
+    }
+
+    function pick(results) {
+      const queues = results.map(function (data) { return (data.items || []).slice(); });
+      const perBrand = {};
+      const picked = [];
+      let moved = true;
+      while (picked.length < TOTAL && moved) {
+        moved = false;
+        for (const queue of queues) {
+          while (queue.length) {
+            const p = queue.shift();
+            const brand = p.brand || '';
+            if ((perBrand[brand] || 0) < PER_BRAND) {
+              perBrand[brand] = (perBrand[brand] || 0) + 1;
+              picked.push(p);
+              moved = true;
+              break;
+            }
+          }
+          if (picked.length >= TOTAL) break;
+        }
+      }
+      return picked;
+    }
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = text;
+      return node;
+    }
+
+    function card(p) {
+      const detailUrl = '/products/' + p.product_id + '?back_url=' + BACK;
+      const article = el('article', 'card search-result');
+
+      const imgWrap = el('div', 'grid-card-img-wrap');
+      const imgLink = el('a', 'grid-card-img-link');
+      imgLink.href = detailUrl;
+      imgLink.setAttribute('aria-label', p.product_name + ' 상세 보기');
+      const img = el('img', 'grid-card-img');
+      img.src = p.image_url || FALLBACK_IMG;
+      img.alt = p.product_name;
+      img.loading = 'lazy';
+      img.onerror = function () { this.onerror = null; this.src = FALLBACK_IMG; };
+      imgLink.appendChild(img);
+      imgWrap.appendChild(imgLink);
+
+      const content = el('div', 'grid-card-content');
+      content.appendChild(el('div', 'grid-card-brand', p.brand));
+      const nameLink = el('a', 'grid-card-name-link');
+      nameLink.href = detailUrl;
+      nameLink.appendChild(el('h4', 'grid-card-name', p.product_name));
+      content.appendChild(nameLink);
+      const meta = el('div', 'grid-card-meta');
+      meta.appendChild(el('span', '', CATEGORIES[p.category] || ''));
+      if (p.volume) meta.appendChild(el('span', '', ' · ' + p.volume));
+      content.appendChild(meta);
+      if (p.price !== undefined && p.price !== null) content.appendChild(el('div', 'grid-card-price', p.price + '원'));
+
+      const footer = el('div', 'card-footer grid-card-action');
+      if (OWNED.has(String(p.product_id))) {
+        footer.appendChild(el('span', 'pill pill-in-vanity', '화장대에 있어요'));
+      } else {
+        // 검색 결과 카드와 같은 버튼: 아래 공통 스크립트([data-add-to-vanity])가 제자리에서 저장하고 토스트를 띄운다
+        const add = el('button', 'btn btn-secondary btn-sm btn-compact-add', '+ 화장대에 추가');
+        add.type = 'button';
+        add.setAttribute('data-add-to-vanity', '');
+        add.setAttribute('data-product-id', String(p.product_id));
+        footer.appendChild(add);
+      }
+
+      article.appendChild(imgWrap);
+      article.appendChild(content);
+      article.appendChild(footer);
+      return article;
+    }
+
+    // 성분 아카이브 카드 (홈 "성분 아카이브"와 같은 모양·같은 성분: 기능성 고시 성분 중 많은 제품에 든 순서 4개)
+    (function () {
+      const scroll = document.getElementById('explore-archive-scroll');
+      const empty = document.getElementById('explore-archive-empty');
+      if (!scroll) return;
+      function badge(ing) {
+        if (ing.is_functional_ingredient) return ['badge-dict', '기능성 고시', '식약처 기능성 고시 성분 정보를 확인해 보세요.'];
+        if (ing.allergen_name) return ['badge-label', '알레르기 고시', '식약처 고시 알레르기 유발 성분 표기 기준을 확인해 보세요.'];
+        if (ing.oil_type) return ['badge-dict', '오일류', '오일류 원료 정의 및 배합 제품을 확인해 보세요.'];
+        return ['badge-dict', '성분 사전', '성분 정보와 배합된 화장품 목록을 확인해 보세요.'];
+      }
+      function ingCard(ing) {
+        const b = badge(ing);
+        const url = '/ingredients/' + ing.ingredient_id;
+        const article = el('article', 'home-archive-card');
+        const top = el('div', 'home-archive-card-top');
+        top.appendChild(el('span', 'home-archive-badge ' + b[0], b[1]));
+        top.appendChild(el('span', 'home-status-tag', ing.product_count + '개 제품'));
+        const h3 = el('h3', 'home-archive-name');
+        const nameLink = el('a', '', ing.standard_name);
+        nameLink.href = url;
+        nameLink.style.color = 'inherit';
+        nameLink.style.textDecoration = 'none';
+        h3.appendChild(nameLink);
+        const desc = el('p', 'home-archive-desc', (ing.english_name ? ing.english_name + ' · ' : '') + b[2]);
+        const wrap = el('div', 'home-archive-action-wrap');
+        const link = el('a', 'home-archive-link');
+        link.href = url;
+        link.setAttribute('aria-label', ing.standard_name + ' 성분 상세 보기');
+        link.style.cssText = 'width: 100%; border-top: none; padding-top: 0;';
+        link.appendChild(el('span', '', '성분 정보 보기'));
+        link.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14"><path d="m9 18 6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>');
+        wrap.appendChild(link);
+        article.appendChild(top);
+        article.appendChild(h3);
+        article.appendChild(desc);
+        article.appendChild(wrap);
+        return article;
+      }
+      fetch('/api/ingredients?category=functional&size=4', { headers: { 'Accept': 'application/json' } })
+        .then(function (res) { return res.ok ? res.json() : { items: [] }; })
+        .catch(function () { return { items: [] }; })
+        .then(function (data) {
+          const items = (data.items || []).filter(function (ing) { return ing.product_count > 0; });
+          if (!items.length) { scroll.hidden = true; empty.hidden = false; return; }
+          items.forEach(function (ing) { scroll.appendChild(ingCard(ing)); });
+        });
+    })();
+
+    // 검색창을 누르면(입력 전) 카테고리별로 나눠 보는 화면으로: 클렌저 탭부터, 들어가면 바로 입력할 수 있게 (J 요청 12-17)
+    const queryInput = document.getElementById('product-query');
+    if (queryInput) {
+      queryInput.addEventListener('focus', function () {
+        location.assign('/search?purpose=explore&category=' + encodeURIComponent(CATEGORY_ORDER[0]) + '&focus=1');
+      }, { once: true });
+    }
+
+    Promise.all(CATEGORY_ORDER.map(load)).then(function (results) {
+      const items = pick(results);
+      if (!items.length) {
+        status.textContent = '제품을 불러오지 못했어요. 위 카테고리를 눌러 찾아보세요.';
+        return;
+      }
+      items.forEach(function (p) { grid.appendChild(card(p)); });
+      status.textContent = '';
+      status.hidden = true;
+    });
+  })();
+</script>
+{% endif %}
+{% if purpose == 'explore' and category and not q %}
+<script>
+  // 탐색 첫 화면의 검색창을 눌러 들어왔으면(focus=1) 바로 입력할 수 있게 검색창에 커서를 둔다
+  if (new URLSearchParams(location.search).get('focus') === '1') {
+    const focusInput = document.getElementById('product-query');
+    if (focusInput) focusInput.focus();
+  }
+</script>
+{% endif %}
 <script>
   const VANITY_TOGGLE = {{ 'true' if purpose == 'vanity' else 'false' }}; // 화장대 탭에서 연 제품 찾기인지
   const addedHere = new Set(); // 이 화면에서 방금 화장대에 넣은 제품 번호
