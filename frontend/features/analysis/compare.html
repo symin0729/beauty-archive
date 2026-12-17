@@ -4,9 +4,121 @@
 {% block title %}제품 비교 — Beauty Archive{% endblock %}
 {% block page_title %}제품 비교{% endblock %}
 {% block content %}
+{# 08 개편안 2.6: 표 위 요약 3줄 (같은 것 / 다른 것 / 확인 못 한 것). 저장된 결과 값으로만 만든 규칙 문장이고 새 판정은 하지 않는다.
+   이름 대신 표 머리의 "기준 제품 / 비교 제품 1·2"로 가리킨다. 기준 제품이 내 화장대에 있으면 아래 스크립트가 data-when="owned" 문장으로 바꾼다. #}
+{% set cols = result.columns %}
+{% set checked = ('registered', 'not_registered') %}
+{% set s = namespace(tags=[], known=[], ids=[]) %}
+{% for col in cols %}
+  {% set s.tags = s.tags + [(col.functional_tags|map(attribute='function_name')|unique|list) if col.functional_check_status == 'registered' else []] %}
+  {% set s.known = s.known + [col.functional_check_status == 'not_registered' or (col.functional_check_status == 'registered' and col.functional_tags|length > 0)] %}
+  {% set s.ids = s.ids + [col.ingredients|selectattr('ingredient_id')|map(attribute='ingredient_id')|list] %}
+{% endfor %}
+{% macro label(i) %}{{ '기준 제품' if i == 0 else '비교 제품 ' ~ i }}{% endmacro %}
+{% macro josa(i) %}{{ '은' if i == 0 or i == 1 else '는' }}{% endmacro %}
+{% set known_idx = [] %}{% for k in s.known %}{% if k %}{% set _ = known_idx.append(loop.index0) %}{% endif %}{% endfor %}
+{% set common = [] %}
+{% if known_idx|length >= 2 %}{% for t in s.tags[known_idx[0]] %}{% set ns = namespace(all=true) %}{% for i in known_idx %}{% if t not in s.tags[i] %}{% set ns.all = false %}{% endif %}{% endfor %}{% if ns.all %}{% set _ = common.append(t) %}{% endif %}{% endfor %}{% endif %}
+{% set only = [] %}
+{% for i in known_idx %}{% set mine = [] %}{% for t in s.tags[i] %}{% set ns = namespace(other=false) %}{% for j in known_idx if j != i %}{% if t in s.tags[j] %}{% set ns.other = true %}{% endif %}{% endfor %}{% if not ns.other %}{% set _ = mine.append(t) %}{% endif %}{% endfor %}{% if mine %}{% set _ = only.append((i, mine)) %}{% endif %}{% endfor %}
+<section class="card result-summary-card" aria-label="비교 요약">
+  <ul class="result-summary">
+    <li data-when="default"><span class="sum-label">같은 것</span><span>
+      {%- if known_idx|length < 2 -%}기능성 정보를 확인한 제품이 2개보다 적어서 같은 기능성을 견줄 수 없어요.
+      {%- elif common -%}{{ common|join(' · ') }} 기능성은 {{ '비교한 제품 모두' if known_idx|length == cols|length else '기능성을 확인한 제품 모두' }}에 있어요.
+      {%- else -%}{{ '비교한 제품' if known_idx|length == cols|length else '기능성을 확인한 제품' }}에 공통으로 확인된 기능성은 없어요.{%- endif -%}
+    </span></li>
+    {% if s.known[0] and common %}<li data-when="owned" hidden><span class="sum-label">같은 것</span><span>{{ common|join(' · ') }} 기능성은 이미 내 제품(기준 제품)에 있어요.</span></li>{% endif %}
+    {% if only %}
+      {% for i, mine in only[:3] %}<li data-when="default"><span class="sum-label is-diff">다른 것</span><span>{{ label(i) }}에만 {{ mine|join(' · ') }} 기능성이 있어요.</span></li>{% endfor %}
+    {% elif known_idx|length >= 2 %}
+      {% for i in range(1, cols|length) if s.ids[i] %}{% set ns = namespace(m=0) %}{% for iid in s.ids[i]|unique %}{% set ns2 = namespace(other=false) %}{% for j in range(cols|length) if j != i %}{% if iid in s.ids[j] %}{% set ns2.other = true %}{% endif %}{% endfor %}{% if not ns2.other %}{% set ns.m = ns.m + 1 %}{% endif %}{% endfor %}
+      <li data-when="default"><span class="sum-label is-diff">다른 것</span><span>기능성은 차이가 없어요. 전성분 중 {{ (result.shared_ingredient_ids|default([]))|length }}개가 겹치고, {{ label(i) }}에만 있는 성분은 {{ ns.m }}개예요.</span></li>
+      {% endfor %}
+    {% endif %}
+    {% if s.known[0] %}{% for i in range(1, cols|length) if s.known[i] %}{% set new = s.tags[i]|reject('in', s.tags[0])|list %}
+      <li data-when="owned" hidden><span class="sum-label is-diff">다른 것</span><span>{% if new %}{{ label(i) }}로 새로 생기는 기능성은 {{ new|join(' · ') }}이에요.{% else %}{{ label(i) }}로 새로 생기는 기능성은 없어요.{% endif %}</span></li>
+    {% endfor %}{% endif %}
+    {% for col in cols %}{% set i = loop.index0 %}
+      {% if not col.ingredients %}<li><span class="sum-label is-unknown">확인 못 한 것</span><span>{{ label(i) }}{{ josa(i) }} 전성분을 확인하지 못했어요.</span></li>
+      {% elif col.functional_check_status not in checked %}<li><span class="sum-label is-unknown">확인 못 한 것</span><span>{{ label(i) }}{{ josa(i) }} 기능성 등록 여부를 아직 확인하지 못했어요.</span></li>
+      {% elif col.functional_check_status == 'registered' and not col.functional_tags %}<li><span class="sum-label is-unknown">확인 못 한 것</span><span>{{ label(i) }}{{ josa(i) }} 기능성 종류를 아직 확인하지 못했어요.</span></li>{% endif %}
+    {% endfor %}
+  </ul>
+  <p class="result-summary-note">같은 성분이나 기능성이 있어도 함량·제형·사용감까지 같다는 뜻은 아니에요.</p>
+</section>
 <p class="table-hint">표를 좌우로 밀어 확인해 보세요.</p>
 {% set columns = result.columns %}{% include 'common/components/comparison_table.html' %}
 {# 만든 시각·데이터 버전·규칙 버전은 사용자에게 보여 주지 않는다. 저장값과 API 응답에는 있다. #}
 <a class="btn btn-primary u-mt-16" href="/search?purpose=compare&base_product_id={{ result.base_product_id }}{% for col in result.columns[1:] %}&product_ids={{ col.product.product_id }}{% endfor %}">다른 제품 담기</a>
 <a class="btn btn-secondary u-mt-10" href="/vanity">내 화장대로</a>
+{# 08 개편안 2.4: 비교한 제품과 같은 카테고리 제품이 루틴에 있으면 "그 자리에 넣어 미리 보기" 카드 (아래 스크립트가 API 4-3으로 채움). 화장대는 바뀌지 않는다. #}
+<div id="compare-replace-cards"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const BASE_ID = {{ result.base_product_id }};
+    const PRODUCTS = {{ result.columns|map(attribute='product')|list|tojson }};
+    const ROUTINE_ORDER = ['main', 'sub1', 'sub2'];
+    const ROUTINE_NAMES = {{ ROUTINE_LABELS|tojson }};
+    const CATEGORY_NAMES = {{ CATEGORY_LABELS|tojson }};
+    const box = document.getElementById('compare-replace-cards');
+    fetch('/api/vanity', { headers: { 'Accept': 'application/json' } })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .catch(function () { return null; })
+      .then(function (data) {
+        if (!data) return;
+        const owned = new Set();
+        (data.routines || []).forEach(function (r) { (r.steps || []).forEach(function (s) { if (s.product) owned.add(s.product.product_id); }); });
+        (data.other_products || []).forEach(function (g) { (g.items || []).forEach(function (it) { if (it.product) owned.add(it.product.product_id); }); });
+        // 1) 기준 제품이 내 화장대에 있으면 요약 문장을 "이미 내 제품에 있어요 / 새로 생겨요"로
+        if (owned.has(BASE_ID) && document.querySelector('[data-when="owned"]')) {
+          document.querySelectorAll('[data-when="default"]').forEach(function (el) { if (el.querySelector('.sum-label')) el.hidden = true; });
+          document.querySelectorAll('[data-when="owned"]').forEach(function (el) { el.hidden = false; });
+        }
+        // 2) 루틴에 넣어 미리 보기: 제품마다 같은 카테고리 칸이 찬 첫 루틴 하나 (그 루틴에 이미 든 제품은 뺌), 최대 3개
+        if (!box) return;
+        let count = 0;
+        PRODUCTS.forEach(function (p) {
+          if (count >= 3) return;
+          for (const rt of ROUTINE_ORDER) {
+            const routine = (data.routines || []).find(function (r) { return r.routine_type === rt; });
+            if (!routine) continue;
+            const inRoutine = routine.steps.some(function (s) { return s.product && s.product.product_id === p.product_id; });
+            const step = routine.steps.find(function (s) { return s.category === p.category; });
+            if (inRoutine || !step || !step.product) continue;
+            const card = document.createElement('section');
+            card.className = 'card compare-replace-card';
+            const h3 = document.createElement('h3');
+            h3.textContent = '루틴에 넣어 미리 보기';
+            const text = document.createElement('p');
+            text.textContent = (ROUTINE_NAMES[rt] || '루틴') + '의 ' + (CATEGORY_NAMES[p.category] || '') + ' 「' + (step.product.clean_name || step.product.product_name) + '」 자리에 「' + (p.clean_name || p.product_name) + '」 제품을 넣어 보면 어떻게 달라질까요?';
+            const form = document.createElement('form');
+            form.method = 'post';
+            form.action = '/analysis/replace';
+            [['routine_type', rt], ['category', p.category], ['new_product_id', String(p.product_id)]].forEach(function (kv) {
+              const input = document.createElement('input');
+              input.type = 'hidden';
+              input.name = kv[0];
+              input.value = kv[1];
+              form.appendChild(input);
+            });
+            const button = document.createElement('button');
+            button.className = 'btn btn-secondary btn-block';
+            button.textContent = '바꿔서 분석해 보기';
+            form.appendChild(button);
+            const note = document.createElement('p');
+            note.className = 'text-small muted';
+            note.textContent = '미리보기예요. 화장대는 바뀌지 않아요.';
+            card.append(h3, text, form, note);
+            box.appendChild(card);
+            count += 1;
+            break;
+          }
+        });
+      });
+  })();
+</script>
 {% endblock %}
