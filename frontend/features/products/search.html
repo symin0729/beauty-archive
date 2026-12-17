@@ -1,12 +1,12 @@
 {# S-01-1·S-03 제품 검색 / 비교할 제품 담기 #}
 {% extends "base.html" %}
 {% import "common/_macros.html" as ui %}
-{% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'home' if purpose == 'explore' else ('compare' if purpose == 'compare' else 'vanity') %}
+{% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'explore' if purpose == 'explore' else ('compare' if purpose == 'compare' else 'vanity') %}
 {% set back_url = '/home' if purpose == 'explore' else ('/replace?routine_type=' ~ (routine_type or 'main') if purpose == 'replace' else '/vanity') %}
 {% set has_bottom_action = purpose == 'compare' %}
 {% set is_root_page = purpose == 'compare' %}{% if is_root_page %}{% set back_url = none %}{% endif %}
-{% block title %}{{ '검색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }} — Beauty Archive{% endblock %}
-{% block page_title %}{{ '검색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }}{% endblock %}
+{% block title %}{{ '탐색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }} — Beauty Archive{% endblock %}
+{% block page_title %}{{ '탐색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }}{% endblock %}
 {% block head %}{% if purpose == 'replace' %}<link rel="stylesheet" href="{{ url_for('static', path='css/replace.css') }}?v=20261216-2">{% endif %}{% endblock %}
 {# 내 화장대 빈 루틴 칸의 [제품 추가]로 왔을 때(?routine=main|sub1|sub2): 고른 제품을 화장대에 넣으면서 그 루틴 칸에도 바로 넣는다. #}
 {% set slot_routine = request.query_params.get('routine') if purpose == 'vanity' and request.query_params.get('routine') in ['main', 'sub1', 'sub2'] else none %}
