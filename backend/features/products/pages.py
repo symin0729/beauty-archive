@@ -89,40 +89,65 @@ def home_page(
     allergen_names_sample = []
 
     if main_routine:
+        from backend.features.products import service as prod_svc
+        from backend.features.analysis import functional as func_mod
+
         active_steps = [s for s in main_routine.get("steps", []) if s.get("product") is not None]
         tag_set = set()
-        step_pids = []
-        for s in active_steps:
-            p = s.get("product") or {}
-            pid = p.get("product_id")
-            if pid:
-                step_pids.append(pid)
-            for tag in p.get("functional_tags", []):
-                tag_set.add(tag)
-                # 5축 매핑
-                if "미백" in tag:
-                    functional_balance["whitening"]["count"] += 1
-                if "주름" in tag:
-                    functional_balance["wrinkle"]["count"] += 1
-                if "자외선" in tag:
-                    functional_balance["uv"]["count"] += 1
-                if "여드름" in tag:
-                    functional_balance["acne"]["count"] += 1
-                if "장벽" in tag or "보습" in tag:
-                    functional_balance["barrier"]["count"] += 1
+        step_pids = [s["product"]["product_id"] for s in active_steps if s.get("product") and s["product"].get("product_id")]
+
+        # 각 제품의 실제 상세 팩트(식약처 기능성 고시 태그 및 전성분) 조회
+        facts = [prod_svc.get_product_facts(db, pid) for pid in step_pids] if step_pids else []
+
+        for fact in facts:
+            # 1. 기능성 태그 기반 축 매핑 (미백, 주름, 자외선차단, 여드름 완화)
+            prod_tags = fact.get("functional_tags", [])
+            has_whitening = False
+            has_wrinkle = False
+            has_uv = False
+            has_acne = False
+            has_barrier = False
+
+            for t in prod_tags:
+                fname = t.get("function_name", "")
+                tag_set.add(fname)
+                if "미백" in fname:
+                    has_whitening = True
+                if "주름" in fname:
+                    has_wrinkle = True
+                if "자외선" in fname or "선" in fname or t.get("spf") is not None:
+                    has_uv = True
+                if "여드름" in fname:
+                    has_acne = True
+
+            # 2. 전성분 기반 장벽/보습/여드름 성분 보강 판정 (판테놀, 세라마이드, 시카/병풀, 살리실산 등)
+            for ing in fact.get("ingredients", []):
+                iname = ing.get("raw_ingredient_name", "")
+                if any(k in iname for k in ("세라마이드", "판테놀", "엑토인", "병풀", "시카", "마데카소사이드")):
+                    has_barrier = True
+                if any(k in iname for k in ("살리실산", "BHA", "티트리", "징크피씨에이")):
+                    has_acne = True
+
+            if has_whitening:
+                functional_balance["whitening"]["count"] += 1
+            if has_wrinkle:
+                functional_balance["wrinkle"]["count"] += 1
+            if has_uv:
+                functional_balance["uv"]["count"] += 1
+            if has_acne:
+                functional_balance["acne"]["count"] += 1
+            if has_barrier:
+                functional_balance["barrier"]["count"] += 1
 
         functional_tags_summary = sorted(tag_set)
         total_p = max(len(active_steps), 1)
         for k in functional_balance:
             c = functional_balance[k]["count"]
-            # 실제 등록된 기능성에 따라 퍼센트 계산 (등록 없으면 0%)
+            # 루틴 제품 중 해당 기능성/장벽 성분을 가진 제품 비율 (게이지 퍼센트)
             functional_balance[k]["pct"] = min(int((c / total_p) * 100), 100) if c > 0 else 0
 
         # 실제 기능성 중복(조합) 분석 연동
-        if len(step_pids) >= 2:
-            from backend.features.analysis import functional as func_mod
-            from backend.features.products import service as prod_svc
-            facts = [prod_svc.get_product_facts(db, pid) for pid in step_pids]
+        if len(facts) >= 2:
             overlap_res = func_mod.functional_overlap(facts)
             overlap_tags = overlap_res.get("tags", [])
             overlap_ings = overlap_res.get("ingredients", [])
@@ -203,26 +228,9 @@ def explore_page(
     user_id: int = Depends(require_user_id),
     db: Session = Depends(get_db),
 ) -> Response:
-    """2.2 탐색 탭 메인 화면.
-    
-    기존 홈에 있던 검색창, 카테고리 칩, 제품 둘러보기(브랜드당 최대 2개 골고루 정렬),
-    성분 아카이브 진입 카드를 제공합니다.
-    """
-    curated_items = service.get_curated_explore_products(db, size=HOME_SIZE, max_per_brand=2)
-    return render(request, SEARCH_TEMPLATE, {
-        "items": curated_items,
-        "total": len(curated_items),
-        "page": 1,
-        "size": HOME_SIZE,
-        "q": "",
-        "purpose": "explore",
-        "category": None,
-        "routine_type": None,
-        "base_product_id": None,
-        "product_ids": [],
-        "vanity_product_ids": vanity_service.product_ids(db, user_id),
-        "featured_ingredients": ingredients_service.featured_ingredients(db),
-    })
+    """2.2 탐색 탭 메인 화면: /search?purpose=explore 와 동일한 탐색 첫 화면 제공."""
+    return search_page(request=request, q=None, purpose="explore", page=1, category=None, routine_type=None,
+                       base_product_id=None, product_ids=[], ingredient_id=None, user_id=user_id, db=db)
 
 
 @router.get("/products/{product_id}")
