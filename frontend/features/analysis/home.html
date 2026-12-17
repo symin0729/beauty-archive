@@ -132,7 +132,7 @@
   {% set any_analyzable = routines|selectattr('count', 'ge', 2)|list|length > 0 %}
   {% if any_analyzable %}
     <button type="submit" id="btn-submit-routine-analysis" class="btn btn-primary btn-block">
-      {{ ROUTINE_LABELS[default_selected.type] }} 분석하기
+      분석하기
     </button>
   {% else %}
     <button type="button" class="btn btn-primary btn-block" disabled>분석하기</button>
@@ -220,18 +220,6 @@
       const isHidden = content.hidden;
       content.hidden = !isHidden;
       btn.setAttribute('aria-expanded', String(isHidden));
-    });
-  });
-
-  // 라디오 선택 변경 시 하단 버튼 텍스트 변경
-  const submitBtn = document.getElementById('btn-submit-routine-analysis');
-  const routineRadios = document.querySelectorAll('.routine-radio-input');
-  routineRadios.forEach(radio => {
-    radio.addEventListener('change', function() {
-      if (this.checked && submitBtn) {
-        const label = this.getAttribute('data-label') || '루틴';
-        submitBtn.textContent = label + ' 분석하기';
-      }
     });
   });
 
