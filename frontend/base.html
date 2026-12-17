@@ -21,13 +21,6 @@
     {% if show_header %}
     {% if active_tab == 'home' and is_root_page %}
     <div class="brand-strip brand-strip-home" aria-label="브랜드">
-      <a href="/me" class="home-hamburger-btn" aria-label="전체 메뉴 열기">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="3.5" y1="6" x2="20.5" y2="6"/>
-          <line x1="3.5" y1="12" x2="20.5" y2="12"/>
-          <line x1="3.5" y1="18" x2="20.5" y2="18"/>
-        </svg>
-      </a>
       <a href="/home" class="brand-logo-link" aria-label="Beauty Archive 홈">
         <img class="brand-symbol" src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="" width="34" height="23">
         <img class="brand-wordmark-image" src="/static/img/brand/logo/beauty-archive_wordmark.svg" alt="Beauty Archive" width="140" height="19">
@@ -86,13 +79,17 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7.5 9 7.5V20a1.8 1.8 0 0 1-1.8 1.8H15v-5a3 3 0 0 0-6 0v5H4.8A1.8 1.8 0 0 1 3 20z"/></svg>
         <span class="tab-label">홈</span>
       </a>
+      <a href="/search?purpose=explore" class="tab-item {% if active_tab == 'explore' %}active{% endif %}" {% if active_tab == 'explore' %}aria-current="page"{% endif %}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+        <span class="tab-label">탐색</span>
+      </a>
       <a href="/vanity" class="tab-item {% if active_tab == 'vanity' %}active{% endif %}" {% if active_tab == 'vanity' %}aria-current="page"{% endif %}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><line x1="3.5" y1="13" x2="20.5" y2="13"/><line x1="12" y1="3.5" x2="12" y2="13"/><line x1="9.5" y1="17.5" x2="14.5" y2="17.5"/></svg>
         <span class="tab-label">화장대</span>
       </a>
       <a href="/analysis" class="tab-item {% if active_tab == 'analysis' or active_tab == 'compare' %}active{% endif %}" {% if active_tab == 'analysis' or active_tab == 'compare' %}aria-current="page"{% endif %}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="3.5" y1="20.5" x2="20.5" y2="20.5"/><line x1="7.5" y1="20.5" x2="7.5" y2="14.5"/><line x1="12" y1="20.5" x2="12" y2="7.5"/><line x1="16.5" y1="20.5" x2="16.5" y2="11.5"/></svg>
-        <span class="tab-label">통합 분석</span>
+        <span class="tab-label">분석</span>
       </a>
       <a href="/me" class="tab-item {% if active_tab == 'profile' or active_tab == 'archive' %}active{% endif %}" {% if active_tab == 'profile' or active_tab == 'archive' %}aria-current="page"{% endif %}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.6" r="3.25"/><path d="M5.2 20.1c.55-3.55 3.25-5.65 6.8-5.65s6.25 2.1 6.8 5.65"/></svg>
