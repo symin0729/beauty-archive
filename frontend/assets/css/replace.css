@@ -35,7 +35,7 @@
 
 /* 결과 화면과 같은 폭·버튼 규격으로 선택 단계를 보여 줘요. */
 .replace-flow-intro {
-  background: #FFFFFF;
+  background: #F5F2FA;
   border: 1px solid #E5E8EF;
   border-radius: 20px;
   padding: 20px;
@@ -43,7 +43,7 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 .replace-flow-intro .ar-badge {
-  background: #EEF3FE;
+  background: #FFFFFF;
   color: var(--color-action, #356AE6);
   font-size: 11px;
   font-weight: 700;
