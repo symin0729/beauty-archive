@@ -10,8 +10,8 @@
     href="{{ url_for('static', path='img/brand/symbol/beauty-archive_symbol.svg') }}">
   <link rel="stylesheet"
     href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=20261217-03">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/responsive.css') }}?v=20261216-01">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=20261217-08">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/responsive.css') }}?v=20261217-07">
   {% block head %}{% endblock %}
 </head>
 
@@ -36,7 +36,7 @@
       {% if is_root_page and active_tab != 'home' %}
       <h1 class="mobile-header-title">{{ self.page_title() }}</h1>
       {% endif %}
-      {% if is_root_page and active_tab in ['vanity', 'analysis', 'compare'] %}
+      {% if is_root_page and active_tab in ['explore', 'vanity', 'analysis', 'compare'] %}
       <div class="brand-strip-actions">
         <a href="/search?purpose=explore" class="mobile-search-link" aria-label="제품 검색으로 가기">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

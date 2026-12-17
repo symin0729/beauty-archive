@@ -10,35 +10,19 @@
   {# 홈 핵심 카드 섹션 (기획안 08번 2.1 홈 화면 구조) #}
   <div class="home-cards-wrapper">
 
-    {# 카드 1: 상단 스마트 비교 히어로 배너 (다크 네이비 / 스마트 컴페어) #}
+    {# 카드 1: 제품 비교 안내 #}
     <section class="home-smart-compare-hero" aria-label="제품 비교 시작하기">
-      <div class="hero-body-row">
-        <div class="hero-text-wrap">
-          <h2 class="hero-main-heading">사기 전에<br>내 제품과 비교해 보세요.</h2>
-          <p class="hero-sub-desc">내 화장대 제품과 성분·기능성을 한눈에 비교해요.</p>
-        </div>
-        <div class="hero-character-wrap" aria-hidden="true">
-          <div class="hero-character-circle">
-            <div class="hero-char-eyes">
-              <span class="char-eye"></span>
-              <span class="char-eye"></span>
-            </div>
-            <div class="hero-char-blush blush-left"></div>
-            <div class="hero-char-blush blush-right"></div>
-          </div>
-          <div class="hero-sparkle-star">✦</div>
-        </div>
+      <div class="hero-text-wrap">
+        <h2 class="hero-main-heading">사기 전에,<br>내 제품과 비교해 보세요</h2>
+        <p class="hero-sub-desc">관심 제품과 보유 제품의 성분·기능성을 나란히 확인해요</p>
       </div>
-      <div class="hero-action-wrap">
-        <a href="/analysis#compare" class="btn-hero-compare">
-          <span>사기 전에 제품과 비교하기</span>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-            <polyline points="12 5 19 12 12 19"></polyline>
-          </svg>
-        </a>
-      </div>
-      <p class="hero-bottom-hint">보유 제품이 없어도 검색으로 바로 비교할 수 있어요</p>
+      <img class="hero-mascot" src="/static/img/home-mascot.png" alt="" width="80" height="80">
+      <a href="/analysis#compare" class="btn-hero-compare">
+        <span>제품 비교하기</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14m-7-7 7 7-7 7"/>
+        </svg>
+      </a>
     </section>
 
     {# 카드 2: 메인 루틴 섹션 #}
