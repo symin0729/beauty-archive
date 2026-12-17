@@ -388,9 +388,9 @@ def test_home_page_renders(guest_client, products):
     assert 'href="/analysis#compare"' in html
     assert "오늘의 다이어리" in html
 
-    # 기존 제품 둘러보기는 탐색 탭(/explore)으로 분리 이관됨
+    # 기존 제품 둘러보기 및 성분 아카이브는 탐색 탭(/explore 또는 /search?purpose=explore)으로 분리 이관됨
     explore_html = guest_client.get("/explore").text
-    assert "독도 토너" in explore_html and 'href="/products/8"' in explore_html
+    assert "성분 아카이브" in explore_html and "제품 둘러보기" in explore_html
 
 
 def test_product_detail_page(guest_client, products, seen):

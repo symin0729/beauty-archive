@@ -80,7 +80,7 @@ def test_non_home_pages_keep_standard_brand_strip(guest_client):
     assert "brand-strip-home" not in a_html
     assert "home-hamburger-btn" not in a_html
     assert "/static/img/brand/symbol/beauty-archive_symbol.svg" in a_html
-    assert "통합 분석" in a_html
+    assert '<h1 class="mobile-header-title">분석</h1>' in a_html
     assert 'class="mobile-search-link"' in a_html
     assert 'href="/search?purpose=explore"' in a_html
     assert 'class="mobile-account-link"' not in a_html

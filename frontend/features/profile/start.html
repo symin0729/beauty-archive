@@ -337,82 +337,101 @@
   </div>
 
   {# ========================================== #}
-  {# 4. 약관 동의 Bottom Sheet (#step2Screen)   #}
+  {# 4. STEP 2. 서비스 이용 동의 화면 (#step2Screen) #}
   {# ========================================== #}
-  <div id="step2Screen" class="terms-sheet-backdrop{% if errors %} is-active{% endif %}" onclick="closeStep2OnBackdrop(event)">
-    <div class="terms-sheet-container" role="dialog" aria-modal="true" aria-labelledby="termsSheetTitle" onclick="event.stopPropagation()">
-      {# 상단 중앙 드래그 핸들 #}
-      <div class="sheet-drag-handle" onclick="closeStep2Screen()" onkeydown="if(event.key==='Enter'||event.key===' '){closeStep2Screen();event.preventDefault();}" aria-label="바텀시트 닫기" role="button" tabindex="0"></div>
+  <div id="step2Screen" class="screen-layer intro-step-layer terms-agreement-layer{% if errors %} is-active{% endif %}">
+    {# 상단 헤더 (STEP 1 화면으로 뒤로가기) #}
+    <div class="terms-top-nav">
+      <button type="button" class="btn-back-icon" onclick="closeStep2Screen()" aria-label="뒤로가기">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+    </div>
 
-      {# 시트 헤더 (제목 및 안내 문구) #}
-      <div class="sheet-header-box">
-        <h2 id="termsSheetTitle" class="sheet-main-title">시작하기 전에 확인해 주세요</h2>
-        <p class="sheet-sub-desc">뷰티 아카이브 이용을 위해 필수 항목을 확인해 주세요.</p>
+    {# 메인 컨텐츠 스크롤 영역 #}
+    <div class="intro-step-content terms-step-content">
+      {# 상단 헤더 (제목 및 안내 문구) #}
+      <div class="terms-header-box">
+        <h2 class="terms-main-title">서비스 이용을 위한 필수 확인</h2>
+        <p class="terms-sub-desc">뷰티 아카이브 서비스 이용을 위해 필수 정책에 동의해 주세요.</p>
       </div>
 
       {# 약관 동의 폼 #}
-      <form method="post" action="/start" id="terms-form" class="sheet-form-wrap">
+      <form method="post" action="/start" id="terms-form" class="terms-form-wrap">
         {% if errors %}
         <div class="form-errors-banner u-mb-14">
           {% if errors.agree_terms %}
-          <p class="form-error-msg">{{ errors.agree_terms }}</p>
+          <p class="form-error-msg">{{
+            errors.agree_terms }}</p>
           {% endif %}
           {% if errors.age_confirmed %}
-          <p class="form-error-msg">{{ errors.age_confirmed }}</p>
+          <p class="form-error-msg">{{
+            errors.age_confirmed }}</p>
           {% endif %}
         </div>
         {% endif %}
 
-        {# 1. 전체 동의 #}
-        <div class="sheet-check-all-row">
-          <label class="sheet-check-label check-all-label">
-            <input type="checkbox" id="checkAllTerms" onchange="toggleAllTerms(this)">
-            <span class="sheet-check-box"></span>
-            <span class="sheet-check-all-text">전체 동의</span>
-          </label>
+        <div class="terms-agreement-card">
+          {# 1. 전체 동의 #}
+          <div class="check-all-row">
+            <label class="custom-check-label check-all-label">
+              <input type="checkbox" id="checkAllTerms" onchange="toggleAllTerms(this)">
+              <span class="custom-check-box"></span>
+              <span class="check-text-main">이용 안내 및 필수 정책에 모두 동의합니다</span>
+            </label>
+          </div>
+
+          {# 2. 개별 항목 리스트 #}
+          <div class="check-items-list">
+            <div class="check-item-row">
+              <label class="custom-check-label">
+                <input type="checkbox" name="agree_terms" id="agree_terms" value="on" class="req-term-check"
+                  onchange="handleSingleTermChange()">
+                <span class="custom-check-box"></span>
+                <span class="check-text">[필수] 서비스 이용을 위한 정보 수집·이용에 동의해요</span>
+              </label>
+              <button type="button" class="legal-detail-btn" onclick="openStartModal('termsModal')">자세히</button>
+            </div>
+
+            <div class="check-item-row">
+              <label class="custom-check-label">
+                <input type="checkbox" name="age_confirmed" id="age_confirmed" value="on" class="req-term-check"
+                  onchange="handleSingleTermChange()">
+                <span class="custom-check-box"></span>
+                <span class="check-text">[필수] 만 14세 이상이에요</span>
+              </label>
+            </div>
+
+            <div class="check-item-row">
+              <label class="custom-check-label">
+                <input type="checkbox" id="medical_confirmed" class="req-term-check"
+                  onchange="handleSingleTermChange()">
+                <span class="custom-check-box"></span>
+                <span class="check-text">[필수] 비의료 정보 서비스임을 확인해요</span>
+              </label>
+              <button type="button" class="legal-detail-btn" onclick="openStartModal('medicalModal')">자세히</button>
+            </div>
+          </div>
         </div>
 
-        {# 2. 개별 항목 리스트 #}
-        <div class="sheet-check-items-list">
-          <div class="sheet-check-item-row">
-            <label class="sheet-check-label">
-              <input type="checkbox" name="agree_terms" id="agree_terms" value="on" class="req-term-check"
-                onchange="handleSingleTermChange()">
-              <span class="sheet-check-box"></span>
-              <span class="sheet-check-text"><span class="badge-req">[필수]</span> 서비스 이용을 위한 정보 수집·이용에 동의해요</span>
-            </label>
-            <button type="button" class="sheet-detail-btn" onclick="openStartModal('termsModal')">자세히</button>
-          </div>
+        {# 시작하기 제출 버튼 (모두 체크 시 활성화) #}
+        <button type="submit" id="submitStartBtn" class="btn-start-submit" disabled>
+          동의하고 시작하기
+        </button>
 
-          <div class="sheet-check-item-row">
-            <label class="sheet-check-label">
-              <input type="checkbox" id="medical_confirmed" class="req-term-check"
-                onchange="handleSingleTermChange()">
-              <span class="sheet-check-box"></span>
-              <span class="sheet-check-text"><span class="badge-req">[필수]</span> 비의료 정보 서비스임을 확인해요</span>
-            </label>
-            <button type="button" class="sheet-detail-btn" onclick="openStartModal('medicalModal')">자세히</button>
-          </div>
+        {# 카카오로 동의하고 시작하기 (필수 체크 후 활성화) #}
+        <button type="button" id="kakaoStartBtn" class="btn-kakao-submit u-mt-8" onclick="handleSocialLogin('카카오')" disabled>
+          <svg width="18" height="18" viewBox="0 0 22 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M11 0C4.925 0 0 3.86 0 8.623C0 11.666 2.015 14.331 5.093 15.823L4.05 19.646C3.96 19.982 4.338 20.244 4.634 20.052L9.227 17.027C9.808 17.108 10.4 17.149 11 17.149C17.075 17.149 22 13.289 22 8.623C22 3.86 17.075 0 11 0Z" fill="#181600"/>
+          </svg>
+          <span>카카오로 동의하고 시작하기</span>
+        </button>
 
-          <div class="sheet-check-item-row">
-            <label class="sheet-check-label">
-              <input type="checkbox" name="age_confirmed" id="age_confirmed" value="on" class="req-term-check"
-                onchange="handleSingleTermChange()">
-              <span class="sheet-check-box"></span>
-              <span class="sheet-check-text"><span class="badge-req">[필수]</span> 만 14세 이상이에요</span>
-            </label>
-          </div>
-        </div>
-
-        {# 3. 하단 액션 영역 (CTA 및 개인정보 처리방침) #}
-        <div class="sheet-bottom-action-box">
-          <button type="submit" id="submitStartBtn" class="btn-sheet-submit" disabled>
-            동의하고 시작하기
-          </button>
-
-          <div class="sheet-privacy-row">
-            <a href="/privacy" class="sheet-privacy-link" target="_blank">개인정보 처리방침</a>
-          </div>
+        {# 하단 처리방침 링크 #}
+        <div class="privacy-link-row">
+          <a href="/privacy" class="privacy-external-link" target="_blank">개인정보 처리방침 전체 보기 &gt;</a>
         </div>
       </form>
     </div>
@@ -1060,7 +1079,8 @@
     width: 100%;
     height: 100vh;
     height: 100dvh;
-    overflow: hidden;
+    /* 화면 밖 레이어의 초점 이동이 로그인 화면을 가로로 밀지 않게 해요. */
+    overflow: clip;
     background-color: var(--color-bg-page, #FAF8F5);
   }
 
@@ -1540,372 +1560,204 @@
     transform: scale(0.98);
   }
 
-  /* ========================================== */
-  /* 약관 동의 Bottom Sheet (#step2Screen) 전용 스타일 */
-  /* ========================================== */
-  .terms-sheet-backdrop {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 250;
-    background-color: rgba(17, 24, 39, 0.45);
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition: opacity 0.28s ease, visibility 0.28s ease;
-    overflow: hidden;
+  /* STEP 2 약관 영역 헤더 */
+  .terms-header-box {
+    margin: 8px 0 20px;
+    padding: 0 2px;
   }
 
-  .terms-sheet-backdrop.is-active {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-  }
-
-  .terms-sheet-container {
-    width: 100%;
-    max-width: 440px;
-    margin: 0 auto;
-    background-color: #FFFFFF;
-    border-radius: 28px 28px 0 0;
-    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.15);
-    box-sizing: border-box;
-    padding: 12px 24px calc(env(safe-area-inset-bottom, 0px) + 24px);
-    transform: translateY(100%);
-    transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-    max-height: 88vh;
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .terms-sheet-backdrop.is-active .terms-sheet-container {
-    transform: translateY(0);
-  }
-
-  /* 상단 중앙 드래그 핸들 */
-  .sheet-drag-handle {
-    width: 38px;
-    height: 4px;
-    border-radius: 999px;
-    background-color: #D1D5DB;
-    margin: 0 auto 20px;
-    flex-shrink: 0;
-    cursor: pointer;
-  }
-
-  /* 시트 헤더 */
-  .sheet-header-box {
-    margin-bottom: 22px;
-  }
-
-  .sheet-main-title {
+  .terms-main-title {
     font-size: 20px;
-    font-weight: 800;
-    color: #111827;
+    font-weight: 700;
+    color: var(--color-text-primary, #1F2120);
     margin: 0 0 6px;
-    letter-spacing: -0.5px;
-    line-height: 1.32;
+    letter-spacing: -0.4px;
+    line-height: 1.35;
   }
 
-  .sheet-sub-desc {
+  .terms-sub-desc {
     font-size: 13.5px;
     color: #6B7280;
     margin: 0;
     line-height: 1.45;
-    letter-spacing: -0.3px;
-    font-weight: 500;
+    letter-spacing: -0.2px;
   }
 
-  .sheet-form-wrap {
-    display: flex;
-    flex-direction: column;
+  /* 동의 카드 영역 */
+  .terms-agreement-card {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
   }
 
-  /* 전체 동의 영역 */
-  .sheet-check-all-row {
-    padding-bottom: 14px;
-    margin-bottom: 14px;
-    border-bottom: 1px solid #F1F3F5;
+  .check-all-row {
+    padding-bottom: 10px;
+    border-bottom: 1px solid #F3F4F6;
+    margin-bottom: 10px;
     min-height: 48px;
     display: flex;
     align-items: center;
   }
 
-  /* 개별 항목 리스트 */
-  .sheet-check-items-list {
+  .check-items-list {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 8px;
   }
 
-  .sheet-check-item-row {
+  .check-item-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
+    gap: 8px;
     min-height: 48px;
   }
 
-  .sheet-check-label {
+  .custom-check-label {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
     cursor: pointer;
     user-select: none;
     flex: 1;
-    min-width: 0;
   }
 
-  .sheet-check-label input[type="checkbox"] {
-    position: absolute;
-    opacity: 0;
-    width: 0;
-    height: 0;
-    margin: 0;
-    pointer-events: none;
+  .custom-check-label input[type="checkbox"] {
+    display: none;
   }
 
-  .sheet-check-box {
+  .custom-check-box {
     width: 20px;
     height: 20px;
-    min-width: 20px;
-    min-height: 20px;
     border-radius: 6px;
     border: 1.5px solid #D1D5DB;
-    background-color: #FFFFFF;
-    display: inline-flex;
+    background: #FFFFFF;
+    display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    transition: all 0.18s ease;
-    box-sizing: border-box;
+    transition: all 0.15s ease;
   }
 
-  .sheet-check-label input[type="checkbox"]:checked + .sheet-check-box {
-    background-color: var(--color-action, #356AE6);
-    border-color: var(--color-action, #356AE6);
-    background-image: url("data:image/svg+xml,%3Csvg width='12' height='9' viewBox='0 0 12 9' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 4.2L4.2 7.5L11 1' stroke='%23FFFFFF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: center;
+  .custom-check-box::after {
+    content: "";
+    display: none;
+    width: 5px;
+    height: 9px;
+    border: solid #FFFFFF;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    margin-top: -2px;
   }
 
-  .sheet-check-label input[type="checkbox"]:focus-visible + .sheet-check-box {
-    outline: 2px solid var(--color-action, #356AE6);
-    outline-offset: 2px;
+  .custom-check-label input[type="checkbox"]:checked+.custom-check-box {
+    background-color: var(--brand-blue, #769FE5);
+    border-color: var(--brand-blue, #769FE5);
   }
 
-  .sheet-check-all-text {
-    font-size: 16px;
+  .custom-check-label input[type="checkbox"]:checked+.custom-check-box::after {
+    display: block;
+  }
+
+  .check-text-main {
+    font-size: 13.5px;
     font-weight: 700;
-    color: #111827;
+    color: #1F2937;
     letter-spacing: -0.3px;
   }
 
-  .sheet-check-text {
-    font-size: 13.5px;
-    font-weight: 600;
-    color: #1F2937;
-    letter-spacing: -0.35px;
-    line-height: 1.4;
-    white-space: nowrap;
+  .check-text {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #4B5563;
+    letter-spacing: -0.3px;
+    line-height: 1.35;
   }
 
-  .badge-req {
-    color: var(--color-action, #356AE6);
-    font-weight: 700;
-    margin-right: 2px;
-  }
-
-  .sheet-detail-btn {
+  .legal-detail-btn {
     background: none;
     border: none;
     min-height: 44px;
-    min-width: 36px;
+    min-width: 44px;
     display: inline-flex;
     align-items: center;
-    justify-content: flex-end;
-    padding: 4px 2px;
+    justify-content: center;
+    padding: 4px 8px;
     font-size: 11.5px;
-    color: #6B7280;
+    color: #9CA3AF;
     text-decoration: underline;
     cursor: pointer;
     flex-shrink: 0;
-    white-space: nowrap;
-    transition: color 0.15s ease;
   }
 
-  .sheet-detail-btn:hover {
-    color: #374151;
+  .legal-detail-btn:hover {
+    color: #4B5563;
   }
 
-  /* 하단 액션 영역 (CTA 및 개인정보 처리방침) */
-  .sheet-bottom-action-box {
-    margin-top: 32px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .btn-sheet-submit {
+  /* 시작하기 버튼 */
+  .btn-start-submit {
     width: 100%;
-    height: 52px;
-    border-radius: 16px;
+    height: 48px;
+    border-radius: 12px;
     border: none;
     font-size: 15px;
     font-weight: 700;
     letter-spacing: -0.3px;
     transition: all 0.2s ease;
-    background-color: #DCE7FC;
+    background-color: #D1D5DB;
+    color: #FFFFFF;
+    cursor: not-allowed;
+  }
+
+  .btn-start-submit.is-active {
+    background-color: var(--color-action, #356AE6);
+    color: var(--color-action-text, #FFFFFF);
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(53, 106, 230, 0.3);
+  }
+
+  .btn-start-submit.is-active:active {
+    background-color: var(--color-action-hover, #2854BF);
+    transform: scale(0.98);
+  }
+
+  /* 카카오 제출 버튼 */
+  .btn-kakao-submit {
+    width: 100%;
+    height: 48px;
+    border-radius: 12px;
+    border: none;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    transition: all 0.2s ease;
+    background-color: #D1D5DB;
     color: #FFFFFF;
     cursor: not-allowed;
     display: flex;
     align-items: center;
     justify-content: center;
-    user-select: none;
+    gap: 8px;
   }
 
-  .btn-sheet-submit.is-active,
-  .btn-sheet-submit:not(:disabled) {
-    background-color: var(--color-action, #356AE6);
-    color: #FFFFFF;
+  .btn-kakao-submit.is-active {
+    background-color: #FEE500;
+    color: #181600;
     cursor: pointer;
-    box-shadow: 0 4px 14px rgba(53, 106, 230, 0.28);
+    box-shadow: 0 4px 12px rgba(254, 229, 0, 0.35);
   }
 
-  .btn-sheet-submit:not(:disabled):hover {
-    background-color: var(--color-action-hover, #2854BF);
+  .btn-kakao-submit.is-active:active {
+    background-color: #E6CF00;
+    transform: scale(0.98);
   }
 
-  .btn-sheet-submit:not(:disabled):active {
-    background-color: var(--color-action-hover, #2854BF);
-    transform: scale(0.985);
-  }
-
-  .sheet-privacy-row {
-    margin-top: 16px;
+  .privacy-link-row {
     text-align: center;
-  }
-
-  .sheet-privacy-link {
-    font-size: 12px;
-    color: #6B7280;
-    text-decoration: underline;
-    padding: 6px 8px;
-    display: inline-block;
-    transition: color 0.15s ease;
-  }
-
-  .sheet-privacy-link:hover {
-    color: #374151;
-  }
-
-  /* 390px, 375px 및 360px 반응형 대응 */
-  @media (max-width: 390px) {
-    .terms-sheet-container {
-      padding: 12px 20px calc(env(safe-area-inset-bottom, 0px) + 20px);
-    }
-
-    .sheet-check-text {
-      font-size: 13px;
-      letter-spacing: -0.4px;
-    }
-
-    .sheet-detail-btn {
-      font-size: 11.5px;
-    }
-  }
-
-  @media (max-width: 375px) {
-    .terms-sheet-container {
-      padding: 12px 16px calc(env(safe-area-inset-bottom, 0px) + 18px);
-    }
-
-    .sheet-main-title {
-      font-size: 18px;
-    }
-
-    .sheet-check-all-text {
-      font-size: 15px;
-    }
-
-    .sheet-check-text {
-      font-size: 12.5px;
-      letter-spacing: -0.4px;
-    }
-
-    .btn-sheet-submit {
-      height: 48px;
-      font-size: 14.5px;
-      border-radius: 14px;
-    }
-
-    .sheet-bottom-action-box {
-      margin-top: 24px;
-    }
-  }
-
-  @media (max-width: 360px) {
-    .terms-sheet-container {
-      padding: 12px 14px calc(env(safe-area-inset-bottom, 0px) + 18px);
-    }
-
-    .sheet-check-label {
-      gap: 7px;
-    }
-
-    .sheet-check-item-row {
-      gap: 4px;
-    }
-
-    .sheet-check-text {
-      font-size: 12px;
-      letter-spacing: -0.45px;
-    }
-
-    .sheet-detail-btn {
-      font-size: 11px;
-      min-width: 32px;
-      padding: 4px 0;
-    }
-  }
-
-  /* 화면 높이 680px 이하 대응 */
-  @media (max-height: 680px) {
-    .terms-sheet-container {
-      max-height: 92vh;
-      padding-top: 10px;
-    }
-
-    .sheet-drag-handle {
-      margin-bottom: 12px;
-    }
-
-    .sheet-header-box {
-      margin-bottom: 16px;
-    }
-
-    .sheet-check-all-row {
-      min-height: 42px;
-      padding-bottom: 10px;
-      margin-bottom: 10px;
-    }
-
-    .sheet-check-item-row {
-      min-height: 42px;
-    }
-
-    .sheet-bottom-action-box {
-      margin-top: 20px;
-    }
+    margin-top: 14px;
   }
 
   .privacy-external-link {
