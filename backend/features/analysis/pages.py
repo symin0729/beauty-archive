@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from backend.common.auth import require_user_id
 from backend.common.db import get_db
 from backend.common.templates import render
-from backend.features.analysis import service
+from backend.features.analysis import service, repository
 from backend.features.vanity import service as vanity_service
 from backend.config import ROUTINE_TYPES, ROUTINE_STEPS
 from urllib.parse import quote
@@ -45,9 +45,36 @@ def analyze_replace(routine_type: str = Form(...), category: str = Form(...), ne
     return RedirectResponse(f"/analysis/{result['analysis_id']}", status_code=303)
 
 
+def _enrich_functional_ingredients(report: dict, itags: dict[int, list[tuple[str, str]]]) -> None:
+    if not report:
+        return
+    ov = report.get("functional_overlap") or {}
+    groups = ov.get("groups") or []
+    prods = report.get("products") or []
+    ing_map = {iid: [fname for _, fname in funcs] for iid, funcs in itags.items()}
+    for g in groups:
+        fname = g.get("function_name")
+        pids = g.get("product_ids") or []
+        if not g.get("ingredients"):
+            items = []
+            for p in prods:
+                pid = p["product"]["product_id"]
+                if pid in pids:
+                    for ing in p.get("ingredients", []):
+                        if ing.get("is_functional_ingredient"):
+                            iid = ing.get("ingredient_id")
+                            if fname in ing_map.get(iid, []):
+                                items.append({"standard_name": ing.get("raw_ingredient_name"), "product_ids": [pid]})
+            g["ingredients"] = items
+
+
 @router.get("/analysis/{analysis_id}")
 def analysis_result(request: Request, analysis_id: int, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)) -> Response:
-    return render(request, "features/analysis/result.html", {"result": service.get_result(db, "analysis", user_id, analysis_id)})
+    res = service.get_result(db, "analysis", user_id, analysis_id)
+    itags = repository.select_ingredient_tags(db)
+    _enrich_functional_ingredients(res.get("routine_report"), itags)
+    _enrich_functional_ingredients(res.get("replaced_report"), itags)
+    return render(request, "features/analysis/result.html", {"result": res})
 
 
 @router.post("/compare")

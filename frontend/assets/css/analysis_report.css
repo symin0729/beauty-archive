@@ -679,22 +679,13 @@ body.rpt-sheet-locked {
   background-color: #FFFFFF;
   border: 1px solid var(--rpt-border);
   border-radius: 10px;
-  padding: 8px 12px;
-}
-.rpt-func-ing-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 4px;
+  padding: 10px 14px;
 }
 .rpt-func-ing-name {
   color: var(--rpt-purple-text);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
-}
-.rpt-func-ing-prods {
-  font-size: 12px;
-  color: var(--rpt-subtext);
+  display: block;
 }
 .rpt-func-ing-empty {
   font-size: 12px;

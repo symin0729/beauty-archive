@@ -124,7 +124,7 @@
     {% for g in groups if g.product_ids|length >= 2 %}
       {% set func_idx = loop.index0 %}
       <div class="rpt-func-group is-overlap">
-        <button type="button" class="rpt-func-row is-overlap rpt-func-toggle" aria-expanded="false" data-toggle-target="func-detail-{{ func_idx }}">
+        <button type="button" class="rpt-func-row is-overlap rpt-func-toggle" aria-expanded="false" data-toggle-target="func-detail-overlap-{{ func_idx }}">
           <div class="rpt-func-left">
             <span>{{ g.function_name }}</span>
             <span class="rpt-func-chevron" aria-hidden="true">▾</span>
@@ -137,23 +137,14 @@
           </div>
           <div class="rpt-overlap-badge">겹쳐요</div>
         </button>
-        <div id="func-detail-{{ func_idx }}" class="rpt-func-dropdown" hidden>
+        <div id="func-detail-overlap-{{ func_idx }}" class="rpt-func-dropdown" hidden>
           <div class="rpt-func-dropdown-inner">
             {% set ing_rendered = [] %}
             {% for ing in g.ingredients|default([]) %}
               {% if ing.standard_name not in ing_rendered %}
                 {% set _ = ing_rendered.append(ing.standard_name) %}
                 <div class="rpt-func-ing-item">
-                  <div class="rpt-func-ing-header">
-                    <strong class="rpt-func-ing-name">{{ ing.standard_name }}</strong>
-                    <span class="rpt-tag-purple">{{ g.function_name }}</span>
-                  </div>
-                  <div class="rpt-func-ing-prods">
-                    {% for pid in ing.product_ids %}
-                      {% set rec = products|selectattr('product.product_id', 'equalto', pid)|first %}
-                      {% if rec %}{{ ui.category_name(rec.product.category)|trim }}{% if not loop.last %} · {% endif %}{% endif %}
-                    {% endfor %}
-                  </div>
+                  <strong class="rpt-func-ing-name">{{ ing.standard_name }}</strong>
                 </div>
               {% endif %}
             {% endfor %}
@@ -165,15 +156,37 @@
       </div>
     {% endfor %}
 
-    {# 한 제품 기능성 줄들 #}
+    {# 한 제품 기능성 줄들 (토글로 해당 기능성의 성분 확인 가능) #}
     {% for g in groups if g.product_ids|length == 1 %}
-      <div class="rpt-func-row">
-        <div class="rpt-func-left">{{ g.function_name }}</div>
-        <div class="rpt-func-mid">
-          {% set rec = products|selectattr('product.product_id', 'equalto', g.product_ids[0])|first %}
-          {% if rec %}{{ ui.category_name(rec.product.category)|trim }}{% endif %}
+      {% set func_idx = loop.index0 %}
+      <div class="rpt-func-group">
+        <button type="button" class="rpt-func-row rpt-func-toggle" aria-expanded="false" data-toggle-target="func-detail-single-{{ func_idx }}">
+          <div class="rpt-func-left">
+            <span>{{ g.function_name }}</span>
+            <span class="rpt-func-chevron" aria-hidden="true">▾</span>
+          </div>
+          <div class="rpt-func-mid">
+            {% set rec = products|selectattr('product.product_id', 'equalto', g.product_ids[0])|first %}
+            {% if rec %}{{ ui.category_name(rec.product.category)|trim }}{% endif %}
+          </div>
+          <div class="rpt-single-badge">한 제품</div>
+        </button>
+        <div id="func-detail-single-{{ func_idx }}" class="rpt-func-dropdown" hidden>
+          <div class="rpt-func-dropdown-inner">
+            {% set ing_rendered = [] %}
+            {% for ing in g.ingredients|default([]) %}
+              {% if ing.standard_name not in ing_rendered %}
+                {% set _ = ing_rendered.append(ing.standard_name) %}
+                <div class="rpt-func-ing-item">
+                  <strong class="rpt-func-ing-name">{{ ing.standard_name }}</strong>
+                </div>
+              {% endif %}
+            {% endfor %}
+            {% if not ing_rendered %}
+              <div class="rpt-func-ing-empty">식약처에 등록된 성분 정보가 없어요.</div>
+            {% endif %}
+          </div>
         </div>
-        <div class="rpt-single-badge">한 제품</div>
       </div>
     {% endfor %}
     {% for s in overlap.single_items|default([]) %}
