@@ -1554,23 +1554,33 @@ a, button, input, summary {
 .routine-product-scroll {
   display: flex;
   gap: 12px;
-  overflow-x: auto;
-  padding: 2px 2px 8px 2px;
+  overflow-x: scroll;
+  padding: 4px 4px 12px 4px;
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
   cursor: grab;
   user-select: none;
+  scrollbar-color: #B4C2DC #F1F4F9;
+  scrollbar-width: thin;
 }
 .routine-product-scroll.is-dragging {
   cursor: grabbing;
   scroll-snap-type: none;
 }
 .routine-product-scroll::-webkit-scrollbar {
-  height: 4px;
+  height: 8px;
+}
+.routine-product-scroll::-webkit-scrollbar-track {
+  background: #F1F4F9;
+  border-radius: 6px;
 }
 .routine-product-scroll::-webkit-scrollbar-thumb {
-  background: #E2E8F0;
-  border-radius: 4px;
+  background: #B4C2DC;
+  border-radius: 6px;
+  border: 1px solid #E2E8F0;
+}
+.routine-product-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--color-action, #356AE6);
 }
 
 /* 하단 단일 루틴 분석하기 액션 바 */
