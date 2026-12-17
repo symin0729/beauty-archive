@@ -111,6 +111,22 @@
         </div>
       </a>
       {% endif %}{% endfor %}
+
+      {# 루틴 제품 추가 카드 #}
+      <a href="/search?purpose=vanity&amp;routine={{ routine.routine_type }}" class="routine-scroll-item routine-scroll-item-add" role="listitem" aria-label="{{ ROUTINE_LABELS[routine.routine_type] }}에 제품 추가하기">
+        <div class="routine-item-add-icon-wrap">
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="routine-item-add-icon">
+            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span class="routine-item-add-text">제품 추가</span>
+      </a>
+    </div>
+
+    <div class="routine-collapse-footer">
+      <a href="/vanity?routine={{ routine.routine_type }}" class="routine-footer-vanity-link">
+        내 화장대에서 루틴 관리하기 ›
+      </a>
     </div>
 
     {% if routine.count < 2 %}
