@@ -7,10 +7,7 @@
 {% set is_root_page = purpose == 'compare' %}{% if is_root_page %}{% set back_url = none %}{% endif %}
 {% block title %}{{ '검색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }} — Beauty Archive{% endblock %}
 {% block page_title %}{{ '검색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }}{% endblock %}
-<<<<<<< HEAD
-=======
 {% block head %}{% if purpose == 'replace' %}<link rel="stylesheet" href="{{ url_for('static', path='css/replace.css') }}?v=20261216-2">{% endif %}{% endblock %}
->>>>>>> 1fd135d6cac4e1fb5c608c99339a60dd03b36753
 {# 내 화장대 빈 루틴 칸의 [제품 추가]로 왔을 때(?routine=main|sub1|sub2): 고른 제품을 화장대에 넣으면서 그 루틴 칸에도 바로 넣는다. #}
 {% set slot_routine = request.query_params.get('routine') if purpose == 'vanity' and request.query_params.get('routine') in ['main', 'sub1', 'sub2'] else none %}
 {% set slot_name = {'main':'메인 루틴','sub1':'서브 루틴 1','sub2':'서브 루틴 2'}[slot_routine] if slot_routine else '' %}
