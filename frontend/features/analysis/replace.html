@@ -1,14 +1,15 @@
-{# S-02-1 교체할 제품 고르기 (화면설계서 8-11, Must M10) #}
+{# S-02-1 제품 바꿔 보기 (화면설계서 8-11, Must M10) #}
 {% extends "base.html" %}
 {% import "common/_macros.html" as ui %}
 {% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'analysis' %}
 {% set back_url = '/analysis' %}
 
-{% block title %}교체할 제품 고르기 — Beauty Archive{% endblock %}
-{% block page_title %}교체할 제품 고르기{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', path='css/replace.css') }}?v=20261216-2">{% endblock %}
+{% block title %}제품 바꿔 보기 — Beauty Archive{% endblock %}
+{% block page_title %}제품 바꿔 보기{% endblock %}
+{% block head %}{% include 'features/analysis/_result_style.html' %}<link rel="stylesheet" href="{{ url_for('static', path='css/replace.css') }}?v=20261217-3">{% endblock %}
 
 {% block content %}
+<div class="ar-result replace-flow">
 {% set total_routine_products = routines|sum(attribute='count') %}
 {% if total_routine_products == 0 %}
 <section class="card empty-state">
@@ -20,30 +21,29 @@
   </div>
 </section>
 {% else %}
-{% set current_rt = routine_type or (routines|selectattr('count', 'gt', 0)|map(attribute='routine_type')|first) %}
+{% set available = routines|selectattr('count', 'gt', 0)|list %}
+{% set current_rt = routine_type if routine_type in available|map(attribute='routine_type')|list else available[0].routine_type %}
 <form method="get" action="/replace" id="replace-form" class="replace-step-form">
-  <p class="replace-intro">제품 하나를 바꾸면 무엇이 달라지는지 미리 볼 수 있어요. 실제 화장대는 바뀌지 않아요.</p>
+  <section class="replace-flow-intro"><span class="ar-badge">루틴 미리보기</span><h2>바꿔 볼 제품을 하나 골라 주세요</h2><p>새 제품을 넣었을 때의 성분 변화를 살펴봐요.<br>실제 화장대는 바뀌지 않아요.</p></section>
 
   {# 1. 루틴 고르기 #}
   <fieldset class="replace-step">
-    <legend>1. 어떤 루틴에서 바꿀까요?</legend>
+    <legend>1. 루틴 선택</legend>
     <div class="replace-routines">
       {% for r in routines %}
       <label class="replace-routine">
         <input type="radio" name="routine_type" value="{{ r.routine_type }}" {% if r.routine_type == current_rt %}checked{% endif %} {% if r.count == 0 %}disabled{% endif %}>
-        <span><strong>{{ ROUTINE_LABELS[r.routine_type] }}</strong><small>{% if r.count %}제품 {{ r.count }}개{% else %}비어 있음{% endif %}</small></span>
+        <span><strong>{{ ROUTINE_LABELS[r.routine_type] }}</strong><small>{% if r.count %}제품 {{ r.count }}개{% else %}제품이 없어요{% endif %}</small></span>
       </label>
       {% endfor %}
     </div>
-    {% for r in routines if r.count == 0 %}
-    <p class="replace-help">{{ ROUTINE_LABELS[r.routine_type] }}: 등록된 제품이 없어 선택할 수 없어요. <a href="/vanity?routine={{ r.routine_type }}">제품 넣기</a></p>
-    {% endfor %}
+    {% if routines|selectattr('count','equalto',0)|list %}<p class="replace-help">제품이 있는 루틴에서 바꿔 볼 수 있어요. <a href="/vanity">루틴 채우기</a></p>{% endif %}
   </fieldset>
 
   {# 2. 바꿀 제품 고르기: 제품이 있는 단계만. 안 보이는 루틴의 선택지는 잠가서 함께 보내지 않는다. #}
   {% for r in routines if r.count %}
   <fieldset class="replace-step replace-products" data-routine="{{ r.routine_type }}" {% if r.routine_type != current_rt %}hidden disabled{% endif %}>
-    <legend>2. 어떤 제품을 바꿔 볼까요? <small>하나만 골라 주세요</small></legend>
+    <legend>2. 현재 제품 선택 <small>하나만 골라 주세요</small></legend>
     {% for step in r.steps if step.product %}
     <label class="replace-product">
       <input type="radio" name="category" value="{{ step.category }}" data-label="{{ ui.category_name(step.category) }}" required>
@@ -57,7 +57,7 @@
   </fieldset>
   {% endfor %}
 
-  <div class="bottom-action-bar with-tab">
+  <div class="ar-actions replace-flow-actions"><a class="btn btn-secondary" href="/analysis">취소</a>
     <button type="submit" class="btn btn-primary" id="btn-next">새 제품 찾기</button>
   </div>
 </form>
@@ -76,7 +76,7 @@
       });
       var picked = form.querySelector('input[name="category"]:checked');
       button.disabled = !picked;
-      button.textContent = picked ? '새 ' + picked.dataset.label + ' 찾기' : '바꿀 제품을 골라 주세요';
+      button.textContent = picked ? '새 ' + picked.dataset.label + ' 찾기' : '제품 선택 후 계속';
     }
     form.addEventListener('change', sync);
     window.addEventListener('pageshow', sync);
@@ -84,4 +84,5 @@
   })();
 </script>
 {% endif %}
+</div>
 {% endblock %}

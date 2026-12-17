@@ -93,10 +93,10 @@ def test_replace_page_asks_routine_then_product(guest_client, db_session):
     seed(db_session)
     put_routine(guest_client)
     html = guest_client.get('/replace?routine_type=main').text
-    assert html.index('1. 어떤 루틴에서 바꿀까요?') < html.index('2. 어떤 제품을 바꿔 볼까요?')
+    assert html.index('1. 루틴 선택') < html.index('2. 현재 제품 선택')
     assert '실제 화장대는 바뀌지 않아요.' in html
     assert html.count('class="replace-products"') + html.count('replace-step replace-products') == 1  # 제품이 있는 루틴만
-    assert '서브 루틴 1: 등록된 제품이 없어 선택할 수 없어요.' in html and '/vanity?routine=sub1' in html
+    assert '제품이 있는 루틴에서 바꿔 볼 수 있어요.' in html and '루틴 채우기' in html
     assert 'value="ampoule"' not in html  # 빈 단계는 고를 수 없으니 보여 주지 않는다
 
 

@@ -1,13 +1,13 @@
-{# 통합 분석: 상단 서브탭으로 루틴 분석과 제품 간 비교를 전환한다. #}
+{# 분석: 상단 서브탭으로 루틴 분석과 제품 간 비교를 전환한다. #}
 {% extends 'base.html' %}
 {% import 'common/_macros.html' as ui %}
 {% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'analysis' %}
 {% set is_root_page = true %}
 {% set populated = routines|selectattr('count', 'gt', 0)|list %}
-{% block title %}통합 분석 — Beauty Archive{% endblock %}
-{% block page_title %}통합 분석{% endblock %}
+{% block title %}분석 — Beauty Archive{% endblock %}
+{% block page_title %}분석{% endblock %}
 {% block content %}
-<nav class="analysis-subnav" aria-label="통합 분석 메뉴">
+<nav class="analysis-subnav" aria-label="분석 메뉴">
   <button type="button" class="analysis-subnav-btn is-active" id="tab-btn-routine" data-subtab="routine" aria-controls="panel-routine" aria-selected="true">
     <span>루틴 분석</span>
   </button>
@@ -43,7 +43,6 @@
   {% endif %}{% endfor %}
   {% if routine.count >= 2 %}
   <form action="/analysis/routine" method="post"><input type="hidden" name="routine_type" value="{{ routine.routine_type }}"><button class="btn btn-primary">{{ ROUTINE_LABELS[routine.routine_type] }} 분석하기</button></form>
-  <a class="btn btn-secondary u-mt-8" href="/replace?routine_type={{ routine.routine_type }}">제품 교체 미리보기</a>
   {% else %}
   <p class="routine-empty">분석하려면 제품 1개를 더 추가해 주세요.</p>
   <a class="btn btn-secondary" href="/vanity?routine={{ routine.routine_type }}">루틴 구성하기</a>
