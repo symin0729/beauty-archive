@@ -463,12 +463,21 @@
               {% for tag in p.functional_tags %}
                 <div style="font-size: 13px; color: var(--rpt-text); padding: 4px 0;">
                   <strong>{{ tag.function_name }}</strong> — 
-                  {% if tag.mfds_report_nos %}보고번호 {{ tag.mfds_report_nos|join(', ') }} · {% endif %}
+                  {% set nos = tag.mfds_report_nos or (p.report_nos|default({})).get(tag.function_id, []) %}
+                  {% if nos %}보고번호 {{ nos|join(', ') }} · {% endif %}
                   {{ tag.ingredient_names|join(', ') if tag.ingredient_names else '주성분 고시' }}
                 </div>
               {% endfor %}
             {% elif p.functional_check_status == 'registered' %}
-              <p style="font-size: 13px; color: var(--rpt-subtext); margin: 0;">식약처 기능성 보고 내역을 확인했어요.</p>
+              {% if p.report_nos %}
+                {% for fid, nos in p.report_nos.items() %}
+                  <div style="font-size: 13px; color: var(--rpt-text); padding: 4px 0;">
+                    보고번호 {{ nos|join(', ') }}
+                  </div>
+                {% endfor %}
+              {% else %}
+                <p style="font-size: 13px; color: var(--rpt-subtext); margin: 0;">식약처 기능성 보고 내역을 확인했어요.</p>
+              {% endif %}
             {% elif p.functional_check_status == 'not_registered' %}
               <p style="font-size: 13px; color: var(--rpt-subtext); margin: 0;">식약처에 등록된 기능성 내역이 없어요.</p>
             {% else %}
