@@ -1717,6 +1717,44 @@ a, button, input, summary {
   text-decoration: underline;
 }
 
+/* 루틴 빈 카테고리 선택 바텀 시트 */
+.category-sheet-desc {
+  font-size: 13px;
+  color: #656B77;
+  margin-bottom: 16px;
+}
+.category-sheet-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.category-sheet-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: #F8FAFC;
+  border: 1px solid #E5E8EF;
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--color-text, #2D283E);
+  transition: all 0.2s ease;
+}
+.category-sheet-item:hover {
+  background: #EEF3FE;
+  border-color: #C3D5FB;
+}
+.category-sheet-item-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+.category-sheet-item-action {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-action, #356AE6);
+}
+
 .routine-preview-product { border-top: 1px solid var(--color-border); padding: 14px 0; }
 .routine-preview-product > p { margin-bottom: 8px; }
 .routine-overview form { margin-top: 16px; }

@@ -112,15 +112,24 @@
       </a>
       {% endif %}{% endfor %}
 
-      {# 루틴 제품 추가 카드 #}
-      <a href="/search?purpose=vanity&amp;routine={{ routine.routine_type }}" class="routine-scroll-item routine-scroll-item-add" role="listitem" aria-label="{{ ROUTINE_LABELS[routine.routine_type] }}에 제품 추가하기">
+      {# 루틴 내 비어 있는 카테고리 단계 계산 #}
+      {% set empty_steps = routine.steps|rejectattr('product')|list %}
+      {% if empty_steps|length > 0 %}
+      <button 
+        type="button" 
+        class="routine-scroll-item routine-scroll-item-add btn-open-category-sheet" 
+        data-target-sheet="sheet-add-category-{{ routine.routine_type }}"
+        role="listitem" 
+        aria-label="{{ ROUTINE_LABELS[routine.routine_type] }}에 제품 추가하기"
+      >
         <div class="routine-item-add-icon-wrap">
           <svg viewBox="0 0 24 24" aria-hidden="true" class="routine-item-add-icon">
             <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
           </svg>
         </div>
         <span class="routine-item-add-text">제품 추가</span>
-      </a>
+      </button>
+      {% endif %}
     </div>
 
     <div class="routine-collapse-footer">
@@ -128,6 +137,28 @@
         내 화장대에서 루틴 관리하기 ›
       </a>
     </div>
+
+    {# 비어 있는 카테고리 선택 바텀 시트 #}
+    {% if empty_steps|length > 0 %}
+    <div id="sheet-add-category-{{ routine.routine_type }}" class="slot-sheet-backdrop routine-category-sheet-backdrop" hidden>
+      <section class="slot-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title-{{ routine.routine_type }}">
+        <div class="slot-sheet-handle" aria-hidden="true"></div>
+        <div class="slot-sheet-head">
+          <h3 id="sheet-title-{{ routine.routine_type }}">{{ ROUTINE_LABELS[routine.routine_type] }} · 추가할 카테고리</h3>
+          <button type="button" class="slot-sheet-close btn-close-category-sheet" aria-label="닫기">×</button>
+        </div>
+        <p class="category-sheet-desc">루틴에서 비어 있는 카테고리를 선택해 주세요.</p>
+        <div class="category-sheet-options">
+          {% for es in empty_steps %}
+          <a href="/search?purpose=vanity&amp;category={{ es.category|urlencode }}&amp;routine={{ routine.routine_type }}" class="category-sheet-item">
+            <span class="category-sheet-item-name">{{ ui.category_name(es.category) }}</span>
+            <span class="category-sheet-item-action">제품 찾기 ›</span>
+          </a>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+    {% endif %}
 
     {% if routine.count < 2 %}
     <div class="routine-under-min-notice">
@@ -295,6 +326,27 @@
         e.stopPropagation();
       }
     }, true);
+  });
+
+  // 비어 있는 카테고리 선택 시트 모달 열기/닫기
+  document.querySelectorAll('.btn-open-category-sheet').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+      const sheetId = btn.getAttribute('data-target-sheet');
+      const sheet = document.getElementById(sheetId);
+      if (sheet) {
+        sheet.hidden = false;
+        document.body.style.overflow = 'hidden';
+      }
+    });
+  });
+
+  document.querySelectorAll('.routine-category-sheet-backdrop').forEach(backdrop => {
+    backdrop.addEventListener('click', function(e) {
+      if (e.target === backdrop || e.target.closest('.btn-close-category-sheet')) {
+        backdrop.hidden = true;
+        document.body.style.overflow = '';
+      }
+    });
   });
 
   // 처음 여는 서브탭: 주소에 tab이 있으면 그것, 없으면 메인 루틴 제품이 2개 이상일 때 [내 루틴 점검], 아니면 [제품 비교] (08 개편안 2.4)
