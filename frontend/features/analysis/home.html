@@ -41,10 +41,42 @@
 </section></div>
 {% else %}
 <div class="analysis-routines">
+{# 분석 가능한 첫 번째 루틴(제품 >= 2) 찾기 #}
+{% set default_selected = namespace(type='main') %}
+{% for routine in routines %}
+  {% if routine.count >= 2 and default_selected.type == 'main' and routine.routine_type != 'main' and main_routine.count < 2 %}
+    {% set default_selected.type = routine.routine_type %}
+  {% endif %}
+{% endfor %}
+
 {% for routine in routines %}
 {% if routine.count > 0 %}
 <section class="card routine-overview" aria-labelledby="routine-{{ routine.routine_type }}">
-  <div class="section-heading">
+  <div class="section-heading routine-card-heading">
+    <div class="routine-select-wrap">
+      {% if routine.count >= 2 %}
+      <input 
+        type="radio" 
+        name="routine_type" 
+        id="radio-routine-{{ routine.routine_type }}" 
+        value="{{ routine.routine_type }}" 
+        class="routine-radio-input" 
+        form="form-routine-analysis"
+        data-label="{{ ROUTINE_LABELS[routine.routine_type] }}"
+        {% if routine.routine_type == default_selected.type or (default_selected.type == 'main' and routine.routine_type == 'main') %}checked{% endif %}
+        aria-label="{{ ROUTINE_LABELS[routine.routine_type] }} 선택"
+      >
+      {% else %}
+      <input 
+        type="radio" 
+        disabled 
+        class="routine-radio-input" 
+        title="분석하려면 제품이 2개 이상이어야 합니다"
+        aria-label="{{ ROUTINE_LABELS[routine.routine_type] }} 선택 불가 (제품 2개 미만)"
+      >
+      {% endif %}
+    </div>
+
     <button type="button" class="routine-toggle-btn" aria-expanded="false" data-target="routine-content-{{ routine.routine_type }}">
       <div class="routine-toggle-left">
         <h2 id="routine-{{ routine.routine_type }}">{{ ROUTINE_LABELS[routine.routine_type] }}</h2>
@@ -81,11 +113,11 @@
       {% endif %}{% endfor %}
     </div>
 
-    {% if routine.count >= 2 %}
-    <form action="/analysis/routine" method="post"><input type="hidden" name="routine_type" value="{{ routine.routine_type }}"><button class="btn btn-primary">{{ ROUTINE_LABELS[routine.routine_type] }} 분석하기</button></form>
-    {% else %}
-    <p class="routine-empty u-mt-12">분석하려면 제품 1개를 더 추가해 주세요.</p>
-    <a class="btn btn-secondary" href="/vanity?routine={{ routine.routine_type }}">루틴 구성하기</a>
+    {% if routine.count < 2 %}
+    <div class="routine-under-min-notice">
+      <p class="routine-empty u-mt-12 u-mb-8">분석하려면 제품 1개를 더 추가해 주세요.</p>
+      <a class="btn btn-secondary btn-sm" href="/vanity?routine={{ routine.routine_type }}">루틴 구성하기</a>
+    </div>
     {% endif %}
   </div>
 </section>
@@ -93,6 +125,20 @@
 <div class="routine-summary"><div><h3>{{ ROUTINE_LABELS[routine.routine_type] }}</h3><p>등록된 제품이 없어요</p></div><a class="text-link" href="/vanity?routine={{ routine.routine_type }}" aria-label="{{ ROUTINE_LABELS[routine.routine_type] }} 구성하기">구성하기 <span aria-hidden="true">&nbsp;›</span></a></div>
 {% endif %}
 {% endfor %}
+
+{# 하단 단일 분석하기 버튼 폼 #}
+<form id="form-routine-analysis" action="/analysis/routine" method="post" class="routine-analysis-action-bar">
+  {# 기본 fallback으로 main 혹은 default_selected #}
+  {% set any_analyzable = routines|selectattr('count', 'ge', 2)|list|length > 0 %}
+  {% if any_analyzable %}
+    <button type="submit" id="btn-submit-routine-analysis" class="btn btn-primary btn-block">
+      {{ ROUTINE_LABELS[default_selected.type] }} 분석하기
+    </button>
+  {% else %}
+    <button type="button" class="btn btn-primary btn-block" disabled>분석하기</button>
+    <p class="routine-empty u-text-center u-mt-8">분석할 수 있는 루틴(제품 2개 이상)이 없어요.</p>
+  {% endif %}
+</form>
 </div>
 {% endif %}
 </div>
@@ -167,7 +213,7 @@
   // 루틴 아코디언 토글
   const toggleBtns = document.querySelectorAll('.routine-toggle-btn');
   toggleBtns.forEach(btn => {
-    btn.addEventListener('click', function() {
+    btn.addEventListener('click', function(e) {
       const targetId = btn.getAttribute('data-target');
       const content = document.getElementById(targetId);
       if (!content) return;
@@ -175,6 +221,63 @@
       content.hidden = !isHidden;
       btn.setAttribute('aria-expanded', String(isHidden));
     });
+  });
+
+  // 라디오 선택 변경 시 하단 버튼 텍스트 변경
+  const submitBtn = document.getElementById('btn-submit-routine-analysis');
+  const routineRadios = document.querySelectorAll('.routine-radio-input');
+  routineRadios.forEach(radio => {
+    radio.addEventListener('change', function() {
+      if (this.checked && submitBtn) {
+        const label = this.getAttribute('data-label') || '루틴';
+        submitBtn.textContent = label + ' 분석하기';
+      }
+    });
+  });
+
+  // 가로 스크롤 카드 마우스 드래그 지원 (Drag-to-scroll)
+  const sliders = document.querySelectorAll('.routine-product-scroll');
+  sliders.forEach(slider => {
+    let isDown = false;
+    let startX;
+    let scrollLeft;
+    let hasMoved = false;
+
+    slider.addEventListener('mousedown', (e) => {
+      isDown = true;
+      hasMoved = false;
+      slider.classList.add('is-dragging');
+      startX = e.pageX - slider.offsetLeft;
+      scrollLeft = slider.scrollLeft;
+    });
+
+    slider.addEventListener('mouseleave', () => {
+      isDown = false;
+      slider.classList.remove('is-dragging');
+    });
+
+    slider.addEventListener('mouseup', () => {
+      isDown = false;
+      slider.classList.remove('is-dragging');
+    });
+
+    slider.addEventListener('mousemove', (e) => {
+      if (!isDown) return;
+      e.preventDefault();
+      const x = e.pageX - slider.offsetLeft;
+      const walk = (x - startX) * 1.5; // 스크롤 감도
+      if (Math.abs(x - startX) > 5) {
+        hasMoved = true;
+      }
+      slider.scrollLeft = scrollLeft - walk;
+    });
+
+    // 드래그 중 링크 클릭 방지
+    slider.addEventListener('click', (e) => {
+      if (hasMoved) {
+        e.preventDefault();
+      }
+    }, true);
   });
 
   // 처음 여는 서브탭: 주소에 tab이 있으면 그것, 없으면 메인 루틴 제품이 2개 이상일 때 [내 루틴 점검], 아니면 [제품 비교] (08 개편안 2.4)
