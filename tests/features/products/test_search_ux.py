@@ -20,13 +20,9 @@ def test_search_ux_elements(guest_client, db_session):
     assert 'class="search-category-bar"' not in html_init
     assert 'data-quick-category=' not in html_init
 
-    # Check two-column popular rankings layout
-    assert '인기 성분' in html_init
-    assert '인기 제품' in html_init
-    assert 'data-popular-ingredient="나이아신아마이드"' in html_init
-    assert 'data-popular-product="구달 청귤 비타C 세럼"' in html_init
-    assert 'id="recent-searches-section"' in html_init
-    assert 'recentSearchSection.hidden = true' in html_init
+    # Explore initial state (08 개편안 2.2: 성분 아카이브 + 제품 둘러보기)
+    assert '성분 아카이브' in html_init
+    assert '제품 둘러보기' in html_init
 
     # 2. Test submitted search page with q
     r_q = guest_client.get('/search?purpose=explore&q=테스트')
@@ -69,26 +65,12 @@ def test_popular_products_and_ingredients_interactions(guest_client, db_session)
         session.execute(text("INSERT OR IGNORE INTO product_ingredient (product_id, ingredient_order, raw_ingredient_name, ingredient_id, mapping_status) VALUES (201, 1, '나이아신아마이드', 7, 'mapped')"))
         session.commit()
 
-    # 1. 초기 explore 페이지에 인기 성분 및 인기 제품 버튼 노출
+    # 1. 초기 explore 페이지에 성분 아카이브 및 제품 둘러보기 노출 (08 개편안 2.2)
     r_init = guest_client.get('/search?purpose=explore')
     assert r_init.status_code == 200
-
-    popular_ingredients = [
-        '나이아신아마이드', '판테놀', '센텔라아시아티카', '스쿠알란', '세라마이드NP',
-        '아데노신', '히알루론산', '자작나무수액', '비타민C', '베타글루칸'
-    ]
-    for ing in popular_ingredients:
-        assert f'data-popular-ingredient="{ing}"' in r_init.text
-        # 초기 화면의 인기 성분 목록은 상세 페이지로 직행하지 않음
-        assert f'href="/ingredients/{ing}"' not in r_init.text
-
-    popular_products = [
-        '구달 청귤 비타C 세럼', '라운드랩 자작나무 선크림', '에스네이처 스쿠알란 크림',
-        '네오젠 나이아신 15 세럼', '아누아 피치 70 세럼', '달바 비타 캡슐 세럼',
-        '토리든 다이브인 세럼', '스킨1004 센텔라 앰플', '이니스프리 비타C 세럼', '메디힐 수분흔적 세럼'
-    ]
-    for prod in popular_products:
-        assert f'data-popular-product="{prod}"' in r_init.text
+    assert 'explore-archive' in r_init.text
+    assert 'explore-browse-grid' in r_init.text
+    assert 'href="/ingredients"' in r_init.text
 
     # 과거 순위 변동 근거 없는 상승 트렌드 화살표가 제거되었는지 검증
     assert 'rank-trend-up' not in r_init.text
