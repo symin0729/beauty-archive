@@ -25,6 +25,7 @@ from backend.common.auth import (
 from backend.common.db import get_db
 from backend.common.templates import render
 from backend.config import APP_ENV, FRONTEND_DIR, PRIVACY_CONTACT, TERMS_VERSION
+from backend.features.analysis import service as analysis_service
 from backend.features.profile import service
 
 router = APIRouter(include_in_schema=False)
@@ -122,6 +123,7 @@ def my_info_page(request: Request, db: Session = Depends(get_db)) -> Response:
             "profile": service.get_profile(db, user_id),
             "options": service.get_options(db),
             "user_type": user_type,
+            "recent_records": analysis_service.list_history(db, user_id)[:5],
         },
     )
 

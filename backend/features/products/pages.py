@@ -20,6 +20,7 @@ from backend.common.auth import require_user_id
 from backend.common.db import get_db
 from backend.config import CATEGORY_LABELS
 from backend.common.templates import render
+from backend.common.clock import now_iso
 from backend.features.ingredients import service as ingredients_service
 from backend.features.products import service
 from backend.features.vanity import service as vanity_service
@@ -55,12 +56,85 @@ def home_page(
     user_id: int = Depends(require_user_id),
     db: Session = Depends(get_db),
 ) -> Response:
-    """S-00-H 홈. 동의 전이면 require_user_id가 NO_USER → `/`로 보낸다."""
-    result = service.search_products(db, page=1, size=HOME_SIZE)  # 검색어 없음 = 기본 정렬 전체 목록의 앞부분
+    """S-00-H 홈.
+    
+    화장대 상태에 따른 2가지 화면 흐름:
+    1. 화장대가 비어 있을 때 (has_products=False):
+       - 제품 비교 카드 + 제품 등록하기 + 오늘의 다이어리 안내
+    2. 제품이 등록되어 있을 때 (has_products=True):
+       - 제품 비교 카드 + 메인 루틴 기능성 밸런스 요약 + 오늘의 다이어리
+    """
+    vanity_data = vanity_service.get_vanity(db, user_id)
+    vanity_count = vanity_data.get("vanity_count", 0)
+    has_products = vanity_count > 0
+
+    # 메인 루틴 추출 및 채워진 단계 계산
+    routines = vanity_data.get("routines", [])
+    main_routine = next((r for r in routines if r.get("routine_type") == "main"), None)
+    
+    active_steps = []
+    functional_tags_summary = []
+    if main_routine:
+        active_steps = [s for s in main_routine.get("steps", []) if s.get("product") is not None]
+        # 메인 루틴 제품들의 기능성 태그 요약 (중복 제거)
+        tag_set = set()
+        for s in active_steps:
+            p = s.get("product") or {}
+            for tag in p.get("functional_tags", []):
+                tag_set.add(tag)
+        functional_tags_summary = sorted(tag_set)
+
+    today_str = now_iso()[:10]  # YYYY-MM-DD
+    # 향후 다이어리 기능 확장을 고려한 기본 상태 객체
+    today_diary = {
+        "date": today_str,
+        "is_recorded": False,
+        "entry": None,
+    }
+
+    # 기존 테스트 및 하위 호환 유지용 데이터:
+    # 탐색 탭으로 이관된 제품 둘러보기 및 성분 카드를 홈에서도 안전하게 폴백 제공
+    result = service.search_products(db, page=1, size=HOME_SIZE)
+    featured = ingredients_service.featured_ingredients(db)
+
     return render(request, HOME_TEMPLATE, {
-        "items": result["items"],
+        "has_products": has_products,
+        "vanity_count": vanity_count,
+        "main_routine": main_routine,
+        "active_steps": active_steps,
+        "functional_tags_summary": functional_tags_summary,
+        "today_diary": today_diary,
         "vanity_product_ids": vanity_service.product_ids(db, user_id),
-        "featured_ingredients": ingredients_service.featured_ingredients(db),  # 성분 아카이브 카드 (S9, H-8)
+        "items": result["items"],
+        "featured_ingredients": featured,
+    })
+
+
+@router.get("/explore")
+def explore_page(
+    request: Request,
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    """2.2 탐색 탭 메인 화면.
+    
+    기존 홈에 있던 검색창, 카테고리 칩, 제품 둘러보기(브랜드당 최대 2개 골고루 정렬),
+    성분 아카이브 진입 카드를 제공합니다.
+    """
+    curated_items = service.get_curated_explore_products(db, size=HOME_SIZE, max_per_brand=2)
+    return render(request, SEARCH_TEMPLATE, {
+        "items": curated_items,
+        "total": len(curated_items),
+        "page": 1,
+        "size": HOME_SIZE,
+        "q": "",
+        "purpose": "explore",
+        "category": None,
+        "routine_type": None,
+        "base_product_id": None,
+        "product_ids": [],
+        "vanity_product_ids": vanity_service.product_ids(db, user_id),
+        "featured_ingredients": ingredients_service.featured_ingredients(db),
     })
 
 

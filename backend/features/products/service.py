@@ -91,6 +91,28 @@ def explore_products(
     return {"items": items, "total": total, "page": page, "size": size}
 
 
+def get_curated_explore_products(db: Session, size: int = 24, max_per_brand: int = 2) -> list[dict]:
+    """2.2 탐색 탭 메인 둘러보기용 제품 목록.
+    
+    특정 브랜드(AHC 등)가 연속으로 도배되지 않도록:
+    - 동일 브랜드는 최대 max_per_brand(2개)까지만 골고루 노출
+    """
+    candidates, _ = repository.search(db, words=[], brand=None, category=None, limit=120, offset=0)
+    brand_counts: dict[str, int] = {}
+    curated: list[dict] = []
+
+    for item in candidates:
+        brand = item.get("brand") or "기타"
+        if brand_counts.get(brand, 0) >= max_per_brand:
+            continue
+        curated.append(item)
+        brand_counts[brand] = brand_counts.get(brand, 0) + 1
+        if len(curated) >= size:
+            break
+
+    return curated
+
+
 def get_summaries(db: Session, product_ids: list[int]) -> list[dict]:
     """번호 순서대로 제품 카드 정보 (ProductSummary). 없는 번호는 빠진다."""
     found = repository.select_summaries(db, product_ids)

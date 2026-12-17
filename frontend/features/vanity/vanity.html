@@ -56,7 +56,7 @@
 </section>
 </div>{% endif %}{% endfor %}
 {% if active_routine.count >= 2 %}<form action="/analysis/routine" method="post" class="u-mt-16"><input type="hidden" name="routine_type" value="{{ current_routine_type }}"><button class="btn btn-primary">이 루틴 분석하기</button></form>{% else %}<div class="notice-box u-text-center">2개 이상 있어야 분석할 수 있어요</div>{% endif %}
-<div class="section-heading card"><h3>회피 성분</h3><span class="pill">준비 중</span></div>
+{# 회피 성분 칸은 숨김 (08 개편안 2.3, 화면설계서 8-4 ⑭). 등록 방식(2-4)이 정해지면 다시 보이게: <div class="section-heading card"><h3>회피 성분</h3><span class="pill">준비 중</span></div> #}
 {% endif %}
 {% endif %}
 {% endblock %}
