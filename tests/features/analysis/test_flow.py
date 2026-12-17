@@ -21,7 +21,7 @@ def test_connected_flow_and_snapshot(member_client, db_session):
     assert '내 프로필' in member_client.get('/profile').text
     home = member_client.get('/analysis')
     assert home.status_code == 200 and '루틴에 제품을 2개 이상 추가해 주세요.' in home.text
-    assert home.text.count('class="tab-label"') == 4
+    assert home.text.count('class="tab-label"') == 5
     assert '제품 간 비교</span>' in home.text
     for pid in (1, 2):
         assert member_client.get('/search?purpose=vanity').status_code == 200

@@ -22,12 +22,8 @@ def test_home_header_layout(guest_client):
     # 1. 홈 전용 상단 헤더 확인
     assert "brand-strip-home" in html
 
-    # 2. 좌측 햄버거 메뉴: /me 연결, 하단 탭 아이콘과 동일한 20px 크기 및 stroke-width 1.7
-    assert 'class="home-hamburger-btn"' in html
-    assert 'href="/me"' in html
-    assert 'aria-label="전체 메뉴 열기"' in html
-    assert '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"' in html
-    assert '<line x1="3.5" y1="6" x2="20.5" y2="6"' in html
+    # 2. 좌측 햄버거 메뉴는 마이 아카이브 탭과 중복되어 홈 헤더에서 제거됨
+    assert 'class="home-hamburger-btn"' not in html
 
     # 3. 중앙 로고: 심볼 + 워드마크
     assert 'class="brand-logo-link"' in html
@@ -160,14 +156,16 @@ def test_bottom_navigation_spec(guest_client):
 
     assert '<nav class="bottom-tab' in html
     assert 'href="/home" class="tab-item active" aria-current="page"' in html
+    assert 'href="/search?purpose=explore" class="tab-item' in html
     assert 'href="/vanity" class="tab-item' in html
     assert 'href="/analysis" class="tab-item' in html
     assert 'href="/me" class="tab-item' in html
 
-    # 탭 라벨 4개 확인
+    # 탭 라벨 5개 확인
     assert '<span class="tab-label">홈</span>' in html
+    assert '<span class="tab-label">탐색</span>' in html
     assert '<span class="tab-label">화장대</span>' in html
-    assert '<span class="tab-label">통합 분석</span>' in html
+    assert '<span class="tab-label">분석</span>' in html
     assert '<span class="tab-label">마이 아카이브</span>' in html
 
     # 2. 타 탭 활성화 검증 (/vanity)
