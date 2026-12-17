@@ -1,200 +1,735 @@
-{# S-02 루틴 분석 결과 (M-16 새 기준 / M-17 #2·#3 교체 분석 반영) #}
+{# S-02 루틴 분석 결과 & 교체 분석 결과 (2.4-2.6 최종안) #}
 {% extends 'base.html' %}
 {% import 'common/_macros.html' as ui %}
+{% import 'features/analysis/_report_kit.html' as rpt %}
+
 {% set show_header = true %}
 {% set show_bottom_tab = true %}
 {% set active_tab = 'analysis' %}
 {% set back_url = '/analysis' %}
-{% block title %}{{ '교체 분석' if result.analysis_type == 'replace' else '루틴 분석' }} — Beauty Archive{% endblock %}
-{% block page_title %}{{ ROUTINE_LABELS[result.routine_type] }} {{ '교체 분석' if result.analysis_type == 'replace' else '분석' }}{% endblock %}
+{% block title %}{{ '바꿔서 분석' if result.analysis_type == 'replace' else '루틴 점검' }} — Beauty Archive{% endblock %}
+{% block page_title %}{{ ROUTINE_LABELS[result.routine_type] }} {{ '바꿔서 분석' if result.analysis_type == 'replace' else '점검' }}{% endblock %}
 
-{% block head %}{% if result.analysis_type == 'routine' %}<link rel="stylesheet" href="{{ url_for('static', path='css/routine_matrix.css') }}?v=20261216-20">{% else %}<link rel="stylesheet" href="{{ url_for('static', path='css/routine_matrix.css') }}?v=20261216-20"><link rel="stylesheet" href="{{ url_for('static', path='css/replace_result.css') }}?v=20261216-4">{% endif %}{% endblock %}
-
-{# 08 개편안 2.6: 카테고리 이름 뒤 조사 (클렌저는 / 토너는 / 앰플은 / 로션/크림은 / 선케어는) #}
-{% set JOSA = {'cleanser': '는', 'toner': '는', 'ampoule': '은', 'lotion/cream': '은', 'suncare': '는'} %}
-{# 루틴 분석 요약 3줄: 겹치는 것 / 루틴에 있는 기능성 / 확인 못 한 것. 저장된 결과 값으로만 만든다 (새 판정 없음). #}
-{% macro routine_summary(report) %}
-  {% set checked = ('registered', 'not_registered') %}
-  {% set ov = report.functional_overlap %}
-  {% set groups = ov.groups if ov.groups is defined else ov['items'] %}
-  {% set ungrouped = ov.ungrouped_ingredients if ov.groups is defined else ov.ingredients %}
-  {% set cat = {} %}
-  {% for r in report.products %}{% set _ = cat.update({r.product.product_id: ui.category_name(r.product.category)|trim}) %}{% endfor %}
-  {% set lines = [] %}
-  {% for tag in groups %}
-    {% if tag.product_ids|length >= 2 %}{% set where = [] %}{% for pid in tag.product_ids if pid in cat %}{% set _ = where.append(cat[pid]) %}{% endfor %}{% set _ = lines.append(tag.function_name ~ ' 기능성이 ' ~ where|join(', ') ~ '에 함께 있어요.') %}
-    {% else %}{% for ing in tag.ingredients|default([]) if ing.product_ids|length >= 2 %}{% set where = [] %}{% for pid in ing.product_ids if pid in cat %}{% set _ = where.append(cat[pid]) %}{% endfor %}{% set _ = lines.append(ing.standard_name ~ ' 성분이 ' ~ where|join(', ') ~ '에 함께 들어 있어요.') %}{% endfor %}{% endif %}
-  {% endfor %}
-  {% for ing in ungrouped if ing.product_ids|length >= 2 %}{% set where = [] %}{% for pid in ing.product_ids if pid in cat %}{% set _ = where.append(cat[pid]) %}{% endfor %}{% set _ = lines.append(ing.standard_name ~ ' 성분이 ' ~ where|join(', ') ~ '에 함께 들어 있어요.') %}{% endfor %}
-  {% set names = groups|map(attribute='function_name')|list + ((ov.single_items|default([]))|map(attribute='function_name')|list) %}
-  <ul class="result-summary">
-    {% for line in lines[:3] %}<li><span class="sum-label">겹치는 것</span><span>{{ line }}</span></li>{% else %}<li><span class="sum-label">겹치는 것</span><span>루틴 안에서 겹치는 기능성은 확인되지 않았어요.</span></li>{% endfor %}
-    <li><span class="sum-label is-diff">루틴에 있는 것</span><span>{% if names %}이 루틴에서 확인된 기능성: {{ names|unique|join(' · ') }}{% else %}이 루틴에서 등록이 확인된 기능성은 없어요.{% endif %}</span></li>
-    {% for r in report.products %}
-      {% if not r.included %}<li><span class="sum-label is-unknown">확인 못 한 것</span><span>{{ cat[r.product.product_id] }}{{ JOSA.get(r.product.category, '은') }} 정보가 부족해 분석에서 뺐어요.</span></li>
-      {% elif r.functional_check_status is defined and r.functional_check_status not in checked %}<li><span class="sum-label is-unknown">확인 못 한 것</span><span>{{ cat[r.product.product_id] }}{{ JOSA.get(r.product.category, '은') }} 기능성 등록 여부를 아직 확인하지 못했어요.</span></li>{% endif %}
-    {% endfor %}
-  </ul>
-{% endmacro %}
-
-{% macro render_overlap_report(report, report_title='', report_badge='') %}
-  {% if report_title %}
-  <div class="section-heading u-mt-20">
-    <h2>{{ report_title }}</h2>
-    {% if report_badge %}<span class="pill">{{ report_badge }}</span>{% endif %}
-  </div>
-  {% endif %}
-
-  {# 1. 결과 한 줄 요약 #}
-  <section class="card result-hero">
-    {{ ui.verdict_badge(report.result_status) }}
-    {% if report.result_status == 'overlap_found' %}
-      {% set overlap_pids = [] %}
-      {% for it in report.functional_overlap['items'] %}
-        {% for pid in it.product_ids %}
-          {% if pid not in overlap_pids %}{% set _ = overlap_pids.append(pid) %}{% endif %}
-        {% endfor %}
-      {% endfor %}
-      {% for ing in report.functional_overlap.ingredients %}
-        {% for pid in ing.product_ids %}
-          {% if pid not in overlap_pids %}{% set _ = overlap_pids.append(pid) %}{% endif %}
-        {% endfor %}
-      {% endfor %}
-      {% set full = '루틴 제품 ' ~ overlap_pids|length ~ '개에 같은 기능성 태그나 기능성 성분이 함께 있어요.' %}
-      {% if report.functional_overlap['items'] %}
-      {# 휴대폰에서는 겹치는 기능성 이름을 바로 말한다 (routine_matrix.css) #}
-      <h2><span class="routine-wide-only">{{ full }}</span><span class="routine-narrow-only">{{ report.functional_overlap['items']|map(attribute='function_name')|join(' · ') }} 기능성이 겹쳐요.</span></h2>
-      {% else %}<h2>{{ full }}</h2>{% endif %}
-      <p>성분의 존재와 중복을 보여 주는 정보이며, 제품의 효능이나 적합도를 뜻하지 않아요.</p>
-    {% elif report.result_status == 'no_overlap' %}
-      <h2>같은 기능성 태그나 기능성 성분이 2개 이상 제품에 있지 않아요.</h2>
-      <p>보유 데이터 기준이며 모든 성분이 검증됐다는 뜻은 아니에요.</p>
-    {% elif report.result_status == 'partial' %}
-      <h2>전성분 정보가 없는 제품이 있어, 확인한 제품 안에서 보여 드려요.</h2>
-      <p>일부 제품·성분은 정보가 부족해 확인하지 못했어요. 확인한 범위의 결과예요.</p>
-    {% else %}
-      <h2>제품을 2개 이상 담으면 분석할 수 있어요.</h2>
-      <p>정보가 부족해 판단을 보류했어요.</p>
-    {% endif %}
-    {{ routine_summary(report) }}
-  </section>
-
-  {# ① 제품 ② 기능성 태그와 성분 ③ 전성분. 고른 루틴 분석과 교체 분석(바꾼 루틴)이 같은 형식을 쓴다. #}
-  {# 08 개편안 2.6: 겹치는 기능성 카드·분석한 제품·전성분 비교는 [자세히 보기] 안에 #}
-  <details class="card result-more">
-    <summary>자세히 보기 <small>기능성별 제품·분석한 제품·전성분 비교</small></summary>
-    <div class="result-more-body">
-  {% include 'features/analysis/routine_matrix.html' %}
-    </div>
-  </details>
-{% endmacro %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', path='css/routine_matrix.css') }}?v=20261217-01">
+<link rel="stylesheet" href="{{ url_for('static', path='css/analysis_report.css') }}?v=20261217-03">
+{% endblock %}
 
 {% block content %}
-{% if result.analysis_type == 'replace' %}
-  {# 원래 쓰던 제품 VS 새 제품 → 탭: 바꾼 루틴 분석(고른 루틴 분석과 같은 리포트) / 두 제품 비교. 한 번에 하나만 보여 준다. #}
-  {% include 'features/analysis/replace_vs.html' %}
-  {# 08 개편안 2.6: 이번 교체로 달라진 정보 (원래 루틴 결과 vs 바꾼 루틴 결과, 저장값만 씀) #}
-  {% set before_r = result.routine_report %}{% set after_r = result.replaced_report or result.routine_report %}
-  {% macro tag_names(report) %}{% set ov = report.functional_overlap %}{% set g = ov.groups if ov.groups is defined else ov['items'] %}{{ (g|map(attribute='function_name')|list + ((ov.single_items|default([]))|map(attribute='function_name')|list))|unique|join('|') }}{% endmacro %}
-  {% macro overlap_count(report) %}{% set ov = report.functional_overlap %}{% set g = ov.groups if ov.groups is defined else ov['items'] %}{{ g|map(attribute='product_ids')|map('length')|select('ge', 2)|list|length + ((ov.ungrouped_ingredients if ov.groups is defined else ov.ingredients)|map(attribute='product_ids')|map('length')|select('ge', 2)|list|length) }}{% endmacro %}
-  {% set before_tags = tag_names(before_r)|trim %}{% set after_tags = tag_names(after_r)|trim %}
-  {% set before_list = before_tags.split('|') if before_tags else [] %}{% set after_list = after_tags.split('|') if after_tags else [] %}
-  {% set added = after_list|reject('in', before_list)|list %}{% set removed = before_list|reject('in', after_list)|list %}
-  {% set new_id = result.replacement.after_product.product_id %}
-  {% set new_rec = after_r.products|selectattr('product.product_id', 'equalto', new_id)|first %}
-  {% set new_cat = result.replacement.category %}
-  <section class="card result-summary-card rv-change-card" aria-label="이번 교체로 달라진 정보">
-    <h2 class="result-summary-title">이번 교체로 달라진 정보</h2>
-    <ul class="result-summary">
-      <li><span class="sum-label">새로 생기는 기능성</span><span>{{ added|join(' · ') if added else '없어요' }}</span></li>
-      <li><span class="sum-label is-diff">빠지는 기능성</span><span>{{ removed|join(' · ') if removed else '없어요' }}</span></li>
-      <li><span class="sum-label">겹치는 기능성</span><span>{{ overlap_count(before_r)|trim }}개 → {{ overlap_count(after_r)|trim }}개</span></li>
-      {% if new_rec and not new_rec.included %}<li><span class="sum-label is-unknown">확인 못 한 것</span><span>새 {{ ui.category_name(new_cat)|trim }}{{ JOSA.get(new_cat, '은') }} 정보가 부족해 분석에서 뺐어요.</span></li>
-      {% elif new_rec and new_rec.functional_check_status is defined and new_rec.functional_check_status not in ('registered', 'not_registered') %}<li><span class="sum-label is-unknown">확인 못 한 것</span><span>새 {{ ui.category_name(new_cat)|trim }}{{ JOSA.get(new_cat, '은') }} 기능성 등록 여부를 아직 확인하지 못했어요.{% if removed %} 그래서 빠지는 기능성이 실제보다 많아 보일 수 있어요.{% endif %}</span></li>{% endif %}
-    </ul>
-    <p class="result-summary-note">등록된 기능성과 성분이 겹치는지만 보여 줘요. 함량·제형·사용감까지 같다는 뜻은 아니에요.</p>
+{% set checked_status = ('registered', 'not_registered') %}
+
+{# ================================================================= #}
+{# A. 루틴 분석 (#1)                                                  #}
+{# ================================================================= #}
+{% if result.analysis_type != 'replace' %}
+  {% set report = result.routine_report %}
+  {% set products = report.products|default([]) %}
+  {% set included_products = products|selectattr('included')|list %}
+  {% set overlap = report.functional_overlap %}
+  {% set groups = overlap.groups if overlap.groups is defined else overlap['items'] %}
+  {% set ungrouped = overlap.ungrouped_ingredients if overlap.groups is defined else overlap.ingredients %}
+
+  {# 겹치는 기능성 및 성분 파악 #}
+  {% set overlap_func_names = [] %}
+  {% set overlap_cat_names = [] %}
+  {% for g in groups %}
+    {% if g.product_ids|length >= 2 %}
+      {% if g.function_name not in overlap_func_names %}{% set _ = overlap_func_names.append(g.function_name) %}{% endif %}
+      {% for pid in g.product_ids %}
+        {% set rec = products|selectattr('product.product_id', 'equalto', pid)|first %}
+        {% if rec and rec.product.category %}
+          {% set cname = ui.category_name(rec.product.category)|trim %}
+          {% if cname not in overlap_cat_names %}{% set _ = overlap_cat_names.append(cname) %}{% endif %}
+        {% endif %}
+      {% endfor %}
+    {% endif %}
+  {% endfor %}
+
+  {% set ing_only_names = [] %}
+  {% set ing_only_cats = [] %}
+  {% if not overlap_func_names %}
+    {% for g in groups if g.product_ids|length < 2 %}
+      {% for ing in g.ingredients|default([]) if ing.product_ids|length >= 2 %}
+        {% if ing.standard_name not in ing_only_names %}{% set _ = ing_only_names.append(ing.standard_name) %}{% endif %}
+        {% for pid in ing.product_ids %}
+          {% set rec = products|selectattr('product.product_id', 'equalto', pid)|first %}
+          {% if rec and rec.product.category %}
+            {% set cname = ui.category_name(rec.product.category)|trim %}
+            {% if cname not in ing_only_cats %}{% set _ = ing_only_cats.append(cname) %}{% endif %}
+          {% endif %}
+        {% endfor %}
+      {% endfor %}
+    {% endfor %}
+  {% endif %}
+
+  {% set all_func_names = [] %}
+  {% for g in groups %}
+    {% if g.function_name not in all_func_names %}{% set _ = all_func_names.append(g.function_name) %}{% endif %}
+  {% endfor %}
+  {% for s in overlap.single_items|default([]) %}
+    {% if s.function_name not in all_func_names %}{% set _ = all_func_names.append(s.function_name) %}{% endif %}
+  {% endfor %}
+
+  {% set excluded_cats = [] %}
+  {% for p in products if not p.included %}
+    {% set cname = ui.category_name(p.product.category)|trim %}
+    {% if cname not in excluded_cats %}{% set _ = excluded_cats.append(cname) %}{% endif %}
+  {% endfor %}
+
+  {# 1. 맨 위 요약 카드 #}
+  <section class="rpt-conclusion-card" aria-label="루틴 점검 요약">
+    {# 제품 사진 줄 #}
+    <div class="rpt-thumbs-row">
+      {% for p in products %}
+        {% set pid = p.product.product_id %}
+        {% set pov = namespace(on=false) %}
+        {% for g in groups if g.product_ids|length >= 2 and pid in g.product_ids %}{% set pov.on = true %}{% endfor %}
+        <div class="rpt-thumb-item {% if pov.on %}is-overlap{% endif %}">
+          <img class="rpt-thumb-img" src="{{ p.product.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'">
+          <span class="rpt-thumb-cat">{{ ui.category_name(p.product.category)|trim }}</span>
+        </div>
+      {% endfor %}
+    </div>
+
+    {# 결론 한 문장 판정 #}
+    {% if included_products|length <= 1 %}
+      <h2 class="rpt-conclusion-title">제품을 2개 이상 담으면 점검할 수 있어요</h2>
+      <p class="rpt-conclusion-desc"><a href="/vanity?routine={{ result.routine_type }}" class="btn btn-primary btn-sm u-mt-8">루틴 채우기</a></p>
+    {% elif included_products|length == 0 %}
+      <h2 class="rpt-conclusion-title">제품 정보를 아직 확인하지 못해 점검할 수 없어요</h2>
+      <p class="rpt-conclusion-desc">정보가 채워지면 다시 확인할 수 있어요.{% if excluded_cats %} 정보가 부족한 {{ excluded_cats|join(', ') }} 제품은 빼고 확인했어요.{% endif %}</p>
+    {% elif overlap_func_names %}
+      <h2 class="rpt-conclusion-title"><span class="highlight-pink">{{ rpt.wa_join(overlap_cat_names) }}</span>에 {{ rpt.q(overlap_func_names) }} 기능성이 겹쳐요</h2>
+      <p class="rpt-conclusion-desc">같은 기능성으로 식약처에 등록된 제품을 함께 쓰고 있다는 뜻이에요.{% if excluded_cats %} 정보가 부족한 {{ excluded_cats|join(', ') }} 제품은 빼고 확인했어요.{% endif %}</p>
+    {% elif ing_only_names %}
+      <h2 class="rpt-conclusion-title">{{ rpt.q(ing_only_names) }} 성분이 {{ rpt.wa_join(ing_only_cats) }}에 함께 들어 있어요</h2>
+      <p class="rpt-conclusion-desc">기능성 등록은 {{ ing_only_cats[0] }}에서만 확인돼요.{% if excluded_cats %} 정보가 부족한 {{ excluded_cats|join(', ') }} 제품은 빼고 확인했어요.{% endif %}</p>
+    {% elif all_func_names %}
+      <h2 class="rpt-conclusion-title">겹치는 기능성 없이 제품마다 다른 기능성이에요</h2>
+      <p class="rpt-conclusion-desc">이 루틴의 기능성: {{ rpt.q(all_func_names) }}{% if excluded_cats %} (정보가 부족한 {{ excluded_cats|join(', ') }} 제품은 빼고 확인했어요.){% endif %}</p>
+    {% else %}
+      <h2 class="rpt-conclusion-title">식약처 기능성으로 등록이 확인된 제품이 아직 없어요</h2>
+      <p class="rpt-conclusion-desc">성분 표기를 기준으로 확인했어요.{% if excluded_cats %} 정보가 부족한 {{ excluded_cats|join(', ') }} 제품은 빼고 확인했어요.{% endif %}</p>
+    {% endif %}
   </section>
-  <div class="rv-tabs" role="tablist" aria-label="교체 분석 결과">
-    <button type="button" role="tab" id="rv-tab-routine" aria-controls="rv-routine" aria-selected="true">바꾼 루틴 분석</button>
-    <button type="button" role="tab" id="rv-tab-pair" aria-controls="rv-pair" aria-selected="false" tabindex="-1">두 제품 비교</button>
+
+  {# 2. 스크롤로 보는 내용: 이 루틴의 기능성 #}
+  <div class="rpt-section-heading">
+    <h3>이 루틴의 기능성</h3>
+    {{ rpt.info_popover_btn('info-overlap', '겹친다는 건?', '같은 기능성으로 식약처에 등록된 제품이 루틴에 2개 이상 있다는 뜻이에요. 좋거나 나쁘다는 판단이 아니에요.') }}
   </div>
-  <div id="rv-routine" role="tabpanel" aria-labelledby="rv-tab-routine">
-  {{ render_overlap_report(result.replaced_report or result.routine_report) }}
+
+  <div class="rpt-card">
+    {# 겹치는 기능성 줄들 #}
+    {% for g in groups if g.product_ids|length >= 2 %}
+      <div class="rpt-func-row is-overlap">
+        <div class="rpt-func-left">{{ g.function_name }}</div>
+        <div class="rpt-func-mid">
+          {% for pid in g.product_ids %}
+            {% set rec = products|selectattr('product.product_id', 'equalto', pid)|first %}
+            {% if rec %}{{ ui.category_name(rec.product.category)|trim }}{% if not loop.last %} · {% endif %}{% endif %}
+          {% endfor %}
+        </div>
+        <div class="rpt-overlap-badge">겹쳐요</div>
+      </div>
+    {% endfor %}
+
+    {# 한 제품 기능성 줄들 #}
+    {% for g in groups if g.product_ids|length == 1 %}
+      <div class="rpt-func-row">
+        <div class="rpt-func-left">{{ g.function_name }}</div>
+        <div class="rpt-func-mid">
+          {% set rec = products|selectattr('product.product_id', 'equalto', g.product_ids[0])|first %}
+          {% if rec %}{{ ui.category_name(rec.product.category)|trim }}{% endif %}
+        </div>
+        <div class="rpt-single-badge">한 제품</div>
+      </div>
+    {% endfor %}
+    {% for s in overlap.single_items|default([]) %}
+      {% if s.product_ids|default([]) and s.function_name not in (groups|map(attribute='function_name')|list) %}
+      <div class="rpt-func-row">
+        <div class="rpt-func-left">{{ s.function_name }}</div>
+        <div class="rpt-func-mid">
+          {% set rec = products|selectattr('product.product_id', 'equalto', s.product_ids[0])|first %}
+          {% if rec %}{{ ui.category_name(rec.product.category)|trim }}{% endif %}
+        </div>
+        <div class="rpt-single-badge">한 제품</div>
+      </div>
+      {% endif %}
+    {% endfor %}
+
+    {# 미확인 안내 줄들 #}
+    {% for p in products %}
+      {% if p.functional_check_status is defined and p.functional_check_status not in checked_status %}
+        {{ rpt.unconfirmed_row(ui.category_name(p.product.category)|trim) }}
+      {% endif %}
+    {% endfor %}
   </div>
-  <div id="rv-pair" role="tabpanel" aria-labelledby="rv-tab-pair">
-  {% include 'features/analysis/replace_result.html' %}
+
+  {# 더 보기 줄 #}
+  <div class="rpt-more-list">
+    <button type="button" class="rpt-more-btn" data-open-sheet="sheet-overlap-ingredients">
+      <div>
+        <div class="rpt-more-title">겹치는 성분</div>
+        <div class="rpt-more-desc">
+          {% set sample_ings = [] %}
+          {% for g in groups %}{% for ing in g.ingredients|default([]) if ing.product_ids|length >= 2 and ing.standard_name not in sample_ings %}{% set _ = sample_ings.append(ing.standard_name) %}{% endfor %}{% endfor %}
+          {{ sample_ings[:3]|join(' · ') if sample_ings else '자세한 겹침 성분 확인' }}
+        </div>
+      </div>
+      <span class="rpt-more-arrow">›</span>
+    </button>
+    <button type="button" class="rpt-more-btn" data-open-sheet="sheet-routine-products-detail">
+      <div>
+        <div class="rpt-more-title">제품별 자세히 보기</div>
+        <div class="rpt-more-desc">등록 정보 · 전성분 · 출처</div>
+      </div>
+      <span class="rpt-more-arrow">›</span>
+    </button>
   </div>
-  <script>
-    (function () {
-      var tabs = Array.prototype.slice.call(document.querySelectorAll('.rv-tabs [role="tab"]'));
-      function show(tab) {
-        tabs.forEach(function (t) {
-          var on = t === tab;
-          t.setAttribute('aria-selected', String(on));
-          t.tabIndex = on ? 0 : -1;
-          document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
-        });
-      }
-      tabs.forEach(function (tab, i) {
-        tab.addEventListener('click', function () { show(tab); });
-        tab.addEventListener('keydown', function (e) {
-          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-          var next = tabs[(i + 1) % tabs.length];
-          show(next);
-          next.focus();
-        });
-      });
-      show(tabs[0]);
-    })();
-  </script>
+
+  {# 아래 고정 버튼 #}
+  <div class="rpt-bottom-fixed">
+    <a class="btn btn-secondary" href="/vanity?routine={{ result.routine_type }}">내 화장대로</a>
+    <a class="btn btn-primary" href="/replace?routine_type={{ result.routine_type }}">제품 바꿔 보기</a>
+  </div>
+
+{# ================================================================= #}
+{# B. 새 제품으로 바꿔서 분석 (#2)                                    #}
+{# ================================================================= #}
 {% else %}
-  {# 기본 루틴 분석 결과 (#1) #}
-  {{ render_overlap_report(result.routine_report) }}
+  {% set before_r = result.routine_report %}
+  {% set after_r = result.replaced_report or result.routine_report %}
+  {% set before_p = result.replacement.before_product %}
+  {% set after_p = result.replacement.after_product %}
+  {% set rep_cat = ui.category_name(result.replacement.category)|trim %}
+
+  {# 바꾼 루틴 기능성 비교 #}
+  {% macro get_func_names(rep) %}{% set ov = rep.functional_overlap %}{% set g = ov.groups if ov.groups is defined else ov['items'] %}{{ (g|map(attribute='function_name')|list + ((ov.single_items|default([]))|map(attribute='function_name')|list))|unique|join('|') }}{% endmacro %}
+  {% set b_names = (get_func_names(before_r)|trim).split('|') if get_func_names(before_r)|trim else [] %}
+  {% set a_names = (get_func_names(after_r)|trim).split('|') if get_func_names(after_r)|trim else [] %}
+  {% set added_funcs = a_names|reject('in', b_names)|list %}
+  {% set removed_funcs = b_names|reject('in', a_names)|list %}
+
+  {# 겹침 개수 비교 #}
+  {% macro count_overlaps(rep) %}{% set ov = rep.functional_overlap %}{% set g = ov.groups if ov.groups is defined else ov['items'] %}{{ g|selectattr('product_ids')|map(attribute='product_ids')|map('length')|select('ge', 2)|list|length }}{% endmacro %}
+  {% set b_ov_cnt = count_overlaps(before_r)|int %}
+  {% set a_ov_cnt = count_overlaps(after_r)|int %}
+
+  {# 새 제품 등록 상태 확인 #}
+  {% set new_prod_rec = after_r.products|selectattr('product.product_id', 'equalto', after_p.product_id)|first %}
+  {% set is_new_unconfirmed = new_prod_rec and new_prod_rec.functional_check_status not in checked_status %}
+
+  {# 1. 맨 위 요약 #}
+  <section class="rpt-conclusion-card" aria-label="바꿔서 분석 요약">
+    <div style="font-size: 12px; color: var(--rpt-subtext); margin-bottom: 8px;">{{ ROUTINE_LABELS.get(result.routine_type, '루틴') }} · {{ rep_cat }} 자리</div>
+    
+    {# 지금 -> 바꾸면 카드 #}
+    <div style="display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 12px; padding: 10px 12px; border: 1px solid var(--rpt-border); margin-bottom: 12px;">
+      <div style="display: flex; align-items: center; gap: 8px; flex: 1; overflow: hidden;">
+        <img src="{{ before_p.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover;" alt="">
+        <div style="overflow: hidden; line-height: 1.2;">
+          <span style="font-size: 11px; color: var(--rpt-subtext); display: block;">지금 제품</span>
+          <strong style="font-size: 12px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; display: block;">{{ before_p.clean_name or before_p.product_name }}</strong>
+        </div>
+      </div>
+      <span style="color: var(--rpt-muted); font-size: 16px;">→</span>
+      <div style="display: flex; align-items: center; gap: 8px; flex: 1; overflow: hidden; border: 1.5px solid var(--rpt-primary); border-radius: 8px; padding: 4px 6px; background-color: var(--rpt-bg-info);">
+        <img src="{{ after_p.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover;" alt="">
+        <div style="overflow: hidden; line-height: 1.2;">
+          <span style="font-size: 11px; color: var(--rpt-primary); font-weight: 600; display: block;">바꾸면</span>
+          <strong style="font-size: 12px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; display: block;">{{ after_p.clean_name or after_p.product_name }}</strong>
+        </div>
+      </div>
+    </div>
+
+    {# B 결론 문장 판정 #}
+    {% if is_new_unconfirmed %}
+      <h2 class="rpt-conclusion-title">새 {{ rep_cat }}의 기능성은 아직 확인하지 못했어요</h2>
+      <p class="rpt-conclusion-desc">미리보기라 화장대는 그대로예요.</p>
+    {% elif added_funcs and removed_funcs %}
+      <h2 class="rpt-conclusion-title">{{ rpt.q(added_funcs) }} 기능성이 생기고, {{ rpt.q(removed_funcs) }} 기능성은 빠져요</h2>
+      <p class="rpt-conclusion-desc">달라지는 성분은 아래 "{{ rep_cat }}만 놓고 보면"에서 볼 수 있어요.</p>
+    {% elif added_funcs %}
+      <h2 class="rpt-conclusion-title">{{ rpt.q(added_funcs) }} 기능성이 루틴에 새로 생겨요</h2>
+      <p class="rpt-conclusion-desc">달라지는 성분은 아래 "{{ rep_cat }}만 놓고 보면"에서 볼 수 있어요.</p>
+    {% elif removed_funcs %}
+      <h2 class="rpt-conclusion-title">{{ rpt.q(removed_funcs) }} 기능성이 루틴에서 빠져요</h2>
+      <p class="rpt-conclusion-desc">달라지는 성분은 아래 "{{ rep_cat }}만 놓고 보면"에서 볼 수 있어요.</p>
+    {% elif a_ov_cnt > b_ov_cnt %}
+      <h2 class="rpt-conclusion-title">기능성이 다른 제품과 겹치게 돼요</h2>
+      <p class="rpt-conclusion-desc">미리보기라 화장대는 그대로예요.</p>
+    {% elif a_ov_cnt < b_ov_cnt %}
+      <h2 class="rpt-conclusion-title">기능성 겹침이 사라져요</h2>
+      <p class="rpt-conclusion-desc">미리보기라 화장대는 그대로예요.</p>
+    {% else %}
+      <h2 class="rpt-conclusion-title">루틴의 기능성은 그대로이고, {{ rep_cat }}의 성분 표기가 달라져요</h2>
+      <p class="rpt-conclusion-desc">달라지는 성분은 아래 "{{ rep_cat }}만 놓고 보면"에서 볼 수 있어요.</p>
+    {% endif %}
+  </section>
+
+  {# 2. 스크롤로 보는 내용: 루틴에서는 #}
+  <div class="rpt-section-heading">
+    <h3>루틴에서는</h3>
+    {{ rpt.info_popover_btn('info-rep-routine', '겹친다는 건?', '같은 기능성으로 식약처에 등록된 제품이 루틴에 2개 이상 있다는 뜻이에요. 좋거나 나쁘다는 판단이 아니에요.') }}
+  </div>
+
+  <div class="rpt-card">
+    {% set after_groups = (after_r.functional_overlap.groups if after_r.functional_overlap.groups is defined else after_r.functional_overlap['items'])|default([]) %}
+    {% for g in after_groups %}
+      {% set is_overlap_now = g.product_ids|length >= 2 %}
+      {% set wob = namespace(on=false) %}
+      {% for bg in (before_r.functional_overlap.groups if before_r.functional_overlap.groups is defined else before_r.functional_overlap['items'])|default([]) %}
+        {% if bg.function_name == g.function_name and bg.product_ids|length >= 2 %}{% set wob.on = true %}{% endif %}
+      {% endfor %}
+      
+      <div class="rpt-func-row {% if is_overlap_now %}is-overlap{% endif %}">
+        <div class="rpt-func-left">{{ g.function_name }}</div>
+        <div class="rpt-func-mid">
+          {% for pid in g.product_ids %}
+            {% set rec = after_r.products|selectattr('product.product_id', 'equalto', pid)|first %}
+            {% if rec %}{{ ui.category_name(rec.product.category)|trim }}{% if not loop.last %} · {% endif %}{% endif %}
+          {% endfor %}
+        </div>
+        <div>
+          {% set was_overlap_before = wob.on %}
+          {% if is_overlap_now and was_overlap_before %}<span class="rpt-overlap-badge">계속 겹쳐요</span>
+          {% elif is_overlap_now and not was_overlap_before %}<span class="rpt-overlap-badge">새로 겹쳐요</span>
+          {% elif not is_overlap_now and was_overlap_before %}<span class="rpt-single-badge">겹치지 않아요</span>
+          {% elif g.function_name in added_funcs %}<span class="rpt-single-badge" style="color: var(--rpt-primary); font-weight: 600;">새로 생겨요</span>
+          {% else %}<span class="rpt-single-badge">그대로</span>{% endif %}
+        </div>
+      </div>
+    {% endfor %}
+
+    {% for rf in removed_funcs %}
+      <div class="rpt-func-row" style="opacity: 0.65;">
+        <div class="rpt-func-left">{{ rf }}</div>
+        <div class="rpt-func-mid">{{ rep_cat }}</div>
+        <div><span class="rpt-single-badge">빠져요</span></div>
+      </div>
+    {% endfor %}
+
+    {% if is_new_unconfirmed %}
+      {{ rpt.unconfirmed_row('새 ' ~ rep_cat) }}
+    {% endif %}
+  </div>
+
+  {# 3. 스크롤로 보는 내용: 카테고리만 놓고 보면 (A vs B) #}
+  {% if result.pair_comparison %}
+    {% set col_a = result.pair_comparison.columns[0] %}
+    {% set col_b = result.pair_comparison.columns[1] %}
+    
+    <div class="rpt-section-heading">
+      <h3>{{ rep_cat }}만 놓고 보면</h3>
+    </div>
+
+    <div class="rpt-card">
+      {# 각 항목별 값 추출 #}
+      {% set fa_ings = col_a.ingredients|selectattr('is_functional_ingredient')|map(attribute='raw_ingredient_name')|unique|list %}
+      {% set fb_ings = col_b.ingredients|selectattr('is_functional_ingredient')|map(attribute='raw_ingredient_name')|unique|list %}
+      {% set fa_str = fa_ings|join(', ') if fa_ings else '없어요' %}
+      {% set fb_str = fb_ings|join(', ') if fb_ings else '없어요' %}
+
+      {% set fra_str = '있어요' if col_a.fragrance_status == 'listed' else '없어요' %}
+      {% set frb_str = '있어요' if col_b.fragrance_status == 'listed' else '없어요' %}
+
+      {% macro fmt_oil(col) %}
+        {% set o = col.oil_ingredients or {} %}
+        {% set lines = [] %}
+        {% for x in o.get('oil', []) %}{% set _ = lines.append(x) %}{% endfor %}
+        {% for x in o.get('solubilizer', []) %}{% set _ = lines.append('가용화제 ' ~ x) %}{% endfor %}
+        {{ lines|join(', ') if lines else '없어요' }}
+      {% endmacro %}
+      {% set oil_a = fmt_oil(col_a)|trim %}
+      {% set oil_b = fmt_oil(col_b)|trim %}
+
+      {% set alg_a = col_a.allergens|map(attribute='allergen_name')|join(', ') if col_a.allergens else '없어요' %}
+      {% set alg_b = col_b.allergens|map(attribute='allergen_name')|join(', ') if col_b.allergens else '없어요' %}
+
+      {% macro fmt_silicone(col) %}
+        {% set o = col.oil_ingredients or {} %}
+        {% set lines = [] %}
+        {% for x in o.get('essential_oil', []) %}{% set _ = lines.append(x) %}{% endfor %}
+        {% for x in o.get('silicone', []) %}{% set _ = lines.append(x) %}{% endfor %}
+        {{ lines|join(', ') if lines else '없어요' }}
+      {% endmacro %}
+      {% set es_a = fmt_silicone(col_a)|trim %}
+      {% set es_b = fmt_silicone(col_b)|trim %}
+
+      {# 달라지는 항목 표출 #}
+      {% set diff_items = [] %}
+      {% set same_items = [] %}
+
+      {% if fa_str != fb_str %}{% set _ = diff_items.append(('기능성 성분', fa_str, fb_str)) %}{% else %}{% set _ = same_items.append('기능성 성분 ' ~ ('없어요' if fa_str == '없어요' else '같아요')) %}{% endif %}
+      {% if fra_str != frb_str %}{% set _ = diff_items.append(('향료', fra_str, frb_str)) %}{% else %}{% set _ = same_items.append('향료 ' ~ fra_str) %}{% endif %}
+      {% if oil_a != oil_b %}{% set _ = diff_items.append(('오일류', oil_a, oil_b)) %}{% else %}{% set _ = same_items.append('오일류 ' ~ ('없어요' if oil_a == '없어요' else '같아요')) %}{% endif %}
+      {% if alg_a != alg_b %}{% set _ = diff_items.append(('알레르기 유발 성분', alg_a, alg_b)) %}{% else %}{% set _ = same_items.append('알레르기 유발 성분 ' ~ ('없어요' if alg_a == '없어요' else '같아요')) %}{% endif %}
+      {% if es_a != es_b %}{% set _ = diff_items.append(('에센셜 오일·실리콘', es_a, es_b)) %}{% else %}{% set _ = same_items.append('에센셜 오일·실리콘 ' ~ ('없어요' if es_a == '없어요' else '같아요')) %}{% endif %}
+
+      {% if diff_items %}{{ rpt.diff_rows(diff_items, '지금', '바꾸면', '', 'is-new') }}{% endif %}
+
+      {% if same_items %}
+        <div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--rpt-border);">
+          <div style="font-size: 12px; color: var(--rpt-subtext); margin-bottom: 6px;">그대로인 것</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+            {% for it in same_items %}
+              <span style="background-color: var(--rpt-bg-notice); color: var(--rpt-subtext); border-radius: 6px; padding: 3px 8px; font-size: 11px;">{{ it }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+    </div>
+
+    {# 더 보기 줄 #}
+    <div class="rpt-more-list">
+      <button type="button" class="rpt-more-btn" data-open-sheet="sheet-full-ingredients-compare">
+        <div>
+          <div class="rpt-more-title">두 {{ rep_cat }} 전성분 비교</div>
+          <div class="rpt-more-desc">같은 성분 · 지금만 · 새 {{ rep_cat }}만</div>
+        </div>
+        <span class="rpt-more-arrow">›</span>
+      </button>
+      <button type="button" class="rpt-more-btn" data-open-sheet="sheet-routine-products-detail">
+        <div>
+          <div class="rpt-more-title">제품별 자세히 보기</div>
+          <div class="rpt-more-desc">지금 제품과 새 제품의 상세 정보</div>
+        </div>
+        <span class="rpt-more-arrow">›</span>
+      </button>
+      <form method="post" action="/compare" class="rpt-more-form">
+        <input type="hidden" name="base_product_id" value="{{ before_p.product_id }}">
+        <input type="hidden" name="product_ids" value="{{ after_p.product_id }}">
+        <button type="submit" class="rpt-more-btn">
+          <div>
+            <div class="rpt-more-title">두 {{ rep_cat }} 나란히 비교하기</div>
+            <div class="rpt-more-desc">제품 비교 화면에서 기능성과 성분 표기를 함께 봐요</div>
+          </div>
+          <span class="rpt-more-arrow">›</span>
+        </button>
+      </form>
+    </div>
+  {% endif %}
+
+  {# 아래 고정 버튼 #}
+  <div class="rpt-bottom-fixed">
+    <a class="btn btn-secondary" href="/search?purpose=replace&routine_type={{ result.routine_type }}&category={{ result.replacement.category|urlencode }}">다른 제품 고르기</a>
+    <form method="post" action="/vanity/add" id="rv-add-form" style="flex: 1; display: flex;">
+      <input type="hidden" name="product_id" value="{{ after_p.product_id }}">
+      <button type="submit" class="btn btn-primary" style="width: 100%;">화장대에 담기</button>
+    </form>
+  </div>
 {% endif %}
 
-{# 원료적 효능 "준비 중" 칸은 숨김 (08 개편안 2.6). 준비되면 다시 넣는다. #}
+{# ================================================================= #}
+{# D. 제품별 자세히 보기 시트 (공통)                                  #}
+{# ================================================================= #}
+<div id="sheet-routine-products-detail" class="rpt-sheet-container" role="dialog" aria-modal="true" aria-labelledby="sheet-d-title">
+  <div class="rpt-sheet-backdrop"></div>
+  <div class="rpt-sheet-panel">
+    <div class="rpt-sheet-header">
+      <div class="rpt-sheet-handle"></div>
+      <h2 id="sheet-d-title" class="rpt-sheet-title">제품별 자세히 보기</h2>
+      <p class="rpt-sheet-desc">등록 정보 · 전성분 · 출처</p>
+      <button type="button" class="rpt-sheet-close" data-close-sheet aria-label="닫기">✕</button>
+    </div>
+    <div class="rpt-sheet-body">
+      {% set sheet_products = (result.replaced_report.products if result.analysis_type == 'replace' and result.replaced_report else result.routine_report.products)|default([]) %}
+      
+      {# 제품 선택 칩 줄 #}
+      <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--rpt-border-light);">
+        {% for p in sheet_products %}
+          <button type="button" class="rpt-sheet-product-chip rpt-seg-btn {% if loop.first %}is-active{% endif %}" data-product-idx="{{ loop.index0 }}">
+            {{ ui.category_name(p.product.category)|trim }}
+          </button>
+        {% endfor %}
+      </div>
 
-{# 분석 시각·데이터 버전·규칙 버전은 사용자에게 보여 주지 않는다. 저장값과 API 응답에는 있다. #}
+      {% for p in sheet_products %}
+        <div class="rpt-product-detail-pane" data-product-idx="{{ loop.index0 }}" {% if not loop.first %}hidden{% endif %}>
+          <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 16px;">
+            <img src="{{ p.product.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" style="width: 52px; height: 52px; border-radius: 12px; object-fit: cover; border: 1px solid var(--rpt-border);" alt="">
+            <div>
+              <div style="font-size: 12px; color: var(--rpt-subtext);">{{ p.product.brand }} · {{ ui.category_name(p.product.category)|trim }}</div>
+              <strong style="font-size: 15px; color: var(--rpt-text);">{{ p.product.clean_name or p.product.product_name }}</strong>
+            </div>
+          </div>
 
-<div class="u-flex u-gap-8 u-mt-16">
-  {% if result.analysis_type == 'replace' %}
-  {# 바꿔 본 새 제품을 보유 제품에 추가하고 내 화장대로 간다. 루틴은 바꾸지 않는다. #}
-  <form method="post" action="/vanity/add" id="rv-add-form">
-    <input type="hidden" name="product_id" value="{{ result.replacement.after_product.product_id }}">
-    <button class="btn btn-primary">보유 화장품으로 추가하기</button>
-    <p class="form-error" id="rv-add-error" role="alert" hidden>추가하지 못했어요. 다시 시도해 주세요.</p>
-  </form>
-  <script>
-    document.getElementById('rv-add-form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var button = this.querySelector('button');
-      var error = document.getElementById('rv-add-error');
-      if (button.disabled) return;
-      button.disabled = true;
-      error.hidden = true;
-      fetch('/api/vanity', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ product_id: {{ result.replacement.after_product.product_id }} })
-      }).then(function (res) {
-        // 409: 이미 보유한 제품 → 그대로 내 화장대에서 보여 준다
-        if (!res.ok && res.status !== 409) throw new Error('add failed');
-        location.href = '/vanity?routine={{ result.routine_type }}#owned-{{ result.replacement.category|replace('/', '-') }}';
-      }).catch(function () {
-        error.hidden = false;
-      }).finally(function () {
-        button.disabled = false;
-      });
-    });
-  </script>
-  {% else %}
-  <a class="btn btn-primary" href="/vanity?routine={{ result.routine_type }}">내 화장대로</a>
-  {% endif %}
-  {% if result.analysis_type == 'replace' %}
-  <a class="btn btn-secondary u-mt-8" href="/search?purpose=replace&routine_type={{ result.routine_type }}&category={{ result.replacement.category|urlencode }}">다른 제품과 비교하기</a>
-  {% else %}
-  <a class="btn btn-secondary u-mt-8" href="/replace?routine_type={{ result.routine_type }}">제품 교체 미리보기</a>
-  {% endif %}
+          {# 식약처 등록 정보 #}
+          <div style="margin-bottom: 16px;">
+            <h4 style="font-size: 13px; font-weight: 700; color: var(--rpt-text); margin: 0 0 6px 0;">식약처 등록 정보</h4>
+            {% if p.functional_check_status == 'registered' and p.functional_tags %}
+              {% for tag in p.functional_tags %}
+                <div style="font-size: 13px; color: var(--rpt-text); padding: 4px 0;">
+                  <strong>{{ tag.function_name }}</strong> — 
+                  {% if tag.mfds_report_nos %}보고번호 {{ tag.mfds_report_nos|join(', ') }} · {% endif %}
+                  {{ tag.ingredient_names|join(', ') if tag.ingredient_names else '주성분 고시' }}
+                </div>
+              {% endfor %}
+            {% elif p.functional_check_status == 'registered' %}
+              <p style="font-size: 13px; color: var(--rpt-subtext); margin: 0;">식약처 기능성 보고 내역을 확인했어요.</p>
+            {% elif p.functional_check_status == 'not_registered' %}
+              <p style="font-size: 13px; color: var(--rpt-subtext); margin: 0;">식약처에 등록된 기능성 내역이 없어요.</p>
+            {% else %}
+              {{ rpt.unconfirmed_row(p.product.clean_name or p.product.product_name) }}
+            {% endif %}
+          </div>
+
+          {# 전성분 #}
+          <div style="margin-bottom: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+              <h4 style="font-size: 13px; font-weight: 700; color: var(--rpt-text); margin: 0;">전성분</h4>
+              <span style="font-size: 11px; color: var(--rpt-subtext);">보라색은 기능성 성분이에요</span>
+            </div>
+            {% if p.ingredients %}
+              <div id="sheet-p-ing-{{ loop.index0 }}" class="rpt-foldable-list" style="font-size: 13px; line-height: 1.6; color: var(--rpt-text);">
+                {% for ing in p.ingredients %}
+                  <span class="{% if ing.is_functional_ingredient %}ing-functional{% endif %}">{{ ing.raw_ingredient_name or ing.standard_name }}</span>{% if not loop.last %}, {% endif %}
+                {% endfor %}
+              </div>
+              <button type="button" class="rpt-expand-btn u-mt-8" data-expand-target="sheet-p-ing-{{ loop.index0 }}" data-expand-text="전체 보기" data-collapse-text="접기">전체 보기</button>
+            {% else %}
+              <p style="font-size: 13px; color: var(--rpt-subtext); margin: 0;">전성분 정보가 없어요.</p>
+            {% endif %}
+          </div>
+
+          {# 출처 #}
+          <div style="font-size: 12px; color: var(--rpt-subtext); border-top: 1px solid var(--rpt-border-light); padding-top: 12px;">
+            {% if p.source and p.source.source_url %}
+              <a href="{{ p.source.source_url }}" target="_blank" rel="noopener noreferrer" style="color: var(--rpt-primary); font-weight: 600; text-decoration: none;">원문 보기 ↗</a>
+              {% if p.source.accessed_at or p.functional_checked_at %} · {{ p.source.accessed_at or p.functional_checked_at }} 확인{% endif %}
+            {% else %}
+              출처 정보가 아직 없어요.
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
 </div>
-{% if result.analysis_type == 'routine' %}<p class="text-small muted u-mt-8">지금 루틴에서 제품 하나를 바꾸면 무엇이 달라지는지 미리 볼 수 있어요. 화장대의 제품은 바뀌지 않아요.</p>{% endif %}
+
+{# ================================================================= #}
+{# E. 겹치는 성분 시트 (A 루틴 분석 전용)                             #}
+{# ================================================================= #}
+{% if result.analysis_type != 'replace' %}
+<div id="sheet-overlap-ingredients" class="rpt-sheet-container" role="dialog" aria-modal="true" aria-labelledby="sheet-e-title">
+  <div class="rpt-sheet-backdrop"></div>
+  <div class="rpt-sheet-panel">
+    <div class="rpt-sheet-header">
+      <div class="rpt-sheet-handle"></div>
+      <h2 id="sheet-e-title" class="rpt-sheet-title">겹치는 성분</h2>
+      <p class="rpt-sheet-desc">여러 제품에 함께 든 성분이에요. 보라색은 기능성 성분이에요.</p>
+      <button type="button" class="rpt-sheet-close" data-close-sheet aria-label="닫기">✕</button>
+    </div>
+    <div class="rpt-sheet-body">
+      {% set rep_data = result.routine_report %}
+      {% set ov_data = rep_data.functional_overlap %}
+      {% set ov_groups = ov_data.groups if ov_data.groups is defined else ov_data['items'] %}
+
+      {# 1. 기능성이 겹치는 성분 카드 #}
+      <h4 style="font-size: 13px; font-weight: 700; color: var(--rpt-text); margin: 0 0 8px 0;">기능성이 겹치는 성분</h4>
+      <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px;">
+        {% set rendered_ings = [] %}
+        {% for g in ov_groups %}
+          {% for ing in g.ingredients|default([]) if ing.product_ids|length >= 2 %}
+            {% if ing.standard_name not in rendered_ings %}
+              {% set _ = rendered_ings.append(ing.standard_name) %}
+              <div style="background-color: var(--rpt-bg-card); border: 1px solid var(--rpt-border); border-radius: 12px; padding: 10px 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                  <strong style="color: var(--rpt-purple-text); font-size: 14px;">{{ ing.standard_name }}</strong>
+                  <span class="rpt-tag-purple">{{ g.function_name }}</span>
+                </div>
+                <div style="font-size: 12px; color: var(--rpt-subtext);">
+                  {% for pid in ing.product_ids %}
+                    {% set rec = rep_data.products|selectattr('product.product_id', 'equalto', pid)|first %}
+                    {% if rec %}{{ ui.category_name(rec.product.category)|trim }}{% if not loop.last %} · {% endif %}{% endif %}
+                  {% endfor %}
+                </div>
+              </div>
+            {% endif %}
+          {% endfor %}
+        {% endfor %}
+        {% if not rendered_ings %}
+          <p style="font-size: 13px; color: var(--rpt-subtext); margin: 0;">2개 이상 제품에 겹치는 기능성 성분이 없어요.</p>
+        {% endif %}
+      </div>
+
+      {# 2. 모든 제품에 든 성분 #}
+      {% set common_all = [] %}
+      {% set included_cnt = rep_data.products|selectattr('included')|list|length %}
+      {% for it in rep_data.common_ingredients['items']|default([]) if it.product_ids|length == included_cnt and included_cnt >= 2 %}
+        {% set _ = common_all.append(it.standard_name) %}
+      {% endfor %}
+      {% if common_all %}
+        <h4 style="font-size: 13px; font-weight: 700; color: var(--rpt-text); margin: 0 0 8px 0;">모든 제품에 든 성분</h4>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px;">
+          {% for name in common_all %}
+            <span style="background-color: var(--rpt-bg-notice); color: var(--rpt-subtext); border-radius: 6px; padding: 3px 8px; font-size: 11px;">{{ name }}</span>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+{# 점 표 헬퍼 매크로 #}
+{% macro rpt_shared_dots(items, records, functional_ids) %}
+<ul class="shared-dots" style="list-style: none; padding: 0; margin: 0;">
+  {% for item in items %}
+  <li style="display: flex; align-items: center; justify-content: space-between; padding: 8px 4px; border-bottom: 1px solid var(--rpt-border-light);">
+    <span class="shared-name {% if item.ingredient_id in functional_ids %}ing-functional{% endif %}" style="font-size: 13px; font-weight: 500;">{{ item.standard_name }}</span>
+    <span style="display: flex; gap: 8px; font-size: 12px; color: var(--rpt-primary);">
+      {% for record in records if record.included %}
+        <span>{% if record.product.product_id in item.product_ids %}●{% else %}<span style="color: #E5E7EB;">○</span>{% endif %}</span>
+      {% endfor %}
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+      {# 3. 일부 제품에 함께 든 성분 (점 표) #}
+      <h4 style="font-size: 13px; font-weight: 700; color: var(--rpt-text); margin: 0 0 8px 0;">일부 제품에 함께 든 성분</h4>
+      {% set dot_items = rep_data.common_ingredients['items']|default([]) %}
+      {% set func_ids = rep_data.functional_overlap.ingredients|default([])|map(attribute='ingredient_id')|list %}
+      <div id="sheet-dots-wrapper" class="rpt-foldable-list">
+        {{ rpt_shared_dots(dot_items, rep_data.products, func_ids) }}
+      </div>
+      {% if dot_items|length > 6 %}
+        <button type="button" class="rpt-expand-btn u-mt-8" data-expand-target="sheet-dots-wrapper">나머지 성분 펼치기</button>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+
+
+{# ================================================================= #}
+{# F. 전성분 비교 시트 (B 교체 분석 전용)                             #}
+{# ================================================================= #}
+{% if result.analysis_type == 'replace' and result.pair_comparison %}
+{% set col_a = result.pair_comparison.columns[0] %}
+{% set col_b = result.pair_comparison.columns[1] %}
+{% set shared_ids = result.pair_comparison.shared_ingredient_ids|default([]) %}
+
+<div id="sheet-full-ingredients-compare" class="rpt-sheet-container" role="dialog" aria-modal="true" aria-labelledby="sheet-f-title">
+  <div class="rpt-sheet-backdrop"></div>
+  <div class="rpt-sheet-panel">
+    <div class="rpt-sheet-header">
+      <div class="rpt-sheet-handle"></div>
+      <h2 id="sheet-f-title" class="rpt-sheet-title">전성분 비교</h2>
+      <p class="rpt-sheet-desc">두 제품의 전성분을 나눠서 보여 드려요.</p>
+      <button type="button" class="rpt-sheet-close" data-close-sheet aria-label="닫기">✕</button>
+    </div>
+    <div class="rpt-sheet-body">
+{% macro render_seg_pane_content(col_a, col_b, mode, shared_ids, rep_cat) %}
+  {% set items = [] %}
+  {% if mode == 'both' %}
+    {% for it in col_a.ingredients %}
+      {% if it.ingredient_id and it.ingredient_id in shared_ids %}{% set _ = items.append(it) %}
+      {% elif not it.ingredient_id and it.raw_ingredient_name in (col_b.ingredients|map(attribute='raw_ingredient_name')|list) %}{% set _ = items.append(it) %}{% endif %}
+    {% endfor %}
+  {% elif mode == 'only_a' %}
+    {% for it in col_a.ingredients %}
+      {% if it.ingredient_id and it.ingredient_id not in shared_ids %}{% set _ = items.append(it) %}
+      {% elif not it.ingredient_id and it.raw_ingredient_name not in (col_b.ingredients|map(attribute='raw_ingredient_name')|list) %}{% set _ = items.append(it) %}{% endif %}
+    {% endfor %}
+  {% else %}
+    {% for it in col_b.ingredients %}
+      {% if it.ingredient_id and it.ingredient_id not in shared_ids %}{% set _ = items.append(it) %}
+      {% elif not it.ingredient_id and it.raw_ingredient_name not in (col_a.ingredients|map(attribute='raw_ingredient_name')|list) %}{% set _ = items.append(it) %}{% endif %}
+    {% endfor %}
+  {% endif %}
+
+  {% set focus_items = [] %}
+  {% set other_items = [] %}
+  {% for it in items %}
+    {% if it.is_functional_ingredient or '향료' in it.raw_ingredient_name or 'fragrance' in it.raw_ingredient_name|lower %}
+      {% set _ = focus_items.append(it) %}
+    {% else %}
+      {% set _ = other_items.append(it) %}
+    {% endif %}
+  {% endfor %}
+
+  {# 먼저 볼 성분 #}
+  <div class="rpt-focus-card">
+    <div style="font-size: 12px; font-weight: 700; color: var(--rpt-subtext); margin-bottom: 8px;">먼저 볼 성분</div>
+    {% for it in focus_items %}
+      <div class="rpt-focus-item">
+        <div>
+          <div class="rpt-focus-name">{{ it.raw_ingredient_name }}</div>
+          <div class="rpt-focus-sub">
+            {% if it.is_functional_ingredient %}식약처 고시 기능성 성분이에요
+            {% else %}향료 표기 성분이에요{% endif %}
+          </div>
+        </div>
+        <div>
+          {% if it.is_functional_ingredient %}<span class="rpt-tag-purple">기능성</span>
+          {% else %}<span class="rpt-tag-pink">향료</span>{% endif %}
+        </div>
+      </div>
+    {% else %}
+      <div style="padding: 6px 0; font-size: 13px; color: var(--rpt-subtext);">
+        이 탭에는 기능성 성분과 향료 표기가 없어요.
+        <div style="font-size: 11px; color: var(--rpt-muted); margin-top: 2px;">다른 탭에서 볼 수 있어요.</div>
+      </div>
+    {% endfor %}
+  </div>
+
+  {# 그 밖의 성분 #}
+  <div style="display: flex; justify-content: space-between; align-items: baseline; margin: 12px 0 6px 0;">
+    <span style="font-size: 13px; font-weight: 700; color: var(--rpt-text);">그 밖의 성분</span>
+    <span style="font-size: 11px; color: var(--rpt-muted);">번호는 표기 순서예요</span>
+  </div>
+  <div id="rpt-other-list-{{ mode }}" class="rpt-ing-row-list rpt-foldable-list">
+    {% for it in other_items %}
+      <div class="rpt-ing-row">
+        <span class="rpt-ing-idx">{{ loop.index }}</span>
+        <span class="rpt-ing-name">{{ it.raw_ingredient_name }}</span>
+      </div>
+    {% else %}
+      <div style="padding: 12px; font-size: 13px; color: var(--rpt-subtext); text-align: center;">해당하는 성분이 없어요.</div>
+    {% endfor %}
+  </div>
+  {% if other_items|length > 6 %}
+    <button type="button" class="rpt-expand-btn" data-expand-target="rpt-other-list-{{ mode }}">나머지 성분 펼치기</button>
+  {% endif %}
+{% endmacro %}
+
+      {# 세그먼트 탭 3개 #}
+      <div class="rpt-seg-tabs" role="tablist">
+        <button type="button" class="rpt-seg-btn is-active" data-seg-target="pane-seg-both" role="tab" aria-selected="true">둘 다 있어요</button>
+        <button type="button" class="rpt-seg-btn" data-seg-target="pane-seg-a" role="tab" aria-selected="false">지금만</button>
+        <button type="button" class="rpt-seg-btn" data-seg-target="pane-seg-b" role="tab" aria-selected="false">새 {{ rep_cat }}만</button>
+      </div>
+
+      {# 1) 둘 다 있어요 #}
+      <div id="pane-seg-both" class="rpt-seg-pane">
+        {{ render_seg_pane_content(col_a, col_b, 'both', shared_ids, rep_cat) }}
+      </div>
+      {# 2) 지금만 #}
+      <div id="pane-seg-a" class="rpt-seg-pane" hidden>
+        {{ render_seg_pane_content(col_a, col_b, 'only_a', shared_ids, rep_cat) }}
+      </div>
+      {# 3) 새 제품만 #}
+      <div id="pane-seg-b" class="rpt-seg-pane" hidden>
+        {{ render_seg_pane_content(col_a, col_b, 'only_b', shared_ids, rep_cat) }}
+      </div>
+
+      {# 제품별 전성분 원문: 번호 붙은 목록 (12-17 수정) #}
+      <div class="rpt-raw-wrap">
+        <div class="rpt-raw-title">제품별 전성분 원문</div>
+        {{ rpt.raw_list(col_a, '지금', 'A', 'circle-a', 'a') }}
+        {{ rpt.raw_list(col_b, '새 ' ~ rep_cat, 'B', 'circle-b', 'b') }}
+      </div>
+    </div>
+  </div>
+</div>
+
+
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='js/analysis_report.js') }}?v=20261217-01"></script>
 {% endblock %}
