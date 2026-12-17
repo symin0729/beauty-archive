@@ -5,8 +5,8 @@
 {% set back_url = '/search?purpose=explore' if purpose == 'explore' else ('/replace?routine_type=' ~ (routine_type or 'main') if purpose == 'replace' else '/vanity') %}
 {% set has_bottom_action = purpose == 'compare' %}
 {% set is_root_page = purpose == 'compare' or (purpose == 'explore' and not q and not category) %}{% if is_root_page %}{% set back_url = none %}{% endif %}
-{% block title %}{{ '탐색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }} — Beauty Archive{% endblock %}
-{% block page_title %}{{ '탐색' if purpose == 'explore' else ('제품 간 비교' if purpose == 'compare' else '제품 찾기') }}{% endblock %}
+{% block title %}{{ '탐색' if purpose == 'explore' else ('제품 비교' if purpose == 'compare' else '제품 찾기') }} — Beauty Archive{% endblock %}
+{% block page_title %}{{ '탐색' if purpose == 'explore' else ('제품 비교' if purpose == 'compare' else '제품 찾기') }}{% endblock %}
 {% block head %}{% if purpose == 'explore' %}<style>/* 탐색 검색 결과 카테고리 탭: 전체+5종이 한 줄에 들어가게 (08 개편안 2.2) */ .explore-category-tabs .routine-tab { flex: 1 1 auto; min-width: 0; padding: 0 4px; }</style>{% endif %}{% if purpose == 'replace' %}<link rel="stylesheet" href="{{ url_for('static', path='css/replace.css') }}?v=20261216-2">{% endif %}{% endblock %}
 {# 내 화장대 빈 루틴 칸의 [제품 추가]로 왔을 때(?routine=main|sub1|sub2): 고른 제품을 화장대에 넣으면서 그 루틴 칸에도 바로 넣는다. #}
 {% set slot_routine = request.query_params.get('routine') if purpose == 'vanity' and request.query_params.get('routine') in ['main', 'sub1', 'sub2'] else none %}
@@ -111,7 +111,15 @@
       {% else %}
         <p class="text-small muted">기준 제품을 선택해 주세요.</p>
       {% endif %}
+      {% if base_product and not compare_products %}<p class="compare-basket-hint">비교할 제품을 하나 더 골라 주세요.</p>{% endif %}
     </section>
+    {# 08 개편안 2.4: 내 보유 제품에서 바로 고르기 (화장대에 제품이 있고 더 담을 수 있을 때만, 아래 스크립트가 API 4-3으로 채움) #}
+    {% if not base_product or can_add %}
+    <section class="compare-owned-section" id="compare-owned-section" aria-label="내 보유 제품에서 고르기" hidden>
+      <h3 class="compare-pick-sub">내 보유 제품에서 고르기</h3>
+      <div class="compare-owned-row" id="compare-owned-row" role="list"></div>
+    </section>
+    {% endif %}
     {% endif %}
 
     {% if purpose == 'vanity' and not slot_routine %}
@@ -520,7 +528,7 @@
     {% if base_product %}<input type="hidden" name="base_product_id" value="{{ base_product.product_id }}">{% endif %}
     {% for p in compare_products %}<input type="hidden" name="product_ids" value="{{ p.product_id }}">{% endfor %}
     <button class="btn btn-primary" {% if not compare_ready %}disabled{% endif %}>
-      {{ '비교하기' if compare_ready else '제품을 2개 이상 골라 주세요' }}
+      {{ '비교하기' if compare_ready else ('비교할 제품을 하나 더 골라 주세요' if base_product else '기준 제품을 먼저 골라 주세요') }}
     </button>
   </form>
 </div>
@@ -529,6 +537,65 @@
 {% endblock %}
 
 {% block scripts %}
+{% if purpose == 'compare' and (not base_product or can_add) %}
+<script>
+  // 비교 담기: 내 보유 제품에서 고르기 (08 개편안 2.4). 기준이 없으면 기준으로, 있으면 비교로 담는다. 이미 담은 제품은 뺀다.
+  (function () {
+    const section = document.getElementById('compare-owned-section');
+    const row = document.getElementById('compare-owned-row');
+    if (!section || !row) return;
+    const BASE_ID = {{ base_product.product_id if base_product else 'null' }};
+    const PICKED = {{ (compare_products|default([]))|map(attribute='product_id')|list|tojson }};
+    const FALLBACK_IMG = '/static/img/brand/symbol/beauty-archive_symbol.svg';
+    function urlFor(pid) {
+      const params = new URLSearchParams({ purpose: 'compare' });
+      if (BASE_ID === null) {
+        params.set('base_product_id', String(pid));
+      } else {
+        params.set('base_product_id', String(BASE_ID));
+        PICKED.concat([pid]).forEach(function (id) { params.append('product_ids', String(id)); });
+      }
+      return '/search?' + params.toString();
+    }
+    fetch('/api/vanity', { headers: { 'Accept': 'application/json' } })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .catch(function () { return null; })
+      .then(function (data) {
+        if (!data) return;
+        const seen = new Set([BASE_ID].concat(PICKED).filter(function (id) { return id !== null; }).map(String));
+        const items = [];
+        (data.routines || []).forEach(function (r) { (r.steps || []).forEach(function (s) { if (s.product) items.push(s.product); }); });
+        (data.other_products || []).forEach(function (g) { (g.items || []).forEach(function (it) { if (it.product) items.push(it.product); }); });
+        items.forEach(function (p) {
+          if (seen.has(String(p.product_id))) return;
+          seen.add(String(p.product_id));
+          const a = document.createElement('a');
+          a.className = 'compare-owned-item';
+          a.setAttribute('role', 'listitem');
+          a.href = urlFor(p.product_id);
+          a.setAttribute('aria-label', p.product_name + (BASE_ID === null ? ' 기준 제품으로 담기' : ' 비교에 담기'));
+          const img = document.createElement('img');
+          img.src = p.image_url || FALLBACK_IMG;
+          img.alt = '';
+          img.loading = 'lazy';
+          img.onerror = function () { this.onerror = null; this.src = FALLBACK_IMG; };
+          const brand = document.createElement('span');
+          brand.className = 'compare-owned-brand';
+          brand.textContent = p.brand;
+          const name = document.createElement('span');
+          name.className = 'compare-owned-name';
+          name.textContent = p.clean_name || p.product_name;
+          const cta = document.createElement('span');
+          cta.className = 'compare-owned-cta';
+          cta.textContent = BASE_ID === null ? '기준으로 담기' : '+ 비교에 담기';
+          a.append(img, brand, name, cta);
+          row.appendChild(a);
+        });
+        if (row.children.length) section.hidden = false;
+      });
+  })();
+</script>
+{% endif %}
 {% if purpose == 'explore' and not q and not category %}
 <script>
   // 탐색 첫 화면 "제품 둘러보기"·"성분 아카이브" (08 개편안 2.2): 한 브랜드(AHC 등)가 앞에 몰리지 않게

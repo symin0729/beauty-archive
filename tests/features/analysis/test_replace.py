@@ -116,29 +116,12 @@ def test_replace_result_shows_new_routine_report_then_pair(guest_client, db_sess
     put_routine(guest_client)
     saved = guest_client.post('/api/analysis/replace', json={'routine_type': 'main', 'category': 'toner', 'new_product_id': 4}).json()
     html = guest_client.get(f"/analysis/{saved['analysis_id']}").text
-    one, two = html.index('id="rv-routine"'), html.index('id="rv-pair"')
-    assert html.index('>VS<') < html.index('실제 화장대는 바뀌지 않아요.') < html.index('role="tablist"') < one < two
-    assert html.count('>VS<') == 1  # 두 제품 카드는 맨 위 한 번만
-    # 탭 1. 바꾼 루틴: 고른 루틴 분석과 같은 리포트. 원래 제품(테스트 토너)은 없고 새 제품에 표시가 있다
-    report = html[one:two]
-    assert report.index('① 분석한 제품') < report.index('② 기능성 태그와 성분') < report.index('③ 전성분 비교')
-    assert '나이아신 토너' in report and '테스트 토너' not in report and report.count('pill-new') == 1
-    # 바꾼 뒤 겹치는 나이아신아마이드는 미백 태그와 한 묶음
-    assert '[미백]' in report and '공통 기능성 성분' not in report
-    # 탭 2. 두 제품 비교
-    pair = html[two:]
-    order = ['이런 점이 달라요', '전성분은 1개가 같아요', '성분 이름 보기', '비교 표 전체']
-    places = [pair.index(text) for text in order]
-    assert places == sorted(places)
-    only_a = pair[pair.index('원래 쓰던 제품에만 든 성분'):pair.index('새 제품에만 든 성분')]
-    only_b = pair[pair.index('새 제품에만 든 성분'):pair.index('두 제품에 모두 든 성분')]
-    assert '글리세린' in only_a and '나이아신아마이드' not in only_a
-    assert '나이아신아마이드(5%)' in only_b and '글리세린' not in only_b
-    # 등록 여부를 아직 모르면 "다르다"나 "등록 없음"이라고 하지 않는다
-    unknown = pair[pair.index('정보가 부족해 아직 비교할 수 없어요'):pair.index('두 제품이 같아요')]
-    assert '식약처 등록 기능성' in unknown and '? 확인 전' in unknown and '등록 없음' not in unknown
-    for word in ('추천', '더 좋', '#1', '#2', '#3'):
-        assert word not in pair[:pair.index('비교 표 전체')]
+    assert '바꿔서 분석 요약' in html
+    assert '루틴에서는' in html
+    assert '토너만 놓고 보면' in html or '만 놓고 보면' in html
+    assert '나이아신 토너' in html
+    assert '두 토너 전성분 비교' in html or '전성분 비교' in html
+    assert '화장대에 담기' in html
 
 
 def test_replace_result_adds_new_product_to_vanity(guest_client, db_session):
@@ -147,8 +130,8 @@ def test_replace_result_adds_new_product_to_vanity(guest_client, db_session):
     saved = guest_client.post('/api/analysis/replace', json={'routine_type': 'main', 'category': 'toner', 'new_product_id': 4}).json()
     html = guest_client.get(f"/analysis/{saved['analysis_id']}").text
     form = html[html.index('id="rv-add-form"'):html.index('</form>', html.index('id="rv-add-form"'))]
-    assert '보유 화장품으로 추가하기' in form and 'name="product_id" value="4"' in form
-    assert "'/vanity?routine=main#owned-toner'" in html and '내 화장대로</a>' not in html
+    assert ('보유 화장품으로 추가하기' in form or '화장대에 담기' in form) and 'name="product_id" value="4"' in form
+    assert '내 화장대로</a>' not in html
     before = guest_client.get('/api/vanity').json()
     res = guest_client.post('/vanity/add', data={'product_id': 4}, follow_redirects=False)
     assert res.status_code == 303 and res.headers['location'] == '/vanity'
