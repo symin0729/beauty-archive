@@ -120,17 +120,48 @@
   </div>
 
   <div class="rpt-card">
-    {# 겹치는 기능성 줄들 #}
+    {# 겹치는 기능성 줄들 (토글로 해당 기능성의 성분 확인 가능) #}
     {% for g in groups if g.product_ids|length >= 2 %}
-      <div class="rpt-func-row is-overlap">
-        <div class="rpt-func-left">{{ g.function_name }}</div>
-        <div class="rpt-func-mid">
-          {% for pid in g.product_ids %}
-            {% set rec = products|selectattr('product.product_id', 'equalto', pid)|first %}
-            {% if rec %}{{ ui.category_name(rec.product.category)|trim }}{% if not loop.last %} · {% endif %}{% endif %}
-          {% endfor %}
+      {% set func_idx = loop.index0 %}
+      <div class="rpt-func-group is-overlap">
+        <button type="button" class="rpt-func-row is-overlap rpt-func-toggle" aria-expanded="false" data-toggle-target="func-detail-{{ func_idx }}">
+          <div class="rpt-func-left">
+            <span>{{ g.function_name }}</span>
+            <span class="rpt-func-chevron" aria-hidden="true">▾</span>
+          </div>
+          <div class="rpt-func-mid">
+            {% for pid in g.product_ids %}
+              {% set rec = products|selectattr('product.product_id', 'equalto', pid)|first %}
+              {% if rec %}{{ ui.category_name(rec.product.category)|trim }}{% if not loop.last %} · {% endif %}{% endif %}
+            {% endfor %}
+          </div>
+          <div class="rpt-overlap-badge">겹쳐요</div>
+        </button>
+        <div id="func-detail-{{ func_idx }}" class="rpt-func-dropdown" hidden>
+          <div class="rpt-func-dropdown-inner">
+            {% set ing_rendered = [] %}
+            {% for ing in g.ingredients|default([]) %}
+              {% if ing.standard_name not in ing_rendered %}
+                {% set _ = ing_rendered.append(ing.standard_name) %}
+                <div class="rpt-func-ing-item">
+                  <div class="rpt-func-ing-header">
+                    <strong class="rpt-func-ing-name">{{ ing.standard_name }}</strong>
+                    <span class="rpt-tag-purple">{{ g.function_name }}</span>
+                  </div>
+                  <div class="rpt-func-ing-prods">
+                    {% for pid in ing.product_ids %}
+                      {% set rec = products|selectattr('product.product_id', 'equalto', pid)|first %}
+                      {% if rec %}{{ ui.category_name(rec.product.category)|trim }}{% if not loop.last %} · {% endif %}{% endif %}
+                    {% endfor %}
+                  </div>
+                </div>
+              {% endif %}
+            {% endfor %}
+            {% if not ing_rendered %}
+              <div class="rpt-func-ing-empty">해당 기능성에 등록된 성분을 함께 쓰고 있어요.</div>
+            {% endif %}
+          </div>
         </div>
-        <div class="rpt-overlap-badge">겹쳐요</div>
       </div>
     {% endfor %}
 
@@ -166,23 +197,12 @@
     {% endfor %}
   </div>
 
-  {# 더 보기 줄 #}
+  {# 더 보기 줄 (제품별 자세히 보기 단일 버튼으로 정돈) #}
   <div class="rpt-more-list">
-    <button type="button" class="rpt-more-btn" data-open-sheet="sheet-overlap-ingredients">
-      <div>
-        <div class="rpt-more-title">겹치는 성분</div>
-        <div class="rpt-more-desc">
-          {% set sample_ings = [] %}
-          {% for g in groups %}{% for ing in g.ingredients|default([]) if ing.product_ids|length >= 2 and ing.standard_name not in sample_ings %}{% set _ = sample_ings.append(ing.standard_name) %}{% endfor %}{% endfor %}
-          {{ sample_ings[:3]|join(' · ') if sample_ings else '자세한 겹침 성분 확인' }}
-        </div>
-      </div>
-      <span class="rpt-more-arrow">›</span>
-    </button>
     <button type="button" class="rpt-more-btn" data-open-sheet="sheet-routine-products-detail">
       <div>
         <div class="rpt-more-title">제품별 자세히 보기</div>
-        <div class="rpt-more-desc">등록 정보 · 전성분 · 출처</div>
+        <div class="rpt-more-desc">등록 정보 · 전성분 · 겹치는 성분(공통) · 출처</div>
       </div>
       <span class="rpt-more-arrow">›</span>
     </button>
@@ -422,6 +442,22 @@
   </div>
 {% endif %}
 
+{# 점 표 헬퍼 매크로 #}
+{% macro rpt_shared_dots(items, records, functional_ids) %}
+<ul class="shared-dots" style="list-style: none; padding: 0; margin: 0;">
+  {% for item in items %}
+  <li style="display: flex; align-items: center; justify-content: space-between; padding: 10px 4px; border-bottom: 1px solid var(--rpt-border-light);">
+    <span class="shared-name {% if item.ingredient_id in functional_ids %}ing-functional{% endif %}" style="font-size: 13px; font-weight: 500;">{{ item.standard_name }}</span>
+    <span style="display: flex; gap: 8px; font-size: 13px; color: var(--rpt-primary); letter-spacing: 2px;">
+      {% for record in records if record.included %}
+        <span>{% if record.product.product_id in item.product_ids %}<span style="color: var(--rpt-primary);">●</span>{% else %}<span style="color: #E5E7EB;">○</span>{% endif %}</span>
+      {% endfor %}
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
 {# ================================================================= #}
 {# D. 제품별 자세히 보기 시트 (공통)                                  #}
 {# ================================================================= #}
@@ -431,19 +467,24 @@
     <div class="rpt-sheet-header">
       <div class="rpt-sheet-handle"></div>
       <h2 id="sheet-d-title" class="rpt-sheet-title">제품별 자세히 보기</h2>
-      <p class="rpt-sheet-desc">등록 정보 · 전성분 · 출처</p>
+      <p class="rpt-sheet-desc">등록 정보 · 전성분 · 공통 성분 · 출처</p>
       <button type="button" class="rpt-sheet-close" data-close-sheet aria-label="닫기">✕</button>
     </div>
     <div class="rpt-sheet-body">
       {% set sheet_products = (result.replaced_report.products if result.analysis_type == 'replace' and result.replaced_report else result.routine_report.products)|default([]) %}
+      {% set rep_data = result.replaced_report or result.routine_report %}
+      {% set common_items = rep_data.common_ingredients['items']|default([]) %}
       
-      {# 제품 선택 칩 줄 #}
+      {# 제품 선택 칩 줄 (마지막에 공통 성분 탭 추가) #}
       <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--rpt-border-light);">
         {% for p in sheet_products %}
           <button type="button" class="rpt-sheet-product-chip rpt-seg-btn {% if loop.first %}is-active{% endif %}" data-product-idx="{{ loop.index0 }}">
             {{ ui.category_name(p.product.category)|trim }}
           </button>
         {% endfor %}
+        <button type="button" class="rpt-sheet-product-chip rpt-seg-btn rpt-chip-common" data-product-idx="common">
+          공통 성분
+        </button>
       </div>
 
       {% for p in sheet_products %}
@@ -514,101 +555,50 @@
           </div>
         </div>
       {% endfor %}
-    </div>
-  </div>
-</div>
 
-{# ================================================================= #}
-{# E. 겹치는 성분 시트 (A 루틴 분석 전용)                             #}
-{# ================================================================= #}
-{% if result.analysis_type != 'replace' %}
-<div id="sheet-overlap-ingredients" class="rpt-sheet-container" role="dialog" aria-modal="true" aria-labelledby="sheet-e-title">
-  <div class="rpt-sheet-backdrop"></div>
-  <div class="rpt-sheet-panel">
-    <div class="rpt-sheet-header">
-      <div class="rpt-sheet-handle"></div>
-      <h2 id="sheet-e-title" class="rpt-sheet-title">겹치는 성분</h2>
-      <p class="rpt-sheet-desc">여러 제품에 함께 든 성분이에요. 보라색은 기능성 성분이에요.</p>
-      <button type="button" class="rpt-sheet-close" data-close-sheet aria-label="닫기">✕</button>
-    </div>
-    <div class="rpt-sheet-body">
-      {% set rep_data = result.routine_report %}
-      {% set ov_data = rep_data.functional_overlap %}
-      {% set ov_groups = ov_data.groups if ov_data.groups is defined else ov_data['items'] %}
-
-      {# 1. 기능성이 겹치는 성분 카드 #}
-      <h4 style="font-size: 13px; font-weight: 700; color: var(--rpt-text); margin: 0 0 8px 0;">기능성이 겹치는 성분</h4>
-      <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px;">
-        {% set rendered_ings = [] %}
-        {% for g in ov_groups %}
-          {% for ing in g.ingredients|default([]) if ing.product_ids|length >= 2 %}
-            {% if ing.standard_name not in rendered_ings %}
-              {% set _ = rendered_ings.append(ing.standard_name) %}
-              <div style="background-color: var(--rpt-bg-card); border: 1px solid var(--rpt-border); border-radius: 12px; padding: 10px 12px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                  <strong style="color: var(--rpt-purple-text); font-size: 14px;">{{ ing.standard_name }}</strong>
-                  <span class="rpt-tag-purple">{{ g.function_name }}</span>
-                </div>
-                <div style="font-size: 12px; color: var(--rpt-subtext);">
-                  {% for pid in ing.product_ids %}
-                    {% set rec = rep_data.products|selectattr('product.product_id', 'equalto', pid)|first %}
-                    {% if rec %}{{ ui.category_name(rec.product.category)|trim }}{% if not loop.last %} · {% endif %}{% endif %}
-                  {% endfor %}
-                </div>
-              </div>
-            {% endif %}
-          {% endfor %}
+      {# 5번째 신규 탭: 공통 성분 (모든 제품에 든 성분 + 일부 제품에 함께 든 성분) #}
+      <div class="rpt-product-detail-pane" data-product-idx="common" hidden>
+        {# 1) 모든 제품에 든 성분 #}
+        {% set common_all = [] %}
+        {% set included_cnt = rep_data.products|selectattr('included')|list|length %}
+        {% for it in common_items if it.product_ids|length == included_cnt and included_cnt >= 2 %}
+          {% set _ = common_all.append(it.standard_name) %}
         {% endfor %}
-        {% if not rendered_ings %}
-          <p style="font-size: 13px; color: var(--rpt-subtext); margin: 0;">2개 이상 제품에 겹치는 기능성 성분이 없어요.</p>
-        {% endif %}
-      </div>
-
-      {# 2. 모든 제품에 든 성분 #}
-      {% set common_all = [] %}
-      {% set included_cnt = rep_data.products|selectattr('included')|list|length %}
-      {% for it in rep_data.common_ingredients['items']|default([]) if it.product_ids|length == included_cnt and included_cnt >= 2 %}
-        {% set _ = common_all.append(it.standard_name) %}
-      {% endfor %}
-      {% if common_all %}
-        <h4 style="font-size: 13px; font-weight: 700; color: var(--rpt-text); margin: 0 0 8px 0;">모든 제품에 든 성분</h4>
-        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px;">
-          {% for name in common_all %}
-            <span style="background-color: var(--rpt-bg-notice); color: var(--rpt-subtext); border-radius: 6px; padding: 3px 8px; font-size: 11px;">{{ name }}</span>
-          {% endfor %}
+        <div style="margin-bottom: 20px;">
+          <h4 style="font-size: 13px; font-weight: 700; color: var(--rpt-text); margin: 0 0 8px 0;">모든 제품에 든 성분</h4>
+          {% if common_all %}
+            <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+              {% for name in common_all %}
+                <span style="background-color: var(--rpt-bg-notice); color: var(--rpt-subtext); border-radius: 6px; padding: 4px 9px; font-size: 12px;">{{ name }}</span>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p style="font-size: 13px; color: var(--rpt-subtext); margin: 0;">모든 제품에 공통으로 든 성분이 없어요.</p>
+          {% endif %}
         </div>
-      {% endif %}
 
-{# 점 표 헬퍼 매크로 #}
-{% macro rpt_shared_dots(items, records, functional_ids) %}
-<ul class="shared-dots" style="list-style: none; padding: 0; margin: 0;">
-  {% for item in items %}
-  <li style="display: flex; align-items: center; justify-content: space-between; padding: 8px 4px; border-bottom: 1px solid var(--rpt-border-light);">
-    <span class="shared-name {% if item.ingredient_id in functional_ids %}ing-functional{% endif %}" style="font-size: 13px; font-weight: 500;">{{ item.standard_name }}</span>
-    <span style="display: flex; gap: 8px; font-size: 12px; color: var(--rpt-primary);">
-      {% for record in records if record.included %}
-        <span>{% if record.product.product_id in item.product_ids %}●{% else %}<span style="color: #E5E7EB;">○</span>{% endif %}</span>
-      {% endfor %}
-    </span>
-  </li>
-  {% endfor %}
-</ul>
-{% endmacro %}
-
-      {# 3. 일부 제품에 함께 든 성분 (점 표) #}
-      <h4 style="font-size: 13px; font-weight: 700; color: var(--rpt-text); margin: 0 0 8px 0;">일부 제품에 함께 든 성분</h4>
-      {% set dot_items = rep_data.common_ingredients['items']|default([]) %}
-      {% set func_ids = rep_data.functional_overlap.ingredients|default([])|map(attribute='ingredient_id')|list %}
-      <div id="sheet-dots-wrapper" class="rpt-foldable-list">
-        {{ rpt_shared_dots(dot_items, rep_data.products, func_ids) }}
+        {# 2) 일부 제품에 함께 든 성분 (점 표) #}
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <h4 style="font-size: 13px; font-weight: 700; color: var(--rpt-text); margin: 0;">일부 제품에 함께 든 성분</h4>
+            <span style="font-size: 11px; color: var(--rpt-subtext);">
+              {% for record in rep_data.products if record.included %}
+                {{ ui.category_name(record.product.category)|trim }}{% if not loop.last %}·{% endif %}
+              {% endfor %}
+            </span>
+          </div>
+          {% set func_ids = rep_data.functional_overlap.ingredients|default([])|map(attribute='ingredient_id')|list %}
+          <div id="sheet-dots-wrapper" class="rpt-foldable-list">
+            {{ rpt_shared_dots(common_items, rep_data.products, func_ids) }}
+          </div>
+          {% if common_items|length > 6 %}
+            <button type="button" class="rpt-expand-btn u-mt-8" data-expand-target="sheet-dots-wrapper" data-expand-text="나머지 성분 펼치기" data-collapse-text="접기">나머지 성분 펼치기</button>
+          {% endif %}
+        </div>
       </div>
-      {% if dot_items|length > 6 %}
-        <button type="button" class="rpt-expand-btn u-mt-8" data-expand-target="sheet-dots-wrapper">나머지 성분 펼치기</button>
-      {% endif %}
     </div>
   </div>
 </div>
-{% endif %}
 
 
 
@@ -724,12 +714,7 @@
         {{ render_seg_pane_content(col_a, col_b, 'only_b', shared_ids, rep_cat) }}
       </div>
 
-      {# 제품별 전성분 원문: 번호 붙은 목록 (12-17 수정) #}
-      <div class="rpt-raw-wrap">
-        <div class="rpt-raw-title">제품별 전성분 원문</div>
-        {{ rpt.raw_list(col_a, '지금', 'A', 'circle-a', 'a') }}
-        {{ rpt.raw_list(col_b, '새 ' ~ rep_cat, 'B', 'circle-b', 'b') }}
-      </div>
+
     </div>
   </div>
 </div>

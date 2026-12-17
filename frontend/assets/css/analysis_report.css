@@ -636,9 +636,75 @@ body.rpt-sheet-locked {
 .rpt-thumb-item.is-overlap .rpt-thumb-cat { color: #C2504C; font-weight: 700; }
 
 /* 기능성 줄: 이름 | 카테고리 | 배지 세 칸을 고정해서 카테고리가 위아래 같은 위치에 오게 */
+.rpt-func-group {
+  position: relative;
+  border-bottom: 1px solid var(--rpt-border-light);
+}
+.rpt-func-group:last-child {
+  border-bottom: none;
+}
+.rpt-func-toggle {
+  width: 100%;
+  background: transparent;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  border-bottom: none !important;
+}
+.rpt-func-toggle:hover {
+  background-color: #FAFAFA;
+}
+.rpt-func-chevron {
+  display: inline-block;
+  font-size: 11px;
+  color: var(--rpt-subtext);
+  margin-left: 4px;
+  transition: transform 0.2s ease;
+}
+.rpt-func-toggle[aria-expanded="true"] .rpt-func-chevron {
+  transform: rotate(180deg);
+}
+.rpt-func-dropdown {
+  padding: 0 12px 12px 12px;
+  background-color: #FAFAFA;
+  border-radius: 0 0 12px 12px;
+}
+.rpt-func-dropdown-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+.rpt-func-ing-item {
+  background-color: #FFFFFF;
+  border: 1px solid var(--rpt-border);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.rpt-func-ing-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.rpt-func-ing-name {
+  color: var(--rpt-purple-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.rpt-func-ing-prods {
+  font-size: 12px;
+  color: var(--rpt-subtext);
+}
+.rpt-func-ing-empty {
+  font-size: 12px;
+  color: var(--rpt-subtext);
+  padding: 6px 0;
+}
+
 .rpt-func-row {
   display: grid;
-  grid-template-columns: minmax(0, 30%) minmax(0, 1fr) 78px;
+  grid-template-columns: minmax(0, 32%) minmax(0, 1fr) 78px;
   align-items: center;
   column-gap: 8px;
   padding: 12px 0 12px 12px;
