@@ -203,26 +203,9 @@ def explore_page(
     user_id: int = Depends(require_user_id),
     db: Session = Depends(get_db),
 ) -> Response:
-    """2.2 탐색 탭 메인 화면.
-    
-    기존 홈에 있던 검색창, 카테고리 칩, 제품 둘러보기(브랜드당 최대 2개 골고루 정렬),
-    성분 아카이브 진입 카드를 제공합니다.
-    """
-    curated_items = service.get_curated_explore_products(db, size=HOME_SIZE, max_per_brand=2)
-    return render(request, SEARCH_TEMPLATE, {
-        "items": curated_items,
-        "total": len(curated_items),
-        "page": 1,
-        "size": HOME_SIZE,
-        "q": "",
-        "purpose": "explore",
-        "category": None,
-        "routine_type": None,
-        "base_product_id": None,
-        "product_ids": [],
-        "vanity_product_ids": vanity_service.product_ids(db, user_id),
-        "featured_ingredients": ingredients_service.featured_ingredients(db),
-    })
+    """2.2 탐색 탭 메인 화면: /search?purpose=explore 와 동일한 탐색 첫 화면 제공."""
+    return search_page(request=request, q=None, purpose="explore", page=1, category=None, routine_type=None,
+                       base_product_id=None, product_ids=[], ingredient_id=None, user_id=user_id, db=db)
 
 
 @router.get("/products/{product_id}")
