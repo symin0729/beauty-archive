@@ -284,14 +284,18 @@ def search_page(
     elif purpose == "explore" and q:
         ingredient_ids = ingredients_service.matching_ingredient_ids(db, q, HOME_PRODUCT_INGREDIENT_LIMIT)
         result = service.explore_products(db, q, ingredient_ids, category=category, page=page)
-    elif q or category:
+    elif q or category or (purpose == "vanity" and request.query_params.get("view") == "all"):
         result = service.search_products(db, q=q or None, category=category, page=page, size=service.DEFAULT_SIZE)
     else:
         result = {"items": [], "total": 0, "page": page, "size": service.DEFAULT_SIZE}
     keep = {"purpose": purpose, "q": q, "category": category,
             "routine_type": routine_type if purpose == "replace" else None}
+    if purpose == "compare" and request.query_params.get("from") == "compare-builder":
+        keep["from"] = "compare-builder"
     if ingredient_id:
         keep["ingredient_id"] = ingredient_id
+    if purpose == "vanity" and request.query_params.get("view") == "all":
+        keep["view"] = "all"
     compare_keep = {"base_product_id": base_product_id, "product_ids": picked} if purpose == "compare" else {}
 
     current_search_url = _url({**keep, **compare_keep, "page": page})

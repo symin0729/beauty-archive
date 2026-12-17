@@ -776,11 +776,7 @@ a, button, input, summary {
   transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
 }
 
-.bottom-tab.tab-hidden {
-  transform: translate(-50%, 100%);
-  opacity: 0;
-  pointer-events: none;
-}
+
 
 .tab-item {
   flex: 1 1 0;
@@ -1488,8 +1484,297 @@ a, button, input, summary {
 .analysis-welcome .btn { width: 100%; }
 .analysis-note { color: #656B77; font-size: 13px; line-height: 1.7; padding: 12px 0; }
 .routine-overview { margin-bottom: 12px; }
-.routine-overview .section-heading { margin: 0 0 12px; }
-.routine-overview h2 { font-size: 16px; }
+.routine-overview .section-heading { margin: 0; }
+.routine-overview h2 { font-size: 16px; margin: 0; }
+.routine-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.routine-select-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-shrink: 0;
+  flex: 1;
+  gap: 12px;
+  min-height: 48px;
+  cursor: pointer;
+  min-width: 0;
+}
+.routine-radio-input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-action, #356AE6);
+  cursor: pointer;
+  margin: 0;
+  flex-shrink: 0;
+}
+.routine-radio-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+.routine-toggle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 auto;
+  background: transparent;
+  border: none;
+  padding: 0 8px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  min-height: 48px;
+  min-width: 48px;
+  border-radius: 10px;
+  color: #6253A1;
+  font-size: 13px;
+}
+.routine-toggle-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.routine-chevron {
+  display: inline-block;
+  font-size: 13px;
+  color: var(--color-subtext, #8C84A4);
+  transition: transform 0.2s ease;
+}
+.routine-toggle-btn[aria-expanded="true"] .routine-chevron {
+  transform: rotate(180deg);
+}
+.routine-content-collapse {
+  padding-top: 14px;
+}
+.routine-content-collapse[hidden] {
+  display: none !important;
+}
+
+/* 루틴 제품 가로 스크롤 영역 */
+.routine-product-scroll {
+  display: flex;
+  gap: 12px;
+  overflow-x: scroll;
+  padding: 4px 4px 12px 4px;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  cursor: grab;
+  user-select: none;
+  scrollbar-color: #B4C2DC #F1F4F9;
+  scrollbar-width: thin;
+}
+.routine-product-scroll.is-dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+}
+.routine-product-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+.routine-product-scroll::-webkit-scrollbar-track {
+  background: #F1F4F9;
+  border-radius: 6px;
+}
+.routine-product-scroll::-webkit-scrollbar-thumb {
+  background: #B4C2DC;
+  border-radius: 6px;
+  border: 1px solid #E2E8F0;
+}
+.routine-product-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--color-action, #356AE6);
+}
+
+/* 하단 단일 루틴 분석하기 액션 바 */
+.routine-analysis-action-bar {
+  margin-top: 20px;
+  padding-top: 8px;
+}
+.routine-analysis-action-bar .btn-block {
+  width: 100%;
+}
+.routine-under-min-notice-outer {
+  padding: 4px 12px 10px 38px;
+}
+.routine-under-min-text {
+  font-size: 12.5px;
+  color: #656B77;
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* 가로 스크롤 내 개별 제품 카드 */
+.routine-scroll-item {
+  flex: 0 0 120px;
+  width: 120px;
+  min-height: 220px;
+  background: #FFFFFF;
+  border: 1px solid #E5E8EF;
+  border-radius: 12px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  scroll-snap-align: start;
+  text-decoration: none;
+  color: inherit;
+  box-sizing: border-box;
+  align-self: stretch;
+}
+.routine-item-cat {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-action, #356AE6);
+  background: #EEF3FE;
+  padding: 2px 6px;
+  border-radius: 4px;
+  align-self: flex-start;
+  margin-bottom: 6px;
+}
+.routine-item-img-wrap {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  background: #F8FAFC;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 6px;
+}
+.routine-item-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.routine-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+.routine-item-brand {
+  font-size: 10px;
+  color: #8C84A4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.routine-item-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text, #2D283E);
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: keep-all;
+  height: 31px;
+}
+.routine-item-price {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-action, #356AE6);
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+/* 가로 스크롤 끝에 위치하는 [제품 추가] 카드 */
+.routine-scroll-item-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed #D5DBE5;
+  background: #FAFBFC;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  padding: 8px;
+  align-self: stretch;
+}
+.routine-scroll-item-add:hover {
+  border-color: var(--color-action, #356AE6);
+  background: #EEF3FE;
+}
+.routine-item-add-icon-wrap {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #E8EEF9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+  color: var(--color-action, #356AE6);
+  transition: transform 0.2s ease;
+}
+.routine-scroll-item-add:hover .routine-item-add-icon-wrap {
+  transform: scale(1.05);
+}
+.routine-item-add-icon {
+  width: 18px;
+  height: 18px;
+}
+.routine-item-add-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-action, #356AE6);
+}
+
+/* 루틴 토글 하단 보조 푸터 */
+.routine-collapse-footer {
+  margin-top: 10px;
+  text-align: right;
+}
+.routine-footer-vanity-link {
+  font-size: 12px;
+  color: var(--color-subtext, #8C84A4);
+  text-decoration: none;
+  font-weight: 500;
+}
+.routine-footer-vanity-link:hover {
+  color: var(--color-action, #356AE6);
+  text-decoration: underline;
+}
+
+/* 루틴 빈 카테고리 선택 바텀 시트 */
+.category-sheet-desc {
+  font-size: 13px;
+  color: #656B77;
+  margin-bottom: 16px;
+}
+.category-sheet-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.category-sheet-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: #F8FAFC;
+  border: 1px solid #E5E8EF;
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--color-text, #2D283E);
+  transition: all 0.2s ease;
+}
+.category-sheet-item:hover {
+  background: #EEF3FE;
+  border-color: #C3D5FB;
+}
+.category-sheet-item-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+.category-sheet-item-action {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-action, #356AE6);
+}
+
 .routine-preview-product { border-top: 1px solid var(--color-border); padding: 14px 0; }
 .routine-preview-product > p { margin-bottom: 8px; }
 .routine-overview form { margin-top: 16px; }
@@ -6290,12 +6575,120 @@ a, button, input, summary {
   transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease, bottom 0.25s ease;
 }
 
-.tab-is-hidden ~ .btn-scroll-top,
-body.tab-is-hidden .btn-scroll-top {
-  bottom: 24px;
-}
+
 
 .no-bottom-space ~ .btn-scroll-top {
   bottom: 24px;
 }
 
+
+/* 루틴 선택과 제품 목록 펼치기를 독립된 조작 영역으로 구분한다. */
+.routine-picker-guide { margin: 4px 0 16px; color: #656B77; font-size: 14px; }
+.routine-overview:has(.routine-radio-input:checked) { border-color: #356AE6; }
+.routine-card-heading { gap: 8px; }
+
+.routine-select-wrap:has(input:disabled) { cursor: default; }
+
+
+.routine-toggle-btn:hover { color: #356AE6; }
+.routine-toggle-btn:focus-visible, .routine-select-wrap:has(input:focus-visible) { outline: 2px solid #356AE6; outline-offset: 3px; }
+.routine-product-count { white-space: nowrap; color: #656B77; font-size: 13px; font-weight: 500; }
+.routine-toggle-btn .routine-chevron { width: 20px; height: 20px; color: #555555; flex-shrink: 0; }
+
+/* 기존 카드 구조를 유지하고 맨 앞 선택 영역과 펼치기 영역만 분리한다. */
+.routine-picker-row { margin-bottom: 12px; }
+.routine-picker-row > .routine-overview { min-width: 0; margin-bottom: 0; }
+.routine-picker-row .routine-select-wrap { flex: 0 0 48px; width: 48px; min-height: 48px; justify-content: center; }
+.routine-picker-row .routine-toggle-btn { flex: 1; min-width: 0; justify-content: space-between; gap: 8px; padding: 0; background: transparent; }
+.routine-card-title { font-size: 16px; font-weight: 700; color: #1F2120; text-align: left; }
+
+/* 제품 비교: 선택 현황과 검색 진입 버튼 */
+.compare-entry-details { font-size: 12px; color: #656B77; line-height: 1.7; margin: 8px 0 20px; }
+.compare-selection-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.compare-selection-slot { position: relative; min-width: 0; min-height: 172px; border: 1px solid #E5E8EF; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #FFFFFF; text-align: center; font: inherit; }
+.compare-selection-slot img { width: 64px; height: 64px; object-fit: contain; }
+.compare-selection-slot small { font-size: 11px; color: #656B77; }
+.compare-selection-slot strong { font-size: 13px; word-break: keep-all; }
+.compare-add-slot { border-style: dashed; background: #FAFBFC; color: #356AE6; font-weight: 600; cursor: pointer; }
+.compare-add-slot > span { font-size: 28px; }
+.compare-remove { min-height: 48px; border: 0; background: transparent; color: #656B77; cursor: pointer; }
+.compare-builder-submit { margin-top: 20px; }
+
+/* 비교 제품 선택: 보유 목록은 가로로, 기준·비교 칸은 나란히 표시한다. */
+#compare-owned-row { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 12px; padding-bottom: 10px; scrollbar-width: thin; }
+#compare-owned-row .compare-owned-item { flex: 0 0 140px; min-width: 0; }
+.compare-basket-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.compare-basket-slot { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; padding: 10px 6px; border: 1px solid #E5E8EF; border-radius: 12px; background: #FFFFFF; font-size: 12px; text-align: center; }
+.compare-basket-slot img { width: 56px; height: 64px; object-fit: contain; }
+.compare-basket-slot > span { overflow-wrap: anywhere; }
+.compare-slot-label { color: #6253A1; font-size: 12px; }
+.compare-basket-slot .text-link { min-height: 48px; display: flex; align-items: center; }
+
+
+/* 제품 A·B·C는 같은 비중으로 보여 주고 칸 사이에 VS를 표시한다. */
+.compare-selection-slot, .compare-basket-slot { position: relative; }
+.compare-selection-slot + .compare-selection-slot::before,
+.compare-basket-slot + .compare-basket-slot::before { content: "VS"; position: absolute; left: -22px; top: 50%; width: 22px; transform: translateY(-50%); font-size: 10px; font-weight: 600; color: #656B77; text-align: center; }
+.compare-selection-slot .compare-slot-label { color: #656B77; font-size: 12px; font-weight: 600; }
+
+/* 제품 찾기에서는 선택 현황을 작게 유지해 검색 결과 공간을 확보한다. */
+.compare-basket-compact { padding: 12px; border-radius: 14px; }
+.compare-basket-compact .section-heading { margin-bottom: 10px; }
+.compare-basket-compact .section-heading h3 { font-size: 14px; margin: 0; }
+.compare-basket-compact .section-heading .pill { padding: 3px 8px; font-size: 12px; }
+.compare-basket-compact .compare-basket-slots { gap: 16px; }
+.compare-basket-compact .compare-basket-slot { padding: 8px 4px; gap: 6px; justify-content: flex-start; min-height: 112px; }
+.compare-basket-compact .compare-slot-label { font-size: 11px; color: #656B77; line-height: 16px; }
+.compare-basket-compact .compare-basket-slot img { width: 40px; height: 40px; flex-shrink: 0; }
+.compare-basket-compact .compare-basket-product-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 11px; line-height: 16px; max-height: 32px; width: 100%; }
+.compare-basket-compact .compare-basket-slot .text-link { position: absolute; right: -8px; top: -10px; width: 48px; height: 48px; justify-content: center; font-size: 18px; color: #656B77; }
+.compare-basket-compact .compare-basket-slot:has(.text-link) .compare-slot-label { align-self: flex-start; padding-left: 2px; }
+.compare-basket-compact .compare-basket-slot > .muted { margin: auto 0; font-size: 11px; }
+.compare-basket-compact .compare-basket-slot + .compare-basket-slot::before { left: -16px; width: 16px; font-size: 9px; }
+.compare-basket-compact .compare-basket-hint { font-size: 12px; font-weight: 400; margin-top: 8px; }
+
+/* 세 제품은 한 줄로 유지하고 안내 문구의 높이를 통일한다. */
+.compare-selection-grid > .compare-add-slot { display: grid; grid-template-rows: 18px 36px 20px 18px; align-content: center; justify-items: center; gap: 6px; }
+.compare-selection-grid > .compare-add-slot .compare-slot-label { grid-row: 1; }
+.compare-selection-grid > .compare-add-slot > span { grid-row: 2; }
+.compare-selection-grid > .compare-add-slot .compare-slot-note { grid-row: 4; font-size: 11px; font-weight: 400; color: #656B77; }
+.compare-basket-compact .compare-basket-slot > .muted { align-self: center; margin: auto 0; }
+
+.compare-owned-tabs { display: flex; overflow-x: auto; gap: 4px; margin: 8px 0 12px; }
+.compare-owned-tabs .routine-tab { flex: 0 0 auto; min-height: 48px; border: 0; font: inherit; font-size: 13px; cursor: pointer; }
+#compare-owned-row .compare-owned-item[hidden] { display: none; }
+
+/* 빈 칸은 이전 추가 표시를 유지하되 하단 버튼에서만 검색을 연다. */
+.compare-selection-grid > .compare-empty-slot { cursor: default; }
+.compare-selection-grid > .compare-empty-slot .compare-slot-caption { grid-row: 3; font-size: 13px; }
+
+/* 비교 선택 현황과 보유 제품을 같은 카드 규격으로 묶는다. */
+.compare-owned-card { padding: 12px; border-radius: 14px; border: 1px solid #E5E8EF; background: #FAFAF9; margin: 0 0 16px; min-width: 0; overflow: hidden; }
+.compare-owned-card .compare-pick-sub { margin: 0 0 10px; font-size: 14px; }
+.compare-owned-card .compare-owned-tabs { margin-top: 0; }
+
+/* 보유 제품 카테고리 전체를 스크롤 없이 보여 준다. */
+.compare-owned-card .compare-owned-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; overflow: visible; padding: 4px; }
+.compare-owned-card .compare-owned-tabs .routine-tab { min-width: 0; width: 100%; min-height: 48px; height: auto; padding: 0 2px; font-size: 12px; white-space: nowrap; }
+@media (max-width: 380px) {
+  .compare-owned-card .compare-owned-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* 검색창 아래 비교 선택 영역과의 간격을 확보한다. */
+#product-search-panel > .compare-basket-compact:first-child { margin-top: 16px; }
+
+/* 검색 후 보유 제품은 기본으로 접고 검색 결과의 분류 탭을 보여 준다. */
+.compare-owned-disclosure > summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-size: 14px; font-weight: 700; cursor: pointer; list-style: none; }
+.compare-owned-disclosure > summary::-webkit-details-marker { display: none; }
+.compare-owned-chevron { font-size: 20px; }
+.compare-owned-disclosure[open] .compare-owned-chevron { transform: rotate(180deg); }
+.compare-result-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; overflow: visible; padding: 4px; }
+.compare-result-tabs .routine-tab { min-width: 0; min-height: 48px; height: auto; padding: 0 2px; font-size: 12px; }
+@media (max-width: 380px) { .compare-result-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* 빈 루틴에서도 안내·선택 불가·제품 펼치기의 역할을 구분한다. */
+.routine-picker-guide .routine-empty-title { display: block; color: #1F2120; font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+.routine-picker-guide > span { display: block; line-height: 1.6; }
+.routine-picker-row .routine-overview { background: #FFFFFF; border-color: #DDE1E9; }
+.routine-picker-row .routine-toggle-right { background: transparent; padding: 0; gap: 6px; }
+.routine-picker-row .routine-under-min-text { font-size: 12px; }

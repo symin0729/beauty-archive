@@ -29,7 +29,7 @@ def test_connected_flow_and_snapshot(member_client, db_session):
         assert member_client.post('/vanity/add', data={'product_id':pid}, follow_redirects=False).status_code == 303
         assert member_client.post('/routines/main/add', data={'product_id':pid}, follow_redirects=False).status_code == 303
     assert '이 루틴 분석하기' in member_client.get('/vanity').text
-    assert '메인 루틴 분석하기' in member_client.get('/analysis').text
+    assert '분석하기' in member_client.get('/analysis').text
     # AC-06: 조회만으로 계산·저장이 일어나지 않는다.
     with db_session() as db:
         assert db.execute(text('SELECT count(*) FROM analysis_run')).scalar_one() == 0

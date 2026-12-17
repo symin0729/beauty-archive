@@ -1444,7 +1444,7 @@ S-01-1 제품 검색 화면, 성분 아카이브의 포함 제품 목록 및 쇼
 | ② | 기능성 | `functional_check_status`, `functional_tags[]` (`function_name` · `ingredient_names` 가나다순, `is_estimated` → "(추정)", `spf`, `pa`, `mfds_report_nos`). 성분명이 없으면 태그만 표시하고 (추정)을 붙이지 않음 (J-5, M-20) | API 3-3 "화면 문구" 표, 자외선차단 지수 및 보고번호 표시 | 2-2, J-5, M-20 |
 | ③ | 알레르기 | `allergens[].allergen_name` | 있으면 "식약처 고시 알레르기 유발 성분 표시: …", 없으면 "전성분 표기에서 … 찾지 못했어요. 일정 함량 이하는 표기되지 않을 수 있어요." | API 3-3 |
 | ④ | 향료 | `fragrance_status`, `fragrance_names[]` | "향료 표기 있음" (원문 성분명 나열) / "향료 표기 없음" / "전성분 정보가 없어 확인할 수 없어요." | 3-5, M-11 |
-| ④-1 | 오일류 | `oil_ingredients` (`oil`, `essential_oil`, `silicone`, `solubilizer`) | 각 분류별 성분명 나열 (없으면 "표기 없음", 전성분 없으면 "전성분 정보가 없어 확인할 수 없어요.") | M-15 |
+| ④-1 | 오일류 | `oil_ingredients` (`oil`, `essential_oil`, `silicone`, `solubilizer`) | **오일류** 칸 세로 4행 병합 및 한 글자 세로쓰기(`오\n일\n류`). 하위 4개 행(`오일/유지`, `에센셜 오일`, `실리콘`, `가용화제`) 각각 O/X 및 성분명 나열 (없으면 "표기 없음", 전성분 없으면 "전성분 정보가 없어 확인할 수 없어요.") | M-15, 12-18 UX 개선 |
 | ⑤ | 원료적 효능 | `general_tags[]` (`tag_id` GT01~GT05, `tag_name`, 전성분 원문 순서 성분명, `verified=true` 검토 완료 항목만 표시, `evidences` 문헌 근거 요약 및 PubMed 링크 아코디언) | 각 태그별 성분명 나열 및 문헌 근거 펼치기 (없으면 "표기 없음", 전성분 없으면 "전성분 정보가 없어 확인할 수 없어요.") | 3-4, M-11, M-20, planning/06 |
 | ⑥ | 회피 성분 | (필드 없음) | "준비 중" | 2-4 |
 | ⑦ | 전성분 | `ingredients[]` 원문 순서, `raw_ingredient_name`. 처음 10개 + 펼치기 (7-6) | `unconfirmed`는 흐리게. 기능성 성분(`is_functional_ingredient`)은 보라색 굵게(`.ing-functional`), 다른 비교 제품에도 있는 공통 성분(`shared_ingredient_ids`)은 노란색 배경(`.ing-shared`) 강조. 하단에 범례 노출 (M-9) | 2-2, M-9 |
