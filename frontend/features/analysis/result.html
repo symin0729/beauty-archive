@@ -16,6 +16,7 @@
 {% endblock %}
 
 {% block content %}
+<span hidden data-beauty-result="{{ 'view_replace_result' if result.analysis_type == 'replace' else 'view_routine_result' }}"></span>
 {% set checked_status = ('registered', 'not_registered') %}
 
 {# ================================================================= #}

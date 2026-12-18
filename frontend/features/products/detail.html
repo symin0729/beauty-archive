@@ -403,6 +403,7 @@
           body: JSON.stringify({ product_id: parseInt(productId, 10) })
         });
 
+        if (res.ok) window.beautyTrack('vanity_add_success');
         if (res.ok || res.status === 409) {
           renderInVanityState(productId);
           showToast('내 화장대에 추가했어요.');
