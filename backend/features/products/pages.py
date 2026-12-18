@@ -12,7 +12,7 @@
 
 import calendar
 from datetime import datetime
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
@@ -244,10 +244,32 @@ def product_detail_page(
     facts = service.get_product_facts(db, product_id)
     raw_back = request.query_params.get("back_url")
     back_url = raw_back if _is_safe_internal_url(raw_back) else "/search?purpose=explore"
+    # 비교 검색에서 상세로 들어온 경우 기존 선택 순서와 기준 제품을 유지해요.
+    compare_url = _url({"purpose": "compare", "base_product_id": product_id})
+    previous = urlsplit(back_url)
+    params = parse_qs(previous.query)
+    if previous.path == "/search" and params.get("purpose", ["compare"])[0] == "compare":
+        selected = []
+        for value in params.get("base_product_id", [])[:1] + params.get("product_ids", []):
+            if value.isdecimal() and int(value) > 0 and int(value) not in selected:
+                selected.append(int(value))
+        selected = selected[:COMPARE_MAX]
+        if product_id not in selected and len(selected) < COMPARE_MAX:
+            selected.append(product_id)
+        keep = {key: params[key][0] for key in ("q", "category", "from", "ingredient_id") if params.get(key)}
+        compare_url = _url({**keep, "purpose": "compare", "base_product_id": selected[0], "product_ids": selected[1:]})
+    replacement_context = None
+    if previous.path == "/search" and params.get("purpose") == ["replace"]:
+        routine = params.get("routine_type", [None])[0]
+        category = params.get("category", [None])[0]
+        if routine in ("main", "sub1", "sub2") and category in CATEGORY_LABELS:
+            replacement_context = {"routine_type": routine, "category": category}
     return render(request, DETAIL_TEMPLATE, {
         "product": facts,  # 4-2 응답 그대로. 템플릿은 product.product(카드)·product.ingredients 등을 읽음
         "in_vanity": product_id in vanity_service.product_ids(db, user_id),
         "back_url": back_url,
+        "compare_url": compare_url,
+        "replacement_context": replacement_context,
     })
 
 
@@ -360,7 +382,12 @@ def search_page(
         # [빼기] 주소
         removes = {}
         if base_product_id:
-            removes[base_product_id] = _url({**keep, "product_ids": picked})
+            # A를 빼면 다음 제품을 기준으로 올려 나머지 선택을 유지해요.
+            removes[base_product_id] = _url({
+                **keep,
+                "base_product_id": picked[0] if picked else None,
+                "product_ids": picked[1:],
+            })
         for pid in picked:
             removes[pid] = _url({**keep, "base_product_id": base_product_id, "product_ids": [p for p in picked if p != pid]})
         context["remove_urls"] = removes

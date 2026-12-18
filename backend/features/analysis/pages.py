@@ -9,6 +9,7 @@ from backend.features.analysis import service, repository
 from backend.features.vanity import service as vanity_service
 from backend.config import ROUTINE_TYPES, ROUTINE_STEPS
 from urllib.parse import quote
+import re
 
 router = APIRouter(include_in_schema=False)
 
@@ -59,6 +60,11 @@ def _enrich_functional_ingredients(report: dict, itags: dict[int, list[tuple[str
     ov = report.get("functional_overlap") or {}
     groups = ov.get("groups") or []
     prods = report.get("products") or []
+    # 저장 당시 제품 번호와 무관하게 화면에는 루틴 단계 순서로 표시해요.
+    order = {category: index for index, category in enumerate(ROUTINE_STEPS)}
+    product_order = {p["product"]["product_id"]: order.get(p["product"].get("category"), len(order)) for p in prods}
+    for group in groups:
+        group["product_ids"] = sorted(group.get("product_ids") or [], key=lambda pid: product_order.get(pid, len(order)))
     ing_map = {iid: [fname for _, fname in funcs] for iid, funcs in itags.items()}
     for g in groups:
         fname = g.get("function_name")
@@ -86,14 +92,21 @@ def analysis_result(request: Request, analysis_id: int, user_id: int = Depends(r
 
 
 @router.post("/compare")
-def compare(base_product_id: int = Form(...), product_ids: list[int] = Form([]), user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
+def compare(base_product_id: int = Form(...), product_ids: list[int] = Form([]), return_url: str | None = Form(None), user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
     result = service.compare(db, user_id, base_product_id, product_ids)
-    return RedirectResponse(f"/compare/{result['comparison_id']}", status_code=303)
+    target = f"/compare/{result['comparison_id']}"
+    if return_url and re.fullmatch(r"/analysis/[0-9]+", return_url):
+        target += "?return_url=" + quote(return_url, safe="")
+    return RedirectResponse(target, status_code=303)
 
 
 @router.get("/compare/{comparison_id}")
 def comparison_result(request: Request, comparison_id: int, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)) -> Response:
-    return render(request, "features/analysis/compare.html", {"result": service.get_result(db, "comparison", user_id, comparison_id)})
+    return_url = request.query_params.get("return_url", "")
+    return render(request, "features/analysis/compare.html", {
+        "result": service.get_result(db, "comparison", user_id, comparison_id),
+        "analysis_return_url": return_url if re.fullmatch(r"/analysis/[0-9]+", return_url) else None,
+    })
 
 
 @router.get("/compare/{comparison_id}/download")

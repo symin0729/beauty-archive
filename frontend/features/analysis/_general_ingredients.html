@@ -1,0 +1,32 @@
+{# 검토 완료된 원료적 효능 성분만 제품별로 표시해요. #}
+<section class="cc-section" aria-labelledby="cc-general">
+  <div class="cc-section-heading">
+    <h2 id="cc-general"><span class="cc-step-number">3</span> 원료적 효능 성분</h2>
+    <button type="button" class="cc-research-heading-link" data-show-research aria-label="전체 비교표의 원료적 효능 연구 근거 보기">논문 근거 보기 <span aria-hidden="true">›</span></button>
+  </div>
+  <div class="cc-section-copy">
+  <p class="cc-note cc-section-description">검토가 완료된 연구에 연결된 성분을 보여줘요.</p>
+    <p class="cc-note">원료적 효능 근거는 전체 비교표에서 자세히 볼 수 있어요.</p>
+    <p class="cc-note cc-term-explanation"><svg class="cc-term-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1" fill="currentColor"/></svg><span>성분에 관한 연구로, 제품 효과를 뜻하지 않아요. 함량·배합에 따라 제품 효과는 달라질 수 있어요.</span></p>
+  </div>
+  <div class="cc-functional-table-wrap" role="region" aria-label="제품별 원료적 효능 성분" tabindex="0">
+    <table class="cc-functional-table">
+      <caption class="sr-only">효능별 관련 연구가 있는 성분 비교</caption>
+      <thead><tr><th scope="col">항목</th>{% for col in cols %}<th scope="col"><span class="cc-letter cc-letter-{{ loop.index0 }}">{{ ['A','B','C'][loop.index0] }}</span></th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for function_name in ['보습', '피부장벽', '진정', '피지', '각질'] %}
+        <tr><th scope="row">{{ function_name }}</th>{% for col in cols %}<td>
+          {% if col.general_tags is not defined or col.general_tags is none %}확인 중{% else %}
+            {% set tags = col.general_tags|selectattr('function_name', 'equalto', function_name)|list %}
+            {% if tags %}{% for tag in tags %}{{ tag.ingredient_names|unique|join(', ') }}{% endfor %}{% else %}<strong class="cc-ox cc-ox-no" aria-label="검토된 원료적 효능 성분 없음">X</strong>{% endif %}
+          {% endif %}
+        </td>{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="cc-table-notes">
+    <p class="cc-note cc-legend"><span>X 검토된 성분 없음</span><span>확인 중: 정보 부족</span></p>
+
+  </div>
+</section>

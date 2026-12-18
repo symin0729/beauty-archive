@@ -344,7 +344,7 @@ def test_search_page_compare_flow(guest_client, products, seen):
     assert ctx["compare_ready"] is True and ctx["can_add"] is True
     assert 8 not in ctx["action_urls"] and 15 not in ctx["action_urls"]  # 이미 담은 제품은 버튼 없음
     assert ctx["action_urls"] == {}  # 검색어가 없어도 비교 선택은 남고 전체 제품은 나열하지 않음
-    assert ctx["remove_urls"] == {8: "/search?purpose=compare&product_ids=15", 15: "/search?purpose=compare&base_product_id=8"}
+    assert ctx["remove_urls"] == {8: "/search?purpose=compare&base_product_id=15", 15: "/search?purpose=compare&base_product_id=8"}
 
 
 def test_search_page_compare_full(guest_client, products, seen):
@@ -481,3 +481,51 @@ def test_old_product_summary_without_clean_name():
     summary = ProductSummary(product_id=1, product_name='예전 토너', brand='테스트',
                              category='toner', volume=None, image_url=None, verification_status=None)
     assert summary.clean_name is None
+
+
+def test_detail_compare_preserves_selection(guest_client, products, seen):
+    from urllib.parse import parse_qs, urlsplit
+
+    for selected, product_id, expected in [
+        ('base_product_id=8', 15, [8, 15]),
+        ('base_product_id=8&product_ids=15', 310, [8, 15, 310]),
+        ('base_product_id=8&product_ids=15', 15, [8, 15]),
+        ('base_product_id=8&product_ids=15&product_ids=310', 500, [8, 15, 310]),
+    ]:
+        response = guest_client.get(f'/products/{product_id}', params={
+            'back_url': '/search?purpose=compare&from=compare-builder&q=크림&' + selected,
+        })
+        assert response.status_code == 200
+        query = parse_qs(urlsplit(seen['context']['compare_url']).query)
+        assert query['base_product_id'] == [str(expected[0])]
+        assert query.get('product_ids', []) == list(map(str, expected[1:]))
+        assert query['from'] == ['compare-builder']
+        assert query['q'] == ['크림']
+
+
+def test_detail_compare_starts_from_explore(guest_client, products, seen):
+    guest_client.get('/products/15', params={'back_url': '/search?purpose=explore'})
+    assert seen['context']['compare_url'] == '/search?purpose=compare&base_product_id=15'
+
+
+def test_compare_remove_only_selected_product(guest_client, products, seen):
+    for removed, expected in [(8, [15, 310]), (15, [8, 310]), (310, [8, 15])]:
+        guest_client.get('/search', params=[('purpose', 'compare'), ('from', 'compare-builder'),
+            ('q', '크림'), ('base_product_id', 8), ('product_ids', 15), ('product_ids', 310)])
+        remove_url = seen['context']['remove_urls'][removed]
+        assert guest_client.get(remove_url).status_code == 200
+        ctx = seen['context']
+        assert [ctx['base_product']['product_id']] + [p['product_id'] for p in ctx['compare_products']] == expected
+        assert ctx['compare_ready'] is True
+        assert ctx['q'] == '크림'
+
+    # 두 개에서 하나, 마지막 한 개에서 빈 선택까지 차례로 제거해요.
+    first = seen['context']['base_product']['product_id']
+    guest_client.get(seen['context']['remove_urls'][first])
+    ctx = seen['context']
+    assert ctx['base_product']['product_id'] == 15
+    assert ctx['compare_products'] == []
+    assert ctx['compare_ready'] is False
+    guest_client.get(ctx['remove_urls'][15])
+    assert seen['context']['base_product'] is None
+    assert seen['context']['compare_products'] == []

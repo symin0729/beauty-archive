@@ -76,6 +76,12 @@
     {% if cname not in excluded_cats %}{% set _ = excluded_cats.append(cname) %}{% endif %}
   {% endfor %}
 
+  {# 여러 기능성 그룹에서 모은 배너 문구도 루틴 단계 순서로 맞춰요. #}
+  {% set category_order = ['클렌저', '토너', '앰플', '로션/크림', '선케어'] %}
+  {% set overlap_cat_names = category_order|select('in', overlap_cat_names)|list %}
+  {% set ing_only_cats = category_order|select('in', ing_only_cats)|list %}
+  {% set excluded_cats = category_order|select('in', excluded_cats)|list %}
+
   {# 1. 맨 위 요약 카드 #}
   <section class="rpt-conclusion-card" aria-label="루틴 점검 요약">
     {# 제품 사진 줄 #}
@@ -432,6 +438,7 @@
         <span class="rpt-more-arrow">›</span>
       </button>
       <form method="post" action="/compare" class="rpt-more-form">
+        <input type="hidden" name="return_url" value="/analysis/{{ result.analysis_id }}">
         <input type="hidden" name="base_product_id" value="{{ before_p.product_id }}">
         <input type="hidden" name="product_ids" value="{{ after_p.product_id }}">
         <button type="submit" class="rpt-more-btn">
