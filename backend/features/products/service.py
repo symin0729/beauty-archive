@@ -170,9 +170,10 @@ def _general_tags(db: Session, product_id: int, ingredients_raw: str | None) -> 
     return list(tags.values())
 
 
-def _mark_functional(db: Session, ingredients: list[dict]) -> list[dict]:
+def _mark_functional(db: Session, ingredients: list[dict], functional: frozenset[str] | None = None) -> list[dict]:
     """성분마다 기능성 고시 성분인지 표시 (is_functional_ingredient). 미연결 성분은 false."""
-    functional = functional_ingredient_names(db)
+    if functional is None:
+        functional = functional_ingredient_names(db)
     return [
         {**i, "is_functional_ingredient": i["ingredient_id"] is not None and i["standard_name"] in functional}
         for i in ingredients
@@ -220,7 +221,7 @@ def _functional_tags(db: Session, product_id: int, check_status: str) -> list[di
     return tags
 
 
-def get_product_facts(db: Session, product_id: int) -> dict:
+def get_product_facts(db: Session, product_id: int, *, functional_names: frozenset[str] | None = None) -> dict:
     """4-2 ProductFacts (API 명세서 3-3). 없는 제품이면 PRODUCT_NOT_FOUND."""
     row = repository.select_product(db, product_id)
     if row is None:
@@ -228,7 +229,7 @@ def get_product_facts(db: Session, product_id: int) -> dict:
     raw = row["ingredients_raw"] or None
     summary_keys = ("product_id", "product_name", "clean_name", "brand", "category", "volume", "price", "image_url", "verification_status")
     source = repository.select_source(db, row["source_id"])
-    ingredients = _mark_functional(db, _ingredients(db, product_id, raw)) if raw else []
+    ingredients = _mark_functional(db, _ingredients(db, product_id, raw), functional_names) if raw else []
     fragrance, fragrance_names = fragrance_info(ingredients, raw)
     return {
         "product": {k: row[k] for k in summary_keys},
@@ -245,3 +246,11 @@ def get_product_facts(db: Session, product_id: int) -> dict:
         "general_tags": _general_tags(db, product_id, raw),  # v3.0 태그 B (verified만, M11)
         "source": {"source_url": source["source_url"], "accessed_at": source["accessed_at"]} if source else None,
     }
+
+
+def get_product_facts_many(db: Session, product_ids: list[int]) -> list[dict]:
+    """한 화면에서 같은 성분 사전을 제품마다 다시 읽지 않아요. 요청 사이에는 보관하지 않아요."""
+    if not product_ids:
+        return []
+    functional = functional_ingredient_names(db)
+    return [get_product_facts(db, pid, functional_names=functional) for pid in product_ids]

@@ -44,8 +44,9 @@ def ingredient_search_page(
         initial_items = []
     else:
         result = {"items": [], "total": 0, "page": page, "size": service.DEFAULT_SIZE}
-        groups = service.ingredient_groups(db)
-        all_res = service.search_ingredients(db, q=None, page=page)
+        marks = service.ingredient_marks(db)
+        groups = service.ingredient_groups(db, marks)
+        all_res = service.search_ingredients(db, q=None, page=page, marks=marks)
         initial_items = all_res["items"]
         result["total"] = all_res["total"]
 

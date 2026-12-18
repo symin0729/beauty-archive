@@ -148,10 +148,17 @@ def _allergen_names(db: Session) -> dict[str, str]:
     return names
 
 
-def _with_marks(db: Session, cards: list[dict]) -> list[dict]:
+def ingredient_marks(db: Session) -> dict:
+    """한 번의 화면 요청에서 공통 성분 표시 기준을 함께 사용해요."""
+    return {"allergens": _allergen_names(db), "functional": functional_ingredient_names(db)}
+
+
+def _with_marks(db: Session, cards: list[dict], marks: dict | None = None) -> list[dict]:
     """성분 카드마다 표시 3가지를 붙인다 (IngredientSummary)."""
-    allergens = _allergen_names(db)
-    functional = functional_ingredient_names(db)
+    if not cards:
+        return []
+    marks = ingredient_marks(db) if marks is None else marks
+    allergens, functional = marks["allergens"], marks["functional"]
     oils = repository.select_oil_types(db, [c["ingredient_id"] for c in cards])
     return [
         {
@@ -170,6 +177,7 @@ def search_ingredients(
     category: str | None = None,
     page: int = 1,
     size: int = DEFAULT_SIZE,
+    marks: dict | None = None,
 ) -> dict:
     """4-23. 검색어의 낱말이 모두 한글·영문 이름이나 다른 표기에 들어 있으면 찾는다.
     흔히 부르는 이름(COMMON_NAMES, 예: 히알루론산)과 흔한 표기 차이(SPELLING_RULES·ACID_ENDINGS,
@@ -178,8 +186,9 @@ def search_ingredients(
 
     검색어가 없으면 전체 목록(많은 제품에 든 성분부터). 결과가 없어도 오류가 아니다.
     """
-    functional = sorted(functional_ingredient_names(db)) if category == "functional" else None
-    allergens = sorted({row["allergen_name"] for row in repository.select_allergens(db)}) if category == "allergen" else None
+    marks = ingredient_marks(db) if marks is None else marks
+    functional = sorted(marks["functional"]) if category == "functional" else None
+    allergens = sorted(set(marks["allergens"].values())) if category == "allergen" else None
     cards, total = repository.search(
         db,
         _word_groups(q),
@@ -189,7 +198,7 @@ def search_ingredients(
         functional_names=functional,
         allergen_names=allergens,
     )
-    return {"items": _with_marks(db, cards), "total": total, "page": page, "size": size}
+    return {"items": _with_marks(db, cards, marks), "total": total, "page": page, "size": size}
 
 
 def matching_ingredient_ids(db: Session, q: str | None, limit: int) -> list[int]:
@@ -200,20 +209,22 @@ def matching_ingredient_ids(db: Session, q: str | None, limit: int) -> list[int]
     return [c["ingredient_id"] for c in cards]
 
 
-def ingredient_groups(db: Session) -> dict:
-    """검색 전 처음 화면의 묶음: 기능성 고시 성분, 알레르기 유발 성분, 오일류 성분 (DB에 있는 것만)."""
-    allergen_names = sorted({row["allergen_name"] for row in repository.select_allergens(db)})
+def ingredient_groups(db: Session, marks: dict | None = None) -> dict:
+    """검색 전 묶음은 동일한 표시 기준을 한 번만 읽어 사용해요."""
+    marks = ingredient_marks(db) if marks is None else marks
+    allergen_names = sorted(set(marks["allergens"].values()))
     return {
-        "functional_ingredients": _with_marks(db, repository.select_cards_by_names(db, sorted(functional_ingredient_names(db)))),
-        "allergen_ingredients": _with_marks(db, repository.select_cards_by_names(db, allergen_names)),
-        "oil_ingredients": _with_marks(db, repository.select_oil_ingredients(db)),
+        "functional_ingredients": _with_marks(db, repository.select_cards_by_names(db, sorted(marks["functional"])), marks),
+        "allergen_ingredients": _with_marks(db, repository.select_cards_by_names(db, allergen_names), marks),
+        "oil_ingredients": _with_marks(db, repository.select_oil_ingredients(db), marks),
     }
 
 
 def featured_ingredients(db: Session, count: int = FEATURED_COUNT) -> list[dict]:
     """홈 카드용: 기능성 고시 성분 중 등록 제품에 많이 든 순서로 몇 개. 제품에 없는 성분은 뺀다."""
-    cards = repository.select_cards_by_names(db, sorted(functional_ingredient_names(db)))
-    return _with_marks(db, [c for c in cards if c["product_count"] > 0][:count])
+    marks = ingredient_marks(db)
+    cards = repository.select_cards_by_names(db, sorted(marks["functional"]))
+    return _with_marks(db, [c for c in cards if c["product_count"] > 0][:count], marks)
 
 
 def get_ingredient_detail(db: Session, ingredient_id: int, page: int = 1, size: int = DEFAULT_SIZE) -> dict:
