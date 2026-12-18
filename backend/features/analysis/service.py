@@ -123,7 +123,12 @@ def overlap_report(facts: list[dict], verified_tags: set[tuple[int, str]] | None
                         "functional_check_status": fact.get("functional_check_status"),
                         # 기능성 번호 → 식약처 보고번호·심사 품목번호 (화면의 "✓ 등록" 근거. API 응답에는 안 나감)
                         "report_nos": {t["function_id"]: t["mfds_report_nos"] for t in fact.get("functional_tags", [])
-                                       if t.get("mfds_report_nos")}})
+                                       if t.get("mfds_report_nos")},
+                        # 12-18 J-10: 알레르기 유발 성분·향료·오일류 표기 (비교 표와 동일)
+                        "allergens": fact.get("allergens", []),
+                        "fragrance_status": fact.get("fragrance_status"),
+                        "fragrance_names": fact.get("fragrance_names", []),
+                        "oil_ingredients": fact.get("oil_ingredients")})
         if not fact["ingredients_raw"]:
             missing.append({"product_id": pid, "reason": "ingredients_missing", "detail": "전성분 정보가 없어 비교하지 못했어요."})
         if product["verification_status"] in ("unverifiable", "manual_review"):

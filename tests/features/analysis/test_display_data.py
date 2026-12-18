@@ -47,10 +47,22 @@ def test_shared_ingredient_goes_under_its_tag_or_stays_ungrouped():
 def test_product_record_keeps_ingredients_numbers_and_check_status():
     facts = [_fact(1, [("FT02", ["2024053896"])], ings=[(1, "정제수", False), (None, "모름", False)]),
              _fact(2, status="unconfirmed")]
+    facts[0]["allergens"] = [{"allergen_id": 1, "allergen_name": "리모넨"}]
+    facts[0]["fragrance_status"] = "listed"
+    facts[0]["fragrance_names"] = ["향료"]
+    facts[0]["oil_ingredients"] = {"oil": ["호호바씨오일"], "essential_oil": [], "silicone": [], "solubilizer": []}
+
     first, second = overlap_report(facts)["products"]
     assert [(i["ingredient_id"], i["raw_ingredient_name"]) for i in first["ingredients"]] == [(1, "정제수"), (None, "모름")]
     assert first["report_nos"] == {"FT02": ["2024053896"]} and second["report_nos"] == {}
     assert (first["functional_check_status"], second["functional_check_status"]) == ("registered", "unconfirmed")
+    # 12-18 J-10: 알레르기 유발 성분·향료·오일류 표기 보존
+    assert first["allergens"] == [{"allergen_id": 1, "allergen_name": "리모넨"}]
+    assert first["fragrance_status"] == "listed"
+    assert first["fragrance_names"] == ["향료"]
+    assert first["oil_ingredients"]["oil"] == ["호호바씨오일"]
+    assert second["allergens"] == []
+    assert second["fragrance_status"] is None
 
 
 def test_api_response_shape_is_unchanged():

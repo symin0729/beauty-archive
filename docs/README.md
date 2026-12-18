@@ -21,6 +21,7 @@
 | 10 | [흔한 이름 묶음 기준 결정](planning/07_common-name-grouping.md) | 홈 검색 흔한 이름(비타민C·히알루론산 등)에 어떤 성분까지 묶을지, 경우별 기준 ①~⑦, 넓게·좁게 제품 수, 결정 기록 칸 | 흔한 이름 짝 목록을 확인하거나 더할 때 | M |
 | 11 | [홈·탐색 분리 및 하단 5개 탭 개편안](planning/08_home-tab-restructure.md) | 하단 탭 5개 분리, 홈 2가지 상태 UI, 신규 탐색 탭, 분석 탭 단일 입구화, 결과 3줄 요약 규칙 | 홈·탐색·분석 화면 및 API를 개편할 때 | M |
 | 12 | [J의 Supabase 무료 DB + M의 Vercel 연결 안내서](04_vercel-supabase-guide.md) | J: Supabase Free DB 생성·정보 전달 / M: 코드 준비·Vercel 연결·검증 | 시연용 배포를 준비할 때 | M |
+| 13 | [처음 따라 하는 GA4·GTM 안내서](05_ga4-gtm-beginner-guide.md) | 계정 생성, 공통 HTML 설치 위치, GA4 연결, 미리보기·게시, 화장대 추가 성공 측정 | 사용자 테스트의 방문·행동 측정을 준비할 때 | 작성 요청자(이니셜 확인 후 기입) |
 
 ## 폴더 구성
 
