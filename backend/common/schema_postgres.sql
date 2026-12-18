@@ -1,0 +1,218 @@
+-- Supabase PostgreSQL용 스키마. 관리: M
+-- schema.sql과 같은 필드·제약을 유지하고 사용자·분석·비교 번호만 IDENTITY로 생성해요.
+-- 초기화 도구에서만 사용해요. 앱 시작·배포 빌드에서는 실행하지 않아요.
+
+CREATE TABLE evidence_source (
+    source_id         INTEGER PRIMARY KEY,
+    source_name       TEXT NOT NULL,
+    source_url        TEXT,
+    source_type       TEXT NOT NULL CHECK (source_type IN
+                        ('mfds_api', 'mfds_notice', 'retailer_page', 'brand_page', 'literature', 'manual')),
+    publication_date  TEXT,
+    accessed_at       TEXT,
+    notes             TEXT
+);
+
+CREATE TABLE product (
+    product_id               INTEGER PRIMARY KEY,
+    goods_no                 TEXT NOT NULL UNIQUE,
+    product_name             TEXT NOT NULL,
+    clean_name               TEXT,  -- 데이터 약속 v0.13: 판촉 문구를 뺀 순수 상품명
+    brand                    TEXT NOT NULL,
+    category                 TEXT NOT NULL,
+    volume                   TEXT,
+    price                    INTEGER,
+    image_url                TEXT,
+    ingredients_raw          TEXT,
+    functional_check_status  TEXT NOT NULL CHECK (functional_check_status IN
+                               ('registered', 'not_registered', 'unconfirmed')),
+    functional_checked_at    TEXT,
+    -- ❓ 어느 열로 정할지 미정 (6장 #3). 정해질 때까지 빈칸을 허용합니다.
+    verification_status      TEXT CHECK (verification_status IN
+                               ('verified', 'partially_verified', 'unverifiable', 'manual_review')),
+    source_id                INTEGER REFERENCES evidence_source(source_id),
+    product_version          TEXT
+);
+CREATE INDEX idx_product_category ON product(category);
+CREATE INDEX idx_product_name ON product(product_name);
+CREATE INDEX IF NOT EXISTS idx_product_clean_name ON product(clean_name);
+CREATE INDEX idx_product_brand ON product(brand);
+
+CREATE TABLE ingredient (
+    ingredient_id  INTEGER PRIMARY KEY,
+    standard_name  TEXT NOT NULL,
+    english_name   TEXT,
+    aliases        TEXT,  -- 다른 표기, '|'로 구분
+    cas_no         TEXT
+);
+
+CREATE TABLE product_ingredient (
+    product_id           INTEGER NOT NULL REFERENCES product(product_id),
+    ingredient_order     INTEGER NOT NULL CHECK (ingredient_order >= 1),
+    raw_ingredient_name  TEXT NOT NULL,
+    ingredient_id        INTEGER REFERENCES ingredient(ingredient_id),
+    mapping_status       TEXT NOT NULL CHECK (mapping_status IN ('mapped', 'unconfirmed')),
+    PRIMARY KEY (product_id, ingredient_order),
+    -- 번호가 빈칸이면 반드시 unconfirmed
+    CHECK (ingredient_id IS NOT NULL OR mapping_status = 'unconfirmed')
+);
+CREATE INDEX idx_product_ingredient_ingredient ON product_ingredient(ingredient_id);
+
+CREATE TABLE function (
+    function_id       TEXT PRIMARY KEY,
+    function_name     TEXT NOT NULL,
+    definition        TEXT,
+    taxonomy_version  TEXT NOT NULL
+);
+
+CREATE TABLE functional_cosmetics_claim (
+    product_id              INTEGER NOT NULL REFERENCES product(product_id),
+    functional_category_id  TEXT NOT NULL REFERENCES function(function_id),
+    api_efficacy_text       TEXT NOT NULL,
+    spf                     TEXT,                 -- 자외선 차단(FT03) 줄만, 예 50+ (데이터 약속 v0.9 3-4)
+    pa                      TEXT,                 -- 자외선 차단(FT03) 줄만, 예 ++++
+    -- 보고·심사 구분을 확인하지 못한 제품(원본 '심사/보고(판매처확인)')은 빈칸 (데이터 약속 v0.6 3-4)
+    registration_status     TEXT CHECK (registration_status IN
+                              ('reported', 'reviewed', 'reported_and_reviewed')),
+    mfds_report_no          TEXT,                 -- 식약처 보고번호·심사 품목번호, 여러 개면 | (데이터 약속 v0.9 3-4)
+    active_ingredient       TEXT,
+    is_estimated            BOOLEAN NOT NULL,
+    source_id               INTEGER REFERENCES evidence_source(source_id),
+    mapping_status          TEXT NOT NULL CHECK (mapping_status IN ('mapped', 'unconfirmed')),
+    verification_status     TEXT NOT NULL CHECK (verification_status IN
+                              ('not_reviewed', 'in_review', 'verified', 'rejected')),
+    reviewed_at             TEXT,
+    taxonomy_version        TEXT NOT NULL,
+    PRIMARY KEY (product_id, functional_category_id)
+);
+
+CREATE TABLE ingredient_function (
+    ingredient_id        INTEGER NOT NULL REFERENCES ingredient(ingredient_id),
+    function_id          TEXT NOT NULL REFERENCES function(function_id),
+    evidence_summary     TEXT NOT NULL,            -- 논문 요약과 PMID. 근거가 약하면 앞에 [근거 약함]
+    source_id            INTEGER NOT NULL REFERENCES evidence_source(source_id),
+    verification_status  TEXT NOT NULL CHECK (verification_status IN
+                           ('not_reviewed', 'in_review', 'verified', 'rejected')),
+    reviewed_at          TEXT,
+    PRIMARY KEY (ingredient_id, function_id)
+);
+
+CREATE TABLE product_general_tag (
+    product_id           INTEGER NOT NULL REFERENCES product(product_id),
+    function_id          TEXT NOT NULL REFERENCES function(function_id),
+    ingredient_id        INTEGER NOT NULL REFERENCES ingredient(ingredient_id),
+    raw_ingredient_name  TEXT NOT NULL,            -- 전성분 원문 이름
+    PRIMARY KEY (product_id, function_id, ingredient_id),
+    FOREIGN KEY (ingredient_id, function_id) REFERENCES ingredient_function(ingredient_id, function_id)
+);
+
+CREATE TABLE allergen (
+    allergen_id    INTEGER PRIMARY KEY,
+    allergen_name  TEXT NOT NULL UNIQUE,
+    -- 전성분과 대조할 이름들, | 로 구분 (예: 시트로넬롤|시트로넬올). 고시 이름과 전성분 표기가 달라서 (데이터 약속 v0.6 3-6)
+    match_names    TEXT NOT NULL,
+    source_id      INTEGER NOT NULL REFERENCES evidence_source(source_id)
+);
+
+CREATE TABLE product_allergen (
+    product_id           INTEGER NOT NULL REFERENCES product(product_id),
+    allergen_id          INTEGER NOT NULL REFERENCES allergen(allergen_id),
+    raw_ingredient_name  TEXT NOT NULL,
+    PRIMARY KEY (product_id, allergen_id)
+);
+
+CREATE TABLE ingredient_oil_type (
+    ingredient_id    INTEGER PRIMARY KEY REFERENCES ingredient(ingredient_id),
+    oil_type         TEXT NOT NULL CHECK (oil_type IN ('oil', 'essential_oil', 'silicone', 'solubilizer')),
+    kcia_definition  TEXT,                     -- KCIA 성분사전 "기원 및 정의" 원문 (없으면 빈칸)
+    source_id        INTEGER NOT NULL REFERENCES evidence_source(source_id)
+);
+
+CREATE TABLE product_oil_ingredient (
+    product_id           INTEGER NOT NULL REFERENCES product(product_id),
+    oil_type             TEXT NOT NULL CHECK (oil_type IN ('oil', 'essential_oil', 'silicone', 'solubilizer')),
+    ingredient_id        INTEGER NOT NULL REFERENCES ingredient_oil_type(ingredient_id),
+    raw_ingredient_name  TEXT NOT NULL,        -- 전성분 원문 이름
+    PRIMARY KEY (product_id, ingredient_id)
+);
+
+CREATE TABLE profile_option (
+    field  TEXT NOT NULL CHECK (field IN ('skin_type', 'sensitivity', 'skin_concerns')),
+    code   TEXT NOT NULL,
+    label  TEXT NOT NULL,
+    "order" INTEGER NOT NULL,
+    PRIMARY KEY (field, code)
+);
+
+CREATE TABLE app_user (
+    user_id          INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    user_type        TEXT NOT NULL CHECK (user_type IN ('guest', 'member')),
+    guest_token      TEXT UNIQUE,                 -- 쿠키 값을 SHA-256으로 바꾼 값 (쿠키 값 그대로 저장 안 함, auth.py)
+    social_provider  TEXT,
+    social_user_id   TEXT,
+    terms_version    TEXT NOT NULL,
+    terms_agreed_at  TEXT NOT NULL,
+    created_at       TEXT NOT NULL,
+    UNIQUE (social_provider, social_user_id),
+    CHECK (user_type <> 'guest' OR guest_token IS NOT NULL)
+);
+
+CREATE TABLE user_profile (
+    user_id                  INTEGER PRIMARY KEY REFERENCES app_user(user_id) ON DELETE CASCADE,
+    nickname                 TEXT,
+    skin_type                TEXT NOT NULL CHECK (skin_type IN ('dry', 'oily', 'combination', 'normal')),
+    sensitivity              TEXT NOT NULL CHECK (sensitivity IN ('sensitive', 'normal', 'unknown')),
+    skin_concerns_agreed_at  TEXT,
+    skin_concerns            TEXT NOT NULL DEFAULT '[]',  -- JSON 배열, 예: ["acne","other"]
+    skin_concerns_other      TEXT,                        -- other를 고른 경우만
+    updated_at               TEXT NOT NULL,
+    -- 동의하지 않았으면 피부 고민을 저장하지 않음
+    CHECK (skin_concerns_agreed_at IS NOT NULL OR (skin_concerns = '[]' AND skin_concerns_other IS NULL))
+);
+
+CREATE TABLE user_vanity_product (
+    user_id     INTEGER NOT NULL REFERENCES app_user(user_id) ON DELETE CASCADE,
+    product_id  INTEGER NOT NULL REFERENCES product(product_id),
+    added_at    TEXT NOT NULL,
+    PRIMARY KEY (user_id, product_id)  -- 같은 제품 두 번 추가 불가 (ALREADY_IN_VANITY)
+);
+
+CREATE TABLE user_routine_item (
+    user_id       INTEGER NOT NULL,
+    routine_type  TEXT NOT NULL CHECK (routine_type IN ('main', 'sub1', 'sub2')),
+    category      TEXT NOT NULL CHECK (category IN ('cleanser', 'toner', 'ampoule', 'lotion/cream', 'suncare')),
+    product_id    INTEGER NOT NULL,
+    added_at      TEXT NOT NULL,
+    PRIMARY KEY (user_id, routine_type, category),  -- 한 단계에 1개 (ROUTINE_STEP_OCCUPIED)
+    FOREIGN KEY (user_id, product_id)
+        REFERENCES user_vanity_product(user_id, product_id) ON DELETE CASCADE
+);
+
+CREATE TABLE analysis_run (
+    analysis_id          INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    user_id              INTEGER NOT NULL REFERENCES app_user(user_id) ON DELETE CASCADE,
+    analysis_type        TEXT NOT NULL CHECK (analysis_type IN ('routine', 'replace')),
+    routine_type         TEXT CHECK (routine_type IN ('main', 'sub1', 'sub2')),
+    replaced_product_id  INTEGER,  -- replace일 때만
+    new_product_id       INTEGER,  -- replace일 때만
+    product_ids          TEXT NOT NULL,  -- JSON 배열
+    result_status        TEXT NOT NULL CHECK (result_status IN ('overlap_found', 'no_overlap', 'partial', 'pending')),
+    result_json          TEXT NOT NULL,
+    data_version         TEXT NOT NULL,
+    rule_version         TEXT NOT NULL,
+    created_at           TEXT NOT NULL,
+    CHECK (analysis_type = 'replace' OR (replaced_product_id IS NULL AND new_product_id IS NULL))
+);
+CREATE INDEX idx_analysis_run_user ON analysis_run(user_id, created_at);
+
+CREATE TABLE comparison_run (
+    comparison_id    INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    user_id          INTEGER NOT NULL REFERENCES app_user(user_id) ON DELETE CASCADE,
+    base_product_id  INTEGER,
+    product_ids      TEXT NOT NULL,  -- JSON 배열
+    result_json      TEXT NOT NULL,
+    data_version     TEXT NOT NULL,
+    rule_version     TEXT NOT NULL,
+    created_at       TEXT NOT NULL
+);
+CREATE INDEX idx_comparison_run_user ON comparison_run(user_id, created_at);
