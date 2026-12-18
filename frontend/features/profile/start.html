@@ -529,6 +529,11 @@
   }
 
   /* 웰컴 상단 로고 헤더 */
+  /* 고정 크기 목업이 버튼을 덮지 않게 각 영역의 높이를 유지해요. */
+  .welcome-scroll-container > * {
+    flex-shrink: 0;
+  }
+
   .welcome-brand-header {
     display: flex;
     flex-direction: column;
@@ -1054,7 +1059,6 @@
       font-size: 12px;
     }
     .welcome-stage-container {
-      height: 290px;
       margin-bottom: 16px;
       transform: scale(0.92);
       transform-origin: top center;
