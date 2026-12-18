@@ -1133,7 +1133,7 @@
 | 화면 | 템플릿 | 넘기는 값 |
 |---|---|---|
 | S-00 시작 | `features/profile/start.html` | `errors` |
-| S-00-H 홈 | `features/home/home.html` | 🆕 v3.8 `has_products`(화장대 등록 여부, bool), `vanity_count`(화장대 제품 수), `main_routine`(메인 루틴 데이터 dict, 없으면 null), `active_steps`(메인 루틴 등록 단계 목록), `functional_tags_summary`(기능성 요약 태그 목록), `today_diary`(오늘 날짜 및 기록 상태 dict), `items`(4-1 `items`), `vanity_product_ids`, `featured_ingredients` |
+| S-00-H 홈 | `features/home/home.html` | 🆕 v3.8 `has_products`(화장대 등록 여부, bool), `vanity_count`(화장대 제품 수), `main_routine`(메인 루틴 데이터 dict, 없으면 null), `active_steps`(메인 루틴 등록 단계 목록), `functional_tags_summary`(기능성 요약 태그 목록), `today_diary`(오늘 날짜 및 기록 상태 dict) |
 | S-00-E 탐색 | `features/products/search.html` (`/explore`) | 🆕 v3.8 `items`(브랜드당 최대 2개 골고루 큐레이션된 제품 목록), `total`, `page`, `size`, `purpose="explore"`, `vanity_product_ids`, `featured_ingredients` |
 | S-01-2 제품 상세 | `features/products/detail.html` | `product` = 4-2 응답 전체(카드는 `product.product`), `in_vanity`, 검증된 `back_url`(기본 `/search?purpose=explore`), `compare_url`(비교 검색의 기존 선택 유지·중복 방지·3개 제한), `replacement_context`(교체 검색에서 온 경우 `{routine_type, category}`, 아니면 `null`). 4-2 응답을 펼치지 않고 감싸는 예외 |
 | 성분 검색 (S9) | `features/ingredients/search.html` | 4-23 응답 펼침(`items`, `total`, `page`, `size`, 검색 전에는 빈 목록), `q`, `has_more`, `next_page_url`([더 보기] 주소), `functional_ingredients`·`allergen_ingredients`(검색 전 처음 화면 묶음, 3-5 카드 목록. 검색 중에는 `[]`) |

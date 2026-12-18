@@ -33,7 +33,6 @@ SEARCH_TEMPLATE = "features/products/search.html"
 HOME_TEMPLATE = "features/home/home.html"
 DETAIL_TEMPLATE = "features/products/detail.html"
 PURPOSES = ("vanity", "replace", "compare", "explore")
-HOME_SIZE = 24  # 홈 "등록된 제품 둘러보기" 개수 (H-6: 20~24건)
 HOME_INGREDIENT_SIZE = 4  # 홈 검색 결과 위에 보여 주는 성분 수 (S9)
 HOME_PRODUCT_INGREDIENT_LIMIT = 10  # 홈 검색 제품 결과에 쓰는 성분 수 (많은 제품에 든 순서, 12-14 실제 DB로 정함)
 COMPARE_MAX = 3  # 기준 포함 최대 3개 (화면설계서 8-9)
@@ -97,7 +96,7 @@ def home_page(
         step_pids = [s["product"]["product_id"] for s in active_steps if s.get("product") and s["product"].get("product_id")]
 
         # 각 제품의 실제 상세 팩트(식약처 기능성 고시 태그 및 전성분) 조회
-        facts = [prod_svc.get_product_facts(db, pid) for pid in step_pids] if step_pids else []
+        facts = prod_svc.get_product_facts_many(db, step_pids)
 
         for fact in facts:
             # 1. 기능성 태그 기반 축 매핑 (미백, 주름, 자외선차단, 여드름 완화)
@@ -165,8 +164,12 @@ def home_page(
         if step_pids:
             from backend.features.products import repository as prod_repo
             found_allergens = set()
-            for pid in step_pids:
-                p_allergens = prod_repo.select_allergens(db, pid)
+            for fact in facts:
+                # 상세 정보를 만들 때 읽은 알레르기 목록을 다시 사용해요.
+                if fact.get("ingredients_raw"):
+                    p_allergens = fact.get("allergens") or []
+                else:
+                    p_allergens = prod_repo.select_allergens(db, fact["product"]["product_id"])
                 if p_allergens:
                     allergen_detected_count += 1
                     for a in p_allergens:
@@ -198,11 +201,6 @@ def home_page(
         "entry": None,
     }
 
-    # 기존 테스트 및 하위 호환 유지용 데이터:
-    # 탐색 탭으로 이관된 제품 둘러보기 및 성분 카드를 홈에서도 안전하게 폴백 제공
-    result = service.search_products(db, page=1, size=HOME_SIZE)
-    featured = ingredients_service.featured_ingredients(db)
-
     return render(request, HOME_TEMPLATE, {
         "has_products": has_products,
         "vanity_count": vanity_count,
@@ -216,9 +214,6 @@ def home_page(
         "allergen_names_sample": allergen_names_sample,
         "today_diary": today_diary,
         "calendar_data": calendar_data,
-        "vanity_product_ids": vanity_service.product_ids(db, user_id),
-        "items": result["items"],
-        "featured_ingredients": featured,
     })
 
 
