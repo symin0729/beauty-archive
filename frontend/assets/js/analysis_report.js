@@ -135,11 +135,26 @@
     });
   }
 
+  function initFuncToggles() {
+    var toggles = document.querySelectorAll('.rpt-func-toggle');
+    toggles.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var targetId = btn.getAttribute('data-toggle-target');
+        var panel = document.getElementById(targetId);
+        if (!panel) return;
+        var isHidden = panel.hidden;
+        panel.hidden = !isHidden;
+        btn.setAttribute('aria-expanded', String(isHidden));
+      });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function() {
     initSheets();
     initProductTabsInSheet();
     initSegmentTabs();
     initExpandToggles();
     initInfoPopovers();
+    initFuncToggles();
   });
 })();

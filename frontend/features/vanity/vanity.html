@@ -17,7 +17,7 @@
 <div class="bottom-action-bar"><button class="btn btn-primary" id="delete-count">선택한 제품 삭제</button></div></form>
 {% else %}
 {% if not vanity_count %}
-<div class="card empty-state"><img src="/static/img/brand/symbol/beauty-archive_symbol.svg" class="empty-state-symbol" alt=""><p>아직 등록한 화장품이 없어요</p><a class="btn btn-primary u-mt-24" href="/search?purpose=vanity&amp;category=cleanser">제품 추가</a></div>
+<div class="card empty-state"><img src="/static/img/brand/symbol/beauty-archive_symbol.svg" class="empty-state-symbol" alt=""><p>아직 등록한 화장품이 없어요</p><a class="btn btn-primary u-mt-24" href="/search?purpose=vanity&amp;view=all">제품 추가</a></div>
 <a class="menu-card card u-mt-16" href="/search?purpose=compare"><span><strong>제품 비교</strong></span><span class="menu-arrow">›</span></a>
 {% else %}
 {# 보유 제품: 맨 위 접는 칸. 누르면 펼쳐지고, 안에서 카테고리 탭(클렌저·토너…)으로 골라 본다. #}
@@ -29,7 +29,7 @@
 <details class="card owned-box" id="owned-products">
 <summary class="owned-box-summary"><h3>보유 제품</h3><span class="owned-box-right"><span class="pill">{{ vanity_count }}개</span><span class="owned-box-chevron" aria-hidden="true">›</span></span></summary>
 <div class="owned-box-body">
-<div class="owned-box-links"><a class="text-link" href="/search?purpose=vanity&amp;category={{ first_category|urlencode }}" data-owned-add>+ 제품 추가</a><a class="text-link" href="/vanity?mode=select">선택 삭제</a></div>
+<div class="owned-box-links"><a class="text-link" href="/search?purpose=vanity&amp;view=all" data-owned-add>+ 제품 추가</a><a class="text-link" href="/vanity?mode=select">선택 삭제</a></div>
 <div class="routine-tabs owned-category-tabs" role="tablist" aria-label="보유 제품 카테고리">{% for cat in tab_categories %}{% set slug = cat|replace('/', '-') %}<button type="button" role="tab" class="routine-tab {{ 'active' if cat == first_category else '' }}" data-owned-tab="{{ slug }}" data-category="{{ cat }}" aria-selected="{{ 'true' if cat == first_category else 'false' }}">{{ ui.category_name(cat) }}</button>{% endfor %}</div>
 {% for cat in tab_categories %}{% set slug = cat|replace('/', '-') %}{% set group = owned_list|selectattr('category', 'equalto', cat)|first %}<div class="owned-group" id="owned-{{ slug }}" data-owned-panel="{{ slug }}" role="tabpanel"{% if cat != first_category %} hidden{% endif %}>
 {% if group %}{% for item in group['items'] %}<article class="card owned-card">{{ ui.product_card(item.product) }}{% if item.routine_types|default([]) %}<p class="muted owned-routines">{% for rt in item.routine_types %}{{ ROUTINE_LABELS[rt] }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}<div class="routine-actions">{% if group.category in CATEGORY_LABELS %}{% for rt in ['main','sub1','sub2'] %}{% set rt_name = {'main':'메인','sub1':'서브 1','sub2':'서브 2'}[rt] %}{% if rt in item.routine_types|default([]) %}<form action="/routines/{{ rt }}/{{ item.product.product_id }}/remove" method="post"><input type="hidden" name="product_id" value="{{ item.product.product_id }}"><button class="is-in-routine" aria-pressed="true" aria-label="{{ rt_name }} 루틴에 들어 있어요. 누르면 빼요">✓ {{ rt_name }}</button></form>{% else %}<form action="/routines/{{ rt }}/add" method="post"><input type="hidden" name="product_id" value="{{ item.product.product_id }}"><button aria-pressed="false">{{ rt_name }}에 넣기</button></form>{% endif %}{% endfor %}{% endif %}<form action="/vanity/delete" method="post"><input type="hidden" name="product_ids" value="{{ item.product.product_id }}"><button>삭제</button></form></div></article>{% endfor %}{% else %}<div class="notice-box u-text-center">보유한 {{ ui.category_name(cat) }} 제품이 없어요</div>{% endif %}
@@ -101,7 +101,7 @@
     // [+ 제품 추가]는 지금 고른 카테고리 제품부터 보이게 연다
     var tabNow = box.querySelector('[data-owned-tab="' + slug + '"]');
     var addLink = box.querySelector('[data-owned-add]');
-    if (tabNow && addLink) addLink.setAttribute('href', '/search?purpose=vanity&category=' + encodeURIComponent(tabNow.getAttribute('data-category')));
+    if (tabNow && addLink) addLink.setAttribute('href', '/search?purpose=vanity&view=all');
   }
   function activeOwnedTab() {
     var tab = document.querySelector('#owned-products [data-owned-tab].active');

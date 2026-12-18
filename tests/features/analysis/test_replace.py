@@ -94,9 +94,9 @@ def test_replace_page_asks_routine_then_product(guest_client, db_session):
     put_routine(guest_client)
     html = guest_client.get('/replace?routine_type=main').text
     assert html.index('1. 루틴 선택') < html.index('2. 현재 제품 선택')
-    assert '실제 화장대는 바뀌지 않아요.' in html
+    assert '실제 화장대와 루틴은 바뀌지 않아요.' in html
     assert html.count('class="replace-products"') + html.count('replace-step replace-products') == 1  # 제품이 있는 루틴만
-    assert '제품이 있는 루틴에서 바꿔 볼 수 있어요.' in html and '루틴 채우기' in html
+    assert '제품이 2개 이상인 루틴에서 바꿔 볼 수 있어요.' in html and '루틴 채우기' in html
     assert 'value="ampoule"' not in html  # 빈 단계는 고를 수 없으니 보여 주지 않는다
 
 
@@ -141,3 +141,18 @@ def test_replace_result_adds_new_product_to_vanity(guest_client, db_session):
     # 루틴 분석 결과의 버튼은 그대로
     routine = guest_client.post('/api/analysis/routine', json={'routine_type': 'main'}).json()
     assert '내 화장대로</a>' in guest_client.get(f"/analysis/{routine['analysis_id']}").text
+
+
+def test_replace_requires_two_products(guest_client, db_session):
+    seed(db_session)
+    guest_client.post('/api/vanity', json={'product_id': 1, 'routine_types': ['main']})
+    page = guest_client.get('/replace?routine_type=main&category=toner', follow_redirects=False)
+    assert page.status_code == 200
+    assert '제품 1개를 더 추가해 주세요.' not in page.text
+    assert 'value="main"  disabled' in page.text
+    assert 'replace-step replace-products' not in page.text
+    for url, payload in [('/api/analysis/replace', {'json': {'routine_type': 'main', 'category': 'toner', 'new_product_id': 4}}),
+                         ('/analysis/replace', {'data': {'routine_type': 'main', 'category': 'toner', 'new_product_id': 4}})]:
+        assert guest_client.post(url, **payload).status_code == 422
+    with db_session() as db:
+        assert db.execute(text('SELECT count(*) FROM analysis_run')).scalar_one() == 0
