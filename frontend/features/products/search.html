@@ -1399,6 +1399,7 @@
         body: JSON.stringify({ product_id: parseInt(productId, 10) })
       });
 
+      if (res.ok) window.beautyTrack('vanity_add_success');
       if (res.ok || res.status === 409) {
         // 화장대 탭에서 연 제품 찾기: [화장대에 있어요]를 한 번 더 누르면 취소(화장대에서 빼기)할 수 있게 버튼으로 만든다.
         const pill = document.createElement(VANITY_TOGGLE ? 'button' : 'span');
@@ -1552,6 +1553,7 @@
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
             body: JSON.stringify({ product_id: parseInt(p.id, 10) })
           });
+          if (res.ok) window.beautyTrack('vanity_add_success');
           if (!res.ok && res.status !== 409) failed.push(p); // 409: 이미 화장대에 있음 → 등록된 것으로 본다
         } catch (err) {
           failed.push(p);
@@ -1613,6 +1615,7 @@
         }
       }
       if (!res.ok) throw new Error('slot add failed');
+      if (!owned) window.beautyTrack('vanity_add_success');
       showToast(SLOT_NAME + '에 넣었어요.');
       setTimeout(function () {
         window.location.href = new URLSearchParams(window.location.search).get('from') === 'analysis'
