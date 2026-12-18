@@ -7,15 +7,20 @@
 import os
 from pathlib import Path
 
-from dotenv import load_dotenv
+from backend.common.env import load_environment
 
 # 저장소 맨 위 폴더 (어디서 서버를 켜도 경로가 같도록)
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-load_dotenv(BASE_DIR / ".env")
+load_environment(BASE_DIR)
 
-# DB 주소. `.env`에 없으면 저장소 폴더의 개발용 SQLite 파일을 쓴다 (Git에 올리지 않음).
-DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'beauty_archive.db'}"
+APP_ENV = os.getenv("APP_ENV", "dev").strip().lower() or "dev"
+# 운영에서는 DB 설정 누락으로 로컬 파일을 만드는 일을 막아요.
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+if APP_ENV == "production" and not DATABASE_URL:
+    raise RuntimeError("배포에서는 DATABASE_URL을 꼭 설정해 주세요.")
+if not DATABASE_URL:
+    DATABASE_URL = f"sqlite:///{BASE_DIR / 'beauty_archive.db'}"
 
 # 분석 결과에 붙는 버전 (API 명세서 4-8, 4-11 예시와 같은 형식)
 DATA_VERSION = "2026-12-15.1"  # H-10·J-9: 순수 상품명 clean_name 적재
@@ -39,7 +44,6 @@ ROUTINE_STEPS = ("cleanser", "toner", "ampoule", "lotion/cream", "suncare")  # �
 CATEGORY_LABELS = {"cleanser": "클렌저", "toner": "토너", "ampoule": "앰플", "lotion/cream": "로션/크림", "suncare": "선케어"}
 
 # 실행 환경. 배포 서버의 .env에는 APP_ENV=production 을 적는다.
-APP_ENV = os.getenv("APP_ENV", "dev")
 # 개발용 화면 미리보기(/dev/preview)는 배포가 아닐 때만 켠다 (backend/dev/preview.py)
 DEV_PREVIEW_ENABLED = APP_ENV != "production"
 # 모의 소셜 로그인(code 값을 그대로 회원 번호로 씀)은 개발에서만. 배포에서 켜면 남의 계정으로 로그인할 수 있음 (H-4 검토)

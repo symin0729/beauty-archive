@@ -2,7 +2,7 @@
 
 > 관리: M · 작성·수정: 2026-12-18 · 대상: 배포를 처음 해 보는 J와 M
 > 역할: **J는 Supabase Free DB를 만들고, M은 본인 Vercel 앱과 J의 DB를 연결해요.**
-> 상태: 절차 안내서예요. 이번 문서 수정에서는 코드 수정·DB 생성·설치·실제 배포를 하지 않았어요.
+> 상태: 백엔드 준비 코드를 추가했어요. 실제 Supabase 접속·테이블 생성·적재·배포는 아직 하지 않았어요. Python 3.12 패키지 설치와 실제 PostgreSQL 통합 검증은 아래 상태표를 확인해요.
 > 기존 Cloud SQL 안내서를 Supabase 방식으로 교체했어요. GCP 가입·결제 계정·서비스 계정 키는 이번 구성에 필요하지 않아요.
 
 ## 1. 누가 무엇을 하는지 먼저 확인해요
@@ -60,46 +60,40 @@ Vercel은 앱 실행, Supabase는 DB 보관을 맡아요. 기존 화면과 Pytho
 
 ## 3. [M] 배포용 코드를 준비해요
 
-**DB를 만들었다고 바로 배포할 수 있는 상태는 아니에요.** 현재 앱은 SQLite 개발용이라 아래 준비가 남아 있어요. J는 이 작업을 하지 않아요.
+J의 프로젝트 생성은 끝났고, M이 아래 준비 코드를 추가했어요. **실제 Supabase에서 검증되었다는 뜻은 아니에요.**
 
-| 현재 코드 | M이 준비할 것 |
-|---|---|
-| 팀 Python 기준 3.11 | Vercel 지원 버전과 호환성 확인. 현재 문서상 3.12~3.15 지원이므로 배포 버전·팀 기준 변경 여부 결정 |
-| PostgreSQL 드라이버 없음 | SQLAlchemy + Psycopg 3 드라이버의 호환 버전 고정 |
-| 일반 create_engine 연결 | Transaction pooler에 맞는 작은 풀·SSL·prepared statement 설정 |
-| SQLite용 schema.sql | PostgreSQL 스키마·자동 증가 번호·외래 키 대응 |
-| 프로필 생성의 lastrowid | PostgreSQL에서 새 사용자 번호를 받는 방식 대응 |
-| SQLite 전용 build_db.py | 사용자 데이터를 지우지 않는 PostgreSQL 초기화·CSV 적재 도구 |
-| DATABASE_URL이 없으면 SQLite 사용 | production에서 필수 DB 주소가 없으면 명확히 실패하도록 처리 |
-| 모의 카카오 로그인 | production에서는 비회원으로 시연. 실제 로그인은 별도 작업 |
+| 준비 항목 | 반영한 곳 | 상태 |
+|---|---|---|
+| 팀 Python 3.12 통일(M 결정) | `.python-version`, README, 공통규칙, CI | 기준 반영. 각 팀원의 환경 전환 필요 |
+| PostgreSQL 드라이버 | `requirements.txt`의 `psycopg[binary]==3.2.13` | M의 기존 3.11·별도 3.12 환경 설치 완료. 3.12에서 테스트 307개 통과 |
+| SSL·작은 연결 풀·prepared statement 비활성화 | `backend/common/db_settings.py`, `db.py` | 연결당 풀 1개, overflow 0, SSL require 이상, prepare_threshold=None |
+| 운영 DB 설정 필수 | `backend/config.py` | production에서 DATABASE_URL 누락 및 SQLite 사용 차단 |
+| 새 사용자 번호 반환 | `backend/features/profile/repository.py` | SQLite·PostgreSQL 공통 RETURNING 사용 |
+| 검색 조건 PostgreSQL 호환 | `backend/features/products/repository.py` | 숫자 0 대신 FALSE 조건, 제품 영문 검색 대소문자 차이 완화 |
+| PostgreSQL 스키마 | `backend/common/schema_postgres.sql` | 기존 제약 유지, 사용자·분석·비교 IDENTITY 번호 |
+| 빈 DB 초기 적재·기존 자료 보존 갱신 | `data/scripts/postgres_db.py` | 명령 준비. 실제 DB에서 실행 전 |
+| 배포 파일 | `.vercelignore` | frontend와 검색용 seed 유지, 로컬 비밀·DB·가상환경 제외 |
+| 실제 PostgreSQL 자동 검사 | `tests/test_postgres_integration.py`, CI postgres 작업 | 검사 코드 준비. 로컬 PostgreSQL 부재로 이 환경에서는 실행 전 |
 
-M이 AI에게 전달할 준비 요청 예시예요.
+### 3-1. 팀 Python 환경을 준비해요
 
-```text
-나는 M이야. CLAUDE.md·공통규칙을 읽고 Supabase Free + Vercel 배포 코드를 준비해 줘.
-먼저 바꿀 파일·팀 결정이 필요한 부분을 설명해 줘.
-Python 배포 버전과 고정 패키지의 설치 가능 여부를 확인해 줘.
-로컬 SQLite 개발은 유지하고, PostgreSQL은 SQLAlchemy + Psycopg 3로 연결해 줘.
-DATABASE_URL은 Supabase shared transaction pooler를 사용하고 SSL을 적용해 줘.
-Psycopg 자동 prepared statement는 prepare_threshold=None으로 꺼 줘.
-연결 풀과 overflow를 작게 제한하고 요청이 끝나면 연결을 반환해 줘.
-production에서 DATABASE_URL이 빠지면 SQLite로 넘어가지 말고 실패해 줘.
-PostgreSQL 스키마·자동 번호·lastrowid 사용 부분을 대응해 줘.
-빈 DB 초기화와 seed 갱신을 구분하고 기존 사용자·화장대·기록을 보존해 줘.
-MIGRATION_DATABASE_URL은 적재 도구에만 사용하고 앱 런타임에서는 쓰지 않게 해 줘.
-도구의 정확한 실행 명령·권한·성공 메시지를 안내서 7장에 채워 줘.
-Supabase Data API를 사용하지 않는 구성과 테이블 접근 권한을 확인해 줘.
-배포용 Python·PostgreSQL로 비회원 생성·검색·화장대·분석 기록 저장을 검사해 줘.
-main.py의 app 인식, 템플릿·정적 파일 포함도 확인해 줘.
-앱 시작·Vercel 빌드에서 DB를 초기화하거나 seed를 자동 적재하지 마.
-설치·커밋·푸시·실제 배포는 실행 전에 허용을 받아 줘.
+기존 `.venv`를 지우거나 덮어쓰지 않아요. M·H·J가 각각 Python 3.12 설치 여부를 확인하고 새 환경을 만들어요.
+
+```bash
+python3.12 --version
+python3.12 -m venv .venv312
+source .venv312/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest -q
 ```
 
-`MIGRATION_DATABASE_URL`은 이 안내서에서 제안하는 **추가 구현 예정 변수**예요. 현재 코드에서 자동으로 읽는 변수가 아니에요. M이 도구와 문서를 함께 맞춰야 해요.
+Windows에서는 `py -3.12 -m venv .venv312`, `.venv312\Scripts\Activate.ps1`을 사용해요. 패키지 다운로드·설치에는 인터넷 접근 허용이 필요할 수 있어요. 설치가 실패하면 그대로 배포하지 말고 오류를 확인해요.
 
-완료: M이 코드·검증을 준비했어요. 7장의 명령을 채우고 실제 DB 검증까지 마치기 전에는 연결 완료라고 안내하지 않아요.
+`.python-version`으로 Vercel Python 3.12를 지정했어요. `main.py`의 `app`을 사용하는 기존 FastAPI 진입점과 frontend 폴더는 유지해요. Vercel 자동 감지·실제 빌드·실제 템플릿 표시는 배포에서 확인해야 해요.
 
-근거: [Vercel Python 버전](https://vercel.com/docs/functions/runtimes/python), [Supabase DB 연결](https://supabase.com/docs/guides/database/connecting-to-postgres), [Psycopg prepared statement 설정](https://www.psycopg.org/psycopg3/docs/advanced/prepare.html).
+완료 기준: 3.12 환경의 패키지 설치·테스트 통과 후 7장을 진행해요. 로컬 SQLite 테스트 통과가 PostgreSQL 실검증을 대신하지는 않아요.
+
+근거: [Vercel Python 버전](https://vercel.com/docs/functions/runtimes/python), [Supabase DB 연결](https://supabase.com/docs/guides/database/connecting-to-postgres), [Psycopg 설정](https://www.psycopg.org/psycopg3/docs/advanced/prepare.html).
 
 ## 4. [J] 회원가입부터 무료 DB 생성까지 따라 해요
 
@@ -286,7 +280,7 @@ J는 프로젝트·Free 사용량을 관리하고, M은 연결 코드·데이터
 
 1. 앱의 Psycopg 3 연결에는 URI 시작을 `postgresql+psycopg://`로 맞춰요. 단순 `postgresql://`는 다른 드라이버를 선택할 수 있어요.
 2. 앱의 `DATABASE_URL`에는 Transaction pooler 주소를 사용해요.
-3. 로컬 적재 도구의 `MIGRATION_DATABASE_URL`에는 Session pooler 주소를 사용해요. 이 변수는 3장에서 도구를 구현해야 동작해요.
+3. 로컬 적재 도구의 `MIGRATION_DATABASE_URL`에는 Session pooler 주소를 사용해요. 이 변수는 `postgres_db.py`에서만 읽고 앱 런타임에서는 읽지 않아요.
 4. 비밀번호에 `@`, `:`, `/`, `#`, `%` 같은 문자가 있으면 URL 인코딩이 필요해요. 비밀번호를 임의로 지우지 말고 M이 로컬에서 정확하게 인코딩해 넣어요. 이미 인코딩된 값에 이중 인코딩하지 않아요.
 5. SSL은 최소 `sslmode=require`로 설정해요. 이미 물음표가 있는 URI에는 옵션을 `&`로 이어야 하므로 중복 여부를 확인해요.
 6. Transaction pooler에 맞게 Psycopg의 자동 prepared statement를 끄고(`prepare_threshold=None`), 풀 크기·overflow·timeout을 작은 값으로 검증해요.
@@ -298,36 +292,119 @@ DATABASE_URL=postgresql+psycopg://POOLER_USER:ENCODED_PASSWORD@POOLER_HOST:6543/
 MIGRATION_DATABASE_URL=postgresql+psycopg://POOLER_USER:ENCODED_PASSWORD@POOLER_HOST:5432/postgres?sslmode=require
 ```
 
-### 7-2. 현재 없는 적재 도구를 먼저 준비해요
+### 외부 폴더에 비밀 설정을 보관하는 경우
 
-**`python data/scripts/build_db.py`는 Cloud DB 적재에 쓰지 않아요.** 현재 SQLite 전용이며 DB를 다시 만드는 도구예요. `.db` 파일을 Supabase에 그대로 올리거나 CSV를 무작정 업로드하지 않아요.
+M의 비밀 값은 `/Users/msy/env/.env`에 두고 프로젝트의 `.env`에는 아래 경로만 지정할 수 있어요.
 
-| M이 구현 후 채워야 할 항목 | 현재 상태 |
-|---|---|
-| 배포용 Python·가상환경·드라이버 버전 | 3장 준비 필요 |
-| PostgreSQL 테이블 생성 명령 | 미구현 |
-| seed 검사·초기 적재 명령 | PostgreSQL 적재 도구 미구현 |
-| 사용자 데이터를 보존하는 seed 갱신 명령 | 미구현 |
-| 성공 메시지·건수·DB 크기 확인 명령 | 미구현 |
+```dotenv
+ENV_FILE=/Users/msy/env/.env
+```
 
-명령이 미구현인 동안에는 이 단계에서 멈춰요. 안내서 작성만으로 코드가 준비된 것은 아니에요.
+외부 파일에 `MIGRATION_DATABASE_URL`·`DATABASE_URL` 등 실제 설정을 입력해요. ENV_FILE을 지정하면 프로젝트 .env의 나머지 값 대신 외부 파일을 읽어요. 서버와 적재 도구 모두 같은 규칙을 사용하고, 터미널·Vercel에 직접 등록한 환경변수는 파일 값보다 우선해요. 파일 변경 후 서버를 다시 켜요. Vercel에는 M 컴퓨터의 ENV_FILE 경로를 넣지 않아요.
 
-도구 준비 후에는 **M의 컴퓨터**에서 아래 순서로 실행해요.
+### 7-2. 실행 전 확인해요
 
-1. Session pooler로 연결할 프로젝트·DB 이름을 확인해요. URI·비밀번호는 출력하지 않아요.
-2. M이 검토한 PostgreSQL 스키마로 앱 테이블만 만들어요. Supabase 시스템 테이블·스키마를 지우지 않아요.
-3. 검사된 seed CSV를 외래 키 순서에 맞춰 넣고, 기존 제품·성분 번호를 보존해요. J가 전달한 seed 최신본과 건수를 맞춰요.
-4. 자동 생성 번호와 시퀀스를 점검하고 비회원 생성·화장대 추가·분석·기록 저장을 PostgreSQL에서 확인해요.
-5. 로컬 앱을 **Transaction pooler**로도 실행해 똑같이 확인해요. 적재용 연결 성공만으로 Vercel 연결 검증을 대신하지 않아요.
-6. 런타임에 쓸 별도 DB 역할을 M이 준비하고 테이블·시퀀스의 필요한 권한을 확인해요. 관리자 `postgres` 연결은 초기 설정용으로 구분해요. 사용자 역할을 바꾸면 pooler 사용자 형식과 새 비밀번호도 다시 검증해요.
-7. 앱은 Supabase Data API를 쓰지 않으므로 **J와 함께 프로젝트 설정 → Data API의 사용 설정을 끄는 항목**을 확인해요. 끄기 전에 다른 앱이 사용하지 않는 프로젝트인지 확인해요. 프론트에서 DB를 직접 조회하도록 정책을 전면 개방하지 않아요.
-8. 조직 Usage에서 실제 DB 크기를 확인해요. Free 한도 500MB는 로컬 SQLite 크기와 동일하다고 가정하지 않아요.
+**M이 실행해요. J의 프로젝트를 대상으로 하므로 실행할 DB와 시점을 J와 맞춰요.** 비밀번호·전체 URI는 AI 채팅·문서·Git에 넣지 않아요.
 
-테이블 생성·seed 적재는 Vercel Build Command나 앱 시작 코드에 넣지 않아요. 앱 사용자를 구분하는 기존 백엔드 인증·조회 조건은 계속 유지해요. DB 역할이나 Data API 설정이 앱 내부의 사용자 권한 검사를 대신하지 않아요.
+1. 3장의 Python 3.12 환경과 패키지 설치를 마쳐요.
+2. 저장소 루트의 로컬 `.env`에 `MIGRATION_DATABASE_URL`을 직접 입력해요. **Session pooler(보통 5432)**의 관리자 연결이에요. `.env.example`에는 형식만 있어요.
+3. `DATABASE_URL`에는 나중에 검증한 런타임 역할의 Transaction pooler를 넣어요. 두 변수는 용도가 달라요.
+4. 프로젝트가 정확한지 대시보드에서 확인하고 다른 앱이 쓰는 DB가 아닌지 확인해요.
+5. 현재 데이터·스키마를 이미 쓰고 있다면 백업·보관 방법부터 정해요. `init`은 앱 테이블이 하나라도 있으면 중단해요.
+6. seed 최신본을 확인하고 아래 검사를 실행해요. 오류가 있으면 적재하지 않아요.
 
-완료: 실제 Supabase에서 제품을 조회하고 새 사용자·기록을 저장할 수 있어요.
+```bash
+python data/scripts/check_seed.py
+```
 
-근거: [DB 연결과 풀러 제한](https://supabase.com/docs/guides/database/connecting-to-postgres), [Data API 비활성화](https://supabase.com/docs/guides/api/securing-your-api).
+`product_allergens.csv`도 필수예요. 이 도구는 원본 CSV를 고치거나 자동 재생성하지 않아요. 파일이 없거나 오래됐다면 기존 알레르기 생성 절차로 준비하고 seed 검사를 다시 해요.
+
+### 7-3. 빈 DB에 앱 테이블과 seed를 처음 넣어요
+
+**처음 한 번만** 아래 명령을 실행해요.
+
+```bash
+python data/scripts/postgres_db.py init
+```
+
+하는 일은 다음과 같아요.
+
+- PostgreSQL 앱 테이블만 만들어요. Supabase 시스템 스키마는 건드리지 않아요.
+- 앱 테이블에 대한 PUBLIC·anon·authenticated·service_role 기본 접근 권한을 회수해요(해당 역할이 존재하는 경우).
+- 모든 필수 CSV를 검사하고 숫자·참/거짓을 PostgreSQL 자료형으로 변환해요.
+- 제품·성분 번호를 유지하고 외래 키 순서로 적재해요.
+- 생성과 적재를 하나의 트랜잭션으로 처리해요. 오류가 나면 이 작업의 변경 전체가 취소돼요.
+- 새 사용자·분석·비교 번호는 PostgreSQL IDENTITY가 생성해요. 사용자 자료를 CSV에서 가져오지 않으므로 별도 사용자 시퀀스 재설정은 하지 않아요.
+
+성공하면 `✅ PostgreSQL init 완료했어요.`와 테이블별 줄 수, DB 전체 크기가 나와요. 접속 주소·비밀번호·사용자 자료 원문은 출력하지 않아요. DB 크기는 Supabase 시스템 자료까지 포함하며 Usage 표시와 다를 수 있어요.
+
+실패했다면 명령을 무작정 반복하지 말고 단계·접속 방식·권한·seed 검사 결과를 확인해요. 구체적인 드라이버 오류는 비밀 값 노출을 피하려고 도구가 그대로 출력하지 않아요.
+
+### 7-4. 런타임 전용 DB 역할을 준비해요
+
+관리자 `postgres` 비밀번호를 앱 운영용으로 계속 사용하지 않아요.
+
+1. M이 Supabase 관리 화면의 역할 관리 기능 또는 SQL Editor에서 **새 전용 LOGIN 역할**을 만들어요. 예시 이름은 `beauty_archive_app`이에요.
+2. 길고 무작위인 별도 비밀번호를 직접 생성·보관해요. SUPERUSER·BYPASSRLS·CREATEDB·CREATEROLE 권한과 다른 역할 멤버십은 부여하지 않아요. 기존 역할을 재활용하지 않아요.
+3. 역할 생성은 비밀 값을 다루므로 아래 도구가 비밀번호를 만들거나 받아서 출력하지 않아요. 관리 화면에서 직접 처리해요.
+4. 관리자 Session 연결을 유지한 상태에서 앱 권한을 부여해요.
+
+```bash
+python data/scripts/postgres_db.py grant-runtime --runtime-role beauty_archive_app
+```
+
+이 명령은 사전 표 SELECT, 사용자 표 SELECT·INSERT·UPDATE·DELETE, 사용자·분석·비교 시퀀스 USAGE, public 스키마 USAGE만 추가해요. 이미 다른 곳에서 부여된 권한을 모두 정리하는 감사 도구는 아니므로 **새 전용 역할**로 준비해요.
+
+5. 런타임 역할의 Transaction pooler 연결을 `DATABASE_URL`에 직접 설정해요. 사용자명은 콘솔의 pooler 형식을 따라 `beauty_archive_app.PROJECT_REF`처럼 구성하고 실제 연결로 검증해요. 관리자 비밀번호와 혼동하지 않아요.
+6. J와 함께 이 프로젝트를 다른 앱이 사용하지 않는지 확인한 뒤 **Data API 사용을 끄는 설정**을 확인해요. 프론트에 anon/service_role 키를 추가하거나 테이블 접근을 전면 개방하지 않아요.
+
+이 구성은 기존 FastAPI의 사용자별 접근 검사를 사용해요. Supabase Auth·프론트 직접 DB 호출로 바꾸지 않아요. 추후 Data API를 켜려면 별도의 권한·RLS 설계가 필요해요.
+
+### 7-5. 연결·저장 동작을 확인해요
+
+관리자 Session 연결로 테이블 건수와 DB 크기를 확인해요.
+
+```bash
+python data/scripts/postgres_db.py check
+```
+
+이 명령은 자료를 바꾸지 않아요. 이후 앱을 런타임 Transaction 연결로 실행해요.
+
+```bash
+uvicorn main:app --reload
+```
+
+- 새 비회원 생성이 되는지 확인해요.
+- 한글 검색·영문 검색·제품 상세·성분 화면을 확인해요.
+- 화장대 추가·루틴 분석·제품 비교·기록 재조회가 되는지 확인해요.
+- 다른 시크릿 창의 사용자가 기존 기록을 조회하지 못하는지 확인해요.
+- 테스트 사용자 하나의 ‘내 정보 전체 지우기’가 그 사람 자료만 삭제하는지 확인해요.
+
+검증은 테스트 목적으로 만든 사용자로만 해요. 실제 사용자 자료로 삭제를 시험하지 않아요. 앱 시작·Vercel 빌드에서 적재 도구는 실행하지 않아요.
+
+### 7-6. 나중에 제품 seed만 갱신해요
+
+DB 초기 생성이 끝난 뒤 J가 seed 최신본을 전달하면, 서비스 이용 시간을 피해서 M이 실행해요.
+
+```bash
+python data/scripts/check_seed.py
+python data/scripts/postgres_db.py refresh
+python data/scripts/postgres_db.py check
+```
+
+- 기존 사용자·프로필·화장대·루틴·분석·비교 기록을 지우지 않아요.
+- 기준 사전은 기본 키로 추가·갱신하고, 제품-성분 등 연결표는 최신 CSV와 맞춰요.
+- 사전의 기존 번호가 최신 CSV에서 빠졌거나 제품 번호에 다른 goods_no를 재사용하려 하면 중단해요. 이런 변경은 별도 이관 검토가 필요해요.
+- 갱신 전체가 한 트랜잭션이며 오류 시 취소돼요. 테이블 잠금으로 서비스 요청이 잠시 기다릴 수 있어요.
+- 여러 적재 작업의 중복 실행을 막는 잠금을 사용해요. 스키마 변경 도구가 아니므로 새 열·새 제약 추가는 별도 마이그레이션이 필요해요.
+
+### 7-7. 현재 검증 상태를 구분해요
+
+Python 3.12.16의 별도 검증 환경 `/private/tmp/beauty-archive-py312-check`에 고정 패키지를 설치했고, `pip check`에서 의존성 오류가 없었어요. 3.12에서 **테스트 307개 통과·1개 건너뜀**을 확인했어요. 건너뛴 항목은 실제 PostgreSQL 통합 검사이며 로컬 서버가 없어 실행하지 않았어요. 실제 Supabase 검증도 아직이에요. 기존 3.11 `.venv`는 유지했고, 임시 검증 환경은 시스템 정리로 사라질 수 있으므로 지속적인 개발은 3-1장의 `.venv312` 환경을 사용해요.
+
+CI에는 Python 3.12 + 격리된 PostgreSQL 17에서 초기 적재·전용 역할·비회원 생성·검색·화장대·분석·비교·사용자 격리·seed 갱신 보존을 검사하는 작업을 추가했어요. 아직 커밋·푸시하지 않아 CI 실행 결과는 없어요. 실제 Supabase의 TLS·pooler·런타임 역할 연결 검증은 CI와 별도로 필요해요.
+
+완료 기준: 3.12 패키지 설치·테스트 통과 + 실제 Supabase 적재 + Transaction 연결로 기능 검증 후에만 8장 배포를 진행해요.
 
 ## 8. [M] Vercel에 J의 DB를 연결하고 배포해요
 
@@ -418,11 +495,11 @@ Free 프로젝트는 30일이 됐다고 자동 유료 전환되는 체험 구성
 
 ## 12. 연결된 팀 문서도 확인해요
 
-이번 수정은 안내서와 목차·연결 지도에만 반영했어요. 기존 원본의 Cloud Run·Cloud SQL·Python 3.11 기준과 실제 배포 코드는 아직 바꾸지 않았어요.
+Python 3.12 기준·PostgreSQL 준비 코드·검사·이 안내서를 반영했어요. 배포 원본의 Cloud Run·Cloud SQL 표기는 실제 Vercel 검증 결과에 맞춰 정리해야 하며, 실제 Supabase·Vercel 연결 완료를 뜻하지 않아요.
 
 | 담당 | 다음 구현 단계에서 맞출 곳 |
 |---|---|
-| M | 공통규칙 0장·README·MVP 범위 S5의 배포 기준, 배포용 Python 버전, .env.example |
+| M | 실제 배포 검증 후 공통규칙 0장·MVP 범위 S5의 배포 기준 확정. Python 3.12·README·.env.example은 반영 |
 | M | 이 문서 3·7·8장의 실제 코드 상태·도구 실행 명령·DB 역할 |
 | J | Supabase Free 프로젝트·연결 정보 전달·사용량 확인, seed 최신본 검사 |
 | H + M | 공개 전 처리방침의 실제 문의처와 화면 표시 점검. 현재 코드는 예시 주소예요 |
@@ -431,6 +508,8 @@ Free 프로젝트는 30일이 됐다고 자동 유료 전환되는 체험 구성
 
 | 날짜 | 내용 | 작성 |
 |---|---|---|
+| 2026-12-18 | 별도 Python 3.12 환경 패키지 설치·의존성 검사 완료, 테스트 307개 통과·PostgreSQL 통합 1개 미실행 반영 | M (AI 작성 보조) |
+| 2026-12-18 | PostgreSQL 준비 코드·Python 3.12 전환·초기 적재·보존 갱신·전용 역할 명령과 검증 한계 반영 | M (AI 작성 보조) |
 | 2026-12-18 | 회원가입 전 준비·이메일 가입과 인증·GitHub 대안·Free 조직·프로젝트 생성·비밀번호 구분·가입 오류·완료 체크리스트를 상세히 추가 | M (AI 작성 보조) |
 | 2026-12-18 | 사용자 결정에 따라 Supabase Free로 전환. J의 DB 생성·연결 정보 전달, M의 PostgreSQL 준비·Vercel 연결, 무료 한도·검증 절차로 교체 | M (AI 작성 보조) |
 | 2026-12-18 | 이전 안내서에서 J의 DB 생성과 M의 Vercel 연결로 담당 분리 | M (AI 작성 보조) |

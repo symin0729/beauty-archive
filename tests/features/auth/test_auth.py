@@ -200,7 +200,7 @@ def _import_auth(env_extra):
     import subprocess
     import sys
 
-    env = {**os.environ, **env_extra}
+    env = {**os.environ, "DATABASE_URL": "postgresql+psycopg://test:test@localhost/test", **env_extra}
     return subprocess.run([sys.executable, "-c", "import backend.common.auth as a; print(len(a.AUTH_SECRET))"],
                           env=env, capture_output=True, text=True)
 
