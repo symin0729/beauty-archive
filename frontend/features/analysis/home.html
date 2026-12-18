@@ -4,9 +4,9 @@
 {% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'analysis' %}
 {% set is_root_page = true %}
 {% set populated = routines|selectattr('count', 'gt', 0)|list %}
-{# 분석 탭의 기본 화면은 제품 비교이며, 루틴 복귀 주소는 유지한다. #}
+{# 분석 탭은 내 루틴 점검으로 시작하며, 지정된 복귀 탭은 유지한다. #}
 {% set main_routine = routines|selectattr('routine_type', 'equalto', 'main')|first %}
-{% set default_tab = 'compare' %}
+{% set default_tab = 'routine' %}
 {% block title %}분석 — Beauty Archive{% endblock %}
 {% block page_title %}분석{% endblock %}
 {% block content %}
@@ -58,7 +58,7 @@
       >
       {% endif %}
     </label>
-    <button type="button" class="routine-toggle-btn" aria-expanded="false" aria-controls="routine-content-{{ routine.routine_type }}" data-target="routine-content-{{ routine.routine_type }}" aria-label="{{ ROUTINE_LABELS[routine.routine_type] }} 제품 {{ routine.count }}개 보기">
+    <button type="button" class="routine-toggle-btn" aria-expanded="{{ 'true' if routine.routine_type == 'main' else 'false' }}" aria-controls="routine-content-{{ routine.routine_type }}" data-target="routine-content-{{ routine.routine_type }}" aria-label="{{ ROUTINE_LABELS[routine.routine_type] }} 제품 {{ routine.count }}개 {{ '접기' if routine.routine_type == 'main' else '보기' }}">
       <span class="routine-card-title" id="routine-{{ routine.routine_type }}">{{ ROUTINE_LABELS[routine.routine_type] }}</span>
       <span class="routine-toggle-right">
         <span class="routine-product-count">제품 {{ routine.count }}개</span>
@@ -73,7 +73,7 @@
   </div>
   {% endif %}
   
-  <div id="routine-content-{{ routine.routine_type }}" class="routine-content-collapse" hidden>
+  <div id="routine-content-{{ routine.routine_type }}" class="routine-content-collapse"{% if routine.routine_type != 'main' %} hidden{% endif %}>
     <div class="routine-product-scroll" role="list" aria-label="{{ ROUTINE_LABELS[routine.routine_type] }} 제품 목록">
       {% for step in routine.steps %}{% if step.product %}
       <a href="/products/{{ step.product.product_id }}" class="routine-scroll-item" role="listitem">
@@ -354,7 +354,7 @@
     });
   });
 
-  // 주소에 지정된 탭으로 복귀하며, 기본 화면은 제품 비교다.
+  // 주소에 지정된 탭으로 복귀하며, 기본 화면은 내 루틴 점검이에요.
   const params = new URLSearchParams(window.location.search);
   const DEFAULT_TAB = '{{ default_tab }}';
   if (params.get('tab') === 'compare' || window.location.hash === '#compare') {

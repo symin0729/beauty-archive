@@ -156,3 +156,55 @@ def test_replace_requires_two_products(guest_client, db_session):
         assert guest_client.post(url, **payload).status_code == 422
     with db_session() as db:
         assert db.execute(text('SELECT count(*) FROM analysis_run')).scalar_one() == 0
+
+
+def test_replace_search_detail_keeps_replacement_flow(guest_client, db_session):
+    seed(db_session)
+    html = guest_client.get('/products/4', params={
+        'back_url': '/search?purpose=replace&routine_type=main&category=toner',
+    }).text
+    assert '이 제품 넣어 점검하기' in html
+    assert '이 제품으로 비교하기' not in html
+    assert 'name="routine_type" value="main"' in html
+    assert 'name="category" value="toner"' in html
+    assert 'name="new_product_id" value="4"' in html
+    assert 'beauty_archive_search_url' not in html
+
+
+def test_pair_comparison_returns_to_replacement_result(guest_client, db_session):
+    from urllib.parse import urlsplit, parse_qs
+    seed(db_session)
+    put_routine(guest_client)
+    result = guest_client.post('/api/analysis/replace', json={
+        'routine_type': 'main', 'category': 'toner', 'new_product_id': 4,
+    }).json()
+    origin = f"/analysis/{result['analysis_id']}"
+    html = guest_client.get(origin).text
+    assert f'name="return_url" value="{origin}"' in html
+    response = guest_client.post('/compare', data={
+        'base_product_id': 1, 'product_ids': 4, 'return_url': origin,
+    }, follow_redirects=False)
+    target = response.headers['location']
+    assert parse_qs(urlsplit(target).query)['return_url'] == [origin]
+    comparison = guest_client.get(target).text
+    assert f'href="{origin}"' in comparison
+
+    # 외부 주소는 복귀 주소로 받지 않아요.
+    response = guest_client.post('/compare', data={
+        'base_product_id': 1, 'product_ids': 4, 'return_url': 'https://example.com',
+    }, follow_redirects=False)
+    assert 'return_url' not in response.headers['location']
+
+
+def test_report_product_labels_follow_routine_order():
+    from backend.features.analysis.pages import _enrich_functional_ingredients
+    report = {
+        'products': [
+            {'product': {'product_id': 1, 'category': 'lotion/cream'}},
+            {'product': {'product_id': 9, 'category': 'toner'}},
+            {'product': {'product_id': 4, 'category': 'ampoule'}},
+        ],
+        'functional_overlap': {'groups': [{'function_name': '미백', 'product_ids': [1, 4, 9]}]},
+    }
+    _enrich_functional_ingredients(report, {})
+    assert report['functional_overlap']['groups'][0]['product_ids'] == [9, 4, 1]

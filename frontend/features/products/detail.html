@@ -31,7 +31,16 @@
 
     {# 액션 버튼 (추가-01~03). 08 개편안 2.5: [이 제품으로 비교하기]가 주 버튼(위), 화장대 추가는 보조(아래) #}
     <div class="product-detail-actions" id="detail-actions-wrap">
-      <a href="/search?purpose=compare&base_product_id={{ p.product_id }}" class="btn btn-primary btn-block btn-detail-compare">이 제품으로 비교하기</a>
+      {% if replacement_context %}
+      <form method="post" action="/analysis/replace">
+        <input type="hidden" name="routine_type" value="{{ replacement_context.routine_type }}">
+        <input type="hidden" name="category" value="{{ replacement_context.category }}">
+        <input type="hidden" name="new_product_id" value="{{ p.product_id }}">
+        <button type="submit" class="btn btn-primary btn-block">이 제품 넣어 점검하기</button>
+      </form>
+      {% else %}
+      <a href="{{ compare_url }}" class="btn btn-primary btn-block btn-detail-compare">이 제품으로 비교하기</a>
+      {% endif %}
       <div class="detail-vanity-slot" id="detail-vanity-slot" data-product-id="{{ p.product_id }}">
         {% if in_vanity %}
           <div class="vanity-registered-group" style="display: flex; gap: 8px; width: 100%;">
@@ -335,31 +344,7 @@
   const backBtn = document.querySelector('.header-back');
   if (!backBtn) return;
 
-  backBtn.addEventListener('click', function (e) {
-    // 1. 동일 origin의 /search 페이지에서 진입한 경우 브라우저 히스토리 뒤로가기로 자연스럽게 복귀
-    if (document.referrer) {
-      try {
-        const refUrl = new URL(document.referrer);
-        if (refUrl.origin === location.origin && refUrl.pathname === '/search') {
-          e.preventDefault();
-          history.back();
-          return;
-        }
-      } catch (_) {}
-    }
-
-    // 2. sessionStorage에 동일 서비스 내 직전 검색 URL이 안전하게 저장된 경우 복귀
-    try {
-      const savedUrl = sessionStorage.getItem('beauty_archive_search_url');
-      if (savedUrl && savedUrl.startsWith('/search')) {
-        e.preventDefault();
-        location.assign(savedUrl);
-        return;
-      }
-    } catch (_) {}
-
-    // 3. 그 외(직접 방문, 외부 링크 등)는 서버에서 검증된 safe back_url(기본 /search?purpose=explore)로 이동
-  });
+  // 서버에서 검증한 복귀 주소로 돌아가 검색 목적과 루틴을 유지해요.
 
   // 추가-01~03: 화장대 추가/삭제 비동기 AJAX 처리 및 제자리 상태 업데이트
   const toastContainer = document.getElementById('toast-container');
