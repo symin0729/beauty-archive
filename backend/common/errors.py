@@ -15,7 +15,7 @@ from backend.config import FRONTEND_DIR
 
 # code: (HTTP 상태, 화면 안내 문구) — API 명세서 2-2 표와 같게 유지한다.
 ERRORS: dict[str, tuple[int, str]] = {
-    "PRODUCT_NOT_FOUND": (404, "등록되지 않은 제품입니다."),
+    "PRODUCT_NOT_FOUND": (404, "등록되지 않은 제품이에요."),
     "INGREDIENT_NOT_FOUND": (404, "등록되지 않은 성분이에요."),  # S9 성분 조회 (H-8)
     "ALREADY_IN_VANITY": (409, "이미 내 화장대에 있는 제품이에요."),
     "NOT_IN_VANITY": (404, "내 화장대에 없는 제품이에요. 먼저 화장대에 추가해 주세요."),

@@ -15,6 +15,7 @@ desktop.ini
 __pycache__/
 .pytest_cache/
 .venv/
+.venv312/
 node_modules/
 
 # 개발용 DB (각자 data/scripts/build_db.py로 만듦)

@@ -3,7 +3,7 @@
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-SUMMARY_COLUMNS = "product_id, product_name, brand, category, volume, image_url, verification_status"
+SUMMARY_COLUMNS = "product_id, product_name, clean_name, brand, category, volume, price, image_url, verification_status"
 
 
 def _like(word: str) -> str:
@@ -18,7 +18,7 @@ def search(
     where = []
     params: dict = {"limit": limit, "offset": offset}
     for i, word in enumerate(words):
-        where.append(f"(product_name LIKE :w{i} ESCAPE '\\' OR brand LIKE :w{i} ESCAPE '\\')")
+        where.append(f"(LOWER(product_name) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(brand) LIKE LOWER(:w{i}) ESCAPE '\\')")
         params[f"w{i}"] = _like(word)
     if brand:
         where.append("brand = :brand")
@@ -36,25 +36,30 @@ def search(
 
 
 def search_with_ingredients(
-    db: Session, words: list[str], ingredient_ids: list[int], category: str | None, limit: int, offset: int
+    db: Session, words: list[str], ingredient_ids: list[int], category: str | None, limit: int, offset: int,
+    require_ingredient_match: bool = False,
 ) -> tuple[list[dict], int]:
     """홈 검색(explore): 낱말이 모두 제품명·브랜드에 있거나, 성분 번호 중 하나가 전성분에 든 제품. (목록, 전체 개수)
 
     제품명·브랜드로 맞은 제품이 먼저(name_match=1), 그다음 성분으로 맞은 제품. 각 묶음 안에서는 브랜드·이름순.
+    require_ingredient_match: True이면 성분 칩을 직접 선택한 경우로서 해당 정규 성분이 반드시 포함된 제품만 조회.
     """
     params: dict = {"limit": limit, "offset": offset}
     name_cond = []
     for i, word in enumerate(words):
-        name_cond.append(f"(product_name LIKE :w{i} ESCAPE '\\' OR brand LIKE :w{i} ESCAPE '\\')")
+        name_cond.append(f"(LOWER(product_name) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(brand) LIKE LOWER(:w{i}) ESCAPE '\\')")
         params[f"w{i}"] = _like(word)
-    name_sql = " AND ".join(name_cond) if name_cond else "0"
+    name_sql = " AND ".join(name_cond) if name_cond else "FALSE"
     if ingredient_ids:
         marks = ", ".join(f":g{k}" for k in range(len(ingredient_ids)))
         params.update({f"g{k}": gid for k, gid in enumerate(ingredient_ids)})
         ing_sql = f"product_id IN (SELECT product_id FROM product_ingredient WHERE ingredient_id IN ({marks}))"
     else:
-        ing_sql = "0"
-    cond = f"(({name_sql}) OR {ing_sql})"
+        ing_sql = "FALSE"
+    if require_ingredient_match:
+        cond = ing_sql
+    else:
+        cond = f"(({name_sql}) OR {ing_sql})"
     if category:
         cond += " AND category = :category"
         params["category"] = category
@@ -122,6 +127,20 @@ def select_ingredients(db: Session, product_id: int) -> list[dict]:
     return [dict(r) for r in rows]
 
 
+def select_active_ingredient_texts(db: Session) -> list[str]:
+    """모든 제품의 기능성 주성분 칸(active_ingredient, `|` 구분) 값. 검증 완료(verified)된 줄만 조회한다."""
+    return list(db.execute(text(
+        "SELECT DISTINCT active_ingredient FROM functional_cosmetics_claim "
+        "WHERE COALESCE(active_ingredient, '') <> '' AND verification_status = 'verified'"
+    )).scalars().all())
+
+
+def select_ingredient_names(db: Session) -> list[dict]:
+    """성분 사전의 표준 이름과 다른 표기 (기능성 주성분 이름 맞추기용)."""
+    rows = db.execute(text("SELECT standard_name, aliases FROM ingredient")).mappings().all()
+    return [dict(r) for r in rows]
+
+
 def select_functional_claims(db: Session, product_id: int) -> list[dict]:
     rows = db.execute(
         text(
@@ -164,16 +183,20 @@ def select_oil_ingredients(db: Session, product_id: int) -> list[dict]:
 
 
 def select_general_tags(db: Session, product_id: int) -> list[dict]:
-    """제품별 태그 B (데이터 약속 3-9·3-10). **검토 끝난(`verified`) 성분-태그만**, 태그 번호 → 전성분 원문 순서."""
+    """제품별 태그 B (데이터 약속 3-9·3-10). **검토 끝난(`verified`) 성분-태그만**, 태그 번호 → 전성분 원문 순서.
+
+    v3.4: 성분-태그마다 문헌 근거 요약(`evidence_summary`)도 함께.
+    """
     rows = db.execute(
         text(
-            "SELECT pg.function_id, f.function_name, pg.raw_ingredient_name, MIN(pi.ingredient_order) AS first_order "
+            "SELECT pg.function_id, f.function_name, pg.raw_ingredient_name, inf.evidence_summary, "
+            "MIN(pi.ingredient_order) AS first_order "
             "FROM product_general_tag pg "
             "JOIN ingredient_function inf ON inf.ingredient_id = pg.ingredient_id AND inf.function_id = pg.function_id "
             "JOIN function f ON f.function_id = pg.function_id "
             "LEFT JOIN product_ingredient pi ON pi.product_id = pg.product_id AND pi.ingredient_id = pg.ingredient_id "
             "WHERE pg.product_id = :pid AND inf.verification_status = 'verified' "
-            "GROUP BY pg.function_id, f.function_name, pg.ingredient_id, pg.raw_ingredient_name "
+            "GROUP BY pg.function_id, f.function_name, pg.ingredient_id, pg.raw_ingredient_name, inf.evidence_summary "
             "ORDER BY pg.function_id, first_order, pg.ingredient_id"
         ),
         {"pid": product_id},

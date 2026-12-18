@@ -8,11 +8,13 @@ class ProductSummary(BaseModel):
 
     product_id: int
     product_name: str
+    clean_name: str | None = None  # 예전 저장 기록에는 이 필드가 없음
     brand: str
     category: str
-    volume: str | None
-    image_url: str | None
-    verification_status: str | None
+    volume: str | None = None
+    price: int | None = None
+    image_url: str | None = None
+    verification_status: str | None = None
 
 
 class ProductSearch(BaseModel):
@@ -30,7 +32,7 @@ class IngredientItem(BaseModel):
     ingredient_id: int | None
     standard_name: str | None
     mapping_status: str
-    is_functional_ingredient: bool = False  # v2.0: 기능성 고시 성분 11개 중 하나 (비교 표 🟣 색칠)
+    is_functional_ingredient: bool = False  # v2.0: 기능성 고시 성분인지 (비교 표 🟣 색칠). v3.3: 식약처 기능성 데이터 주성분 기준
 
 
 class FunctionalTag(BaseModel):
@@ -64,12 +66,20 @@ class OilIngredients(BaseModel):
     solubilizer: list[str] = []
 
 
+class GeneralTagEvidence(BaseModel):
+    """v3.4 태그 B 성분 하나의 문헌 근거 요약 (데이터 담당 검토 끝난 것만). 논문 내용이고 제품 효과가 아님"""
+
+    raw_ingredient_name: str  # 전성분 원문 이름 (ingredient_names와 같은 값)
+    evidence_summary: str  # 논문 요약과 출처(저널·PMID)
+
+
 class GeneralTag(BaseModel):
     """v3.0 태그 B (원료적 효능): 성분에 연구가 있다는 정보. 제품 효과가 아님 (공통규칙 1.4)"""
 
     function_id: str  # GT01~GT05
     function_name: str
     ingredient_names: list[str]  # 전성분 원문 이름, 원문 순서
+    evidences: list[GeneralTagEvidence] = []  # v3.4: 성분마다 근거 요약, ingredient_names와 같은 순서
 
 
 class ProductFacts(BaseModel):

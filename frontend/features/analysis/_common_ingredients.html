@@ -1,0 +1,21 @@
+{# 공통 성분은 선택한 모든 제품의 확인된 성분 ID 교집합이다. #}
+{% set common = namespace(items=cols[0].ingredients|selectattr('ingredient_id')|selectattr('mapping_status', 'equalto', 'mapped')|unique(attribute='ingredient_id')|list, missing=false, partial=false) %}
+{% for col in cols %}
+  {% if not col.ingredients %}{% set common.missing = true %}{% endif %}
+  {% if col.ingredients|rejectattr('ingredient_id')|list or col.ingredients|rejectattr('mapping_status', 'equalto', 'mapped')|list %}{% set common.partial = true %}{% endif %}
+  {% set ids = col.ingredients|selectattr('ingredient_id')|selectattr('mapping_status', 'equalto', 'mapped')|map(attribute='ingredient_id')|list %}
+  {% set common.items = common.items|selectattr('ingredient_id', 'in', ids)|list %}
+{% endfor %}
+<section class="cc-section" aria-labelledby="cc-same">
+  <h2 id="cc-same"><span class="cc-step-number">3</span> 공통 성분</h2>
+  {% if common.missing %}
+  <p class="cc-empty">전성분 정보가 없는 제품이 있어 공통 성분을 확인할 수 없어요.</p>
+  {% else %}
+  <div class="cc-common-card">
+    <h3>{{ '세' if cols|length == 3 else '두' }} 제품 모두에 들어 있는 성분 <strong>{{ common.items|length }}개</strong></h3>
+    {% if common.items %}<ul class="cc-common-list">{% for item in common.items %}<li>{{ item.standard_name or item.raw_ingredient_name }}</li>{% endfor %}</ul>{% else %}<p class="cc-note">확인된 성분 중 모든 제품에 함께 들어 있는 성분을 찾지 못했어요.</p>{% endif %}
+  </div>
+  {% if common.partial %}<p class="cc-note">이름을 확인하지 못한 성분은 개수에서 제외했어요.</p>{% endif %}
+  <p class="cc-note">성분 이름을 기준으로 비교해요. 함량이나 제품 효과가 같다는 뜻은 아니에요.</p>
+  {% endif %}
+</section>

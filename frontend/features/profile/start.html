@@ -25,10 +25,180 @@
   </div>
 
   {# ========================================== #}
-  {# 2. 서비스 시작 / 로그인 화면 (#startScreen)   #}
+  {# 2. 신규 웰컴 화면 (#welcomeScreen, 메인 첫 화면) #}
   {# ========================================== #}
-  <div id="startScreen" class="screen-layer start-layer{% if errors %} is-active{% endif %}">
-    {# 로고 및 타이틀 블록: 로딩 화면과 100% 동일한 위치 고정 #}
+  <div id="welcomeScreen" class="screen-layer welcome-layer{% if not errors %} is-active{% endif %}">
+    <div class="welcome-scroll-container">
+      {# 상단 브랜드 헤더 #}
+      <header class="welcome-brand-header">
+        <div class="welcome-symbol-wrap">
+          <div class="welcome-circle welcome-circle-pink"></div>
+          <div class="welcome-circle welcome-circle-blue"></div>
+        </div>
+        <h1 class="welcome-brand-wordmark">
+          <span class="char-pink">B</span>eauty<span class="char-blue">A</span>rchive
+        </h1>
+      </header>
+
+      {# 메인 카피 & 서브 카피 #}
+      <div class="welcome-title-wrap">
+        <h2 class="welcome-main-title">
+          나의 화장품,<br>나만의 뷰티 아카이브.
+        </h2>
+        <p class="welcome-sub-desc">
+          내가 사용하는 화장품을 기록하고<br>성분부터 루틴까지 한곳에서 관리해 보세요.
+        </p>
+      </div>
+
+      {# 중앙 화장대 컬렉션 & 3대 인터랙티브 카드 그래픽 #}
+      <div class="welcome-stage-container">
+        {# 배경 글로우 효과 #}
+        <div class="welcome-glow-pink"></div>
+        <div class="welcome-glow-blue"></div>
+
+        {# 메인 스마트폰 목업 프레임 #}
+        <div class="welcome-phone-mockup">
+          {# 폰 상단 화장대 바 #}
+          <div class="phone-vanity-header">
+            <span class="phone-vanity-title">내 화장대 <span class="phone-vanity-count">24개</span> <span class="phone-chevron">&gt;</span></span>
+            <span class="phone-vanity-add-btn">+</span>
+          </div>
+
+          {# 폰 내부 진열 화장품 3종 #}
+          <div class="phone-products-shelf">
+            <div class="phone-prod-slot">
+              <img src="/static/img/welcome/prod_pink_bottle.png" alt="세럼 제품" class="prod-img prod-pink-bottle">
+            </div>
+            <div class="phone-prod-slot">
+              <img src="/static/img/welcome/prod_cream_jar.png" alt="크림 제품" class="prod-img prod-cream-jar">
+            </div>
+            <div class="phone-prod-slot">
+              <img src="/static/img/welcome/prod_blue_tube.png" alt="튜브 제품" class="prod-img prod-blue-tube">
+            </div>
+          </div>
+        </div>
+
+        {# 플로팅 카드 1: 오늘의 루틴 카드 #}
+        <div class="welcome-floating-card card-routine">
+          <div class="card-routine-header">
+            <span class="card-icon card-icon-moon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="#8B5CF6"/>
+                <path d="M19 4L19.5 5.5L21 6L19.5 6.5L19 8L18.5 6.5L17 6L18.5 5.5L19 4Z" fill="#8B5CF6"/>
+              </svg>
+            </span>
+            <span class="card-routine-title">오늘의 루틴</span>
+          </div>
+          <ul class="routine-check-list">
+            <li class="routine-item is-checked">
+              <span class="routine-chevron">&gt;</span>
+              <span class="routine-name">클렌징</span>
+              <span class="routine-badge-checked">
+                <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 3.8L3.6 6.5L9 1" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </li>
+            <li class="routine-item is-checked">
+              <span class="routine-chevron">&gt;</span>
+              <span class="routine-name">토너</span>
+              <span class="routine-badge-checked">
+                <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 3.8L3.6 6.5L9 1" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </li>
+            <li class="routine-item">
+              <span class="routine-chevron">&gt;</span>
+              <span class="routine-name">세럼</span>
+              <span class="routine-badge-empty"></span>
+            </li>
+            <li class="routine-item">
+              <span class="routine-chevron">&gt;</span>
+              <span class="routine-name">크림</span>
+              <span class="routine-badge-empty"></span>
+            </li>
+          </ul>
+        </div>
+
+        {# 플로팅 카드 2: 성분 분석 카드 #}
+        <div class="welcome-floating-card card-analysis">
+          <div class="card-analysis-header">
+            <span class="card-icon card-icon-flask">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/>
+                <path d="M8.5 2h7"/>
+                <path d="M7 16h10"/>
+              </svg>
+            </span>
+            <span class="card-analysis-title">성분 분석</span>
+          </div>
+          <div class="card-analysis-body">
+            <div class="donut-chart-wrap">
+              <div class="donut-chart-ring"></div>
+            </div>
+            <div class="donut-analysis-info">
+              <span class="donut-info-label">좋은 성분 비율</span>
+              <span class="donut-info-value">92%</span>
+            </div>
+          </div>
+        </div>
+
+        {# 플로팅 카드 3: 제품 비교 카드 #}
+        <div class="welcome-floating-card card-compare">
+          <div class="card-compare-header">
+            <span class="card-icon card-icon-scale">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/>
+                <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/>
+                <path d="M7 21h10"/>
+                <path d="M12 3v18"/>
+                <path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>
+              </svg>
+            </span>
+            <span class="card-compare-title">제품 비교</span>
+          </div>
+          <div class="card-compare-body">
+            <div class="compare-prod-thumb">
+              <img src="/static/img/welcome/compare_tube_blue.png" alt="비교 튜브 제품 1" class="compare-thumb-img">
+            </div>
+            <span class="compare-vs-badge">VS</span>
+            <div class="compare-prod-thumb">
+              <img src="/static/img/welcome/compare_tube_white.png" alt="비교 튜브 제품 2" class="compare-thumb-img">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {# 하단 액션 영역 (CTA 및 로그인 보조 링크) #}
+      <div class="welcome-bottom-action">
+        <button type="button" class="btn-welcome-cta" onclick="openStep2Screen()">
+          <span>나만의 화장대 만들기</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="cta-arrow-icon">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+
+        <div class="welcome-login-sublink">
+          <span class="sublink-text">이미 계정이 있으신가요?</span>
+          <button type="button" class="sublink-btn" onclick="openStartScreenFromWelcome()">로그인</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ========================================== #}
+  {# 3. 기존 로그인 화면 (#startScreen)            #}
+  {# ========================================== #}
+  <div id="startScreen" class="screen-layer start-layer">
+    {# 상단 뒤로가기 바 (웰컴 화면으로 복귀) #}
+    <div class="login-top-nav">
+      <button type="button" class="btn-back-icon" onclick="closeStartScreenToWelcome()" aria-label="웰컴 화면으로 돌아가기">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+    </div>
+
+    {# 로고 및 타이틀 블록 #}
     <div class="brand-fixed-hero">
       <div class="symbol-container">
         <div class="circle circle-pink static-circle"></div>
@@ -37,8 +207,8 @@
       <h1 class="brand-wordmark">
         <span class="char-lead char-pink">B</span><span class="char-expand">eauty</span><span class="word-space"> </span><span class="char-lead char-blue">A</span><span class="char-expand">rchive</span>
       </h1>
-      {# 슬로건 (공식 문구 확정 반영) #}
-      <p class="brand-slogan">내 화장대 성분, 한눈에</p>
+      {# 슬로건 #}
+      <p class="brand-slogan">나의 화장품을 기록하고 분석하는<br>개인 맞춤형 뷰티 아카이브</p>
     </div>
 
     {# 하단 액션 영역 #}
@@ -54,41 +224,45 @@
       </div>
       {% endif %}
 
-      {# 구분선 #}
-      <div class="sns-divider-wrap">
-        <span class="sns-divider-text">SNS 계정으로 간편 시작</span>
-      </div>
-
-      {# 소셜 아이콘 3종 (카카오, 구글, 네이버) #}
-      <div class="sns-icon-group">
+      {# 소셜 간편 로그인 버튼 그룹 (가로 바 형태) #}
+      <div class="sns-login-group">
         {# 카카오 #}
-        <button type="button" class="sns-circle-btn kakao-btn" onclick="handleSocialLogin('카카오')" title="카카오로 시작하기" aria-label="카카오 로그인">
-          <svg width="22" height="20" viewBox="0 0 22 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path fill-rule="evenodd" clip-rule="evenodd" d="M11 0C4.925 0 0 3.86 0 8.623C0 11.666 2.015 14.331 5.093 15.823L4.05 19.646C3.96 19.982 4.338 20.244 4.634 20.052L9.227 17.027C9.808 17.108 10.4 17.149 11 17.149C17.075 17.149 22 13.289 22 8.623C22 3.86 17.075 0 11 0Z" fill="#181600"/>
-          </svg>
+        <button type="button" class="btn-social-bar kakao-bar-btn" onclick="handleSocialLogin('카카오')" title="카카오로 계속하기" aria-label="카카오로 계속하기">
+          <span class="social-bar-icon">
+            <svg width="20" height="19" viewBox="0 0 22 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M11 0C4.925 0 0 3.86 0 8.623C0 11.666 2.015 14.331 5.093 15.823L4.05 19.646C3.96 19.982 4.338 20.244 4.634 20.052L9.227 17.027C9.808 17.108 10.4 17.149 11 17.149C17.075 17.149 22 13.289 22 8.623C22 3.86 17.075 0 11 0Z" fill="#181600"/>
+            </svg>
+          </span>
+          <span class="social-bar-text">카카오로 계속하기</span>
         </button>
 
         {# 구글 #}
-        <button type="button" class="sns-circle-btn google-btn" onclick="handleSocialLogin('구글')" title="구글로 시작하기" aria-label="구글 로그인">
-          <svg width="20" height="20" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
-            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/>
-          </svg>
+        <button type="button" class="btn-social-bar google-bar-btn" onclick="handleSocialLogin('구글')" title="Google로 계속하기" aria-label="Google로 계속하기">
+          <span class="social-bar-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
+              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/>
+            </svg>
+          </span>
+          <span class="social-bar-text">Google로 계속하기</span>
         </button>
 
         {# 네이버 #}
-        <button type="button" class="sns-circle-btn naver-btn" onclick="handleSocialLogin('네이버')" title="네이버로 시작하기" aria-label="네이버 로그인">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M16.273 12.845L7.382 0H0v24h7.727V11.155L16.618 24H24V0h-7.727v12.845z" fill="#FFFFFF"/>
-          </svg>
+        <button type="button" class="btn-social-bar naver-bar-btn" onclick="handleSocialLogin('네이버')" title="네이버로 계속하기" aria-label="네이버로 계속하기">
+          <span class="social-bar-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M16.273 12.845L7.382 0H0v24h7.727V11.155L16.618 24H24V0h-7.727v12.845z" fill="#FFFFFF"/>
+            </svg>
+          </span>
+          <span class="social-bar-text">네이버로 계속하기</span>
         </button>
       </div>
 
       {# 비회원 시작 버튼 (약관 동의 화면으로 전환) #}
       <div class="start-cta-form">
-        <button type="button" id="start-btn" class="btn-guest-cta" onclick="openIntroTermsScreen()">
+        <button type="button" id="start-btn" class="btn-guest-cta" onclick="openStep2Screen()">
           비회원으로 간편 시작
         </button>
       </div>
@@ -120,7 +294,7 @@
         <h2 class="brand-wordmark brand-wordmark-intro">
           <span class="char-pink">B</span>eauty <span class="char-blue">A</span>rchive
         </h2>
-        <p class="brand-slogan brand-slogan-intro">내 화장대 성분, 한눈에</p>
+        <p class="brand-slogan brand-slogan-intro">나의 화장품을 기록하고 분석하는<br>개인 맞춤형 뷰티 아카이브</p>
       </div>
 
       {# 3대 핵심 기능 소개 카드 #}
@@ -150,7 +324,7 @@
 
       {# 비의료 정보 및 저장 안내 박스 #}
       <div class="medical-notice-box">
-        정보 제공 목적의 서비스이며 의학적 진단·처방이 아닙니다. 데이터 누락 시 확인 가능한 범위만 안내하며, 비회원은 현재 브라우저에 저장됩니다.
+        정보 제공 목적의 서비스이며 의학적 진단·처방이 아니에요. 데이터 누락 시 확인 가능한 범위만 안내하며, 비회원은 현재 브라우저에 저장돼요.
       </div>
 
       {# 하단 CTA: 시작하기 #}
@@ -315,6 +489,582 @@
 </div>
 
 <style>
+  /* ========================================== */
+  /* 0. 신규 웰컴 화면 전용 스타일 (#welcomeScreen)  */
+  /* ========================================== */
+  .welcome-layer {
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background-color: #FAF8F5;
+    background-image: 
+      radial-gradient(circle at 10% 8%, rgba(255, 163, 161, 0.22) 0%, transparent 45%),
+      radial-gradient(circle at 90% 12%, rgba(118, 159, 229, 0.18) 0%, transparent 48%),
+      radial-gradient(circle at 92% 52%, rgba(255, 163, 161, 0.18) 0%, transparent 40%),
+      radial-gradient(circle at 8% 56%, rgba(118, 159, 229, 0.22) 0%, transparent 42%);
+    background-repeat: no-repeat;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+
+  .welcome-layer.is-active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .welcome-scroll-container {
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+    min-height: 100%;
+    box-sizing: border-box;
+    padding: calc(env(safe-area-inset-top, 0px) + 52px) 14px calc(env(safe-area-inset-bottom, 0px) + 24px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* 웰컴 상단 로고 헤더 */
+  .welcome-brand-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .welcome-symbol-wrap {
+    position: relative;
+    width: 68px;
+    height: 44px;
+    margin-bottom: 8px;
+    isolation: isolate;
+  }
+
+  .welcome-circle {
+    position: absolute;
+    top: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    mix-blend-mode: multiply;
+  }
+
+  .welcome-circle-pink {
+    left: 0;
+    background-color: var(--brand-pink, #FFA3A1);
+  }
+
+  .welcome-circle-blue {
+    right: 0;
+    background-color: var(--brand-blue, #769FE5);
+  }
+
+  .welcome-brand-wordmark {
+    margin: 0;
+    font-size: 23px;
+    font-weight: 800;
+    letter-spacing: -0.8px;
+    color: #1F2937;
+    line-height: 1.2;
+    display: flex;
+    align-items: baseline;
+  }
+
+  /* 메인 카피 & 서브 카피 */
+  .welcome-title-wrap {
+    text-align: center;
+    margin-bottom: 16px;
+  }
+
+  .welcome-main-title {
+    margin: 0 0 8px;
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.32;
+    color: #111827;
+    letter-spacing: -0.8px;
+  }
+
+  .welcome-sub-desc {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: #4B5563;
+    letter-spacing: -0.3px;
+    font-weight: 500;
+  }
+
+  /* 중앙 스테이지 컨테이너 (폰 목업 + 플로팅 카드 3종) */
+  .welcome-stage-container {
+    position: relative;
+    width: 100%;
+    max-width: 362px;
+    height: 330px;
+    margin: 2px auto 16px;
+  }
+
+  /* 배경 은은한 파스텔 글로우 효과 (화장대 주변 시각적 밀도 강화) */
+  .welcome-glow-blue {
+    position: absolute;
+    top: 25px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 280px;
+    height: 250px;
+    background: radial-gradient(circle, rgba(165, 203, 255, 0.42) 0%, rgba(199, 224, 255, 0.22) 50%, rgba(255, 255, 255, 0) 75%);
+    filter: blur(28px);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .welcome-glow-pink {
+    position: absolute;
+    top: 55px;
+    left: 48%;
+    transform: translateX(-50%);
+    width: 210px;
+    height: 190px;
+    background: radial-gradient(circle, rgba(253, 222, 238, 0.32) 0%, rgba(255, 255, 255, 0) 70%);
+    filter: blur(30px);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* 스마트폰 목업 */
+  .welcome-phone-mockup {
+    position: absolute;
+    left: 50%;
+    top: 5px;
+    transform: translateX(-50%);
+    width: 252px;
+    height: 320px;
+    background: #FFFFFF;
+    border-radius: 36px 36px 0 0;
+    border: 2px solid rgba(229, 231, 235, 0.85);
+    box-shadow: 0 14px 38px rgba(118, 159, 229, 0.18), 0 0 36px rgba(191, 219, 254, 0.3);
+    box-sizing: border-box;
+    padding: 16px 14px;
+    z-index: 1;
+    overflow: hidden;
+  }
+
+  .phone-vanity-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 6px;
+  }
+
+  .phone-vanity-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #111827;
+    letter-spacing: -0.2px;
+  }
+
+  .phone-vanity-count {
+    color: #6B7280;
+    font-weight: 500;
+    margin-left: 2px;
+  }
+
+  .phone-chevron {
+    color: #9CA3AF;
+    font-size: 11px;
+    margin-left: 2px;
+  }
+
+  .phone-vanity-add-btn {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background-color: #F3F4F6;
+    color: #4B5563;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .phone-products-shelf {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 8px;
+    background: linear-gradient(180deg, #F5F8FF 0%, #EBF2FD 100%);
+    border-radius: 16px;
+    padding: 14px 10px 14px;
+    box-sizing: border-box;
+    height: 142px;
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.8), 0 6px 20px rgba(147, 197, 253, 0.2);
+  }
+
+  .phone-prod-slot {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    height: 100%;
+  }
+
+  .prod-img {
+    display: block;
+    max-height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 10px rgba(74, 108, 179, 0.16));
+  }
+
+  .prod-pink-bottle {
+    height: 100px;
+  }
+
+  .prod-cream-jar {
+    height: 68px;
+    margin-bottom: 2px;
+  }
+
+  .prod-blue-tube {
+    height: 102px;
+  }
+
+  /* 플로팅 카드 공통 스타일 */
+  .welcome-floating-card {
+    position: absolute;
+    background: #FFFFFF;
+    border-radius: 16px;
+    box-shadow: 0 6px 20px rgba(100, 116, 139, 0.12), 0 2px 5px rgba(0, 0, 0, 0.04);
+    box-sizing: border-box;
+    z-index: 5;
+  }
+
+  /* 1. 오늘의 루틴 카드 (좌측 전면) */
+  .card-routine {
+    left: 0;
+    bottom: 22px;
+    width: 104px;
+    padding: 10px 7px 12px;
+    z-index: 5;
+  }
+
+  .card-routine-header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+
+  .card-routine-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #1F2937;
+    letter-spacing: -0.3px;
+  }
+
+  .routine-check-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .routine-item {
+    display: flex;
+    align-items: center;
+    font-size: 10px;
+    color: #374151;
+  }
+
+  .routine-chevron {
+    font-size: 8px;
+    color: #9CA3AF;
+    margin-right: 2px;
+  }
+
+  .routine-name {
+    flex: 1;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+  }
+
+  .routine-badge-checked {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background-color: #A78BFA;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .routine-badge-empty {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 1.5px solid #D1D5DB;
+  }
+
+  /* 2. 성분 분석 카드 (중앙 하단: 독립된 레이아웃 및 여백 확보) */
+  .card-analysis {
+    left: 50%;
+    bottom: 4px;
+    transform: translateX(-50%);
+    width: 116px;
+    padding: 8px 8px 10px;
+    z-index: 5;
+  }
+
+  .card-analysis-header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+
+  .card-analysis-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #1F2937;
+    letter-spacing: -0.3px;
+  }
+
+  .card-analysis-body {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .donut-chart-wrap {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: conic-gradient(#10B981 0% 92%, #E5E7EB 92% 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .donut-chart-ring {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background-color: #FFFFFF;
+  }
+
+  .donut-analysis-info {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .donut-info-label {
+    font-size: 8px;
+    color: #6B7280;
+    font-weight: 500;
+    letter-spacing: -0.2px;
+    white-space: nowrap;
+  }
+
+  .donut-info-value {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #111827;
+    line-height: 1.1;
+    letter-spacing: -0.4px;
+  }
+
+  /* 3. 제품 비교 카드 (우측 하단) */
+  .card-compare {
+    right: 0;
+    bottom: 24px;
+    width: 104px;
+    padding: 10px 7px 11px;
+    z-index: 5;
+  }
+
+  .card-compare-header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+
+  .card-compare-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #1F2937;
+    letter-spacing: -0.3px;
+  }
+
+  .card-compare-body {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: #F8FAFC;
+    border-radius: 10px;
+    padding: 4px 5px;
+    height: 56px;
+    box-sizing: border-box;
+  }
+
+  .compare-prod-thumb {
+    width: 30px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .compare-thumb-img {
+    max-height: 44px;
+    max-width: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.08));
+  }
+
+  .compare-vs-badge {
+    font-size: 8.5px;
+    font-weight: 700;
+    color: #64748B;
+    letter-spacing: 0.2px;
+  }
+
+  /* 하단 액션 영역 (CTA 및 로그인 보조 링크) */
+  .welcome-bottom-action {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .btn-welcome-cta {
+    width: 100%;
+    height: 54px;
+    background-color: var(--color-action, #356AE6);
+    color: #FFFFFF;
+    font-size: 16px;
+    font-weight: 700;
+    border-radius: 16px;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(53, 106, 230, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+  }
+
+  .btn-welcome-cta:active {
+    background-color: #2754C5;
+    transform: scale(0.985);
+  }
+
+  .welcome-login-sublink {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13.5px;
+    color: #4B5563;
+  }
+
+  .sublink-text {
+    font-weight: 500;
+  }
+
+  .sublink-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--color-action, #356AE6);
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+
+  /* 로그인 화면 상단 네비 바 */
+  .login-top-nav {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px 4px;
+    min-height: 44px;
+    z-index: 15;
+  }
+
+  /* 반응형 및 작은 화면 대응 */
+  @media (max-width: 365px) {
+    .welcome-scroll-container {
+      padding-left: 10px;
+      padding-right: 10px;
+    }
+    .card-routine {
+      width: 98px;
+      padding: 9px 6px 11px;
+    }
+    .card-analysis {
+      width: 112px;
+      padding: 8px 6px 10px;
+    }
+    .card-compare {
+      width: 98px;
+      padding: 9px 6px 11px;
+    }
+  }
+
+  @media (max-height: 680px) {
+    .welcome-scroll-container {
+      padding-top: 14px;
+      padding-bottom: 16px;
+    }
+    .welcome-brand-header {
+      margin-bottom: 12px;
+    }
+    .welcome-symbol-wrap {
+      width: 54px;
+      height: 36px;
+      margin-bottom: 4px;
+    }
+    .welcome-circle {
+      width: 36px;
+      height: 36px;
+    }
+    .welcome-brand-wordmark {
+      font-size: 20px;
+    }
+    .welcome-title-wrap {
+      margin-bottom: 14px;
+    }
+    .welcome-main-title {
+      font-size: 22px;
+      margin-bottom: 6px;
+    }
+    .welcome-sub-desc {
+      font-size: 12px;
+    }
+    .welcome-stage-container {
+      height: 290px;
+      margin-bottom: 16px;
+      transform: scale(0.92);
+      transform-origin: top center;
+    }
+    .btn-welcome-cta {
+      height: 48px;
+      font-size: 15px;
+    }
+  }
+
   /* 기본 틀 리셋 및 뷰포트 고정 */
   .page-container {
     padding: 0 !important;
@@ -329,7 +1079,8 @@
     width: 100%;
     height: 100vh;
     height: 100dvh;
-    overflow: hidden;
+    /* 화면 밖 레이어의 초점 이동이 로그인 화면을 가로로 밀지 않게 해요. */
+    overflow: clip;
     background-color: var(--color-bg-page, #FAF8F5);
   }
 
@@ -357,10 +1108,19 @@
 
   /* 2. 로그인 화면 */
   .start-layer {
-    z-index: 10;
+    z-index: 5;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+
+  .start-layer.is-active {
+    z-index: 50;
+    opacity: 1;
+    pointer-events: auto;
   }
 
   /* 로고 & 타이틀 블록: 로딩과 로그인 화면의 위치 100% 일치 (글씨 밑라인 끝이 화면 세로 정중앙선 위에 안착 -95px) */
@@ -374,11 +1134,11 @@
     pointer-events: none;
   }
 
-  /* 원 심볼 컨테이너 (피그마 001로딩창.png 실측: 65x43px) */
+  /* 원 심볼 컨테이너 (72x48px) */
   .symbol-container {
     position: relative;
-    width: 65px;
-    height: 43px;
+    width: 72px;
+    height: 48px;
     margin: 0 auto;
     isolation: isolate;
   }
@@ -387,8 +1147,8 @@
     position: absolute;
     top: 0;
     left: 50%;
-    width: 43px;
-    height: 43px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
     mix-blend-mode: multiply;
   }
@@ -409,13 +1169,13 @@
   .circle-pink.static-circle {
     animation: none !important;
     opacity: 1 !important;
-    transform: translate(calc(-50% - 11px), 0) scale(1) !important;
+    transform: translate(calc(-50% - 12px), 0) scale(1) !important;
   }
 
   .circle-blue.static-circle {
     animation: none !important;
     opacity: 1 !important;
-    transform: translate(calc(-50% + 11px), 0) scale(1) !important;
+    transform: translate(calc(-50% + 12px), 0) scale(1) !important;
   }
 
   /* 펼쳐지기 (Unfold) 키프레임: 완전히 겹쳐진 동일 좌표에서 시작하여 양옆으로 퍼짐 */
@@ -432,7 +1192,7 @@
 
     100% {
       opacity: 1;
-      transform: translate(calc(-50% - 11px), 0) scale(1);
+      transform: translate(calc(-50% - 12px), 0) scale(1);
     }
   }
 
@@ -449,7 +1209,7 @@
 
     100% {
       opacity: 1;
-      transform: translate(calc(-50% + 11px), 0) scale(1);
+      transform: translate(calc(-50% + 12px), 0) scale(1);
     }
   }
 
@@ -506,8 +1266,9 @@
 
   /* 슬로건 (s01) */
   .brand-slogan {
-    margin-top: 8px;
-    font-size: 13.5px;
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 1.5;
     font-weight: 500;
     color: #666666;
     letter-spacing: -0.2px;
@@ -561,74 +1322,63 @@
     transform: scale(0.985);
   }
 
-  /* SNS 구분선 (실선으로 양쪽 확장 및 텍스트 세로 중앙 정렬) */
-  .sns-divider-wrap {
+  /* 소셜 간편 로그인 바 버튼 그룹 */
+  .sns-login-group {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 0 16px;
-    padding: 0 8px;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 8px;
   }
 
-  .sns-divider-wrap::before,
-  .sns-divider-wrap::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background-color: #E2E4E8;
-  }
-
-  .sns-divider-text {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 12px;
-    font-size: 12px;
-    line-height: 1;
-    color: #9CA3AF;
-    letter-spacing: -0.2px;
-    white-space: nowrap;
-    transform: translateY(1px);
-  }
-
-  /* 소셜 아이콘 버튼 그룹 */
-  .sns-icon-group {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 20px;
-    margin-bottom: 18px;
-  }
-
-  .sns-circle-btn {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
+  .btn-social-bar {
+    position: relative;
+    width: 100%;
+    height: 52px;
+    border-radius: 14px;
     border: none;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
-    padding: 0;
+    box-sizing: border-box;
+    padding: 0 20px;
+    transition: transform 0.1s ease, filter 0.15s ease;
   }
 
-  .sns-circle-btn:active {
-    transform: scale(0.92);
+  .btn-social-bar:active {
+    transform: scale(0.985);
   }
 
-  .kakao-btn {
+  .social-bar-icon {
+    position: absolute;
+    left: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+  }
+
+  .social-bar-text {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+  }
+
+  .kakao-bar-btn {
     background-color: #FEE500;
+    color: #181600;
   }
 
-  .google-btn {
+  .google-bar-btn {
     background-color: #FFFFFF;
-    border: 1px solid #E5E5E5;
+    color: #1F2937;
+    border: 1px solid #E5E7EB;
   }
 
-  .naver-btn {
+  .naver-bar-btn {
     background-color: #03C75A;
+    color: #FFFFFF;
   }
 
   /* 법적 고지 텍스트 */
@@ -1128,15 +1878,19 @@
 <script>
   (function () {
     var loadingScreen = document.getElementById('loadingScreen');
+    var welcomeScreen = document.getElementById('welcomeScreen');
     var startScreen = document.getElementById('startScreen');
+    var step1Screen = document.getElementById('step1Screen');
+    var step2Screen = document.getElementById('step2Screen');
 
     function runTransition() {
-      if (!loadingScreen || !startScreen) return;
+      if (!loadingScreen) return;
 
-      // 1.1초(1100ms) 대기 후 전환 시작 (심볼 오버랩 안착 후 자연스럽게 시작 화면으로 전환)
+      // 1.1초(1100ms) 대기 후 전환 시작 (심볼 오버랩 안착 후 웰컴 화면으로 전환)
       setTimeout(function () {
-        // startScreen 하단 UI 및 슬로건 활성화
-        startScreen.classList.add('is-active');
+        if (welcomeScreen) {
+          welcomeScreen.classList.add('is-active');
+        }
 
         // loadingScreen 0.25초간 페이드아웃
         loadingScreen.classList.add('fade-out');
@@ -1154,10 +1908,20 @@
       runTransition();
     }
 
-    // STEP 1, STEP 2 화면 열기/닫기
-    var step1Screen = document.getElementById('step1Screen');
-    var step2Screen = document.getElementById('step2Screen');
+    // 웰컴 화면 <-> 로그인 화면 전환
+    window.openStartScreenFromWelcome = function () {
+      if (startScreen) {
+        startScreen.classList.add('is-active');
+      }
+    };
 
+    window.closeStartScreenToWelcome = function () {
+      if (startScreen) {
+        startScreen.classList.remove('is-active');
+      }
+    };
+
+    // STEP 1, STEP 2 화면 열기/닫기
     window.openStep1Screen = function () {
       if (!step1Screen) return;
       step1Screen.classList.add('is-active');
@@ -1171,13 +1935,40 @@
     window.openStep2Screen = function () {
       if (!step2Screen) return;
       step2Screen.classList.add('is-active');
+      document.body.style.overflow = 'hidden';
       checkAllTermRequirements();
     };
 
     window.closeStep2Screen = function () {
       if (!step2Screen) return;
       step2Screen.classList.remove('is-active');
+      document.body.style.overflow = '';
     };
+
+    window.closeStep2OnBackdrop = function (event) {
+      if (event.target && event.target.id === 'step2Screen') {
+        closeStep2Screen();
+      }
+    };
+
+    // 키보드 접근성: ESC 키로 모달 및 바텀시트 닫기
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' || e.key === 'Esc') {
+        var termsModal = document.getElementById('termsModal');
+        var medicalModal = document.getElementById('medicalModal');
+        if (termsModal && termsModal.classList.contains('is-open')) {
+          closeStartModal('termsModal');
+          return;
+        }
+        if (medicalModal && medicalModal.classList.contains('is-open')) {
+          closeStartModal('medicalModal');
+          return;
+        }
+        if (step2Screen && step2Screen.classList.contains('is-active')) {
+          closeStep2Screen();
+        }
+      }
+    });
 
     // 하위 호환성 유지
     window.openIntroTermsScreen = window.openStep1Screen;
@@ -1241,6 +2032,7 @@
       if (step1Screen) step1Screen.classList.add('is-active');
       if (step2Screen) {
         step2Screen.classList.add('is-active');
+        document.body.style.overflow = 'hidden';
         checkAllTermRequirements();
       }
     }
@@ -1248,7 +2040,7 @@
     // 소셜 로그인 클릭 시 MVP 정책 안내
     window.handleSocialLogin = function(provider) {
       if (provider === '구글' || provider === '네이버') {
-        alert(provider + ' 로그인은 준비 중입니다.\n카카오 로그인 또는 [비회원으로 간편 시작]을 이용해 주세요.');
+        alert(provider + ' 로그인은 준비 중이에요.\n카카오 로그인 또는 [비회원으로 간편 시작]을 이용해 주세요.');
         return;
       }
       if (provider === '카카오') {

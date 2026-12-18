@@ -1,7 +1,7 @@
 """ingredients 기능의 규칙 (MVP 범위 S9 성분 조회, H-8, API 명세서 3-5·4-23·4-24).
 
 이미 있는 데이터만 쓴다. 사실 정보만 보여 주고 좋다·나쁘다 판정은 하지 않는다 (공통규칙 1.4).
-- 식약처 기능성 고시 성분인지: 비교 표 🟣 색칠과 같은 11개 (products.service.FUNCTIONAL_INGREDIENT_NAMES)
+- 식약처 기능성 고시 성분인지: 비교 표 🟣 색칠과 같은 목록 (products.service.functional_ingredient_names, 식약처 데이터 기준)
 - 알레르기 유발 성분인지: 고시 25종의 이름들(match_names)과 표준 이름이 같은지
 - 오일류 종류와 KCIA 정의: ingredient_oil_type
 - 이 성분이 들어 있는 등록 제품 수와 목록
@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from backend.common.errors import AppError
 from backend.features.ingredients import repository
-from backend.features.products.service import FUNCTIONAL_INGREDIENT_NAMES
+from backend.features.products.service import functional_ingredient_names
 
 DEFAULT_SIZE = 20
 MAX_SIZE = 50
@@ -43,7 +43,32 @@ def _load_common_names() -> dict[str, list[str]]:
     return names
 
 
+def _load_ingredient_synonyms_data() -> dict[int, dict]:
+    """성분 번호별 표준 이름, 영문(INCI) 이름, 등록된 다른 표기(이명/별칭) 및 흔한 이름 맵."""
+    data: dict[int, dict] = {}
+    if not COMMON_NAMES_FILE.exists():
+        return data
+    with COMMON_NAMES_FILE.open(encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            if row["확인"].strip() == "❌":
+                continue
+            try:
+                iid = int(row["성분_번호"])
+            except (ValueError, TypeError):
+                continue
+            aliases = [a.strip() for a in (row.get("이미_있는_다른_표기") or "").split("|") if a.strip()]
+            commons = [c.strip() for c in (row.get("흔한_이름") or "").split("|") if c.strip()]
+            data[iid] = {
+                "standard_name": (row.get("표준_이름") or "").strip(),
+                "english_name": (row.get("영문_이름") or "").strip(),
+                "aliases": aliases,
+                "common_names": commons,
+            }
+    return data
+
+
 COMMON_NAMES: dict[str, list[str]] = _load_common_names()
+INGREDIENT_SYNONYMS_DATA: dict[int, dict] = _load_ingredient_synonyms_data()
 
 
 # 자동 바꿈 규칙 (12-14, M): 짝 목록에 없어도 흔한 표기 차이를 KCIA 표준 표기로 바꿔 함께 찾는다.
@@ -126,11 +151,12 @@ def _allergen_names(db: Session) -> dict[str, str]:
 def _with_marks(db: Session, cards: list[dict]) -> list[dict]:
     """성분 카드마다 표시 3가지를 붙인다 (IngredientSummary)."""
     allergens = _allergen_names(db)
+    functional = functional_ingredient_names(db)
     oils = repository.select_oil_types(db, [c["ingredient_id"] for c in cards])
     return [
         {
             **card,
-            "is_functional_ingredient": card["standard_name"] in FUNCTIONAL_INGREDIENT_NAMES,
+            "is_functional_ingredient": card["standard_name"] in functional,
             "allergen_name": allergens.get(card["standard_name"]),
             "oil_type": oils[card["ingredient_id"]]["oil_type"] if card["ingredient_id"] in oils else None,
         }
@@ -138,14 +164,31 @@ def _with_marks(db: Session, cards: list[dict]) -> list[dict]:
     ]
 
 
-def search_ingredients(db: Session, q: str | None = None, page: int = 1, size: int = DEFAULT_SIZE) -> dict:
+def search_ingredients(
+    db: Session,
+    q: str | None = None,
+    category: str | None = None,
+    page: int = 1,
+    size: int = DEFAULT_SIZE,
+) -> dict:
     """4-23. 검색어의 낱말이 모두 한글·영문 이름이나 다른 표기에 들어 있으면 찾는다.
     흔히 부르는 이름(COMMON_NAMES, 예: 히알루론산)과 흔한 표기 차이(SPELLING_RULES·ACID_ENDINGS,
     예: 살리실산 → 살리실릭애씨드, 부틸렌글리콜 → 부틸렌글라이콜)는 사전 이름으로도 찾는다.
+    category: 'all' | 'functional' | 'allergen' | 'oil' 필터 지원.
 
     검색어가 없으면 전체 목록(많은 제품에 든 성분부터). 결과가 없어도 오류가 아니다.
     """
-    cards, total = repository.search(db, _word_groups(q), size, (page - 1) * size)
+    functional = sorted(functional_ingredient_names(db)) if category == "functional" else None
+    allergens = sorted({row["allergen_name"] for row in repository.select_allergens(db)}) if category == "allergen" else None
+    cards, total = repository.search(
+        db,
+        _word_groups(q),
+        size,
+        (page - 1) * size,
+        category=category,
+        functional_names=functional,
+        allergen_names=allergens,
+    )
     return {"items": _with_marks(db, cards), "total": total, "page": page, "size": size}
 
 
@@ -158,17 +201,18 @@ def matching_ingredient_ids(db: Session, q: str | None, limit: int) -> list[int]
 
 
 def ingredient_groups(db: Session) -> dict:
-    """검색 전 처음 화면의 묶음 2개: 기능성 고시 성분, 알레르기 유발 성분 (DB에 있는 것만)."""
+    """검색 전 처음 화면의 묶음: 기능성 고시 성분, 알레르기 유발 성분, 오일류 성분 (DB에 있는 것만)."""
     allergen_names = sorted({row["allergen_name"] for row in repository.select_allergens(db)})
     return {
-        "functional_ingredients": _with_marks(db, repository.select_cards_by_names(db, sorted(FUNCTIONAL_INGREDIENT_NAMES))),
+        "functional_ingredients": _with_marks(db, repository.select_cards_by_names(db, sorted(functional_ingredient_names(db)))),
         "allergen_ingredients": _with_marks(db, repository.select_cards_by_names(db, allergen_names)),
+        "oil_ingredients": _with_marks(db, repository.select_oil_ingredients(db)),
     }
 
 
 def featured_ingredients(db: Session, count: int = FEATURED_COUNT) -> list[dict]:
     """홈 카드용: 기능성 고시 성분 중 등록 제품에 많이 든 순서로 몇 개. 제품에 없는 성분은 뺀다."""
-    cards = repository.select_cards_by_names(db, sorted(FUNCTIONAL_INGREDIENT_NAMES))
+    cards = repository.select_cards_by_names(db, sorted(functional_ingredient_names(db)))
     return _with_marks(db, [c for c in cards if c["product_count"] > 0][:count])
 
 
@@ -180,6 +224,8 @@ def get_ingredient_detail(db: Session, ingredient_id: int, page: int = 1, size: 
     products, total = repository.select_products(db, ingredient_id, size, (page - 1) * size)
     marked = _with_marks(db, [{**row, "product_count": total}])[0]
     oil = repository.select_oil_types(db, [ingredient_id]).get(ingredient_id)
+    track_a = repository.select_track_a(db, marked["standard_name"])
+    track_b = repository.select_track_b(db, ingredient_id)
     return {
         "ingredient": {
             "ingredient_id": marked["ingredient_id"],
@@ -191,8 +237,97 @@ def get_ingredient_detail(db: Session, ingredient_id: int, page: int = 1, size: 
             "oil_type": marked["oil_type"],
         },
         "aliases": [a.strip() for a in (row["aliases"] or "").split("|") if a.strip()],
+        "cas_no": row.get("cas_no") or None,
         "kcia_definition": (oil or {}).get("kcia_definition") or None,
+        "track_a": track_a,
+        "track_b": track_b,
+        "formulation_purposes": [],
         "products": products,
         "page": page,
         "size": size,
     }
+
+
+def search_ingredient_synonyms(db: Session, q: str | None, selected_ingredient_id: int | None = None) -> list[dict]:
+    """검색어(한글/영문/INCI/이명)와 매칭되는 표준 성분 및 등록된 동의어/이명/별칭 칩 목록을 반환한다.
+    
+    - 기존 등록된 성분 데이터(ingredient 테이블 및 common_names.csv 검증 목록)만 사용 (성분 지어내기 금지).
+    - 나이아신과 나이아신아마이드를 동일 성분으로 간주하지 않고 표준 성분별로 엄격히 구분.
+    - 검색어와 표준 성분/동의어의 매칭 성격(정확 매칭 vs 연관 성분)을 명확히 구분.
+    """
+    clean_q = (q or "").strip()
+    if not clean_q:
+        return []
+
+    q_lower = clean_q.lower()
+    # 1. 기존 search_ingredients 로직으로 매칭 성분 조회
+    matched = search_ingredients(db, q=clean_q, page=1, size=20).get("items", [])
+    if not matched and selected_ingredient_id:
+        single = repository.select_ingredient(db, selected_ingredient_id)
+        if single:
+            matched = _with_marks(db, [single])
+
+    chips: list[dict] = []
+    seen_names: set[str] = set()
+
+    for item in matched:
+        iid = item["ingredient_id"]
+        std_name = item["standard_name"]
+        eng_name = (item.get("english_name") or "").strip()
+        syn_info = INGREDIENT_SYNONYMS_DATA.get(iid, {"aliases": [], "common_names": []})
+
+        # DB row aliases도 병합
+        db_row = repository.select_ingredient(db, iid)
+        db_aliases = [a.strip() for a in (db_row.get("aliases") or "").split("|") if a.strip()] if db_row else []
+
+        # 1) 표준 한글 성분명 칩
+        if std_name not in seen_names:
+            seen_names.add(std_name)
+            is_exact = (q_lower in std_name.lower())
+            chips.append({
+                "name": std_name,
+                "ingredient_id": iid,
+                "standard_name": std_name,
+                "english_name": eng_name,
+                "is_canonical": True,
+                "is_exact_synonym": is_exact,
+                "type": "standard",
+                "product_count": item.get("product_count", 0),
+                "is_selected": (selected_ingredient_id == iid) if selected_ingredient_id else False,
+            })
+
+        # 2) 등록된 이명 / 흔한 이름 / 별칭 칩
+        all_aliases = list(dict.fromkeys(syn_info.get("common_names", []) + syn_info.get("aliases", []) + db_aliases))
+        for alias in all_aliases:
+            if alias and alias not in seen_names and alias != std_name:
+                seen_names.add(alias)
+                is_exact = (q_lower in alias.lower())
+                chips.append({
+                    "name": alias,
+                    "ingredient_id": iid,
+                    "standard_name": std_name,
+                    "english_name": eng_name,
+                    "is_canonical": False,
+                    "is_exact_synonym": is_exact,
+                    "type": "alias",
+                    "product_count": item.get("product_count", 0),
+                    "is_selected": (selected_ingredient_id == iid) if selected_ingredient_id else False,
+                })
+
+        # 3) 영문명 / INCI 이름 칩
+        if eng_name and eng_name not in seen_names and eng_name != std_name:
+            if q_lower in eng_name.lower():
+                seen_names.add(eng_name)
+                chips.append({
+                    "name": eng_name,
+                    "ingredient_id": iid,
+                    "standard_name": std_name,
+                    "english_name": eng_name,
+                    "is_canonical": False,
+                    "is_exact_synonym": True,
+                    "type": "inci",
+                    "product_count": item.get("product_count", 0),
+                    "is_selected": (selected_ingredient_id == iid) if selected_ingredient_id else False,
+                })
+
+    return chips

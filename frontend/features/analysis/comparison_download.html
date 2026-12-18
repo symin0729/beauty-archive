@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>제품 비교 표 — Beauty Archive</title>
+<style>
+* { box-sizing: border-box; } body { font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; color: #1F2120; margin: 24px; line-height: 1.7; } h1 { font-size: 22px; } a { color: #356AE6; } .table-scroll { overflow-x: auto; border: 1px solid #E5E8EF; border-radius: 14px; } .facts-table { width: 100%; min-width: 720px; table-layout: fixed; border-collapse: collapse; font-size: 12px; } th, td { text-align: left; vertical-align: top; padding: 14px; border: 1px solid #E5E8EF; overflow-wrap: anywhere; } th { background: #F7F8FC; } .row-label { width: 88px; } .product-img { display: block; width: 56px; height: 64px; object-fit: contain; margin: 8px 0; } .product-brand, .muted { color: #656B77; } .pill { display: inline-block; color: #6253A1; background: #EEEAF7; border-radius: 6px; padding: 3px 8px; font-size: 11px; } ol { padding-left: 18px; } .ing-functional { color: #7957A3; font-weight: 600; } .ing-shared { background: #FFF08A; } .comparison-general-row td { background: #F1F7F4; } summary { min-height: 48px; cursor: pointer; } .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } @media print { @page { size: landscape; margin: 12mm; } body { margin: 0; } .table-scroll { overflow: visible; } .facts-table { min-width: 0; } thead { display: table-header-group; } }
+.facts-detail-group + .facts-detail-group { margin-top: 16px; padding-top: 12px; border-top: 1px solid #E5E8EF; } .facts-detail-list { margin: 6px 0 12px; } .facts-detail-list dt { margin-top: 8px; font-size: 11px; color: #656B77; } .facts-detail-list dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.facts-oil-group { width: 28px; padding: 10px 4px; text-align: center; vertical-align: middle; } .facts-oil-label { width: 88px; } .facts-presence { display: block; font-size: 16px; } .facts-presence-names { display: block; margin-top: 4px; } .facts-presence-legend, .facts-allergen-note { font-size: 12px; color: #656B77; margin-top: 8px; }
+.facts-col-group { width: 32px; } .facts-col-label { width: 88px; } .row-label { width: 120px; } .facts-research-note { font-size: 12px; color: #656B77; margin-top: 8px; }
+.facts-col-group { width: 64px; } .row-label { width: 152px; } .facts-research-group { word-break: keep-all; overflow-wrap: anywhere; }
+.facts-table-notes { display: grid; gap: 6px; margin-top: 12px; } .facts-table-notes > p { margin: 0; font-size: 12px; line-height: 1.6; color: #656B77; } .table-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.facts-presence-legend { text-align: left; margin: 0 0 8px; }
+
+/* 색만으로 구분하지 않고 라벨과 강조선으로 기능성 성분을 표시해요. */
+.facts-table .facts-ingredients-fold ol { padding-left: 24px; margin-top: 8px; }
+.facts-table .facts-ingredient { margin: 0 0 6px; padding: 8px 10px; border-bottom: 1px solid #ECEEF2; border-radius: 6px; background: transparent; color: #1F2120; }
+.facts-table .facts-ingredient::marker { color: #858B95; font-size: 11px; font-weight: 400; }
+.facts-table .facts-ingredient-functional { background: #F2EFF8; border-left: 3px solid #766691; border-bottom-color: transparent; }
+.facts-table .facts-ingredient-functional .facts-ingredient-name { color: #514168; font-weight: 700; }
+.facts-table .facts-ingredient.muted .facts-ingredient-name { color: #656B77; }
+.facts-ingredient-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.facts-functional-badge, .facts-shared-badge { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 4px; font-size: 11px; line-height: 1.5; font-weight: 500; vertical-align: middle; }
+.facts-functional-badge { color: #FFFFFF; background: #766691; }
+.facts-shared-badge { color: #555D6B; background: #F1F3F6; border: 1px solid #E5E8EF; }
+.facts-ingredient-legend { display: grid; gap: 6px; font-size: 12px; line-height: 1.6; color: #656B77; }
+.facts-ingredient-legend p { margin: 0; }
+
+
+/* 반복 라벨 없이 성분명 자체의 색과 배경으로 한눈에 구분해요. */
+.facts-table .facts-ingredient { margin: 0; padding: 5px 6px; border: 0; border-radius: 3px; background: transparent; color: #1F2120; }
+.facts-table .facts-ingredient-shared { background: #EDF2F7; }
+.facts-table .facts-ingredient-functional { border: 0; }
+.facts-table .facts-ingredient-functional .facts-ingredient-name { color: #2854BF; font-weight: 750; }
+.facts-functional-key { color: #2854BF; font-weight: 750; }
+.facts-shared-key { padding: 2px 5px; border-radius: 3px; background: #EDF2F7; color: #555D6B; }
+
+</style></head><body><h1>제품 비교 표</h1><p>저장된 비교 결과를 그대로 보여줘요. 성분 표기는 함량이나 제품 효과가 같다는 뜻은 아니에요.</p>
+{% set columns = result.columns %}{% set shared_ingredient_ids = result.shared_ingredient_ids %}{% set equal_product_labels = true %}{% set show_general_details = true %}{% set export_table = true %}
+{% include 'common/components/comparison_table.html' %}
+</body></html>

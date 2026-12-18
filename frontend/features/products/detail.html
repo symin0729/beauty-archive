@@ -2,6 +2,7 @@
 {% extends "base.html" %}
 {% import "common/_macros.html" as ui %}
 {% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'home' %}
+{% set back_url = back_url|default('/search?purpose=explore', true) %}
 {% set p = product.product if (product is defined and product.product is defined) else (product if (product is defined and product.product_name is defined) else (p if p is defined else none)) %}
 {% set in_vanity = in_vanity if in_vanity is defined else (product.in_vanity if (product is defined and product.in_vanity is defined) else false) %}
 {% block title %}{{ p.product_name if p else '제품 상세' }} — Beauty Archive{% endblock %}
@@ -16,6 +17,7 @@
         class="product-detail-img" 
         src="{{ p.image_url if p.image_url else '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" 
         alt="{{ p.product_name }}"
+        loading="lazy"
         onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'"
       >
       <div class="product-detail-hero-info">
@@ -27,17 +29,31 @@
       </div>
     </div>
 
-    {# 액션 버튼 (화장대 추가 / 비교 담기) #}
-    <div class="product-detail-actions">
-      {% if in_vanity %}
-        <span class="pill pill-in-vanity">내 화장대에 있어요</span>
+    {# 액션 버튼 (추가-01~03). 08 개편안 2.5: [이 제품으로 비교하기]가 주 버튼(위), 화장대 추가는 보조(아래) #}
+    <div class="product-detail-actions" id="detail-actions-wrap">
+      {% if replacement_context %}
+      <form method="post" action="/analysis/replace">
+        <input type="hidden" name="routine_type" value="{{ replacement_context.routine_type }}">
+        <input type="hidden" name="category" value="{{ replacement_context.category }}">
+        <input type="hidden" name="new_product_id" value="{{ p.product_id }}">
+        <button type="submit" class="btn btn-primary btn-block">이 제품 넣어 점검하기</button>
+      </form>
       {% else %}
-        <form method="post" action="/vanity/add" class="product-detail-add-form">
-          <input type="hidden" name="product_id" value="{{ p.product_id }}">
-          <button type="submit" class="btn btn-primary btn-block">+ 내 화장대에 추가</button>
-        </form>
+      <a href="{{ compare_url }}" class="btn btn-primary btn-block btn-detail-compare">이 제품으로 비교하기</a>
       {% endif %}
-      <a href="/search?purpose=compare&base_product_id={{ p.product_id }}" class="btn btn-secondary btn-block">이 제품으로 비교하기</a>
+      <div class="detail-vanity-slot" id="detail-vanity-slot" data-product-id="{{ p.product_id }}">
+        {% if in_vanity %}
+          <div class="vanity-registered-group" style="display: flex; gap: 8px; width: 100%;">
+            <span class="pill pill-in-vanity" style="flex: 1; text-align: center; padding: 10px 0;">내 화장대에 있어요</span>
+            <button type="button" class="btn btn-secondary btn-sm btn-detail-remove-vanity" data-remove-from-vanity data-product-id="{{ p.product_id }}" style="white-space: nowrap;">삭제</button>
+          </div>
+        {% else %}
+          <form method="post" action="/vanity/add" class="product-detail-add-form" id="detail-vanity-form">
+            <input type="hidden" name="product_id" value="{{ p.product_id }}">
+            <button type="submit" class="btn btn-secondary btn-block" data-add-to-vanity data-product-id="{{ p.product_id }}">+ 내 화장대에 추가</button>
+          </form>
+        {% endif %}
+      </div>
     </div>
   </section>
 
@@ -47,10 +63,11 @@
     <div class="section-heading">
       <h3>보고된 기능성 정보</h3>
       {% set f_status = functional_check_status if functional_check_status is defined else (product.functional_check_status if product is defined else '') %}
+      {% set f_checked_at = functional_checked_at if functional_checked_at is defined else (product.functional_checked_at if product is defined else '') %}
       {% if f_status == 'registered' or f_status == 'confirmed' %}
         <span class="pill pill-success">보고 완료</span>
       {% elif f_status == 'not_registered' %}
-        <span class="pill">해당 없음</span>
+        <span class="pill">보고·심사 내역 없음{% if f_checked_at %} ({{ f_checked_at }} 기준){% endif %}</span>
       {% elif f_status == 'unconfirmed' %}
         <span class="pill">확인 전</span>
       {% endif %}
@@ -61,10 +78,18 @@
         <li class="functional-tag-item">
           <div class="functional-tag-header">
             <strong>{{ tag.function_name }}</strong>
+            {% if tag.spf or tag.pa %}
+              <span class="pill pill-subtle">{% if tag.spf %}SPF{{ tag.spf }}{% endif %}{% if tag.spf and tag.pa %} {% endif %}{% if tag.pa %}PA{{ tag.pa }}{% endif %}</span>
+            {% endif %}
             {% if tag.is_estimated %}
               <span class="pill pill-subtle">성분 기반 추정</span>
             {% endif %}
           </div>
+          {% if tag.mfds_report_nos %}
+          <div class="functional-tag-meta text-small muted" style="margin-top: 2px;">
+            식약처 보고번호 {{ tag.mfds_report_nos|join(', ') }}
+          </div>
+          {% endif %}
           {% if tag.ingredient_names %}
           <div class="functional-tag-ingredients muted text-small">
             관련 성분: {{ tag.ingredient_names|join(', ') }}
@@ -73,8 +98,151 @@
         </li>
         {% endfor %}
       </ul>
+    {% elif f_status == 'not_registered' %}
+      <p class="text-small muted">식약처 기능성 보고·심사 내역이 확인되지 않은 일반 화장품이에요.{% if f_checked_at %} ({{ f_checked_at }} 기준){% endif %}</p>
     {% else %}
       <p class="text-small muted">등록된 식약처 고시 기능성 정보가 없어요.</p>
+    {% endif %}
+  </section>
+
+  {# 2-1. 원료적 효능 (태그 B) #}
+  {% set g_tags = general_tags if general_tags is defined else (product.general_tags if product is defined and product.general_tags is defined else none) %}
+  <section class="card product-detail-section track-b-section">
+    <div class="section-heading">
+      <h3>원료적 효능</h3>
+      {% if g_tags and g_tags|length > 0 %}
+        <span class="pill pill-track-b">문헌 근거</span>
+      {% endif %}
+    </div>
+
+    {% if g_tags is not none %}
+      {% if g_tags and g_tags|length > 0 %}
+        <div class="track-b-disclaimer">
+          <span class="track-b-disclaimer-icon">ℹ️</span>
+          <p class="text-small">원료(성분) 자체의 효능 정보예요. 이 제품의 효과를 뜻하지는 않아요.</p>
+        </div>
+
+        <div class="track-b-chips" role="tablist" aria-label="원료적 효능 태그">
+          {% for tag in g_tags %}
+          <button 
+            type="button" 
+            role="tab"
+            id="track-b-chip-{{ tag.function_id }}"
+            class="track-b-chip{% if loop.first %} is-active{% endif %}" 
+            data-tag-target="track-b-panel-{{ tag.function_id }}"
+            aria-selected="{% if loop.first %}true{% else %}false{% endif %}"
+            tabindex="{% if loop.first %}0{% else %}-1{% endif %}"
+            aria-controls="track-b-panel-{{ tag.function_id }}"
+          >
+            <span class="track-b-chip-name">{{ tag.function_name }}</span>
+            <span class="track-b-chip-count">{{ tag.evidences|length if tag.evidences is defined else (tag.ingredients|length if tag.ingredients is defined else tag.ingredient_names|length) }}</span>
+          </button>
+          {% endfor %}
+        </div>
+
+        <div class="track-b-panels">
+          {% for tag in g_tags %}
+          <div 
+            id="track-b-panel-{{ tag.function_id }}" 
+            role="tabpanel"
+            class="track-b-panel{% if loop.first %} is-active{% endif %}"
+            aria-labelledby="track-b-chip-{{ tag.function_id }}"
+          >
+            <div class="track-b-panel-header">
+              <strong>{{ tag.function_name }} 관련 연구가 있는 성분</strong>
+            </div>
+            <ul class="track-b-ingredient-list">
+              {% if tag.evidences is defined and tag.evidences %}
+                {% for ev in tag.evidences %}
+                <li class="track-b-ingredient-item">
+                  <div class="track-b-ing-main">
+                    <span class="track-b-ing-name">{{ ev.raw_ingredient_name }}</span>
+                    {% set p_url = none %}
+                    {% if ev.source_url is defined and ev.source_url %}
+                      {% set p_url = ev.source_url %}
+                    {% else %}
+                      {# 20개 검증 완료 성분별 PubMed URL 매핑 (data/raw/2026-12-14_track_b_evidence_full.xlsx Sheet 2) #}
+                      {% if '판테놀' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/28503966/' %}
+                      {% elif '소듐하이알루로네이트' in ev.raw_ingredient_name and '하이드롤라이즈드' not in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/23467280/' %}
+                      {% elif '하이드롤라이즈드하이알루로닉애씨드' in ev.raw_ingredient_name or '하이드롤라이즈드소듐하이알루로네이트' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/38829483/' %}
+                      {% elif '하이알루로닉애씨드' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/36200921/' %}
+                      {% elif '엑토인' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/35038127/' %}
+                      {% elif '세라마이드엔피' in ev.raw_ingredient_name or '세라마이드3' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/12553851/' %}
+                      {% elif '콜레스테롤' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/17872588/' %}
+                      {% elif '해바라기씨오일' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/22995032/' %}
+                      {% elif '돌콩오일' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/29280987/' %}
+                      {% elif '병풀추출물' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/24399761/' %}
+                      {% elif '마데카소사이드' in ev.raw_ingredient_name or '아시아티코사이드' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/36756687/' %}
+                      {% elif '알로에베라잎추출물' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/19882025/' %}
+                      {% elif '녹차추출물' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/28036057/' %}
+                      {% elif '글루코노락톤' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/15002656/' %}
+                      {% elif '살리실릭애씨드' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/26347269/' %}
+                      {% elif '락틱애씨드' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/8784274/' %}
+                      {% elif '글라이콜릭애씨드' in ev.raw_ingredient_name %}
+                        {% set p_url = 'https://pubmed.ncbi.nlm.nih.gov/19695482/' %}
+                      {% endif %}
+                    {% endif %}
+                    {% if p_url %}
+                    <a href="{{ p_url }}" target="_blank" rel="noopener noreferrer" class="track-b-paper-link" title="PubMed 문헌 새 창으로 열기">
+                      문헌 보기 (PubMed) ↗
+                    </a>
+                    {% endif %}
+                  </div>
+                  {% if ev.evidence_summary %}
+                  <p class="track-b-evidence-text text-small muted">{{ ev.evidence_summary }}</p>
+                  {% endif %}
+                </li>
+                {% endfor %}
+              {% elif tag.ingredients is defined and tag.ingredients %}
+                {% for ing in tag.ingredients %}
+                <li class="track-b-ingredient-item">
+                  <div class="track-b-ing-main">
+                    <span class="track-b-ing-name">{{ ing.raw_ingredient_name }}</span>
+                    {% if ing.source_url %}
+                    <a href="{{ ing.source_url }}" target="_blank" rel="noopener noreferrer" class="track-b-paper-link" title="PubMed 문헌 새 창으로 열기">
+                      문헌 보기 (PubMed) ↗
+                    </a>
+                    {% endif %}
+                  </div>
+                  {% if ing.evidence_summary %}
+                  <p class="track-b-evidence-text text-small muted">{{ ing.evidence_summary }}</p>
+                  {% endif %}
+                </li>
+                {% endfor %}
+              {% else %}
+                {% for ing_name in tag.ingredient_names %}
+                <li class="track-b-ingredient-item">
+                  <div class="track-b-ing-main">
+                    <span class="track-b-ing-name">{{ ing_name }}</span>
+                  </div>
+                </li>
+                {% endfor %}
+              {% endif %}
+            </ul>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-small muted">검토된 원료적 효능 성분이 없어요.</p>
+      {% endif %}
+    {% else %}
+      <p class="text-small muted">전성분 정보가 없어 확인할 수 없어요.</p>
     {% endif %}
   </section>
 
@@ -91,21 +259,26 @@
       <strong>
         {% if frag == 'listed' or frag == 'added' %}향료 표기 있음{% if frag_names %} · {{ frag_names|join(', ') }}{% endif %}
         {% elif frag == 'not_listed' or frag == 'none' %}향료 표기 없음
-        {% else %}정보 없음{% endif %}
+        {% else %}전성분 정보가 없어 확인할 수 없어요.{% endif %}
       </strong>
     </div>
 
     {% if allergen_items and allergen_items|length > 0 %}
     <div class="allergen-alert-box">
       <p class="allergen-alert-title">식약처 고시 알레르기 유발 성분 ({{ allergen_items|length }}건)</p>
-      <ul class="allergen-list">
+      <div class="allergen-chips">
         {% for a in allergen_items %}
-        <li>{{ a.allergen_name }} <span class="muted text-small">({{ a.raw_ingredient_name }})</span></li>
+        <span class="allergen-chip">
+          <strong>{{ a.allergen_name }}</strong>
+          {% if a.raw_ingredient_name and a.raw_ingredient_name != a.allergen_name %}
+            <span class="allergen-raw-name">({{ a.raw_ingredient_name }})</span>
+          {% endif %}
+        </span>
         {% endfor %}
-      </ul>
+      </div>
     </div>
     {% else %}
-    <p class="text-small muted" style="margin-top: 8px;">검출된 식약처 고시 알레르기 성분이 없어요.</p>
+    <p class="text-small muted">전성분 표기상 식약처 고시 알레르기 유발 성분이 확인되지 않았어요. (표시 기준 함량 미만 성분은 전성분에 적히지 않을 수 있어요)</p>
     {% endif %}
   </section>
 
@@ -160,4 +333,171 @@
   <a href="/search" class="btn btn-primary" style="margin-top: 16px;">제품 검색으로 돌아가기</a>
 </div>
 {% endif %}
+
+{# 토스트 알림 컨테이너 #}
+<div id="toast-container" class="toast-container" aria-live="polite"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const backBtn = document.querySelector('.header-back');
+  if (!backBtn) return;
+
+  // 서버에서 검증한 복귀 주소로 돌아가 검색 목적과 루틴을 유지해요.
+
+  // 추가-01~03: 화장대 추가/삭제 비동기 AJAX 처리 및 제자리 상태 업데이트
+  const toastContainer = document.getElementById('toast-container');
+  const vanitySlot = document.getElementById('detail-vanity-slot');
+
+  function showToast(message, isError) {
+    if (!toastContainer) return;
+    const toast = document.createElement('div');
+    toast.className = 'toast' + (isError ? ' toast-error' : '');
+    toast.textContent = message;
+    toastContainer.appendChild(toast);
+    setTimeout(() => {
+      toast.classList.add('fade-out');
+      setTimeout(() => toast.remove(), 300);
+    }, 2500);
+  }
+
+  function renderInVanityState(productId) {
+    if (!vanitySlot) return;
+    vanitySlot.innerHTML = `
+      <div class="vanity-registered-group" style="display: flex; gap: 8px; width: 100%;">
+        <span class="pill pill-in-vanity" style="flex: 1; text-align: center; padding: 10px 0;">내 화장대에 있어요</span>
+        <button type="button" class="btn btn-secondary btn-sm btn-detail-remove-vanity" data-remove-from-vanity data-product-id="${productId}" style="white-space: nowrap;">삭제</button>
+      </div>
+    `;
+  }
+
+  function renderNotInVanityState(productId) {
+    if (!vanitySlot) return;
+    vanitySlot.innerHTML = `
+      <form method="post" action="/vanity/add" class="product-detail-add-form" id="detail-vanity-form">
+        <input type="hidden" name="product_id" value="${productId}">
+        <button type="submit" class="btn btn-secondary btn-block" data-add-to-vanity data-product-id="${productId}">+ 내 화장대에 추가</button>
+      </form>
+    `;
+  }
+
+  document.addEventListener('click', async function (e) {
+    const addBtn = e.target.closest('[data-add-to-vanity]');
+    if (addBtn) {
+      e.preventDefault();
+      const productId = addBtn.getAttribute('data-product-id');
+      if (!productId || addBtn.disabled) return;
+
+      addBtn.disabled = true;
+      const prevText = addBtn.textContent;
+      addBtn.textContent = '추가 중...';
+
+      try {
+        const res = await fetch('/api/vanity', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({ product_id: parseInt(productId, 10) })
+        });
+
+        if (res.ok || res.status === 409) {
+          renderInVanityState(productId);
+          showToast('내 화장대에 추가했어요.');
+        } else {
+          throw new Error('add failed');
+        }
+      } catch (err) {
+        addBtn.disabled = false;
+        addBtn.textContent = prevText;
+        showToast('화장대에 추가하지 못했어요. 다시 시도해 주세요.', true);
+      }
+      return;
+    }
+
+    const removeBtn = e.target.closest('[data-remove-from-vanity]');
+    if (removeBtn) {
+      e.preventDefault();
+      const productId = removeBtn.getAttribute('data-product-id');
+      if (!productId || removeBtn.disabled) return;
+
+      removeBtn.disabled = true;
+      const prevText = removeBtn.textContent;
+      removeBtn.textContent = '삭제 중...';
+
+      try {
+        const res = await fetch(`/api/vanity/${productId}`, {
+          method: 'DELETE',
+          headers: { 'Accept': 'application/json' }
+        });
+
+        if (res.ok || res.status === 204) {
+          renderNotInVanityState(productId);
+          showToast('내 화장대에서 삭제했어요.');
+        } else {
+          throw new Error('delete failed');
+        }
+      } catch (err) {
+        removeBtn.disabled = false;
+        removeBtn.textContent = prevText;
+        showToast('화장대에서 삭제하지 못했어요. 다시 시도해 주세요.', true);
+      }
+      return;
+    }
+  });
+
+  // 4. 원료적 효능 태그 칩 클릭/탭 전환 인터랙션
+  const trackBChips = Array.from(document.querySelectorAll('.track-b-chip'));
+  const trackBPanels = Array.from(document.querySelectorAll('.track-b-panel'));
+
+  function activateTrackBTag(targetId) {
+    if (!targetId) return;
+    const targetPanel = document.getElementById(targetId);
+    if (!targetPanel) return;
+
+    trackBChips.forEach(function (c) {
+      const isTarget = c.getAttribute('data-tag-target') === targetId;
+      c.classList.toggle('is-active', isTarget);
+      c.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+      c.setAttribute('tabindex', isTarget ? '0' : '-1');
+    });
+
+    trackBPanels.forEach(function (p) {
+      p.classList.toggle('is-active', p.id === targetId);
+    });
+  }
+
+  trackBChips.forEach(function (chip, idx) {
+    chip.addEventListener('click', function () {
+      const targetId = chip.getAttribute('data-tag-target');
+      activateTrackBTag(targetId);
+    });
+
+    chip.addEventListener('keydown', function (e) {
+      let nextIdx = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        nextIdx = (idx + 1) % trackBChips.length;
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        nextIdx = (idx - 1 + trackBChips.length) % trackBChips.length;
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        nextIdx = 0;
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        nextIdx = trackBChips.length - 1;
+      }
+
+      if (nextIdx !== null) {
+        const nextChip = trackBChips[nextIdx];
+        nextChip.focus();
+        activateTrackBTag(nextChip.getAttribute('data-tag-target'));
+      }
+    });
+  });
+})();
+</script>
 {% endblock %}

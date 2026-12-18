@@ -14,12 +14,13 @@ def insert_guest_user(db: Session, token_hash: str, terms_version: str, agreed_a
     result = db.execute(
         text(
             "INSERT INTO app_user (user_type, guest_token, terms_version, terms_agreed_at, created_at) "
-            "VALUES ('guest', :token, :version, :agreed_at, :agreed_at)"
+            "VALUES ('guest', :token, :version, :agreed_at, :agreed_at) RETURNING user_id"
         ),
         {"token": token_hash, "version": terms_version, "agreed_at": agreed_at},
     )
+    user_id = result.scalar_one()
     db.commit()
-    return result.lastrowid
+    return user_id
 
 
 def select_options(db: Session) -> list[tuple[str, str, str]]:

@@ -15,6 +15,10 @@ def seed(db_session):
             "INSERT INTO product_ingredient VALUES (1,1,'정제수',1,'mapped'),(1,2,'글리세린',2,'mapped'),"
             "(4,1,'정제수',1,'mapped'),(4,2,'나이아신아마이드(5%)',7,'mapped'),(5,1,'정제수',1,'mapped'),(5,2,'나이아신아마이드',7,'mapped')"))
         # 열 순서: product_id, ingredient_order, raw_ingredient_name, ingredient_id, mapping_status
+        # 기능성 고시 성분은 식약처 기능성 데이터의 주성분 칸에서 정해진다 (12-14)
+        db.execute(text(
+            "INSERT INTO functional_cosmetics_claim (product_id, functional_category_id, api_efficacy_text, active_ingredient, is_estimated, "
+            "mapping_status, verification_status, taxonomy_version) VALUES (5, 'FT01', '미백', '나이아신아마이드', 0, 'mapped', 'verified', '1.0')"))
         db.commit()
 
 
@@ -83,3 +87,124 @@ def test_replace_pages(guest_client, db_session):
     # 검색 카드의 [이 제품으로 바꿔 분석하기] → 결과 주소로
     res = guest_client.post('/analysis/replace', data={'routine_type': 'main', 'category': 'toner', 'new_product_id': 4}, follow_redirects=False)
     assert res.status_code == 303 and res.headers['location'].startswith('/analysis/')
+
+
+def test_replace_page_asks_routine_then_product(guest_client, db_session):
+    seed(db_session)
+    put_routine(guest_client)
+    html = guest_client.get('/replace?routine_type=main').text
+    assert html.index('1. 루틴 선택') < html.index('2. 현재 제품 선택')
+    assert '실제 화장대와 루틴은 바뀌지 않아요.' in html
+    assert html.count('class="replace-products"') + html.count('replace-step replace-products') == 1  # 제품이 있는 루틴만
+    assert '제품이 2개 이상인 루틴에서 바꿔 볼 수 있어요.' in html and '루틴 채우기' in html
+    assert 'value="ampoule"' not in html  # 빈 단계는 고를 수 없으니 보여 주지 않는다
+
+
+def test_search_shows_product_being_replaced(guest_client, db_session):
+    seed(db_session)
+    put_routine(guest_client)
+    html = guest_client.get('/search?purpose=replace&routine_type=main&category=toner').text
+    assert '메인 루틴 · 토너 바꾸는 중' in html and 'href="/replace?routine_type=main"' in html
+    assert html.count('현재 사용 중인 제품') == 1  # 지금 제품은 다시 고를 수 없다
+    # 빈 단계나 다른 목적의 검색에는 나오지 않는다
+    for url in ('/search?purpose=replace&routine_type=main&category=ampoule', '/search?purpose=vanity&category=toner'):
+        assert '바꾸는 중' not in guest_client.get(url).text
+
+
+def test_replace_result_shows_new_routine_report_then_pair(guest_client, db_session):
+    seed(db_session)
+    put_routine(guest_client)
+    saved = guest_client.post('/api/analysis/replace', json={'routine_type': 'main', 'category': 'toner', 'new_product_id': 4}).json()
+    html = guest_client.get(f"/analysis/{saved['analysis_id']}").text
+    assert '바꿔서 분석 요약' in html
+    assert '루틴에서는' in html
+    assert '토너만 놓고 보면' in html or '만 놓고 보면' in html
+    assert '나이아신 토너' in html
+    assert '두 토너 전성분 비교' in html or '전성분 비교' in html
+    assert '화장대에 담기' in html
+
+
+def test_replace_result_adds_new_product_to_vanity(guest_client, db_session):
+    seed(db_session)
+    put_routine(guest_client)
+    saved = guest_client.post('/api/analysis/replace', json={'routine_type': 'main', 'category': 'toner', 'new_product_id': 4}).json()
+    html = guest_client.get(f"/analysis/{saved['analysis_id']}").text
+    form = html[html.index('id="rv-add-form"'):html.index('</form>', html.index('id="rv-add-form"'))]
+    assert ('보유 화장품으로 추가하기' in form or '화장대에 담기' in form) and 'name="product_id" value="4"' in form
+    assert '내 화장대로</a>' not in html
+    before = guest_client.get('/api/vanity').json()
+    res = guest_client.post('/vanity/add', data={'product_id': 4}, follow_redirects=False)
+    assert res.status_code == 303 and res.headers['location'] == '/vanity'
+    after = guest_client.get('/api/vanity').json()
+    # 보유 제품만 하나 늘고 루틴은 그대로다
+    assert after['vanity_count'] == before['vanity_count'] + 1 and after['routines'] == before['routines']
+    # 루틴 분석 결과의 버튼은 그대로
+    routine = guest_client.post('/api/analysis/routine', json={'routine_type': 'main'}).json()
+    assert '내 화장대로</a>' in guest_client.get(f"/analysis/{routine['analysis_id']}").text
+
+
+def test_replace_requires_two_products(guest_client, db_session):
+    seed(db_session)
+    guest_client.post('/api/vanity', json={'product_id': 1, 'routine_types': ['main']})
+    page = guest_client.get('/replace?routine_type=main&category=toner', follow_redirects=False)
+    assert page.status_code == 200
+    assert '제품 1개를 더 추가해 주세요.' not in page.text
+    assert 'value="main"  disabled' in page.text
+    assert 'replace-step replace-products' not in page.text
+    for url, payload in [('/api/analysis/replace', {'json': {'routine_type': 'main', 'category': 'toner', 'new_product_id': 4}}),
+                         ('/analysis/replace', {'data': {'routine_type': 'main', 'category': 'toner', 'new_product_id': 4}})]:
+        assert guest_client.post(url, **payload).status_code == 422
+    with db_session() as db:
+        assert db.execute(text('SELECT count(*) FROM analysis_run')).scalar_one() == 0
+
+
+def test_replace_search_detail_keeps_replacement_flow(guest_client, db_session):
+    seed(db_session)
+    html = guest_client.get('/products/4', params={
+        'back_url': '/search?purpose=replace&routine_type=main&category=toner',
+    }).text
+    assert '이 제품 넣어 점검하기' in html
+    assert '이 제품으로 비교하기' not in html
+    assert 'name="routine_type" value="main"' in html
+    assert 'name="category" value="toner"' in html
+    assert 'name="new_product_id" value="4"' in html
+    assert 'beauty_archive_search_url' not in html
+
+
+def test_pair_comparison_returns_to_replacement_result(guest_client, db_session):
+    from urllib.parse import urlsplit, parse_qs
+    seed(db_session)
+    put_routine(guest_client)
+    result = guest_client.post('/api/analysis/replace', json={
+        'routine_type': 'main', 'category': 'toner', 'new_product_id': 4,
+    }).json()
+    origin = f"/analysis/{result['analysis_id']}"
+    html = guest_client.get(origin).text
+    assert f'name="return_url" value="{origin}"' in html
+    response = guest_client.post('/compare', data={
+        'base_product_id': 1, 'product_ids': 4, 'return_url': origin,
+    }, follow_redirects=False)
+    target = response.headers['location']
+    assert parse_qs(urlsplit(target).query)['return_url'] == [origin]
+    comparison = guest_client.get(target).text
+    assert f'href="{origin}"' in comparison
+
+    # 외부 주소는 복귀 주소로 받지 않아요.
+    response = guest_client.post('/compare', data={
+        'base_product_id': 1, 'product_ids': 4, 'return_url': 'https://example.com',
+    }, follow_redirects=False)
+    assert 'return_url' not in response.headers['location']
+
+
+def test_report_product_labels_follow_routine_order():
+    from backend.features.analysis.pages import _enrich_functional_ingredients
+    report = {
+        'products': [
+            {'product': {'product_id': 1, 'category': 'lotion/cream'}},
+            {'product': {'product_id': 9, 'category': 'toner'}},
+            {'product': {'product_id': 4, 'category': 'ampoule'}},
+        ],
+        'functional_overlap': {'groups': [{'function_name': '미백', 'product_ids': [1, 4, 9]}]},
+    }
+    _enrich_functional_ingredients(report, {})
+    assert report['functional_overlap']['groups'][0]['product_ids'] == [9, 4, 1]

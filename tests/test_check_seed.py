@@ -18,7 +18,7 @@ _spec2.loader.exec_module(build_db)
 
 SOURCES = ("source_id,source_name,source_url,source_type,publication_date,accessed_at,notes\n"
            "1,식약처 API,,mfds_api,,2026-12-08,\n4,올리브영,https://www.oliveyoung.co.kr,retailer_page,,,\n")
-PRODUCTS = ("product_id,goods_no,product_name,brand,category,volume,image_url,ingredients_raw,"
+PRODUCTS = ("product_id,goods_no,product_name,clean_name,brand,category,volume,price,image_url,ingredients_raw,"
             "functional_check_status,functional_checked_at,verification_status,source_id,product_version\n")
 INGREDIENTS = "ingredient_id,standard_name,english_name,aliases,cas_no\n10,정제수,Water,,\n11,향료,,,\n"
 LINKS = "product_id,goods_no,ingredient_order,raw_ingredient_name,ingredient_id,mapping_status\n"
@@ -28,7 +28,7 @@ CLAIMS = ("product_id,functional_category_id,api_efficacy_text,spf,pa,registrati
 
 
 def _product(pid, goods, status="registered", checked="2026-12-08", category="toner", verification="verified"):
-    return f"{pid},{goods},토너 {pid},브랜드A,{category},200ml,,정제수,{status},{checked},{verification},4,2026-12-10\n"
+    return f"{pid},{goods},토너 {pid},토너 {pid},브랜드A,{category},200ml,10000,,정제수,{status},{checked},{verification},4,2026-12-10\n"
 
 
 def _seed(tmp_path, **files) -> Path:
@@ -79,20 +79,20 @@ def test_missing_column_is_error_and_extra_or_reordered_is_warning(tmp_path):
     assert "열 순서가 약속과 달라요" in text
 
     seed2 = _seed(tmp_path / "b", products__csv="product_id,goods_no,product_name\n1,G1,토너\n")
-    assert "첫 줄에 이 열이 없어요: brand, category" in _problems(_check(seed2).errors)
+    assert "첫 줄에 이 열이 없어요: clean_name, brand, category" in _problems(_check(seed2).errors)
 
 
 @pytest.mark.parametrize(
     ("row", "expected"),
     [
-        ("3,G3,토너 3,브랜드A,toner,,,,registered,,,4,\n", "'verification_status'은 꼭 있어야 하는데 비어 있어요"),
-        ("3,G3,토너 3,브랜드A,스킨/토너,,,,registered,,verified,4,\n", "'category'은 정해진 코드만 써요"),
-        ("3,G3,토너 3,브랜드A,toner,,,,registered,2026.12.08,verified,4,\n", "날짜 YYYY-MM-DD"),
-        ("3,G3,토너 3,브랜드A,toner,,www.x.com,,registered,,verified,4,\n", "http:// 또는 https://"),
-        ("3,G3,토너 3,브랜드A,toner,NULL,,,registered,,verified,4,\n", "'volume'에 'NULL'가 있어요"),
-        ("A3,G3,토너 3,브랜드A,toner,,,,registered,,verified,4,\n", "'product_id'은 숫자(정수)여야 해요"),
-        ("3,G3,토너 3,브랜드A,toner,,,,registered,,verified,9,\n", "'source_id' 번호가 sources.csv에 없어요"),
-        ("3,G1,토너 3,브랜드A,toner,,,,registered,,verified,4,\n", "같은 goods_no가 두 번 있어요"),
+        ("3,G3,토너 3,토너 3,브랜드A,toner,200ml,10000,,,registered,,,4,\n", "'verification_status'은 꼭 있어야 하는데 비어 있어요"),
+        ("3,G3,토너 3,토너 3,브랜드A,스킨/토너,200ml,10000,,,registered,,verified,4,\n", "'category'은 정해진 코드만 써요"),
+        ("3,G3,토너 3,토너 3,브랜드A,toner,200ml,10000,,,registered,2026.12.08,verified,4,\n", "날짜 YYYY-MM-DD"),
+        ("3,G3,토너 3,토너 3,브랜드A,toner,200ml,10000,www.x.com,,registered,,verified,4,\n", "http:// 또는 https://"),
+        ("3,G3,토너 3,토너 3,브랜드A,toner,NULL,10000,,,registered,,verified,4,\n", "'volume'에 'NULL'가 있어요"),
+        ("A3,G3,토너 3,토너 3,브랜드A,toner,200ml,10000,,,registered,,verified,4,\n", "'product_id'은 숫자(정수)여야 해요"),
+        ("3,G3,토너 3,토너 3,브랜드A,toner,200ml,10000,,,registered,,verified,9,\n", "'source_id' 번호가 sources.csv에 없어요"),
+        ("3,G1,토너 3,토너 3,브랜드A,toner,200ml,10000,,,registered,,verified,4,\n", "같은 goods_no가 두 번 있어요"),
     ],
 )
 def test_product_value_errors_name_the_line(tmp_path, row, expected):
@@ -134,7 +134,7 @@ def test_claims_rules_and_taxonomy_warning(tmp_path):
 
 
 def test_report_text_shows_few_lines_and_counts_rest(tmp_path):
-    rows = "".join(f"{i},G{i},토너,브랜드A,toner,,,,registered,,,4,\n" for i in range(1, 11))
+    rows = "".join(f"{i},G{i},토너,토너,브랜드A,toner,200ml,10000,,,registered,,,4,\n" for i in range(1, 11))
     report = _check(_seed(tmp_path, products__csv=PRODUCTS + rows, functional_claims__csv=CLAIMS,
                           product_ingredients__csv=LINKS))
     text = report.text()
@@ -237,3 +237,9 @@ def test_oil_rules(tmp_path):
     assert "ingredient_oil_types.csv의 같은 성분과 달라요" in text   # 10번은 oil인데 silicone
     assert "전성분(product_ingredients.csv)에 이 성분이" in text      # 2번 제품 전성분엔 정제수가 없음
     assert "wax" in text                                            # 정해진 코드가 아님
+
+
+def test_clean_name_is_required(tmp_path):
+    row = _product(1, 'G1').replace('토너 1,토너 1,', '토너 1,,')
+    report = _check(_seed(tmp_path, products__csv=PRODUCTS + row))
+    assert "'clean_name'은 꼭 있어야 하는데 비어 있어요" in _problems(report.errors)

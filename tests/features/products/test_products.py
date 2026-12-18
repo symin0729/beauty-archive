@@ -1,9 +1,12 @@
 """카드 4 제품 검색: 4-1·4-2 JSON API, /search 화면 주소 (API 명세서 3-3·4-1·4-2·5장)."""
 
+from pathlib import Path
+
 import pytest
 from sqlalchemy import text
 
 from backend.features.products.ingredient_text import split_ingredients, strip_marks
+from backend.features.products.service import functional_ingredient_names
 
 
 @pytest.fixture
@@ -31,7 +34,7 @@ def products(db_session):
         db.execute(text(
             "INSERT INTO functional_cosmetics_claim (product_id, functional_category_id, api_efficacy_text, registration_status, "
             "active_ingredient, is_estimated, source_id, mapping_status, verification_status, taxonomy_version) VALUES "
-            "(8, 'FT02', '주름 개선', NULL, '아데노신|나이아신아마이드', 1, 1, 'mapped', 'not_reviewed', '1.0')"
+            "(8, 'FT02', '주름 개선', NULL, '아데노신|나이아신아마이드', 1, 1, 'mapped', 'verified', '1.0')"
         ))
         db.execute(text("INSERT INTO allergen (allergen_id, allergen_name, match_names, source_id) VALUES (17, '리날룰', '리날룰', 3)"))
         db.execute(text("INSERT INTO product_allergen (product_id, allergen_id, raw_ingredient_name) VALUES (8, 17, '리날룰(0.01%)')"))
@@ -60,7 +63,7 @@ def test_search_by_brand_or_name(client, products):
     body = client.get("/api/products", params={"q": "라운드랩"}).json()
     assert body["total"] == 2 and body["page"] == 1 and body["size"] == 20
     assert {i["product_id"] for i in body["items"]} == {8, 15}
-    assert set(body["items"][0]) == {"product_id", "product_name", "brand", "category", "volume", "image_url", "verification_status"}
+    assert set(body["items"][0]) == {"product_id", "product_name", "clean_name", "brand", "category", "volume", "price", "image_url", "verification_status"}
     assert client.get("/api/products", params={"q": "토너"}).json()["total"] == 2
 
 
@@ -201,7 +204,8 @@ def test_general_tags_verified_only(client, products, db_session):
         ))
         db.execute(text(
             "INSERT INTO ingredient_function (ingredient_id, function_id, evidence_summary, source_id, verification_status) VALUES "
-            "(6, 'GT01', '근거', 8, 'verified'), (12, 'GT01', '근거', 8, 'verified'), (12, 'GT02', '근거', 8, 'verified'), "
+            "(6, 'GT01', '히알루론산 근거', 8, 'verified'), (12, 'GT01', '판테놀 보습 근거', 8, 'verified'), "
+            "(12, 'GT02', '판테놀 장벽 근거', 8, 'verified'), "
             "(40, 'GT03', '[근거 약함] 근거', 8, 'rejected')"
         ))
         db.execute(text(
@@ -211,14 +215,19 @@ def test_general_tags_verified_only(client, products, db_session):
         ))
         db.commit()
     assert client.get("/api/products/15").json()["general_tags"] == [
-        {"function_id": "GT01", "function_name": "보습", "ingredient_names": ["판테놀", "소듐하이알루로네이트(1%)"]},
-        {"function_id": "GT02", "function_name": "피부장벽", "ingredient_names": ["판테놀"]},
-    ]  # GT03 진정은 rejected라 안 보임
+        {"function_id": "GT01", "function_name": "보습", "ingredient_names": ["판테놀", "소듐하이알루로네이트(1%)"],
+         "evidences": [
+             {"raw_ingredient_name": "판테놀", "evidence_summary": "판테놀 보습 근거"},
+             {"raw_ingredient_name": "소듐하이알루로네이트(1%)", "evidence_summary": "히알루론산 근거"},
+         ]},
+        {"function_id": "GT02", "function_name": "피부장벽", "ingredient_names": ["판테놀"],
+         "evidences": [{"raw_ingredient_name": "판테놀", "evidence_summary": "판테놀 장벽 근거"}]},
+    ]  # GT03 진정은 rejected라 근거도 안 보임 (v3.4: 태그마다 같은 성분이라도 그 태그의 근거)
     assert client.get("/api/products/310").json()["general_tags"] is None  # 전성분 없음
 
 
 def test_functional_ingredient_flag(client, products, db_session):
-    """비교 표 🟣: 기능성 고시 성분 11개(표준 이름)면 true, 그 밖·미연결은 false."""
+    """비교 표 🟣: 식약처 기능성 데이터 주성분 칸에 나온 성분(표준 이름)이면 true, 그 밖·미연결은 false."""
     with db_session() as db:
         db.execute(text("INSERT INTO ingredient (ingredient_id, standard_name) VALUES (7, '나이아신아마이드')"))
         db.execute(text(
@@ -228,6 +237,26 @@ def test_functional_ingredient_flag(client, products, db_session):
         db.commit()
     flags = {i["raw_ingredient_name"]: i["is_functional_ingredient"] for i in client.get("/api/products/8").json()["ingredients"]}
     assert flags == {"정제수": False, "1,2-헥산다이올": False, "리날룰(0.01%)": False, "향료": False, "나이아신아마이드(5%)": True}
+
+
+def test_functional_ingredient_names_from_data(products, db_session):
+    """12-14: 기능성 고시 성분 목록은 주성분 칸에서 만든다. 띄어쓰기 무시, 다른 표기(식약처 표기는 사전 aliases, 12-15 M-22), 취소(rejected) 줄은 뺌."""
+    with db_session() as db:
+        db.execute(text(
+            "INSERT INTO ingredient (ingredient_id, standard_name, aliases) VALUES "
+            "(134, '디에칠아미노하이드록시벤조일헥실벤조에이트', NULL), (121, '3-O-에틸아스코빅애씨드', '3-O-에칠아스코베이트'), "
+            "(50, '에칠헥실트리아존', NULL), (51, '옥토크릴렌', NULL), (52, '호모살레이트', '호모살리실레이트')"
+        ))
+        db.execute(text(
+            "INSERT INTO functional_cosmetics_claim (product_id, functional_category_id, api_efficacy_text, active_ingredient, "
+            "is_estimated, source_id, mapping_status, verification_status, taxonomy_version) VALUES "
+            "(15, 'FT03', '자외선 차단', '디에칠아미노하이드록시벤조일헥실 벤조에이트|3-O-에칠아스코베이트|호모살리실레이트', 0, 1, 'mapped', 'verified', '1.0'), "
+            "(500, 'FT03', '자외선 차단', '옥토크릴렌', 0, 1, 'mapped', 'rejected', '1.0')"
+        ))
+        db.commit()
+        names = functional_ingredient_names(db)
+    # 아데노신·나이아신아마이드(제품 8 주성분)는 이 가짜 성분 사전에 없어서 빠짐. 에칠헥실트리아존은 주성분 칸에 없어서 빠짐
+    assert names == {"디에칠아미노하이드록시벤조일헥실벤조에이트", "3-O-에틸아스코빅애씨드", "호모살레이트"}
 
 
 def test_unknown_product(client, products):
@@ -244,6 +273,17 @@ def test_in_vanity(guest_client, db_session, products):
 
 
 # ── /search 화면 주소 ─────────────────────────────────────
+
+
+def test_search_result_images_fill_square_cards():
+    css = Path("frontend/assets/css/app.css").read_text(encoding="utf-8")
+
+    assert "aspect-ratio: 1 / 1;" in css
+    assert "object-fit: cover;" in css
+    assert "padding: 0;" in css
+    assert "border: none;" in css
+    assert "min-height: 2.7em;" in css
+    assert ".grid-card-action" in css
 
 
 def test_search_page_needs_user(client, products):
@@ -304,7 +344,7 @@ def test_search_page_compare_flow(guest_client, products, seen):
     assert ctx["compare_ready"] is True and ctx["can_add"] is True
     assert 8 not in ctx["action_urls"] and 15 not in ctx["action_urls"]  # 이미 담은 제품은 버튼 없음
     assert ctx["action_urls"] == {}  # 검색어가 없어도 비교 선택은 남고 전체 제품은 나열하지 않음
-    assert ctx["remove_urls"] == {8: "/search?purpose=compare&product_ids=15", 15: "/search?purpose=compare&base_product_id=8"}
+    assert ctx["remove_urls"] == {8: "/search?purpose=compare&base_product_id=15", 15: "/search?purpose=compare&base_product_id=8"}
 
 
 def test_search_page_compare_full(guest_client, products, seen):
@@ -341,8 +381,16 @@ def test_home_page(guest_client, db_session, products, seen):
 
 
 def test_home_page_renders(guest_client, products):
+    # 홈 화면은 기획 08번에 따라 3개 핵심 카드(제품 비교, 루틴/등록, 다이어리) 허브로 변경됨
     html = guest_client.get("/home").text
-    assert "독도 토너" in html and 'href="/products/8"' in html
+    assert "사기 전에" in html
+    assert "내 제품과 비교해 보세요" in html
+    assert 'href="/analysis#compare"' in html
+    assert "오늘의 다이어리" in html
+
+    # 기존 제품 둘러보기 및 성분 아카이브는 탐색 탭(/explore 또는 /search?purpose=explore)으로 분리 이관됨
+    explore_html = guest_client.get("/explore").text
+    assert "성분 아카이브" in explore_html and "제품 둘러보기" in explore_html
 
 
 def test_product_detail_page(guest_client, products, seen):
@@ -356,6 +404,42 @@ def test_product_detail_page(guest_client, products, seen):
 def test_product_detail_page_renders(guest_client, products):
     html = guest_client.get("/products/8").text
     assert "독도 토너" in html and "리날룰" in html
+
+
+def test_product_detail_not_registered_and_empty_allergen(guest_client, products):
+    html = guest_client.get("/products/15").text
+    assert "자작나무 수분 크림" in html
+    assert "보고·심사 내역 없음 (2026-12-08 기준)" in html
+    assert "전성분 표기상 식약처 고시 알레르기 유발 성분이 확인되지 않았어요" in html
+    assert "검토된 원료적 효능 성분이 없어요." in html
+    assert "pill-track-b" not in html
+    assert "track-b-chips" not in html
+
+
+def test_product_detail_null_ingredients(guest_client, products):
+    html = guest_client.get("/products/310").text
+    assert "어성초 토너" in html
+    assert "전성분 정보가 없어 확인할 수 없어요." in html
+    assert "pill-track-b" not in html
+    assert "track-b-chips" not in html
+
+
+def test_product_detail_with_track_b_general_tags(guest_client, db_session, products):
+    with db_session() as db:
+        db.execute(text("INSERT OR IGNORE INTO function (function_id, function_name, taxonomy_version) VALUES ('GT01', '보습', '1.0'), ('GT03', '진정', '1.0')"))
+        db.execute(text("INSERT OR REPLACE INTO ingredient_function (ingredient_id, function_id, evidence_summary, source_id, verification_status, reviewed_at) VALUES (1, 'GT01', '보습 근거', 1, 'verified', '2026-12-13'), (2, 'GT03', '진정 근거', 1, 'verified', '2026-12-13')"))
+        db.execute(text("INSERT INTO product_general_tag (product_id, function_id, ingredient_id, raw_ingredient_name) VALUES (8, 'GT01', 1, '정제수'), (8, 'GT03', 2, '1,2-헥산다이올')"))
+        db.commit()
+
+    html = guest_client.get("/products/8").text
+    assert "독도 토너" in html
+    assert "문헌 근거" in html
+    assert "track-b-chip" in html
+    assert "보습" in html
+    assert "진정" in html
+    assert "정제수" in html
+    assert "1,2-헥산다이올" in html
+    assert "보습 관련 연구가 있는 성분" in html
 
 
 def test_product_detail_unknown_is_404(guest_client, products):
@@ -377,3 +461,71 @@ def test_search_page_explore(guest_client, db_session, products, seen):
     assert ctx["purpose"] == "explore"  # compare로 바뀌지 않음
     assert ctx["vanity_product_ids"] == [8]
     assert "action_urls" not in ctx
+
+
+def test_clean_name_is_shared_by_search_and_detail(client, products, db_session):
+    """판촉 원문과 순수 상품명이 각각 검색·상세에 전달된다."""
+    with db_session() as db:
+        db.execute(text("UPDATE product SET product_name = '[기획] 독도 토너 200ml', clean_name = '독도 토너' WHERE product_id = 8"))
+        db.commit()
+    item = client.get('/api/products', params={'q': '독도'}).json()['items'][0]
+    detail = client.get('/api/products/8').json()['product']
+    assert item['product_name'] == detail['product_name'] == '[기획] 독도 토너 200ml'
+    assert item['clean_name'] == detail['clean_name'] == '독도 토너'
+
+
+def test_old_product_summary_without_clean_name():
+    """이전 분석·비교 기록은 새 필드 없이도 열 수 있다."""
+    from backend.features.products.schemas import ProductSummary
+
+    summary = ProductSummary(product_id=1, product_name='예전 토너', brand='테스트',
+                             category='toner', volume=None, image_url=None, verification_status=None)
+    assert summary.clean_name is None
+
+
+def test_detail_compare_preserves_selection(guest_client, products, seen):
+    from urllib.parse import parse_qs, urlsplit
+
+    for selected, product_id, expected in [
+        ('base_product_id=8', 15, [8, 15]),
+        ('base_product_id=8&product_ids=15', 310, [8, 15, 310]),
+        ('base_product_id=8&product_ids=15', 15, [8, 15]),
+        ('base_product_id=8&product_ids=15&product_ids=310', 500, [8, 15, 310]),
+    ]:
+        response = guest_client.get(f'/products/{product_id}', params={
+            'back_url': '/search?purpose=compare&from=compare-builder&q=크림&' + selected,
+        })
+        assert response.status_code == 200
+        query = parse_qs(urlsplit(seen['context']['compare_url']).query)
+        assert query['base_product_id'] == [str(expected[0])]
+        assert query.get('product_ids', []) == list(map(str, expected[1:]))
+        assert query['from'] == ['compare-builder']
+        assert query['q'] == ['크림']
+
+
+def test_detail_compare_starts_from_explore(guest_client, products, seen):
+    guest_client.get('/products/15', params={'back_url': '/search?purpose=explore'})
+    assert seen['context']['compare_url'] == '/search?purpose=compare&base_product_id=15'
+
+
+def test_compare_remove_only_selected_product(guest_client, products, seen):
+    for removed, expected in [(8, [15, 310]), (15, [8, 310]), (310, [8, 15])]:
+        guest_client.get('/search', params=[('purpose', 'compare'), ('from', 'compare-builder'),
+            ('q', '크림'), ('base_product_id', 8), ('product_ids', 15), ('product_ids', 310)])
+        remove_url = seen['context']['remove_urls'][removed]
+        assert guest_client.get(remove_url).status_code == 200
+        ctx = seen['context']
+        assert [ctx['base_product']['product_id']] + [p['product_id'] for p in ctx['compare_products']] == expected
+        assert ctx['compare_ready'] is True
+        assert ctx['q'] == '크림'
+
+    # 두 개에서 하나, 마지막 한 개에서 빈 선택까지 차례로 제거해요.
+    first = seen['context']['base_product']['product_id']
+    guest_client.get(seen['context']['remove_urls'][first])
+    ctx = seen['context']
+    assert ctx['base_product']['product_id'] == 15
+    assert ctx['compare_products'] == []
+    assert ctx['compare_ready'] is False
+    guest_client.get(ctx['remove_urls'][15])
+    assert seen['context']['base_product'] is None
+    assert seen['context']['compare_products'] == []

@@ -37,7 +37,7 @@ def test_api_error_shape():
     client = TestClient(_test_app())
     res = client.get("/api/sample/1")
     assert res.status_code == 404
-    assert res.json() == {"error": {"code": "PRODUCT_NOT_FOUND", "message": "등록되지 않은 제품입니다."}}
+    assert res.json() == {"error": {"code": "PRODUCT_NOT_FOUND", "message": "등록되지 않은 제품이에요."}}
 
 
 def test_validation_error_becomes_invalid_request():

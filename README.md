@@ -9,12 +9,12 @@
 
 ## 처음 한 번: 설치
 
-**Python 3.11**이 필요합니다 (팀 전원 통일). 저장소 폴더에서 아래를 순서대로 실행합니다.
+**Python 3.12**이 필요합니다 (팀 전원 통일). 저장소 폴더에서 아래를 순서대로 실행합니다.
 
 ### Mac
 
 ```bash
-python3.11 -m venv .venv
+python3.12 -m venv .venv
 ```
 ```bash
 source .venv/bin/activate
@@ -26,7 +26,7 @@ pip install -r requirements.txt
 ### Windows
 
 ```bash
-py -3.11 -m venv .venv
+py -3.12 -m venv .venv
 ```
 ```bash
 .venv\Scripts\activate
@@ -130,7 +130,7 @@ pytest
 beauty-archive/
 ├─ README.md               설치·서버 켜기·테스트 방법 (이 파일)
 ├─ CLAUDE.md / AGENTS.md   AI 작업 규칙 ("시작" 안내)
-├─ requirements.txt        패키지 목록 (Python 3.11, 버전 전부 고정)
+├─ requirements.txt        패키지 목록 (Python 3.12, 버전 전부 고정)
 ├─ pytest.ini              테스트 설정
 ├─ .gitignore              .env, .venv, *.db 제외
 ├─ .env.example            환경변수 이름만 (실제 값은 .env에)
@@ -206,3 +206,17 @@ beauty-archive/
 | 2026-12-14 | 기능 폴더 표에 `ingredients`(Should S9 성분 조회) 추가 | M |
 | 2026-12-13 | 기능 폴더 표: `functional`(빈 폴더 삭제, 기능은 products·analysis)·`evidence`(Should, 아직 없음)를 실제 상태로 | M |
 | 2026-12-11 | 모바일·PC 반응형, 카테고리 내장 즉시 검색·상품 드롭다운, 제품 추가/루틴 관리 분리와 문서 안내 반영 | M 대행(H 담당 업무) |
+
+## Supabase·Vercel 배포 준비 (2026-12-18)
+
+팀 Python 기준은 **3.12**예요. 기존 3.11 `.venv`는 자동 변경되지 않아요. 삭제하지 말고 별도 폴더에 새 환경을 준비해요.
+
+```bash
+python3.12 -m venv .venv312
+source .venv312/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest -q
+```
+
+Windows는 `py -3.12 -m venv .venv312`, 활성화는 `.venv312\Scripts\Activate.ps1`을 사용해요.
+Supabase에는 SQLite용 `build_db.py`를 실행하지 않아요. [배포 안내서](docs/04_vercel-supabase-guide.md) 3·7장의 전용 도구를 사용해요. 실제 DB 연결과 Vercel 배포 검증은 별도로 필요해요.

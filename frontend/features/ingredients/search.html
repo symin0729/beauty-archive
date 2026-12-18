@@ -1,0 +1,356 @@
+{# S-09 성분 아카이브 목록/검색 화면 #}
+{% extends "base.html" %}
+{% import "common/_macros.html" as ui %}
+
+{% set show_header = true %}
+{% set show_bottom_tab = true %}
+{% set active_tab = 'home' %}
+{% set back_url = '/home' %}
+
+{% block title %}성분 아카이브 — Beauty Archive{% endblock %}
+{% block page_title %}성분 아카이브{% endblock %}
+
+{% block content %}
+<div class="ingredient-archive-container">
+  {# 1. 검색 폼 #}
+  <section class="ingredient-search-section" aria-label="성분 검색">
+    <form method="get" action="/ingredients" class="ingredient-search-form" id="ingredient-search-form" autocomplete="off">
+      <input type="hidden" name="category" id="search-category" value="{{ category|default('all', true) }}">
+      <div class="ingredient-search-box integrated-search-field">
+        <span class="search-leading-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20">
+            <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2" fill="none"/>
+            <path d="m16 16 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <input 
+          type="search" 
+          name="q" 
+          id="ingredient-search-input" 
+          class="ingredient-search-input" 
+          placeholder="성분명, 영문명 또는 다른 이름으로 검색해 보세요." 
+          value="{{ q or '' }}" 
+          autocomplete="off"
+          aria-label="성분 검색어 입력"
+        >
+        <button 
+          type="button" 
+          id="btn-search-clear" 
+          class="ingredient-search-clear {% if not q %}hidden{% endif %}" 
+          aria-label="검색어 지우기"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18">
+            <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </form>
+  </section>
+
+  {# 2. 분류 칩 필터 바 #}
+  <section class="ingredient-filter-section" aria-label="성분 분류 필터">
+    <div class="ingredient-chip-bar" role="tablist" aria-label="분류 선택">
+      <a 
+        href="/ingredients?category=all{% if q %}&q={{ q|urlencode }}{% endif %}" 
+        class="ingredient-chip {% if not category or category == 'all' %}active{% endif %}" 
+        role="tab" 
+        aria-selected="{% if not category or category == 'all' %}true{% else %}false{% endif %}"
+        data-category="all"
+      >
+        전체
+      </a>
+      <a 
+        href="/ingredients?category=functional{% if q %}&q={{ q|urlencode }}{% endif %}" 
+        class="ingredient-chip {% if category == 'functional' %}active{% endif %}" 
+        role="tab" 
+        aria-selected="{% if category == 'functional' %}true{% else %}false{% endif %}"
+        data-category="functional"
+      >
+        기능성 고시
+      </a>
+      <a 
+        href="/ingredients?category=allergen{% if q %}&q={{ q|urlencode }}{% endif %}" 
+        class="ingredient-chip {% if category == 'allergen' %}active{% endif %}" 
+        role="tab" 
+        aria-selected="{% if category == 'allergen' %}true{% else %}false{% endif %}"
+        data-category="allergen"
+      >
+        알레르기 고시
+      </a>
+      <a 
+        href="/ingredients?category=oil{% if q %}&q={{ q|urlencode }}{% endif %}" 
+        class="ingredient-chip {% if category == 'oil' %}active{% endif %}" 
+        role="tab" 
+        aria-selected="{% if category == 'oil' %}true{% else %}false{% endif %}"
+        data-category="oil"
+      >
+        오일류
+      </a>
+    </div>
+  </section>
+
+  {# 3. 상태 분기 및 목록 #}
+  {% set current_items = items if items else (initial_items if initial_items is defined and initial_items else []) %}
+  
+  {# A. 검색어 입력 전 초기 상태 안내 카드 (검색어가 없고 전체 탭일 때 노출) #}
+  {% if not q and (not category or category == 'all') %}
+  <section class="card ingredient-intro-guide-card" aria-label="기본 안내">
+    <div class="guide-badge-row">
+      <span class="guide-state-badge">검색어 입력 전 기본 상태</span>
+    </div>
+    <h2 class="guide-title">등록된 성분 목록을 둘러보세요.</h2>
+    <p class="guide-desc">
+      표준 성분명, 영문명 또는 연결된 다른 이름으로 검색할 수 있으며, 분류 칩으로 범위를 좁힐 수 있어요.
+    </p>
+    <p class="guide-notice">
+      ※ 동일 성분의 다른 이름은 표준 성분 카드 1개로 표시돼요.
+    </p>
+  </section>
+  {% endif %}
+
+  {# B. 검색 결과 없음 상태 #}
+  {% if q and current_items|length == 0 %}
+  <section class="card ingredient-empty-state" aria-label="검색 결과 없음">
+    <div class="empty-icon-wrap" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="32" height="32">
+        <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2" fill="none"/>
+        <path d="m16 16 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h2 class="empty-state-title">검색 결과가 없어요.</h2>
+    <p class="empty-state-desc">다른 성분명, 영문명 또는 다른 이름으로 검색해 보세요.</p>
+    <a href="/ingredients?category={{ category|default('all', true) }}" class="btn btn-outline empty-action-btn">검색어 초기화</a>
+  </section>
+
+  {# C. 전체 등록 성분이 아예 없는 상태 (DB 0건) #}
+  {% elif not q and current_items|length == 0 and total == 0 %}
+  <section class="card ingredient-empty-state" aria-label="등록 성분 없음">
+    <div class="empty-icon-wrap" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="32" height="32">
+        <rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" stroke-width="2" fill="none"/>
+        <line x1="8" y1="8" x2="16" y2="8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <line x1="8" y1="12" x2="16" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <line x1="8" y1="16" x2="13" y2="16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h2 class="empty-state-title">아직 등록된 성분 정보가 없어요.</h2>
+    <p class="empty-state-desc">성분 데이터가 업데이트되면 이곳에서 확인할 수 있어요.</p>
+    <a href="/home" class="btn btn-outline empty-action-btn">홈으로 돌아가기</a>
+  </section>
+
+  {# D. 성분 카드 목록 표시 상태 #}
+  {% else %}
+  <section class="ingredient-list-section" aria-label="성분 목록">
+    <div class="ingredient-list-header">
+      <div style="display: flex; align-items: baseline; gap: 6px;">
+        <h2 class="list-title">
+          {% if q %}
+            '{{ q }}' 검색 결과
+          {% elif category == 'functional' %}
+            기능성 고시 성분
+          {% elif category == 'allergen' %}
+            알레르기 고시 성분
+          {% elif category == 'oil' %}
+            오일류 성분
+          {% else %}
+            전체 성분
+          {% endif %}
+        </h2>
+        <span class="ingredient-results-count" style="font-size: 13px; font-weight: 600; color: #2563EB;">{{ total if total is defined else current_items|length }}개</span>
+      </div>
+      <span class="list-subtitle">예시 목록 · 이명 통합</span>
+    </div>
+
+    <div class="ingredient-card-list" id="ingredient-card-list">
+      {% for item in current_items %}
+      <a href="/ingredients/{{ item.ingredient_id }}" class="card ingredient-card-item" aria-label="{{ item.standard_name }} 상세 정보 보기">
+        <div class="ingredient-card-body">
+          <div class="ingredient-name-row">
+            <strong class="ingredient-standard-name">{{ item.standard_name }}</strong>
+            {% if item.english_name %}
+            <span class="ingredient-english-name">{{ item.english_name }}</span>
+            {% endif %}
+          </div>
+          
+          <div class="ingredient-badges-row">
+            {% if item.is_functional_ingredient %}
+            <span class="badge badge-functional">기능성 고시</span>
+            {% endif %}
+            {% if item.allergen_name %}
+            <span class="badge badge-allergen">알레르기 고시</span>
+            {% endif %}
+            {% if item.oil_type %}
+            <span class="badge badge-oil">오일류</span>
+            {% endif %}
+          </div>
+
+          <div class="ingredient-count-row">
+            <span class="ingredient-product-count">{{ item.product_count }}개 등록 제품에 함유</span>
+          </div>
+        </div>
+
+        <div class="ingredient-card-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20">
+            <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+
+    {# 더 보기 버튼 #}
+    {% if has_more and next_page_url %}
+    <div class="ingredient-more-wrap" id="ingredient-more-wrap">
+      <button 
+        type="button" 
+        class="btn btn-block ingredient-more-btn" 
+        id="btn-ingredient-more"
+        data-next-url="{{ next_page_url }}"
+      >
+        <span class="btn-more-text">성분 더 보기</span>
+        <span class="spinner-sm hidden" aria-hidden="true"></span>
+      </button>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {# 4. 화면 하단 캡션 #}
+  <footer class="ingredient-archive-footer">
+    <p class="ingredient-caption-notice">
+      본 화면의 성분명, 분류 및 등록 제품 수는 실제 데이터 연동 시 갱신돼요.
+    </p>
+  </footer>
+</div>
+
+<script>
+  (function() {
+    const searchInput = document.getElementById('ingredient-search-input');
+    const clearBtn = document.getElementById('btn-search-clear');
+    const searchForm = document.getElementById('ingredient-search-form');
+    const moreBtn = document.getElementById('btn-ingredient-more');
+    const cardList = document.getElementById('ingredient-card-list');
+    const moreWrap = document.getElementById('ingredient-more-wrap');
+
+    // 검색어 지우기 버튼 제어
+    if (searchInput && clearBtn) {
+      searchInput.addEventListener('input', function() {
+        if (this.value.trim().length > 0) {
+          clearBtn.classList.remove('hidden');
+        } else {
+          clearBtn.classList.add('hidden');
+        }
+      });
+
+      clearBtn.addEventListener('click', function() {
+        searchInput.value = '';
+        clearBtn.classList.add('hidden');
+        const cat = document.getElementById('search-category')?.value || 'all';
+        location.href = '/ingredients?category=' + encodeURIComponent(cat);
+      });
+    }
+
+    // 더 보기 버튼 비동기 로드
+    if (moreBtn && cardList) {
+      let isLoading = false;
+
+      moreBtn.addEventListener('click', async function() {
+        if (isLoading) return;
+        const nextUrl = moreBtn.getAttribute('data-next-url');
+        if (!nextUrl) return;
+
+        isLoading = true;
+        const textSpan = moreBtn.querySelector('.btn-more-text');
+        const spinner = moreBtn.querySelector('.spinner-sm');
+        if (textSpan) textSpan.textContent = '불러오는 중...';
+        if (spinner) spinner.classList.remove('hidden');
+        moreBtn.disabled = true;
+
+        try {
+          // JSON API 또는 페이지 HTML 요청
+          // nextUrl은 /ingredients?category=...&page=... 형태
+          // API endpoint: /api/ingredients?category=...&page=...
+          const urlObj = new URL(nextUrl, window.location.origin);
+          const q = urlObj.searchParams.get('q') || '';
+          const category = urlObj.searchParams.get('category') || '';
+          const page = urlObj.searchParams.get('page') || '2';
+
+          const apiParams = new URLSearchParams();
+          if (q) apiParams.set('q', q);
+          if (category && category !== 'all') apiParams.set('category', category);
+          apiParams.set('page', page);
+
+          const res = await fetch('/api/ingredients?' + apiParams.toString());
+          if (!res.ok) throw new Error('성분 목록을 불러오지 못했습니다.');
+          const data = await res.json();
+
+          if (data.items && data.items.length > 0) {
+            const fragment = document.createDocumentFragment();
+            data.items.forEach(item => {
+              const a = document.createElement('a');
+              a.href = '/ingredients/' + item.ingredient_id;
+              a.className = 'card ingredient-card-item';
+              a.setAttribute('aria-label', item.standard_name + ' 상세 정보 보기');
+
+              let badgesHtml = '';
+              if (item.is_functional_ingredient) {
+                badgesHtml += '<span class="badge badge-functional">기능성 고시</span> ';
+              }
+              if (item.allergen_name) {
+                badgesHtml += '<span class="badge badge-allergen">알레르기 고시</span> ';
+              }
+              if (item.oil_type) {
+                badgesHtml += '<span class="badge badge-oil">오일류</span> ';
+              }
+
+              const engHtml = item.english_name ? `<span class="ingredient-english-name">${item.english_name}</span>` : '';
+
+              a.innerHTML = `
+                <div class="ingredient-card-body">
+                  <div class="ingredient-name-row">
+                    <strong class="ingredient-standard-name">${item.standard_name}</strong>
+                    ${engHtml}
+                  </div>
+                  <div class="ingredient-badges-row">
+                    ${badgesHtml}
+                  </div>
+                  <div class="ingredient-count-row">
+                    <span class="ingredient-product-count">${item.product_count}개 등록 제품에 함유</span>
+                  </div>
+                </div>
+                <div class="ingredient-card-arrow" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20">
+                    <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                  </svg>
+                </div>
+              `;
+              fragment.appendChild(a);
+            });
+            cardList.appendChild(fragment);
+
+            const nextPage = parseInt(page, 10) + 1;
+            const hasMore = nextPage * data.size <= data.total + data.size - 1 && data.items.length >= data.size;
+            if (hasMore) {
+              urlObj.searchParams.set('page', nextPage);
+              moreBtn.setAttribute('data-next-url', urlObj.pathname + '?' + urlObj.searchParams.toString());
+              if (textSpan) textSpan.textContent = '성분 더 보기';
+              moreBtn.disabled = false;
+            } else {
+              if (moreWrap) moreWrap.remove();
+            }
+          } else {
+            if (moreWrap) moreWrap.remove();
+          }
+        } catch (err) {
+          console.error(err);
+          if (textSpan) textSpan.textContent = '다시 시도';
+          moreBtn.disabled = false;
+        } finally {
+          isLoading = false;
+          if (spinner) spinner.classList.add('hidden');
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}

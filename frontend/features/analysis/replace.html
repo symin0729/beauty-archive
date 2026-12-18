@@ -1,80 +1,88 @@
-{# S-02-1 교체할 제품 고르기 (화면설계서 8-11, Must M10) #}
+{# S-02-1 다른 제품 넣어보기 (화면설계서 8-11, Must M10) #}
 {% extends "base.html" %}
 {% import "common/_macros.html" as ui %}
 {% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'analysis' %}
 {% set back_url = '/analysis' %}
 
-{% block title %}교체할 제품 고르기 — Beauty Archive{% endblock %}
-{% block page_title %}교체할 제품 고르기{% endblock %}
+{% block title %}다른 제품 넣어보기 — Beauty Archive{% endblock %}
+{% block page_title %}다른 제품 넣어보기{% endblock %}
+{% block head %}{% include 'features/analysis/_result_style.html' %}<link rel="stylesheet" href="{{ url_for('static', path='css/replace.css') }}?v=20261217-5">{% endblock %}
 
 {% block content %}
+<div class="ar-result replace-flow">
 {% set total_routine_products = routines|sum(attribute='count') %}
 {% if total_routine_products == 0 %}
 <section class="card empty-state">
   <img src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="" class="empty-state-symbol">
   <p>먼저 루틴에 제품을 넣어 주세요.</p>
-  <span class="muted">루틴에 제품이 등록되어 있어야 교체 분석을 할 수 있어요.</span>
+  <span class="muted">루틴에 제품이 2개 이상 있어야 바꿔 볼 수 있어요.</span>
   <div class="u-mt-16">
     <a class="btn btn-primary" href="/vanity">화장대로 가기</a>
   </div>
 </section>
 {% else %}
-{% set current_rt = routine_type or (routines|selectattr('count', 'gt', 0)|map(attribute='routine_type')|first) %}
+{% set available = routines|selectattr('count', 'ge', 2)|list %}
+{% set current_rt = routine_type if routine_type in available|map(attribute='routine_type')|list else (available[0].routine_type if available else none) %}
 <form method="get" action="/replace" id="replace-form" class="replace-step-form">
+  <section class="replace-flow-intro"><span class="ar-badge">루틴 미리보기</span><h2>어떤 제품 대신 넣어볼까요?</h2><p>루틴과 현재 제품을 고른 뒤, 새 제품을 찾아보세요.<br>실제 화장대와 루틴은 바뀌지 않아요.</p></section>
+
   {# 1. 루틴 고르기 #}
-  <section class="card u-mb-16">
-    <div class="section-heading">
-      <h2>1. 루틴 선택</h2>
-    </div>
-    <div class="radio-group">
+  <fieldset class="replace-step">
+    <legend>1. 루틴 선택</legend>
+    <div class="replace-routines">
       {% for r in routines %}
-      <label class="radio-option {% if r.count == 0 %}is-disabled text-muted{% endif %}" style="display: flex; align-items: center; justify-content: space-between; padding: 12px; border-bottom: 1px solid var(--color-border); cursor: {% if r.count > 0 %}pointer{% else %}not-allowed{% endif %};">
-        <span style="display: flex; align-items: center; gap: 8px;">
-          <input type="radio" name="routine_type" value="{{ r.routine_type }}" {% if r.routine_type == current_rt %}checked{% endif %} {% if r.count == 0 %}disabled{% endif %} onchange="document.querySelectorAll('.routine-steps-group').forEach(el => el.style.display = 'none'); document.getElementById('steps-' + this.value).style.display = 'block';">
-          <strong>{{ ROUTINE_LABELS[r.routine_type] }}</strong>
-        </span>
-        <span class="pill">{{ r.count }}개 등록</span>
+      <label class="replace-routine">
+        <input type="radio" name="routine_type" value="{{ r.routine_type }}" {% if r.routine_type == current_rt %}checked{% endif %} {% if r.count < 2 %}disabled{% endif %}>
+        <span><strong>{{ ROUTINE_LABELS[r.routine_type] }}</strong><small>{% if r.count %}제품 {{ r.count }}개{% else %}제품이 없어요{% endif %}</small></span>
       </label>
       {% endfor %}
     </div>
-  </section>
+    {% if routines|selectattr('count','lt',2)|list %}<p class="replace-help">제품이 2개 이상인 루틴에서 바꿔 볼 수 있어요. <a href="/vanity">루틴 채우기</a></p>{% endif %}
+  </fieldset>
 
-  {# 2. 바꿀 단계 고르기 #}
-  <section class="card u-mb-16">
-    <div class="section-heading">
-      <h2>2. 바꿀 단계 선택 (현재 제품)</h2>
-    </div>
-    {% for r in routines %}
-    <div id="steps-{{ r.routine_type }}" class="routine-steps-group" style="{% if r.routine_type != current_rt %}display: none;{% endif %}">
-      {% if r.count == 0 %}
-        <p class="text-muted" style="padding: 12px;">이 루틴에는 등록된 제품이 없어요.</p>
-      {% else %}
-        <div class="radio-group">
-          {% for step in r.steps %}
-          <label class="radio-option {% if not step.product %}is-disabled text-muted{% endif %}" style="display: flex; align-items: center; justify-content: space-between; padding: 12px; border-bottom: 1px solid var(--color-border); cursor: {% if step.product %}pointer{% else %}not-allowed{% endif %};">
-            <span style="display: flex; align-items: center; gap: 8px;">
-              <input type="radio" name="category" value="{{ step.category }}" {% if not step.product %}disabled{% endif %}>
-              <span class="pill">{{ ui.category_name(step.category) }}</span>
-              {% if step.product %}
-                <span>{{ step.product.product_name }}</span>
-              {% else %}
-                <span class="muted">비어 있음</span>
-              {% endif %}
-            </span>
-            {% if step.product %}
-              <span class="text-muted" style="font-size: 0.85rem;">{{ step.product.brand }}</span>
-            {% endif %}
-          </label>
-          {% endfor %}
-        </div>
-      {% endif %}
-    </div>
+  {# 2. 바꿀 제품 고르기: 제품이 있는 단계만. 안 보이는 루틴의 선택지는 잠가서 함께 보내지 않는다. #}
+  {% for r in routines if r.count >= 2 %}
+  <fieldset class="replace-step replace-products" data-routine="{{ r.routine_type }}" {% if r.routine_type != current_rt %}hidden disabled{% endif %}>
+    <legend>2. 현재 제품 선택 <small>하나만 골라 주세요</small></legend>
+    {% for step in r.steps if step.product %}
+    <label class="replace-product">
+      <input type="radio" name="category" value="{{ step.category }}" data-label="{{ ui.category_name(step.category) }}" required>
+      <img src="{{ step.product.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'">
+      <span class="replace-product-text">
+        <small>{{ ui.category_name(step.category) }} · {{ step.product.brand }}</small>
+        <strong>{{ step.product.clean_name or step.product.product_name }}</strong>
+      </span>
+    </label>
     {% endfor %}
-  </section>
+  </fieldset>
+  {% endfor %}
 
-  <div class="bottom-action-bar with-tab">
-    <button type="submit" class="btn btn-primary" id="btn-next">다음 (새 제품 검색)</button>
+  <div class="ar-actions replace-flow-actions"><a class="btn btn-secondary" href="/analysis">취소</a>
+    <button type="submit" class="btn btn-primary" id="btn-next">새 제품 찾기</button>
   </div>
 </form>
+<script>
+  (function () {
+    var form = document.getElementById('replace-form');
+    var button = document.getElementById('btn-next');
+    // 고른 루틴의 제품만 보여 주고, 버튼에 다음에 할 일을 적는다.
+    function sync() {
+      var routine = form.querySelector('input[name="routine_type"]:checked');
+      form.querySelectorAll('.replace-products').forEach(function (group) {
+        var on = !!routine && group.dataset.routine === routine.value;
+        group.hidden = !on;
+        group.disabled = !on;
+        if (!on) group.querySelectorAll('input').forEach(function (input) { input.checked = false; });
+      });
+      var picked = form.querySelector('input[name="category"]:checked');
+      button.disabled = !picked;
+      button.textContent = picked ? '새 ' + picked.dataset.label + ' 찾기' : '제품 선택 후 계속';
+    }
+    form.addEventListener('change', sync);
+    window.addEventListener('pageshow', sync);
+    sync();
+  })();
+</script>
 {% endif %}
+</div>
 {% endblock %}
