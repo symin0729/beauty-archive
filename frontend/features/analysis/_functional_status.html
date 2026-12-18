@@ -1,12 +1,20 @@
 {# 제품의 기능성 확인과 고시 성분의 포함 여부를 구분한다. #}
 <section class="cc-section cc-functional-section" aria-labelledby="cc-functional-title">
   <h2 id="cc-functional-title"><span class="cc-step-number">1</span> 식약처 기능성 인정 여부</h2>
+  <div class="cc-section-copy">
+  <p class="cc-note cc-section-description">제품의 기능성 인정과 고시 성분 포함 여부를 비교해요.</p>
+    <p id="cc-term-definition" class="cc-note cc-term-explanation"><svg class="cc-term-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1" fill="currentColor"/></svg><span>고시 성분은 식약처가 고시한 기능성 원료예요. 성분이 있어도 제품의 기능성 인정과는 달라요.</span></p>
+  </div>
+    {% set checked_dates = namespace(items=[]) %}
+    {% for col in cols %}{% if col.functional_checked_at %}{% set checked_dates.items = checked_dates.items + [['A','B','C'][loop.index0] ~ ' ' ~ col.functional_checked_at] %}{% endif %}{% endfor %}
+    {% set unique_dates = cols|map(attribute='functional_checked_at')|select|unique|list %}
+    {% if checked_dates.items %}<p class="cc-note cc-checked-date"><span>확인 기준일:</span> {% if unique_dates|length == 1 %}<span>{{ unique_dates[0] }}</span>{% else %}{% for date in checked_dates.items %}<span>{{ date }}</span>{% endfor %}{% endif %}</p>{% endif %}
   <div class="cc-functional-table-wrap" role="region" aria-label="제품별 기능성 인정 여부" tabindex="0">
     <table class="cc-functional-table">
       <caption class="sr-only">제품 기능성 인정 내역과 기능성 고시 성분 비교</caption>
       <thead><tr><th scope="col">항목</th>{% for col in cols %}<th scope="col"><span class="cc-letter cc-letter-{{ loop.index0 }}">{{ ['A','B','C'][loop.index0] }}</span><span class="sr-only"> 제품 {{ col.product.product_name if col.product is defined else '' }}</span></th>{% endfor %}</tr></thead>
       <tbody>
-        <tr><th scope="row">기능성 인정</th>{% for col in cols %}<td><div class="cc-functional-cell">{% if col.functional_check_status == 'registered' %}<strong class="cc-ox cc-ox-yes" aria-label="있음">O</strong><span>{{ col.functional_tags|map(attribute='function_name')|unique|sort|join(' · ') or '기능성 종류 확인 중' }}</span>{% elif col.functional_check_status == 'not_registered' %}<strong class="cc-ox cc-ox-no" aria-label="없음">X</strong>{% else %}<span class="cc-ox-pending">확인 중</span>{% endif %}</div>{% if col.functional_checked_at %}<small class="cc-note">{{ col.functional_checked_at }} 기준</small>{% endif %}</td>{% endfor %}</tr>
+        <tr><th scope="row">기능성 인정</th>{% for col in cols %}<td><div class="cc-functional-cell">{% if col.functional_check_status == 'registered' %}<strong class="cc-ox cc-ox-yes" aria-label="있음">O</strong><span>{{ col.functional_tags|map(attribute='function_name')|unique|sort|join(' · ') or '기능성 종류 확인 중' }}</span>{% elif col.functional_check_status == 'not_registered' %}<strong class="cc-ox cc-ox-no" aria-label="없음">X</strong>{% else %}<span class="cc-ox-pending">확인 중</span>{% endif %}</div></td>{% endfor %}</tr>
         <tr><th scope="row"><span class="cc-term-label" aria-describedby="cc-term-definition">고시 성분<svg class="cc-term-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1" fill="currentColor"/></svg></span></th>{% for col in cols %}
           {% set names = col.ingredients|selectattr('is_functional_ingredient')|map(attribute='raw_ingredient_name')|unique|sort|list %}
           {% set incomplete = not col.ingredients or col.ingredients|selectattr('mapping_status', 'equalto', 'unconfirmed')|list|length > 0 or col.ingredients|rejectattr('ingredient_id')|list|length > 0 %}
@@ -14,7 +22,9 @@
       </tbody>
     </table>
   </div>
-  <p class="cc-note">O 있음 · X 없음 · 정보가 부족하면 확인 중으로 표시해요.</p>
-  <p id="cc-term-definition" class="cc-note cc-term-explanation"><svg class="cc-term-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1" fill="currentColor"/></svg><span>고시 성분은 식약처가 기능성 성분으로 고시한 원료예요.</span></p>
-  <p class="cc-note">고시 성분이 들어 있다는 사실만으로 해당 제품의 기능성이 인정된 것은 아니에요.</p>
+  <div class="cc-table-notes">
+    <div class="cc-table-meta">
+    <p class="cc-note cc-legend"><span>O 있음</span><span>X 없음</span><span>확인 중: 정보 부족</span></p>
+    </div>
+  </div>
 </section>

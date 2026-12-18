@@ -1,6 +1,6 @@
 # 뷰티 아카이브 API 명세서
 
-> 문서 버전: **v3.8** · 홈·탐색 분리에 따른 `GET /explore` 라우트 신설, 3줄 요약 문장(`summary`) 필드 추가, 화면별 넘기는 값 갱신 (2026-12-17, M) · 이전: **v3.7** · 5장 목적별 등록·교체 검색 데이터·구현 현황 동기화 (2026-12-16, M) · 이전: **v3.6** · 3-4에 결과 화면용 값 설명 추가, 6장 결과 화면 순서 (API 응답은 그대로, 2026-12-16, M) · 이전: **v3.5** · 제품 카드·검색·상세에 `clean_name` 추가 (H-10·J-9, 2026-12-15, M) · 이전: **v3.4** · 3-3 `general_tags`에 성분마다 문헌 근거 요약 `evidences` (태그 B 근거를 MVP 화면에, 2026-12-14, M) · 이전: v3.3 3-3·3-4·3-5 기능성 고시 성분을 식약처 기능성 데이터의 주성분 기준으로 (11개 → 28개, 2026-12-14, M) · 이전: v3.2 5-2 홈 검색에서 성분도 찾기 `ingredient_items`, 4-23 흔한 이름 짝 목록·자동 바꿈 규칙, 5-2 홈 검색 제품 결과에 성분이 든 제품 (S9, 2026-12-14, M) · 이전: v3.1 3-3 기능성 태그에 식약처 번호·SPF·PA (J-2 ⑦, 2026-12-14, M) · v3.0 3-3 `general_tags` 태그 B 채움 (MVP M11, planning/06 v0.3, 2026-12-14, M) · v2.9 Should S9 성분 조회 3-5·4-23·4-24·5장 (H-8, 2026-12-14, M) · v2.8 5-3 구현 현황을 12-13 기준으로(2026-12-13, M) · v2.7 4-9 루틴 분석 #2·#3을 Must(M10)로 · v2.6 4-9 루틴 분석 #2·#3 서버 만듦 · v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
+> 문서 버전: **v3.9** · 비교 상세·교체 복귀 및 다운로드 계약 동기화 (2026-12-18, M) · 이전: **v3.8** · 홈·탐색 분리에 따른 `GET /explore` 라우트 신설, 3줄 요약 문장(`summary`) 필드 추가, 화면별 넘기는 값 갱신 (2026-12-17, M) · 이전: **v3.7** · 5장 목적별 등록·교체 검색 데이터·구현 현황 동기화 (2026-12-16, M) · 이전: **v3.6** · 3-4에 결과 화면용 값 설명 추가, 6장 결과 화면 순서 (API 응답은 그대로, 2026-12-16, M) · 이전: **v3.5** · 제품 카드·검색·상세에 `clean_name` 추가 (H-10·J-9, 2026-12-15, M) · 이전: **v3.4** · 3-3 `general_tags`에 성분마다 문헌 근거 요약 `evidences` (태그 B 근거를 MVP 화면에, 2026-12-14, M) · 이전: v3.3 3-3·3-4·3-5 기능성 고시 성분을 식약처 기능성 데이터의 주성분 기준으로 (11개 → 28개, 2026-12-14, M) · 이전: v3.2 5-2 홈 검색에서 성분도 찾기 `ingredient_items`, 4-23 흔한 이름 짝 목록·자동 바꿈 규칙, 5-2 홈 검색 제품 결과에 성분이 든 제품 (S9, 2026-12-14, M) · 이전: v3.1 3-3 기능성 태그에 식약처 번호·SPF·PA (J-2 ⑦, 2026-12-14, M) · v3.0 3-3 `general_tags` 태그 B 채움 (MVP M11, planning/06 v0.3, 2026-12-14, M) · v2.9 Should S9 성분 조회 3-5·4-23·4-24·5장 (H-8, 2026-12-14, M) · v2.8 5-3 구현 현황을 12-13 기준으로(2026-12-13, M) · v2.7 4-9 루틴 분석 #2·#3을 Must(M10)로 · v2.6 4-9 루틴 분석 #2·#3 서버 만듦 · v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
 > 함께 볼 문서: [`docs/01_공통규칙.md`](01_공통규칙.md) (코드값 1.5, 응답 규칙 3.4, 부록 A~D) · [`docs/planning/02_screen-design.md`](planning/02_screen-design.md) (화면 구성·흐름 원본) · [`docs/planning/01_mvp-scope.md`](planning/01_mvp-scope.md) (Must/Should)
 >
 > **표시**
@@ -247,7 +247,7 @@
 | `functional_tags[].mfds_report_nos` | 🆕 v3.1 (J-2 ⑦). 그 기능성 줄의 **식약처 보고번호·심사 품목번호** 목록 (`Functional_Cosmetics_Claim.mfds_report_no`, 데이터 약속 3-4). 원본에 여러 개면 `\|`로 나눠 목록으로 보냄. 없으면 `[]`. 예전에 저장한 비교 기록도 `[]` |
 | `functional_tags[].spf`, `functional_tags[].pa` | 🆕 v3.1 (J-2 ⑦). 자외선 차단(FT03) 줄의 SPF(예 `50+`)·PA(예 `++++`) **원본 그대로**. 다른 태그나 값이 없으면 `null` |
 | `allergens` | 전성분에서 **이름이 정확히 일치해** 찾은 식약처 고시 알레르기 유발 성분 (`Product_Allergen`). 못 찾으면 `[]` |
-| `ingredients[].is_functional_ingredient` | 🆕 v2.0. 그 성분이 **식약처 기능성 고시 성분**인지. **v3.3부터 목록은 데이터 기준**: 식약처 기능성 데이터의 주성분(`active_ingredient`)에 나온 성분, 공통규칙 2.5 (12-14 seed 기준 28개, 예전 손으로 적은 11개에서 바꿈). 표준 이름·다른 표기와 띄어쓰기만 빼고 같으면 같은 성분, 취소(`rejected`) 줄은 뺌. 미연결 성분은 `false`. 비교 표 전성분의 🟣 색칠, 루틴 분석 🟠 고시 성분 겹침, 성분 검색·상세 표시에 같은 목록을 씀 |
+| `ingredients[].is_functional_ingredient` | 🆕 v2.0. 그 성분이 **식약처 기능성 고시 성분**인지. **v3.3부터 목록은 데이터 기준**: 식약처 기능성 데이터의 주성분(`active_ingredient`)에 나온 성분, 공통규칙 2.5 (12-14 seed 기준 28개, 예전 손으로 적은 11개에서 바꿈). 표준 이름·다른 표기와 띄어쓰기만 빼고 같으면 같은 성분, 취소(`rejected`) 줄은 뺌. 미연결 성분은 `false`. 비교 표 전성분의 기능성 강조, 루틴 분석 🟠 고시 성분 겹침, 성분 검색·상세 표시에 같은 목록을 씀 |
 | `fragrance_status` | 향료 표기 (공통규칙 1.5, 2.5.2): `listed` / `not_listed` / `unknown`. **v2.0: 표준 성분 `향료`(23번)에 연결된 성분이 있으면 `listed`** (결정표 J4 c) |
 | `fragrance_names` | 🆕 v2.0. 23번 `향료`로 연결된 성분의 **전성분 원문 이름** 목록, 원문 순서. 예: `["조합향료"]`, `["향료(0.05%)"]`. `listed`가 아니면 `[]` |
 | `oil_ingredients` | 🆕 v2.4 (J-6). 오일류 **4줄**: `oil` 오일/유지 · `essential_oil` 에센셜 오일 · `silicone` 실리콘 · `solubilizer` 가용화제 (공통규칙 1.5 `oil_type`). 줄마다 그 종류 성분의 **전성분 원문 이름** 목록, 원문 순서, 같은 성분은 한 번. 없으면 `[]`. **전성분이 없는 제품은 `null`**. 예전에 저장한 비교 기록에는 이 필드가 없어 `null`로 읽음 |
@@ -279,7 +279,12 @@
 | `oil_ingredients` 줄에 이름이 있음 (v2.4) | 줄 이름 + 원문 이름을 쉼표로. 줄 이름: "오일/유지", "에센셜 오일", "실리콘", "가용화제" (예: "실리콘 · 다이메티콘, 사이클로펜타실록세인") |
 | `oil_ingredients` 줄이 `[]` (v2.4) | "표기 없음". **"무실리콘", "오일 프리"로 쓰지 않음** (전성분 표기만 본 사실) |
 | `oil_ingredients = null` (v2.4) | "전성분 정보가 없어 확인할 수 없어요." |
-| 비교 표 전성분 색칠 (v2.0) | `is_functional_ingredient = true` → 🟣 **보라 + 굵게**. 4-11 `shared_ingredient_ids`에 있는 `ingredient_id` → 🟡 **노랑 배경**. 둘 다면 둘 다. 표 아래에 범례 "🟣 기능성 성분 · 🟡 다른 비교 제품에도 있음". 색만으로 구분하지 않음 (굵게 / 배경). 순서는 원문 그대로 |
+| 비교 표 전성분 색칠 (v2.0) | 제품 간 전체 비교표·다운로드에서 `is_functional_ingredient = true` → **진한 파란색 + 굵게**. `shared_ingredient_ids`의 `ingredient_id` → **옅은 회청색 배경**. 둘 다면 두 표시를 함께 적용. 반복 배지 없이 표 아래에 설명하며 순서는 원문 그대로 (화면설계서 8-10, 12-18 사용자 요청). |
+
+**제품 비교표의 간결한 표시 예외 (v3.9, 화면설계서 8-10)**
+- 알레르기·향료·오일류는 O + 성분명 / X(표기 없음) / 확인 중(정보 부족)으로 표시하며 표기 한계는 표 아래에 설명해요. 전성분이 없는 경우를 X로 쓰지 않아요.
+- 원료적 효능은 5개 항목을 고정 표시해요. `general_tags = []`는 검토된 성분 없음(X), `null` 또는 필드 없음은 확인 중이에요. 기능성(식약처)과 분리해요.
+- 전체 비교표에서는 성분명을 굵게 한 번, [근거 자세히 보기] 안에는 근거 원문만 표시해요. 위 표의 연구 고지는 제품마다 반복하지 않고 표 아래 한 번 표시해요. 제목 옆 바로가기를 눌렀을 때와 HTML 다운로드에서는 모든 연구 토글을 펼쳐요.
 
 ### 3-4. `OverlapReport` (루틴 중복 분석 한 덩어리)
 
@@ -391,7 +396,7 @@
 | 필드 | 뜻 | 어디서 |
 |---|---|---|
 | `product_count` | 이 성분이 전성분에 들어 있는 **등록 제품 수** | `product_ingredient` |
-| `is_functional_ingredient` | 식약처 기능성 고시 성분인지 (비교 표 🟣 색칠과 같은 목록, 3-3. v3.3부터 식약처 기능성 데이터의 주성분(`active_ingredient`)에 나온 성분, 공통규칙 2.5) | `products/service.functional_ingredient_names()` ← `functional_cosmetics_claim.active_ingredient` |
+| `is_functional_ingredient` | 식약처 기능성 고시 성분인지 (비교 표 기능성 강조와 같은 목록, 3-3. v3.3부터 식약처 기능성 데이터의 주성분(`active_ingredient`)에 나온 성분, 공통규칙 2.5) | `products/service.functional_ingredient_names()` ← `functional_cosmetics_claim.active_ingredient` |
 | `allergen_name` | 고시 알레르기 유발 성분이면 그 **고시 이름**, 아니면 `null`. 표준 이름이 알레르기 표의 `match_names`(다른 표기 포함)에 있으면 같다고 봄 | `allergen` (데이터 약속 3-6) |
 | `oil_type` | 오일류면 `oil` / `essential_oil` / `silicone` / `solubilizer` (공통규칙 1.5), 아니면 `null` | `ingredient_oil_type` (데이터 약속 3-11) |
 
@@ -758,7 +763,7 @@
 
 - `columns`는 **기준 제품이 맨 앞**, 그다음은 요청한 순서입니다.
 - 🆕 v3.8 `summary`: 비교 결과 화면 상단에 노출하는 **3줄 핵심 요약 문장** (`same`: 같은 점, `different`: 다른 점, `unverified`: 미검증/주의 안내). 기존 상세 비교 표(`columns`)는 그대로 유지하면서 사용자 이해도를 높임.
-- 🆕 v2.0 `shared_ingredient_ids`: 비교한 제품 중 **2개 이상에 들어 있는 표준 성분 번호**(`ingredient_id`) 목록, 작은 번호 순. 미연결 성분은 넣지 않습니다. 전성분 🟡 색칠에 씁니다 (3-3 화면 문구). "겹친다"는 판정이 아니라 사실 표시이고, 배지나 결과 상태는 두지 않습니다. 저장된 기록(4-18)에도 그대로 들어 있습니다.
+- 🆕 v2.0 `shared_ingredient_ids`: 비교한 제품 중 **2개 이상에 들어 있는 표준 성분 번호**(`ingredient_id`) 목록, 작은 번호 순. 미연결 성분은 넣지 않습니다. 전성분의 다른 제품 포함 배경 강조에 씁니다 (3-3 화면 문구). "겹친다"는 판정이 아니라 사실 표시이고, 배지나 결과 상태는 두지 않습니다. 저장된 기록(4-18)에도 그대로 들어 있습니다.
 - **만들 때 기록으로 저장합니다** (✅ 12-10, 이전에는 저장하지 않았음). 결과 전체를 `Comparison_Run.result_json`에 저장하고, 4-18로 그대로 다시 봅니다.
 - **어느 제품이 낫다는 판정이나 추천을 넣지 않습니다** (공통규칙 1.4). 제품별 사실만 나란히 보여줍니다.
 - 오류
@@ -1037,6 +1042,7 @@
 | S-03 제품 간 비교 — 담기 | `GET /search?purpose=compare&base_product_id=&product_ids=&q=` | 기준 지정·제품 담기, 담은 목록, `비교하기` | 4-1 | `features/products/search.html` | `products` | M8 |
 | S-03-1 제품 간 비교 — 표 | `POST /compare` | 비교 표를 만들어 저장한 뒤 `/compare/{comparison_id}`로 **이동** | 4-11 | — | `analysis` | M8 |
 | | `GET /compare/{comparison_id}` | 저장된 비교 표. 새로고침·주소 다시 열기 안전 | 4-18 | `features/analysis/compare.html` | `analysis` | M8 |
+| 비교 표 다운로드 | `GET /compare/{comparison_id}/download` | 본인 저장 결과의 독립 HTML 첨부 파일. 모든 제품·전성분·연구 요약 포함, 토글 모두 펼침. `Cache-Control: private, no-store`. 없는 기록·남의 기록은 404 | 4-18 | `features/analysis/comparison_download.html` | `analysis` | Must |
 | S-04 내 기록 | `GET /history` | 루틴 분석·제품 간 비교 기록 목록 (최근 순). 누르면 `/analysis/{id}` 또는 `/compare/{id}` | 4-19 | `features/analysis/history.html` | `analysis` | Should |
 | | `POST /history/{kind}/{id}/delete` | 기록 삭제. `confirmed`가 없으면 확인 화면("이 기록을 삭제할까요? 삭제하면 다시 볼 수 없어요." [삭제] [취소]), `confirmed=yes`면 삭제 후 `/history`로 이동 | 4-21 | `common/components/confirm.html` | `analysis` | Should |
 
@@ -1055,6 +1061,13 @@
 - 결과 화면에서 다른 사람의 결과이거나 없는 결과면 안내 화면에 "분석 결과를 찾을 수 없어요."(비교는 "비교 기록을 찾을 수 없어요.")를 보여줍니다.
 - 화면 담당 폴더는 공통규칙 3.1 표를 따릅니다. 첫 화면은 홈(`/home`, S-00-H)이고, 홈 화면 주소는 `backend/features/products/pages.py`에 둡니다 (`home` 폴더는 따로 만들지 않음, 12-13 H-6).
 - 오류(`PRODUCT_NOT_FOUND` 등)가 나면 화면 주소는 JSON 대신 **안내 화면**(`frontend/common/components/error.html`)을 보여줍니다.
+
+**12-18 HTML 화면 연결 보충 (JSON API 응답·분석 판정은 유지)**
+- 비교 검색의 X는 해당 번호만 제거해요. 기준 A를 제거하면 남은 첫 번호를 새 기준으로 올리고 나머지를 `product_ids`에 유지해요.
+- 제품 상세는 검증된 내부 `back_url`에서 비교 선택을 읽어 `compare_url`을 만들어요. 교체 검색에서 왔고 루틴·카테고리가 유효하면 `replacement_context`를 전달해 [이 제품 넣어 점검하기]가 기존 `POST /analysis/replace`를 호출해요.
+- `POST /compare`의 선택 `return_url`은 `/analysis/[0-9]+`만 허용하고 `/compare/{id}?return_url=...`로 전달해요. `GET /compare/{id}`가 다시 검증해 뒤로가기 주소로 사용해요. 외부 URL은 무시해요. 저장 JSON에는 복귀 주소를 추가하지 않아요.
+- `/analysis`는 기본 내 루틴 점검이에요. 모바일은 메인만 기본 펼침, 명시된 탭·루틴 복귀는 유지해요. 요약의 제품 종류 표시는 루틴 단계 순서이며 저장된 판정·값은 바꾸지 않아요.
+- 비교 화면 배치·원료적 효능 5행·근거 토글·전체 HTML 다운로드 표시는 화면설계서 8-10을 따라요.
 
 ### 5-1. 폼 입력칸 이름
 
@@ -1100,6 +1113,7 @@
 | `GET /ingredients` | `q` | 검색창 | 성분 검색어 | 검색 전 처음 화면(묶음) |
 | `POST /compare` | `base_product_id` | 숨김 값 | 기준 제품 번호 | 오류 `INVALID_REQUEST` |
 | | `product_ids` | 숨김 값 (여러 개) | 담은 제품 번호 (1~2개) | 오류 `INVALID_REQUEST` |
+| | `return_url` | 숨김 값 (선택, `POST /compare`) | `/analysis/숫자` 형식만 허용. 비교 결과 주소의 쿼리로 전달해 원래 분석 결과로 복귀 | 일반 비교 검색으로 복귀 |
 | `POST /auth/logout` | (없음) | 버튼만 | — | — |
 
 - 폼으로 받은 값이 틀렸을 때(`INVALID_REQUEST` 등) 화면 주소는 JSON이 아니라 **같은 화면에 안내 문구**를 보여줍니다.
@@ -1121,13 +1135,13 @@
 | S-00 시작 | `features/profile/start.html` | `errors` |
 | S-00-H 홈 | `features/home/home.html` | 🆕 v3.8 `has_products`(화장대 등록 여부, bool), `vanity_count`(화장대 제품 수), `main_routine`(메인 루틴 데이터 dict, 없으면 null), `active_steps`(메인 루틴 등록 단계 목록), `functional_tags_summary`(기능성 요약 태그 목록), `today_diary`(오늘 날짜 및 기록 상태 dict), `items`(4-1 `items`), `vanity_product_ids`, `featured_ingredients` |
 | S-00-E 탐색 | `features/products/search.html` (`/explore`) | 🆕 v3.8 `items`(브랜드당 최대 2개 골고루 큐레이션된 제품 목록), `total`, `page`, `size`, `purpose="explore"`, `vanity_product_ids`, `featured_ingredients` |
-| S-01-2 제품 상세 | `features/products/detail.html` | `product` = 4-2 응답 전체(카드는 `product.product`), `in_vanity`, `back_url`(`/search?purpose=explore`) (H-6). 4-2 응답을 펼치지 않고 감싸는 예외 |
+| S-01-2 제품 상세 | `features/products/detail.html` | `product` = 4-2 응답 전체(카드는 `product.product`), `in_vanity`, 검증된 `back_url`(기본 `/search?purpose=explore`), `compare_url`(비교 검색의 기존 선택 유지·중복 방지·3개 제한), `replacement_context`(교체 검색에서 온 경우 `{routine_type, category}`, 아니면 `null`). 4-2 응답을 펼치지 않고 감싸는 예외 |
 | 성분 검색 (S9) | `features/ingredients/search.html` | 4-23 응답 펼침(`items`, `total`, `page`, `size`, 검색 전에는 빈 목록), `q`, `has_more`, `next_page_url`([더 보기] 주소), `functional_ingredients`·`allergen_ingredients`(검색 전 처음 화면 묶음, 3-5 카드 목록. 검색 중에는 `[]`) |
 | 성분 상세 (S9) | `features/ingredients/detail.html` | 4-24 응답 펼침(`ingredient`, `aliases`, `kcia_definition`, `products`, `page`, `size`), `has_more`, `next_page_url`(제품 [더 보기] 주소), `vanity_product_ids`, `back_url`(`/ingredients`) |
 | 내 정보 메뉴 | `features/profile/me.html` | `profile` = 4-12 응답 전체(닉네임이 없으면 기본 안내), 🆕 v3.8 `recent_records`(최근 분석/비교 기록 5건 목록) |
 | 통합 분석 탭 → 루틴 분석 진입 | `features/analysis/home.html` | 4-3 응답 펼침(`routines`, `other_products`, `vanity_count`), 현재 화면은 `routines` 사용 |
 | S-02 루틴 분석 결과 | `features/analysis/result.html` | `result` = 저장된 4-10 `IntegratedResult` 전체 |
-| S-03-1 비교 결과 | `features/analysis/compare.html` | `result` = 저장된 4-18 `ComparisonResult` 전체. 공통 비교 표에는 `columns = result.columns` 전달 |
+| S-03-1 비교 결과 | `features/analysis/compare.html` | `result` = 저장된 4-18 `ComparisonResult` 전체. 공통 비교 표에는 `columns = result.columns` 전달. `analysis_return_url`은 쿼리 `return_url`이 `/analysis/숫자`일 때만 전달하며 아니면 `null` |
 | S-00-1 프로필 | `features/profile/profile.html` | 4-12 응답 펼침(`nickname`, `skin_type`, `sensitivity`, `skin_concerns_agreed`, `skin_concerns`, `skin_concerns_other`, `updated_at`), `options`(4-15), `errors` |
 | S-01 내 화장대 | `features/vanity/vanity.html` | 4-3 응답 펼침(`routines`, `other_products`, `vanity_count`), `nickname`(4-12), `owned_groups`(보유 전체를 카테고리별로 묶음, 각 항목 `product`, `routine_types`). 🔶 (12-11 M) `routine`(지금 루틴 탭 `main`/`sub1`/`sub2`, 주소 `?routine=`), `mode`(`select`면 선택 삭제 화면 8-5, 아니면 `null`), `select_groups`(select일 때만: `[{category, items: [{product, routine_types}]}]`), `errors`(`product_ids`: "삭제할 제품을 골라 주세요"). 카테고리·루틴 한글 이름은 모든 템플릿에서 `CATEGORY_LABELS[...]`, `ROUTINE_LABELS[...]` |
 | 이전 링크 추가 확인(호환용) | `features/vanity/add.html` | `return_to` (검증된 이전 검색 화면 주소, 없거나 부적절하면 `/search?purpose=vanity`). 🔶 (12-11 M) `product`(카드), `already_in_vanity`, `can_use_routine`(5단계 밖이면 `false`), `slots`(`[{routine_type, current_product}]`, 비어 있으면 `current_product: null`, 5단계 밖이면 `[]`) |
@@ -1250,6 +1264,7 @@
 
 | 버전 | 날짜 | 내용 | 작성 |
 |---|---|---|---|
+| v3.9 | 2026-12-18 | HTML 비교 return_url 검증·전달, 제품 상세 compare_url/replacement_context, 개별 삭제·기준 승계, 다운로드 계약 및 전성분 강조 표시를 구현과 동기화. JSON API·저장 형식 유지 | M |
 | v3.7 | 2026-12-16 | 검색 목적별 JSON 등록·부분 실패 처리·routine 파라미터·current_product·교체 선택 템플릿 값 및 화면 구현 현황 보충 | M |
 | v3.6 | 2026-12-16 | 3-4에 "결과 화면에만 쓰는 값" 추가 (전성분·확인 상태·보고번호·태그별 묶음), 6장 결과 화면 순서를 새 표에 맞춤. JSON API 응답 모양·판정 규칙은 그대로 | M |
 | v3.5 | 2026-12-15 | H-10·J-9: 3-1 ProductSummary에 `clean_name` 추가, 4-1 검색·4-2 상세 및 공통 제품 응답에 전달. 예전 기록은 null. 데이터 버전 2026-12-15.1 | M |

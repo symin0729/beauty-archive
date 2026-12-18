@@ -621,13 +621,18 @@ a, button, input, summary {
   display: none !important;
 }
 
-.screen-vanity.app-shell > .page,
-.screen-vanity > .page,
-.screen-analysis.app-shell > .page,
-.screen-analysis > .page,
-.screen-profile.app-shell > .page,
-.screen-profile > .page {
+.screen-vanity.app-shell:not(.app-shell-detail) > .page,
+.screen-vanity:not(.app-shell-detail) > .page,
+.screen-analysis.app-shell:not(.app-shell-detail) > .page,
+.screen-analysis:not(.app-shell-detail) > .page,
+.screen-profile.app-shell:not(.app-shell-detail) > .page,
+.screen-profile:not(.app-shell-detail) > .page {
   padding-top: 0;
+}
+
+/* 상세/결과 화면(.app-shell-detail)에서 상단 헤더와 첫 배너·카드 사이의 여백 확보 */
+.app-shell-detail > .page {
+  padding-top: 16px;
 }
 
 /* 홈 배너와 상단 바 사이의 여백 */

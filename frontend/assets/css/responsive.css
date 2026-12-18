@@ -10,7 +10,7 @@
 .app-shell.no-bottom-space > .page { padding-bottom: 32px; }
 .app-shell .page-description { margin-bottom: 20px; font-size: 14px; }
 .app-shell-detail .brand-strip { display: none !important; }
-.app-shell-detail .page-header { min-height: 56px; position: sticky; top: 0; background: #fff; }
+.app-shell-detail .page-header { min-height: 56px; position: sticky; top: 0; z-index: 70; background: #FFFFFF; }
 .app-shell-detail .header-title { font-size: 18px; }
 .app-shell .bottom-tab, .app-shell .bottom-action-bar { max-width: none; }
 .app-shell .bottom-action-bar { padding-inline: 20px; }
