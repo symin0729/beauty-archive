@@ -674,6 +674,7 @@ J님 마스터 엑셀(`2026-12-10_beauty_archive_master_v8.xlsx` `확정` 시트
 
 | 날짜 | 한 일 | 다른 사람이 알 것 |
 |---|---|---|
+| 12-18 | 웰컴 화면 이미지·버튼 겹침 수정, PC 3종·모바일 2종 확인 및 시작 화면 테스트 7개 통과 | H: 배치 수정 확인, M: 재배포 필요 |
 | 12-18 | Supabase PostgreSQL 초기화 및 시드 데이터(제품 1,600개·성분 2,751개 등 7.9만 줄) 적재 완료, 테스트 310개 통과 | J·H: Supabase DB 적재 완료되어 데이터 연동 확인 가능 |
 | 12-18 | J-10 처리: 루틴 분석 저장값(`overlap_report().products[]`)에 제품 비교와 동일한 성분 표기 필드(`allergens`, `fragrance_status`, `fragrance_names`, `oil_ingredients`) 포함 저장하도록 백엔드 보강 및 테스트 추가. 전체 테스트 293개 통과 | J: J-10 처리 완료, 신규 분석 저장 건부터 제품별 알레르기·향료·오일류 표기 정보가 포함되어 저장됩니다 / H: 루틴 분석 화면 표시 확인 가능 |
 | 12-18 | J의 Supabase 무료 DB + M의 Vercel 시연 배포 가이드 문서 작성(`docs/04_vercel-supabase-guide.md`) 및 문서 색인·팀 작업 방식 문서 연결 지도 갱신. 모바일 상단 탭 헤더 스크롤 겹침 버그 수정(z-index 및 패딩 보정), 비교표 반응형 모바일 가로스크롤 및 폰트 레이아웃 최적화. 테스트 293개 통과 | J: docs/04_vercel-supabase-guide.md 1단계 Supabase Free DB 생성 및 접속 정보 확인 부탁 |
