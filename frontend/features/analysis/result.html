@@ -12,7 +12,7 @@
 
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', path='css/routine_matrix.css') }}?v=20261217-01">
-<link rel="stylesheet" href="{{ url_for('static', path='css/analysis_report.css') }}?v=20261217-03">
+<link rel="stylesheet" href="{{ url_for('static', path='css/analysis_report.css') }}?v=20261218-01">
 {% endblock %}
 
 {% block content %}
@@ -215,6 +215,42 @@
       {% endif %}
     {% endfor %}
   </div>
+
+  {# 12-18 추가: 성분 표기 한눈에 보기 (알레르기 유발 성분·향료·오일류). 줄 = 항목, 칸 = 루틴 제품(단계 순서).
+     루틴 결과에는 이 값이 저장돼 있지 않아서, 화면을 열 때 제품 정보 API(/api/products/{id})에서 읽어 채워요. #}
+  {% if products|length >= 1 %}
+  <div class="rpt-section-heading">
+    <h3>성분 표기 한눈에 보기</h3>
+  </div>
+  <p class="rpt-lbl-sub">알레르기 유발 성분·향료·오일류가 어느 제품에 표기돼 있는지 모았어요.</p>
+  <div class="rpt-card rpt-lbl-card" id="routine-label-matrix" data-product-ids="{{ products|map(attribute='product.product_id')|join(',') }}" style="--lbl-cols: {{ products|length }};">
+    <div class="rpt-lbl-grid" role="table" aria-label="제품별 알레르기 유발 성분·향료·오일류 표기">
+      <div class="rpt-lbl-row rpt-lbl-head" role="row">
+        <div class="rpt-lbl-key" role="columnheader"><span class="sr-only">항목</span></div>
+        {% for p in products %}
+        <div class="rpt-lbl-prod" role="columnheader">
+          <img src="{{ p.product.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'">
+          <span>{{ ui.category_name(p.product.category)|trim }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% for key, label, grp in [('allergen', '알레르기 유발 성분', ''), ('fragrance', '향료', ''), ('oil', '오일/유지', 'oil'), ('essential_oil', '에센셜 오일', 'oil'), ('silicone', '실리콘', 'oil'), ('solubilizer', '가용화제', 'oil')] %}
+      {% if key == 'oil' %}<div class="rpt-lbl-group" role="row"><div role="rowheader">오일류</div></div>{% endif %}
+      <div class="rpt-lbl-row{% if grp %} is-sub{% endif %}" role="row" data-key="{{ key }}">
+        <div class="rpt-lbl-key" role="rowheader">{{ label }}</div>
+        {% for p in products %}<div class="rpt-lbl-cell" role="cell" data-pid="{{ p.product.product_id }}"><span class="rpt-lbl-mark is-wait" aria-label="불러오는 중">·</span></div>{% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    <p class="rpt-lbl-legend"><b class="is-o">O</b> 표기 있음 <b class="is-x">X</b> 표기 없음 <b class="is-na">–</b> 정보 부족</p>
+    <details class="rpt-lbl-names" hidden>
+      <summary>표기된 성분 이름 보기</summary>
+      <div class="rpt-lbl-names-body"></div>
+    </details>
+    <p class="rpt-lbl-empty" hidden>이 루틴에는 알레르기 유발 성분·향료·오일류 표기가 없어요.</p>
+    <p class="rpt-lbl-note">알레르기 유발 성분은 식약처 고시 대상만 확인하며, 일정 함량 이하는 표기되지 않을 수 있어요.</p>
+  </div>
+  {% endif %}
 
   {# 더 보기 줄 (제품별 자세히 보기 단일 버튼으로 정돈) #}
   <div class="rpt-more-list">
@@ -746,4 +782,5 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', path='js/analysis_report.js') }}?v=20261217-01"></script>
+{% if result.analysis_type != 'replace' %}<script src="{{ url_for('static', path='js/routine_labels.js') }}?v=20261218-01"></script>{% endif %}
 {% endblock %}
