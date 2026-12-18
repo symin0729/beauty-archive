@@ -75,7 +75,7 @@ def build_comparison_summary(columns: list[dict]) -> dict:
 def compare(db: Session, user_id: int, base_product_id: int, product_ids: list[int]) -> dict:
     if not 1 <= len(product_ids) <= 2 or len(set(product_ids)) != len(product_ids) or base_product_id in product_ids:
         raise AppError("INVALID_REQUEST")
-    columns = [products.get_product_facts(db, pid) for pid in [base_product_id, *product_ids]]
+    columns = products.get_product_facts_many(db, [base_product_id, *product_ids])
     result = {"created_at": now_iso(), "base_product_id": base_product_id, "columns": columns,
               "shared_ingredient_ids": shared_ingredient_ids(columns),
               "summary": build_comparison_summary(columns),
@@ -260,7 +260,7 @@ def build_replace_summary(before_report: dict, after_report: dict) -> dict:
 
 def analyze_routine(db: Session, user_id: int, routine_type: str) -> dict:
     steps = _routine_steps(db, user_id, routine_type)
-    facts = [products.get_product_facts(db, s["product"]["product_id"]) for s in steps if s["product"]]
+    facts = products.get_product_facts_many(db, [s["product"]["product_id"] for s in steps if s["product"]])
     verified = _verified_tags(db, facts)
     report = overlap_report(facts, verified, repository.select_ingredient_tags(db))
     result = {"created_at": now_iso(), "analysis_type": "routine", "routine_type": routine_type,
@@ -286,11 +286,12 @@ def analyze_replace(db: Session, user_id: int, routine_type: str, category: str,
         raise AppError("INVALID_REQUEST", "제품 1개를 더 추가해 주세요." if any(s["product"] for s in steps)
                        else "루틴에 제품을 2개 이상 추가해 주세요.")
     step = next(s for s in steps if s["category"] == category)
-    after = products.get_product_facts(db, new_product_id)  # 없는 제품이면 PRODUCT_NOT_FOUND
+    all_facts = products.get_product_facts_many(db, [new_product_id, *[s["product"]["product_id"] for s in steps if s["product"]]])
+    after = all_facts[0]  # 없는 제품이면 PRODUCT_NOT_FOUND
     if step["product"] is None or after["product"]["category"] != category \
             or after["product"]["product_id"] == step["product"]["product_id"]:
         raise AppError("INVALID_REQUEST")
-    facts = [products.get_product_facts(db, s["product"]["product_id"]) for s in steps if s["product"]]
+    facts = all_facts[1:]
     before = next(f for f in facts if f["product"]["product_id"] == step["product"]["product_id"])
     replaced = [after if f is before else f for f in facts]  # 같은 단계 자리에 B
     verified = _verified_tags(db, facts + [after])

@@ -155,10 +155,12 @@ def test_detail_page_not_found_shows_notice(guest_client, ingredients):
     assert res.status_code == 404 and "등록되지 않은 성분이에요." in res.text
 
 
-def test_home_featured_ingredients(guest_client, ingredients, seen):
-    guest_client.get("/home")
-    # 기능성 고시 성분 중 제품에 든 것만, 많이 든 순서 (아데노신은 0개라 빠짐)
-    assert [i["ingredient_id"] for i in seen["context"]["featured_ingredients"]] == [7]
+def test_featured_ingredients(db_session, ingredients):
+    from backend.features.ingredients.service import featured_ingredients
+
+    # 목록 기능은 유지하되, 이 목록을 표시하지 않는 홈 방문에서는 호출하지 않아요.
+    with db_session() as db:
+        assert [i["ingredient_id"] for i in featured_ingredients(db)] == [7]
 
 
 # ── 홈 검색창에서 성분도 찾기 (S9, H-8) ─────────────────────

@@ -376,8 +376,8 @@ def test_home_page(guest_client, db_session, products, seen):
     assert guest_client.get("/home").status_code == 200
     ctx = seen["context"]
     assert seen["template"] == "features/home/home.html"
-    assert len(ctx["items"]) == 4  # 가짜 제품 4개 전부 (24개 이하)
-    assert ctx["vanity_product_ids"] == [8]
+    assert ctx["vanity_count"] == 1
+    assert ctx["has_products"] is True
 
 
 def test_home_page_renders(guest_client, products):
