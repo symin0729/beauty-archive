@@ -11,28 +11,22 @@
 {% block page_title %}제품 비교{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', path='css/analysis_report.css') }}?v=20261217-03">
+<link rel="stylesheet" href="{{ url_for('static', path='css/analysis_report.css') }}?v=20261217-04">
 {% endblock %}
 
 {% block content %}
-{% macro render_cseg_pane(col_a, col_b, mode, shared_ids) %}
+{% macro render_cseg_pane(cols, mode) %}
+  {# mode: 'all' = 모든 제품에 있는 성분(첫 제품 순서), 숫자 = 그 제품에만 있는 성분 (12-17: 3개 비교도 같이) #}
+  {% set src = cols[0] if mode == 'all' else cols[mode] %}
+  {% set others = cols[1:] if mode == 'all' else (cols[:mode] + cols[mode + 1:]) %}
   {% set items = [] %}
-  {% if mode == 'both' %}
-    {% for it in col_a.ingredients %}
-      {% if it.ingredient_id and it.ingredient_id in shared_ids %}{% set _ = items.append(it) %}
-      {% elif not it.ingredient_id and it.raw_ingredient_name in (col_b.ingredients|map(attribute='raw_ingredient_name')|list) %}{% set _ = items.append(it) %}{% endif %}
+  {% for it in src.ingredients %}
+    {% set cnt = namespace(n=0) %}
+    {% for o in others %}
+      {% if (it.ingredient_id and it.ingredient_id in (o.ingredients|map(attribute='ingredient_id')|list)) or (not it.ingredient_id and it.raw_ingredient_name in (o.ingredients|map(attribute='raw_ingredient_name')|list)) %}{% set cnt.n = cnt.n + 1 %}{% endif %}
     {% endfor %}
-  {% elif mode == 'only_a' %}
-    {% for it in col_a.ingredients %}
-      {% if it.ingredient_id and it.ingredient_id not in shared_ids %}{% set _ = items.append(it) %}
-      {% elif not it.ingredient_id and it.raw_ingredient_name not in (col_b.ingredients|map(attribute='raw_ingredient_name')|list) %}{% set _ = items.append(it) %}{% endif %}
-    {% endfor %}
-  {% else %}
-    {% for it in col_b.ingredients %}
-      {% if it.ingredient_id and it.ingredient_id not in shared_ids %}{% set _ = items.append(it) %}
-      {% elif not it.ingredient_id and it.raw_ingredient_name not in (col_a.ingredients|map(attribute='raw_ingredient_name')|list) %}{% set _ = items.append(it) %}{% endif %}
-    {% endfor %}
-  {% endif %}
+    {% if (mode == 'all' and cnt.n == others|length) or (mode != 'all' and cnt.n == 0) %}{% set _ = items.append(it) %}{% endif %}
+  {% endfor %}
 
   {% set focus_items = [] %}
   {% set other_items = [] %}
@@ -95,7 +89,7 @@
 
 {# 1. 맨 위 스크롤 고정 제품 카드 바 #}
 <div class="rpt-sticky-compare-bar">
-  <div class="rpt-compare-cards-grid">
+  <div class="rpt-compare-cards-grid{% if cols|length > 2 %} is-3{% endif %}">
     {% for col in cols %}
       <div class="rpt-compare-card-col">
         <span class="rpt-circle-badge {{ 'circle-a' if loop.index0 == 0 else ('circle-b' if loop.index0 == 1 else 'circle-c') }}">{{ 'A' if loop.index0 == 0 else ('B' if loop.index0 == 1 else 'C') }}</span>
@@ -109,159 +103,137 @@
   </div>
 </div>
 
-{# 2. 결론 한 문장 + 작은 글씨 #}
-{% set a_tags = col_a.functional_tags|map(attribute='function_name')|unique|list if col_a.functional_check_status == 'registered' else [] %}
-{% set b_tags = col_b.functional_tags|map(attribute='function_name')|unique|list if col_b and col_b.functional_check_status == 'registered' else [] %}
-{% set a_known = col_a.functional_check_status in checked %}
-{% set b_known = col_b.functional_check_status in checked if col_b else false %}
-
-{% set a_func_ings = col_a.ingredients|selectattr('is_functional_ingredient')|map(attribute='raw_ingredient_name')|unique|list %}
-{% set b_func_ings = col_b.ingredients|selectattr('is_functional_ingredient')|map(attribute='raw_ingredient_name')|unique|list if col_b else [] %}
+{# 2. 결론 한 문장 + 작은 글씨 (2개·3개 비교 공통. 12-17: 3개일 때 C도 함께 판단) #}
+{% set LET = ['A', 'B', 'C'] %}
+{% set n_cols = cols|length %}
+{% set all_word = '둘 다' if n_cols == 2 else '모두' %}
+{% set info = [] %}
+{% for col in cols %}
+  {% set _ = info.append({
+    'L': LET[loop.index0],
+    'cls': ['circle-a', 'circle-b', 'circle-c'][loop.index0],
+    'known': col.functional_check_status in checked,
+    'status': col.functional_check_status,
+    'tags': (col.functional_tags|map(attribute='function_name')|unique|list) if col.functional_check_status == 'registered' else [],
+    'ings': col.ingredients|selectattr('is_functional_ingredient')|map(attribute='raw_ingredient_name')|unique|list
+  }) %}
+{% endfor %}
+{% set with_tags = info|selectattr('tags')|list %}
+{% set unknown = info|rejectattr('known')|list %}
+{% set with_ings = info|selectattr('ings')|list %}
+{% set tag_sets = [] %}{% for i in with_tags %}{% set _ = tag_sets.append(i.tags|sort|join('|')) %}{% endfor %}
+{# 같은 기능성끼리 묶기: 예) A·C는 “미백”, B는 “주름 개선” #}
+{% set tag_groups = [] %}
+{% for key in tag_sets|unique %}
+  {% set mem = [] %}{% for i in with_tags if i.tags|sort|join('|') == key %}{% set _ = mem.append(i) %}{% endfor %}
+  {% set _ = tag_groups.append({'L': mem|map(attribute='L')|join('·'), 'tags': mem[0].tags}) %}
+{% endfor %}
 
 <section class="rpt-conclusion-card" aria-label="제품 비교 요약">
-  {# 결론 한 문장 판정 #}
-  {% if a_known and b_known and a_tags and not b_tags %}
-    <h2 class="rpt-conclusion-title">A에만 {{ rpt.q(a_tags) }} 기능성이 있어요</h2>
-  {% elif a_known and b_known and not a_tags and b_tags %}
-    <h2 class="rpt-conclusion-title">B에만 {{ rpt.q(b_tags) }} 기능성이 있어요</h2>
-  {% elif a_known and b_known and a_tags and b_tags and a_tags != b_tags %}
-    <h2 class="rpt-conclusion-title">A는 {{ rpt.q(a_tags) }}, B는 {{ rpt.q(b_tags) }} 기능성이에요</h2>
-  {% elif a_known and b_known and a_tags and b_tags and a_tags == b_tags %}
-    <h2 class="rpt-conclusion-title">둘 다 {{ rpt.q(a_tags) }} 기능성이고, 성분 표기가 달라요</h2>
-  {% elif a_tags and col_b and not b_known %}
-    <h2 class="rpt-conclusion-title">A는 {{ rpt.q(a_tags) }} 기능성이고, B는 아직 확인하지 못했어요</h2>
-  {% elif b_tags and not a_known %}
-    <h2 class="rpt-conclusion-title">B는 {{ rpt.q(b_tags) }} 기능성이고, A는 아직 확인하지 못했어요</h2>
-  {% elif a_func_ings and not b_func_ings %}
-    <h2 class="rpt-conclusion-title">A에만 기능성 성분({{ rpt.q(a_func_ings[:2]) }})이 있어요</h2>
-  {% elif not a_func_ings and b_func_ings %}
-    <h2 class="rpt-conclusion-title">B에만 기능성 성분({{ rpt.q(b_func_ings[:2]) }})이 있어요</h2>
-  {% elif not a_known or (col_b and not b_known) %}
-    <h2 class="rpt-conclusion-title">{{ 'A' if not a_known else 'B' }}의 기능성은 아직 확인하지 못했어요</h2>
+  {% if n_cols < 2 %}
+    <h2 class="rpt-conclusion-title">비교할 제품을 하나 더 골라 주세요</h2>
+  {% elif with_tags|length == 1 and not unknown %}
+    <h2 class="rpt-conclusion-title">{{ with_tags[0].L }}에만 {{ rpt.q(with_tags[0].tags) }} 기능성이 있어요</h2>
+  {% elif with_tags|length == n_cols and tag_sets|unique|list|length == 1 %}
+    <h2 class="rpt-conclusion-title">{{ all_word }} {{ rpt.q(with_tags[0].tags) }} 기능성이고, 성분 표기가 달라요</h2>
+  {% elif with_tags|length >= 2 and not unknown %}
+    <h2 class="rpt-conclusion-title">{% for g in tag_groups %}{{ g.L }}는 {{ rpt.q(g.tags) }}{% if not loop.last %}, {% endif %}{% endfor %} 기능성이에요</h2>
+  {% elif with_tags and unknown %}
+    <h2 class="rpt-conclusion-title">{% for g in tag_groups %}{{ g.L }}는 {{ rpt.q(g.tags) }}{% if not loop.last %}, {% endif %}{% endfor %} 기능성이고, {{ unknown|map(attribute='L')|join('·') }}는 아직 확인하지 못했어요</h2>
+  {% elif with_ings and with_ings|length < n_cols and with_ings|length == 1 %}
+    <h2 class="rpt-conclusion-title">{{ with_ings[0].L }}에만 기능성 성분({{ rpt.q(with_ings[0].ings[:2]) }})이 있어요</h2>
+  {% elif with_ings and with_ings|length < n_cols %}
+    <h2 class="rpt-conclusion-title">{{ with_ings|map(attribute='L')|join('·') }}에만 기능성 성분이 있어요</h2>
+  {% elif unknown %}
+    <h2 class="rpt-conclusion-title">{{ unknown|map(attribute='L')|join('·') }}의 기능성은 아직 확인하지 못했어요</h2>
   {% else %}
     <h2 class="rpt-conclusion-title">비교한 항목의 표기가 모두 같아요</h2>
   {% endif %}
   <p class="rpt-conclusion-desc">성분 표기를 기준으로 견줬어요. 함량·사용감까지 같다는 뜻은 아니에요.</p>
 </section>
 
-{# 3. 스크롤로 보는 내용: 어떤 기능성이에요? #}
+{# 3. 어떤 기능성이에요? #}
+{% macro reg_value(i) %}{% if i.status == 'registered' %}{{ i.tags|join(', ') or '등록 내역 있어요' }}{% elif i.status == 'not_registered' %}<span class="rpt-muted-text">등록 내역 없어요</span>{% else %}<span class="rpt-badge rpt-badge-unconfirmed">미확인</span>{% endif %}{% endmacro %}
+{% macro ing_value(i) %}{% if i.ings %}<strong class="rpt-func-ing">{{ i.ings|join(', ') }}</strong>{% else %}<span class="rpt-muted-text">없어요</span>{% endif %}{% endmacro %}
+
 <div class="rpt-section-heading">
   <h3>어떤 기능성이에요?</h3>
   {{ rpt.info_popover_btn('info-what-func', '기능성이란?', '식약처에 미백·주름 개선·자외선 차단 등으로 보고·심사된 화장품이에요. \"성분 있어요\"는 고시된 기능성 성분이 전성분에 들어 있다는 뜻이고, 등록 여부와는 달라요.') }}
 </div>
 
-<div class="rpt-card" style="padding: 0; overflow: hidden;">
-  <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-    <thead>
-      <tr style="background-color: var(--rpt-bg-card); border-bottom: 1px solid var(--rpt-border);">
-        <th style="padding: 10px 12px; text-align: left; width: 30%; color: var(--rpt-subtext); font-weight: 600;">항목</th>
-        <th style="padding: 10px 12px; text-align: left; width: 35%; color: var(--rpt-primary); font-weight: 700;">A</th>
-        <th style="padding: 10px 12px; text-align: left; width: 35%; color: var(--rpt-pink-text); font-weight: 700;">B</th>
-      </tr>
-    </thead>
+{% if n_cols == 2 %}
+<div class="rpt-card rpt-ftable-card">
+  <table class="rpt-ftable">
+    <thead><tr><th>항목</th><th class="is-a">A</th><th class="is-b">B</th></tr></thead>
     <tbody>
-      {# 식약처 등록 줄 #}
-      <tr style="border-bottom: 1px solid var(--rpt-border-light);">
-        <td style="padding: 12px; font-weight: 600; color: var(--rpt-text);">식약처 등록</td>
-        <td style="padding: 12px; color: var(--rpt-text);">
-          {% if col_a.functional_check_status == 'registered' %}{{ a_tags|join(', ') or '등록 내역 있음' }}
-          {% elif col_a.functional_check_status == 'not_registered' %}<span style="color: var(--rpt-subtext);">등록 내역 없어요</span>
-          {% else %}<span class="rpt-badge rpt-badge-unconfirmed">미확인</span>{% endif %}
-        </td>
-        <td style="padding: 12px; color: var(--rpt-text);">
-          {% if col_b %}
-            {% if col_b.functional_check_status == 'registered' %}{{ b_tags|join(', ') or '등록 내역 있음' }}
-            {% elif col_b.functional_check_status == 'not_registered' %}<span style="color: var(--rpt-subtext);">등록 내역 없어요</span>
-            {% else %}<span class="rpt-badge rpt-badge-unconfirmed">미확인</span>{% endif %}
-          {% endif %}
-        </td>
-      </tr>
-
-      {# 기능성 성분 줄 #}
-      {% if a_func_ings or b_func_ings %}
-      <tr>
-        <td style="padding: 12px; font-weight: 600; color: var(--rpt-text);">기능성 성분</td>
-        <td style="padding: 12px;">
-          {% if a_func_ings %}
-            <strong style="color: var(--rpt-purple-text);">{{ a_func_ings|join(', ') }}</strong>
-            <div style="font-size: 11px; color: var(--rpt-subtext); margin-top: 2px;">성분 있어요</div>
-          {% else %}
-            <span style="color: var(--rpt-muted);">—</span>
-          {% endif %}
-        </td>
-        <td style="padding: 12px;">
-          {% if b_func_ings %}
-            <strong style="color: var(--rpt-purple-text);">{{ b_func_ings|join(', ') }}</strong>
-            <div style="font-size: 11px; color: var(--rpt-subtext); margin-top: 2px;">성분 있어요</div>
-          {% else %}
-            <span style="color: var(--rpt-muted);">—</span>
-          {% endif %}
-        </td>
-      </tr>
-      {% endif %}
+      <tr><td class="rpt-ftable-key">식약처 등록</td>{% for i in info %}<td>{{ reg_value(i) }}</td>{% endfor %}</tr>
+      <tr><td class="rpt-ftable-key">기능성 성분</td>{% for i in info %}<td>{{ ing_value(i) }}</td>{% endfor %}</tr>
     </tbody>
   </table>
 </div>
-<p style="font-size: 12px; color: var(--rpt-subtext); margin: -4px 0 16px 0;">식약처 고시 기능성 성분이 들어 있는지 보여 드려요. 어느 쪽이 더 낫다는 뜻은 아니에요.</p>
+{% else %}
+{# 3개 비교: 표를 옆으로 늘리지 않고, 항목마다 제품을 한 줄씩 아래로 쌓아요 #}
+<div class="rpt-card rpt-stack-card">
+  <div class="rpt-stack-group">
+    <div class="rpt-stack-title">식약처 등록</div>
+    {% for i in info %}<div class="rpt-stack-row"><span class="rpt-circle-badge {{ i.cls }}">{{ i.L }}</span><div class="rpt-stack-val">{{ reg_value(i) }}</div></div>{% endfor %}
+  </div>
+  <div class="rpt-stack-group">
+    <div class="rpt-stack-title">기능성 성분</div>
+    {% for i in info %}<div class="rpt-stack-row"><span class="rpt-circle-badge {{ i.cls }}">{{ i.L }}</span><div class="rpt-stack-val">{{ ing_value(i) }}</div></div>{% endfor %}
+  </div>
+</div>
+{% endif %}
+<p class="rpt-under-note">식약처 고시 기능성 성분이 들어 있는지 보여 드려요. 어느 쪽이 더 낫다는 뜻은 아니에요.</p>
 
-{# 4. 스크롤로 보는 내용: 성분 표기에서 달라요 #}
-{% if col_b %}
-  {% macro fmt_oil(col) %}
-    {% set o = col.oil_ingredients or {} %}
-    {% set lines = [] %}
-    {% for x in o.get('oil', []) %}{% set _ = lines.append(x) %}{% endfor %}
-    {% for x in o.get('solubilizer', []) %}{% set _ = lines.append('가용화제 ' ~ x) %}{% endfor %}
-    {{ lines|join(', ') if lines else '없어요' }}
-  {% endmacro %}
-  {% macro fmt_silicone(col) %}
-    {% set o = col.oil_ingredients or {} %}
-    {% set lines = [] %}
-    {% for x in o.get('essential_oil', []) %}{% set _ = lines.append(x) %}{% endfor %}
-    {% for x in o.get('silicone', []) %}{% set _ = lines.append(x) %}{% endfor %}
-    {{ lines|join(', ') if lines else '없어요' }}
-  {% endmacro %}
+{# 4. 성분 표기에서 달라요 #}
+{% if n_cols >= 2 %}
+  {% macro fmt_oil(col) %}{% set o = col.oil_ingredients or {} %}{% set lines = [] %}{% for x in o.get('oil', []) %}{% set _ = lines.append(x) %}{% endfor %}{% for x in o.get('solubilizer', []) %}{% set _ = lines.append('가용화제 ' ~ x) %}{% endfor %}{{ lines|join(', ') if lines else '없어요' }}{% endmacro %}
+  {% macro fmt_silicone(col) %}{% set o = col.oil_ingredients or {} %}{% set lines = [] %}{% for x in o.get('essential_oil', []) %}{% set _ = lines.append(x) %}{% endfor %}{% for x in o.get('silicone', []) %}{% set _ = lines.append(x) %}{% endfor %}{{ lines|join(', ') if lines else '없어요' }}{% endmacro %}
 
-  {% set fra_a = '있어요' if col_a.fragrance_status == 'listed' else '없어요' %}
-  {% set fra_b = '있어요' if col_b.fragrance_status == 'listed' else '없어요' %}
-
-  {% set oil_a = fmt_oil(col_a)|trim %}
-  {% set oil_b = fmt_oil(col_b)|trim %}
-
-  {% set alg_a = col_a.allergens|map(attribute='allergen_name')|join(', ') if col_a.allergens else '없어요' %}
-  {% set alg_b = col_b.allergens|map(attribute='allergen_name')|join(', ') if col_b.allergens else '없어요' %}
-
-  {% set es_a = fmt_silicone(col_a)|trim %}
-  {% set es_b = fmt_silicone(col_b)|trim %}
-
+  {% set facts = [('향료', []), ('오일류', []), ('알레르기 유발 성분', []), ('에센셜 오일·실리콘', [])] %}
+  {% for col in cols %}
+    {% set _ = facts[0][1].append('있어요' if col.fragrance_status == 'listed' else '없어요') %}
+    {% set _ = facts[1][1].append(fmt_oil(col)|trim) %}
+    {% set _ = facts[2][1].append(col.allergens|map(attribute='allergen_name')|join(', ') if col.allergens else '없어요') %}
+    {% set _ = facts[3][1].append(fmt_silicone(col)|trim) %}
+  {% endfor %}
   {% set diff_facts = [] %}
   {% set same_facts = [] %}
-
-  {% if fra_a != fra_b %}{% set _ = diff_facts.append(('향료', fra_a, fra_b)) %}{% else %}{% set _ = same_facts.append('둘 다 향료 ' ~ fra_a) %}{% endif %}
-  {% if oil_a != oil_b %}{% set _ = diff_facts.append(('오일류', oil_a, oil_b)) %}{% else %}{% set _ = same_facts.append('둘 다 오일류 ' ~ ('없어요' if oil_a == '없어요' else '같아요')) %}{% endif %}
-  {% if alg_a != alg_b %}{% set _ = diff_facts.append(('알레르기 유발 성분', alg_a, alg_b)) %}{% else %}{% set _ = same_facts.append('둘 다 알레르기 유발 성분 없어요' if alg_a == '없어요' else '둘 다 알레르기 유발 성분 같아요') %}{% endif %}
-  {% if es_a != es_b %}{% set _ = diff_facts.append(('에센셜 오일·실리콘', es_a, es_b)) %}{% else %}{% set _ = same_facts.append('둘 다 에센셜 오일·실리콘 없어요' if es_a == '없어요' else '둘 다 에센셜 오일·실리콘 같아요') %}{% endif %}
+  {% for title, vals in facts %}
+    {% if vals|unique|list|length > 1 %}{% set _ = diff_facts.append((title, vals)) %}
+    {% else %}{% set _ = same_facts.append(all_word ~ ' ' ~ title ~ ' ' ~ (vals[0] if vals[0] in ('없어요', '있어요') else '같아요')) %}{% endif %}
+  {% endfor %}
 
   <div class="rpt-section-heading">
     <h3>성분 표기에서 달라요</h3>
   </div>
 
   <div class="rpt-card">
-    {% if diff_facts %}{{ rpt.diff_rows(diff_facts, 'A', 'B', 'is-a', 'is-b') }}{% endif %}
+    {% if diff_facts %}
+      {% if n_cols == 2 %}
+        {% set pairs = [] %}{% for title, vals in diff_facts %}{% set _ = pairs.append((title, vals[0], vals[1])) %}{% endfor %}
+        {{ rpt.diff_rows(pairs, 'A', 'B', 'is-a', 'is-b') }}
+      {% else %}
+        {% for title, vals in diff_facts %}
+          <div class="rpt-stack-group">
+            <div class="rpt-stack-title">{{ title }}</div>
+            {% for v in vals %}<div class="rpt-stack-row"><span class="rpt-circle-badge {{ info[loop.index0].cls }}">{{ info[loop.index0].L }}</span><div class="rpt-stack-val{% if v == '없어요' %} is-none{% endif %}">{{ v }}</div></div>{% endfor %}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% else %}
+      <p class="rpt-muted-text" style="margin: 4px 0 0;">비교한 성분 표기가 모두 같아요.</p>
+    {% endif %}
 
     {% if same_facts %}
-      <div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--rpt-border);">
-        <div style="font-size: 12px; color: var(--rpt-subtext); margin-bottom: 6px;">같아요</div>
-        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-          {% for it in same_facts %}
-            <span style="background-color: var(--rpt-bg-notice); color: var(--rpt-subtext); border-radius: 6px; padding: 3px 8px; font-size: 11px;">{{ it }}</span>
-          {% endfor %}
-        </div>
+      <div class="rpt-same-box">
+        <div class="rpt-same-title">같아요</div>
+        <div class="rpt-same-chips">{% for it in same_facts %}<span>{{ it }}</span>{% endfor %}</div>
       </div>
     {% endif %}
 
-    {% if not a_known or not b_known %}
-      {% if not a_known %}{{ rpt.unconfirmed_row('A') }}{% endif %}{% if col_b and not b_known %}{{ rpt.unconfirmed_row('B') }}{% endif %}
-    {% endif %}
+    {% for i in unknown %}{{ rpt.unconfirmed_row(i.L) }}{% endfor %}
   </div>
 {% endif %}
 
@@ -273,7 +245,7 @@
   <button type="button" class="rpt-more-btn" data-open-sheet="sheet-full-ingredients-compare">
     <div>
       <div class="rpt-more-title">전성분 비교</div>
-      <div class="rpt-more-desc">같은 성분 · A에만 · B에만</div>
+      <div class="rpt-more-desc">{{ '모두 있는 성분' if cols|length > 2 else '같은 성분' }} · {{ LET[:cols|length]|join('에만 · ') }}에만</div>
     </div>
     <span class="rpt-more-arrow">›</span>
   </button>
@@ -390,43 +362,33 @@
 {# F. 전성분 비교 시트 (비교 화면)                                   #}
 {# ================================================================= #}
 {% if col_b %}
-{% set shared_ids = result.shared_ingredient_ids|default([]) %}
 <div id="sheet-full-ingredients-compare" class="rpt-sheet-container" role="dialog" aria-modal="true" aria-labelledby="sheet-cf-title">
   <div class="rpt-sheet-backdrop"></div>
   <div class="rpt-sheet-panel">
     <div class="rpt-sheet-header">
       <div class="rpt-sheet-handle"></div>
       <h2 id="sheet-cf-title" class="rpt-sheet-title">전성분 비교</h2>
-      <p class="rpt-sheet-desc">두 제품의 전성분을 나눠서 보여 드려요.</p>
+      <p class="rpt-sheet-desc">{{ '두' if cols|length == 2 else '세' }} 제품의 전성분을 나눠서 보여 드려요.</p>
       <button type="button" class="rpt-sheet-close" data-close-sheet aria-label="닫기">✕</button>
     </div>
     <div class="rpt-sheet-body">
-      {# 세그먼트 탭 3개 #}
-      <div class="rpt-seg-tabs" role="tablist">
-        <button type="button" class="rpt-seg-btn is-active" data-seg-target="pane-cseg-both" role="tab" aria-selected="true">둘 다 있어요</button>
-        <button type="button" class="rpt-seg-btn" data-seg-target="pane-cseg-a" role="tab" aria-selected="false">Ⓐ에만</button>
-        <button type="button" class="rpt-seg-btn" data-seg-target="pane-cseg-b" role="tab" aria-selected="false">Ⓑ에만</button>
+      {# 세그먼트 탭: 2개 비교는 3칸, 3개 비교는 4칸 #}
+      <div class="rpt-seg-tabs{% if cols|length > 2 %} is-4{% endif %}" role="tablist">
+        <button type="button" class="rpt-seg-btn is-active" data-seg-target="pane-cseg-all" role="tab" aria-selected="true">{{ '둘 다 있어요' if cols|length == 2 else '모두 있어요' }}</button>
+        {% for col in cols %}
+        <button type="button" class="rpt-seg-btn" data-seg-target="pane-cseg-{{ loop.index0 }}" role="tab" aria-selected="false">{{ LET[loop.index0] }}에만</button>
+        {% endfor %}
       </div>
 
-      {# 1) 둘 다 있어요 #}
-      <div id="pane-cseg-both" class="rpt-seg-pane">
-        {{ render_cseg_pane(col_a, col_b, 'both', shared_ids) }}
+      <div id="pane-cseg-all" class="rpt-seg-pane">
+        {{ render_cseg_pane(cols, 'all') }}
       </div>
-      {# 2) A에만 #}
-      <div id="pane-cseg-a" class="rpt-seg-pane" hidden>
-        {{ render_cseg_pane(col_a, col_b, 'only_a', shared_ids) }}
+      {% for col in cols %}
+      <div id="pane-cseg-{{ loop.index0 }}" class="rpt-seg-pane" hidden>
+        {{ render_cseg_pane(cols, loop.index0) }}
       </div>
-      {# 3) B에만 #}
-      <div id="pane-cseg-b" class="rpt-seg-pane" hidden>
-        {{ render_cseg_pane(col_a, col_b, 'only_b', shared_ids) }}
-      </div>
+      {% endfor %}
 
-      {# 제품별 전성분 원문: 번호 붙은 목록 (12-17 수정) #}
-      <div class="rpt-raw-wrap">
-        <div class="rpt-raw-title">제품별 전성분 원문</div>
-        {{ rpt.raw_list(col_a, '', 'A', 'circle-a', 'a') }}
-        {{ rpt.raw_list(col_b, '', 'B', 'circle-b', 'b') }}
-      </div>
     </div>
   </div>
 </div>
@@ -478,12 +440,14 @@
             h4.style.fontWeight = '700';
             h4.style.color = 'var(--rpt-text)';
             h4.style.marginBottom = '2px';
-            h4.textContent = (p.clean_name || p.product_name) + '을 ' + (ROUTINE_NAMES[rt] || '루틴') + ' ' + (CATEGORY_NAMES[p.category] || '') + ' 자리에 넣어 보면?';
+            // 12-17 수정: 제품 이름 뒤 조사(을/를)가 어긋나지 않게 A·B·C 글자로 부르고, 이름은 아래 줄에 써요
+            const letter = ['A', 'B', 'C'][PRODUCTS.indexOf(p)] || '';
+            h4.textContent = letter + '를 ' + (ROUTINE_NAMES[rt] || '루틴') + ' ' + (CATEGORY_NAMES[p.category] || '') + ' 자리에 넣어 보면?';
             
             const pText = document.createElement('div');
             pText.style.fontSize = '12px';
             pText.style.color = 'var(--rpt-subtext)';
-            pText.textContent = '미리보기만 해요. 화장대는 그대로예요.';
+            pText.textContent = (p.clean_name || p.product_name) + ' · 미리보기만 해요. 화장대는 그대로예요.';
 
             leftDiv.appendChild(h4);
             leftDiv.appendChild(pText);
@@ -492,8 +456,8 @@
             form.method = 'post';
             form.action = '/analysis/replace';
             form.innerHTML = '<input type="hidden" name="routine_type" value="' + rt + '">' +
-              '<input type="hidden" name="before_product_id" value="' + step.product.product_id + '">' +
-              '<input type="hidden" name="after_product_id" value="' + p.product_id + '">' +
+              '<input type="hidden" name="category" value="' + p.category + '">' +
+              '<input type="hidden" name="new_product_id" value="' + p.product_id + '">' +
               '<button type="submit" class="btn btn-primary btn-sm" style="white-space: nowrap;">넣어 보기</button>';
 
             card.appendChild(leftDiv);
