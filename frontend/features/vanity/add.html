@@ -1,6 +1,6 @@
 {# 이전 GET 주소로 방문한 경우에만 표시하는 추가 확인. 루틴 배치는 화장대에서 관리한다. #}
 {% extends "base.html" %}{% import "common/_macros.html" as ui %}
-{% set show_header = true %}{% set back_url = return_to|default('/search?purpose=vanity', true) %}{% set has_bottom_action = not already_in_vanity %}
+{% set show_header = true %}{% set back_url = return_to|default('/search?purpose=vanity&view=all', true) %}{% set has_bottom_action = not already_in_vanity %}
 {% block title %}화장대에 추가 — Beauty Archive{% endblock %}
 {% block page_title %}화장대에 추가{% endblock %}
 {% block content %}

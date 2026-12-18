@@ -18,7 +18,7 @@ def search(
     where = []
     params: dict = {"limit": limit, "offset": offset}
     for i, word in enumerate(words):
-        where.append(f"(product_name LIKE :w{i} ESCAPE '\\' OR brand LIKE :w{i} ESCAPE '\\')")
+        where.append(f"(LOWER(product_name) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(brand) LIKE LOWER(:w{i}) ESCAPE '\\')")
         params[f"w{i}"] = _like(word)
     if brand:
         where.append("brand = :brand")
@@ -47,15 +47,15 @@ def search_with_ingredients(
     params: dict = {"limit": limit, "offset": offset}
     name_cond = []
     for i, word in enumerate(words):
-        name_cond.append(f"(product_name LIKE :w{i} ESCAPE '\\' OR brand LIKE :w{i} ESCAPE '\\')")
+        name_cond.append(f"(LOWER(product_name) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(brand) LIKE LOWER(:w{i}) ESCAPE '\\')")
         params[f"w{i}"] = _like(word)
-    name_sql = " AND ".join(name_cond) if name_cond else "0"
+    name_sql = " AND ".join(name_cond) if name_cond else "FALSE"
     if ingredient_ids:
         marks = ", ".join(f":g{k}" for k in range(len(ingredient_ids)))
         params.update({f"g{k}": gid for k, gid in enumerate(ingredient_ids)})
         ing_sql = f"product_id IN (SELECT product_id FROM product_ingredient WHERE ingredient_id IN ({marks}))"
     else:
-        ing_sql = "0"
+        ing_sql = "FALSE"
     if require_ingredient_match:
         cond = ing_sql
     else:
