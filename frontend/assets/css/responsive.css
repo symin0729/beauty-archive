@@ -10,7 +10,7 @@
 .app-shell.no-bottom-space > .page { padding-bottom: 32px; }
 .app-shell .page-description { margin-bottom: 20px; font-size: 14px; }
 .app-shell-detail .brand-strip { display: none !important; }
-.app-shell-detail .page-header { min-height: 56px; position: sticky; top: 0; background: #fff; }
+.app-shell-detail .page-header { min-height: 56px; position: sticky; top: 0; z-index: 70; background: #FFFFFF; }
 .app-shell-detail .header-title { font-size: 18px; }
 .app-shell .bottom-tab, .app-shell .bottom-action-bar { max-width: none; }
 .app-shell .bottom-action-bar { padding-inline: 20px; }
@@ -134,6 +134,11 @@
   .app-shell .analysis-empty-layout .analysis-welcome { margin: 0; }
   .analysis-routine-picker > .section-heading { margin-top: 0; }
   .analysis-routines { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
+  .analysis-routines > .compare-pick-title, .analysis-routines > .routine-picker-guide, .analysis-routines > .routine-analysis-action-bar { grid-column: 1 / -1; }
+  .analysis-routines > .routine-picker-guide { margin: 0; }
+  .analysis-routines > .routine-picker-row { min-width: 0; margin: 0; }
+  .analysis-routines .routine-overview { width: 100%; }
+  .analysis-routines > .routine-analysis-action-bar { width: 100%; margin-top: 4px; }
   .analysis-routines .routine-summary { padding: 20px; border: 1px solid var(--color-border); border-radius: 16px; }
   .analysis-routines .routine-summary > a { white-space: nowrap; }
   /* 시작 화면의 내부 버튼·로고·소셜 로그인 코드는 유지하고 바깥 배경만 확장한다. */
@@ -430,4 +435,94 @@ body:has(.vanity-pick-tray:not([hidden])) .toast-container { bottom: calc(220px 
   .home-banner-desc { font-size: 11.5px; }
   .home-banner-graphic { width: 110px; height: 110px; right: 6px; }
   .home-category-list-item { min-height: 48px; padding: 12px 14px; }
+}
+
+
+/* ── 08 개편안 2.4~2.6 분석 화면 (12-17 J) ── */
+.compare-pick-card { display: flex; flex-direction: column; gap: 10px; }
+.compare-pick-title { font-size: 17px; font-weight: 700; margin: 0; }
+.compare-pick-sub { font-size: 14px; font-weight: 700; margin: 6px 0 0; color: #1F2120; }
+.compare-owned-section { margin: 4px 0 14px; }
+.compare-owned-section .compare-pick-sub { margin: 0 0 8px; }
+.compare-owned-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
+.compare-owned-item { flex: 0 0 112px; display: flex; flex-direction: column; gap: 3px; padding: 8px; border: 1px solid #E5E8EF; border-radius: 12px; background: #fff; text-decoration: none; color: inherit; scroll-snap-align: start; min-height: 48px; }
+.compare-owned-item img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #fff; }
+.compare-owned-brand { font-size: 11px; color: #6B7280; }
+.compare-owned-name { font-size: 12px; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.compare-owned-cta { font-size: 11px; font-weight: 700; color: var(--color-action, #356AE6); margin-top: auto; padding-top: 4px; }
+.compare-pick-search { display: flex; gap: 8px; align-items: center; }
+.compare-pick-search .search-input-field { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border: 1px solid #E2E5EC; border-radius: 12px; background: #F4F5F9; font-size: 14px; }
+.compare-pick-search .btn { height: 48px; flex: 0 0 auto; width: auto; padding: 0 18px; }
+.compare-search-link-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-decoration: none; color: inherit; cursor: pointer; }
+.compare-search-link-placeholder { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; height: 48px; padding: 0 14px; border: 1px solid #E2E5EC; border-radius: 12px; background: #F4F5F9; font-size: 14px; color: #8C84A4; transition: border-color 0.2s ease, background 0.2s ease; }
+.compare-search-link-box:hover .compare-search-link-placeholder { border-color: #356AE6; background: #EEF3FE; color: #356AE6; }
+.compare-search-link-icon { width: 18px; height: 18px; color: #8C84A4; flex-shrink: 0; }
+.compare-search-link-box:hover .compare-search-link-icon { color: #356AE6; }
+.compare-search-link-btn { height: 48px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; padding: 0 18px; border-radius: 12px; }
+.compare-basket-hint { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--color-action, #356AE6); }
+.result-summary-card { margin-bottom: 14px; }
+.result-summary-title { font-size: 16px; font-weight: 700; margin: 0 0 4px; }
+.result-summary { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.result-summary li { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 1.55; color: #1F2120; text-align: left; }
+.result-summary li[hidden] { display: none; }
+.result-summary .sum-label { flex: 0 0 auto; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #EEF2FF; color: #3B4FA8; margin-top: 2px; white-space: nowrap; }
+.result-summary .sum-label.is-diff { background: #FFF4E5; color: #9A5B00; }
+.result-summary .sum-label.is-unknown { background: #F1F2F4; color: #4B5563; }
+.result-summary-note { font-size: 12px; color: #6B7280; margin: 10px 0 0; text-align: left; }
+.result-more { padding: 0; margin-top: 14px; }
+.result-more > summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; cursor: pointer; font-weight: 700; list-style: none; }
+.result-more > summary::-webkit-details-marker { display: none; }
+.result-more > summary::after { content: '›'; transform: rotate(90deg); color: #9CA3AF; }
+.result-more[open] > summary::after { transform: rotate(-90deg); }
+.result-more > summary small { font-weight: 400; color: #6B7280; font-size: 12px; margin-left: auto; }
+.result-more[open] > summary { border-bottom: 1px solid #EEF0F4; }
+.result-more-body { padding: 12px 12px 16px; }
+.compare-replace-card { margin-top: 16px; }
+.compare-replace-card h3 { font-size: 15px; margin: 0 0 6px; }
+.compare-replace-card p { font-size: 13px; line-height: 1.55; margin: 0 0 8px; }
+.facts-ingredients-fold > summary { cursor: pointer; color: var(--color-action, #356AE6); font-size: 12px; font-weight: 600; min-height: 32px; }
+.product-detail-actions .btn-detail-compare { margin-bottom: 8px; }
+
+/* 모바일 상세 화면은 제목과 본문을 구분하고, 비교 검색 하단은 선을 겹치지 않는다. */
+@media (max-width: 899px) {
+  .app-shell-detail .page-header { border-bottom: 1px solid #E2E5EC; }
+  .app-shell .compare-search-actions { border-top: 0; background: #FFFFFF; padding-top: 12px; padding-bottom: 12px; }
+}
+
+/* 제품 찾기의 상단 구분선과 검색창 사이 간격을 통일한다. */
+@media (max-width: 899px) {
+  .app-shell-detail:has(#product-search-form) > .page { padding-top: 24px; }
+}
+
+/* 분석의 두 탭은 같은 외곽 카드 안에 안내·선택·실행을 묶는다. */
+.routine-pick-card > .compare-pick-title { margin-bottom: 10px; }
+.routine-pick-card > .routine-picker-guide { margin-top: 0; margin-bottom: 20px; }
+.routine-pick-card > .routine-analysis-action-bar { padding-top: 0; }
+@media (min-width: 900px) {
+  .routine-pick-card { align-items: stretch; }
+  .routine-pick-card > .compare-pick-title { margin-bottom: 0; }
+  .routine-pick-card > .routine-picker-guide { margin-bottom: 0; }
+  .routine-pick-card .routine-overview { height: 100%; }
+}
+
+/* PC 탐색은 검색 폼 안의 아카이브·제품 목록도 본문 전체 폭을 사용한다. */
+@media (min-width: 900px) {
+  .app-shell.screen-explore .search-form-v2 { max-width: none; width: 100%; }
+  .app-shell.screen-explore .explore-home { min-width: 0; width: 100%; }
+}
+
+/* 탐색 성분 아카이브는 PC에서 다섯 장으로 전체 폭을 채운다. */
+@media (min-width: 900px) {
+  #explore-archive-scroll { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  #explore-archive-scroll .home-archive-card { width: auto; min-width: 0; }
+  #explore-archive-scroll .home-archive-card-top { flex-wrap: wrap; gap: 6px; }
+}
+@media (max-width: 899px) {
+  #explore-archive-scroll .home-archive-card:nth-child(n+5) { display: none; }
+}
+
+/* PC의 루틴 카드는 접지 않고 항상 내용을 표시한다. */
+@media (min-width: 900px) {
+  .routine-pick-card .routine-chevron { display: none; }
+  .routine-pick-card .routine-toggle-btn:disabled { opacity: 1; cursor: default; color: inherit; }
 }

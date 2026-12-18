@@ -277,6 +277,9 @@ def analyze_replace(db: Session, user_id: int, routine_type: str, category: str,
     if category not in ROUTINE_STEPS:
         raise AppError("INVALID_REQUEST")
     steps = _routine_steps(db, user_id, routine_type)
+    if sum(s["product"] is not None for s in steps) < 2:
+        raise AppError("INVALID_REQUEST", "제품 1개를 더 추가해 주세요." if any(s["product"] for s in steps)
+                       else "루틴에 제품을 2개 이상 추가해 주세요.")
     step = next(s for s in steps if s["category"] == category)
     after = products.get_product_facts(db, new_product_id)  # 없는 제품이면 PRODUCT_NOT_FOUND
     if step["product"] is None or after["product"]["category"] != category \

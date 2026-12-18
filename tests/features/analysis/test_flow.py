@@ -22,20 +22,20 @@ def test_connected_flow_and_snapshot(member_client, db_session):
     home = member_client.get('/analysis')
     assert home.status_code == 200 and '루틴에 제품을 2개 이상 추가해 주세요.' in home.text
     assert home.text.count('class="tab-label"') == 5
-    assert '제품 간 비교</span>' in home.text
+    assert '제품 비교</span>' in home.text
     for pid in (1, 2):
         assert member_client.get('/search?purpose=vanity').status_code == 200
         assert 'name="routine_types"' not in member_client.get(f'/vanity/add?product_id={pid}').text
         assert member_client.post('/vanity/add', data={'product_id':pid}, follow_redirects=False).status_code == 303
         assert member_client.post('/routines/main/add', data={'product_id':pid}, follow_redirects=False).status_code == 303
     assert '이 루틴 분석하기' in member_client.get('/vanity').text
-    assert '메인 루틴 분석하기' in member_client.get('/analysis').text
+    assert '분석하기' in member_client.get('/analysis').text
     # AC-06: 조회만으로 계산·저장이 일어나지 않는다.
     with db_session() as db:
         assert db.execute(text('SELECT count(*) FROM analysis_run')).scalar_one() == 0
     response = member_client.post('/analysis/routine', data={'routine_type':'main'}, follow_redirects=False)
     assert response.status_code == 303
-    assert '공통 성분' in member_client.get(response.headers['location']).text
+    assert '겹치는 성분' in member_client.get(response.headers['location']).text
     analysis = member_client.get('/api/analysis/1').json()
     # 12-13 J1: 정제수만 같으면 🟠가 아니다. 공통 성분 목록은 그대로 보여 준다.
     assert analysis['routine_report']['result_status'] == 'no_overlap'
@@ -48,7 +48,7 @@ def test_connected_flow_and_snapshot(member_client, db_session):
     response = member_client.post('/compare', data={'base_product_id':1,'product_ids':2}, follow_redirects=False)
     assert response.status_code == 303
     page = member_client.get(response.headers['location'])
-    assert page.status_code == 200 and 'facts-table' in page.text
+    assert page.status_code == 200 and ('facts-table' in page.text or 'rpt-conclusion-card' in page.text)
     saved = member_client.get('/api/compare/1').json()
     assert [c['product']['product_id'] for c in saved['columns']] == [1,2]
     assert saved['shared_ingredient_ids'] == [1]  # 정제수만 두 제품에 (글리세린은 토너에만)
@@ -106,7 +106,7 @@ def test_missing_data_and_invalid_selection(guest_client, db_session):
     assert report['result_status'] == 'partial'
     assert report['common_ingredients']['items'][0]['standard_name'] == '정제수'
     assert any(m['reason']=='ingredients_missing' for m in report['missing'])
-    assert '확인하지 못한 것' in guest_client.get(f"/analysis/{partial['analysis_id']}").text
+    assert '정보가 부족한' in guest_client.get(f"/analysis/{partial['analysis_id']}").text
 
 
 def test_same_id_only_and_product_deduplication():

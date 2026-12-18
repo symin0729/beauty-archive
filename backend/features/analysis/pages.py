@@ -5,10 +5,11 @@ from sqlalchemy.orm import Session
 from backend.common.auth import require_user_id
 from backend.common.db import get_db
 from backend.common.templates import render
-from backend.features.analysis import service
+from backend.features.analysis import service, repository
 from backend.features.vanity import service as vanity_service
 from backend.config import ROUTINE_TYPES, ROUTINE_STEPS
 from urllib.parse import quote
+import re
 
 router = APIRouter(include_in_schema=False)
 
@@ -16,7 +17,14 @@ router = APIRouter(include_in_schema=False)
 @router.get("/analysis")
 def analysis_home(request: Request, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)) -> Response:
     """통합 분석 탭의 [루틴 분석]: 루틴을 고르고 사용자가 실행할 때만 분석한다."""
-    return render(request, "features/analysis/home.html", vanity_service.get_vanity(db, user_id))
+    from backend.features.products import service as product_service
+    ids = []
+    for value in request.query_params.getlist("selected"):
+        if value.isdigit() and int(value) not in ids:
+            ids.append(int(value))
+    context = vanity_service.get_vanity(db, user_id)
+    context["selected_compare_products"] = product_service.get_summaries(db, ids[:3])
+    return render(request, "features/analysis/home.html", context)
 
 
 @router.post("/analysis/routine")
@@ -30,10 +38,11 @@ def replace_page(request: Request, routine_type: str | None = None, category: st
                  user_id: int = Depends(require_user_id), db: Session = Depends(get_db)) -> Response:
     """S-02-1 교체할 제품 고르기 (화면설계서 8-11): ① 루틴 ② 바꿀 단계(제품이 있는 단계만) → 둘 다 고르면
     검색(/search?purpose=replace&routine_type=&category=)으로 보낸다. 화면(replace.html)은 H 담당 (요청 M-17)."""
-    if routine_type in ROUTINE_TYPES and category in ROUTINE_STEPS:
-        return RedirectResponse(f"/search?purpose=replace&routine_type={routine_type}&category={quote(category)}", status_code=303)
     context = {**vanity_service.get_vanity(db, user_id),
                "routine_type": routine_type if routine_type in ROUTINE_TYPES else None}
+    selected = next((r for r in context["routines"] if r["routine_type"] == routine_type), None)
+    if selected and selected["count"] >= 2 and category in ROUTINE_STEPS:
+        return RedirectResponse(f"/search?purpose=replace&routine_type={routine_type}&category={quote(category)}", status_code=303)
     return render(request, "features/analysis/replace.html", context)
 
 
@@ -45,20 +54,69 @@ def analyze_replace(routine_type: str = Form(...), category: str = Form(...), ne
     return RedirectResponse(f"/analysis/{result['analysis_id']}", status_code=303)
 
 
+def _enrich_functional_ingredients(report: dict, itags: dict[int, list[tuple[str, str]]]) -> None:
+    if not report:
+        return
+    ov = report.get("functional_overlap") or {}
+    groups = ov.get("groups") or []
+    prods = report.get("products") or []
+    # 저장 당시 제품 번호와 무관하게 화면에는 루틴 단계 순서로 표시해요.
+    order = {category: index for index, category in enumerate(ROUTINE_STEPS)}
+    product_order = {p["product"]["product_id"]: order.get(p["product"].get("category"), len(order)) for p in prods}
+    for group in groups:
+        group["product_ids"] = sorted(group.get("product_ids") or [], key=lambda pid: product_order.get(pid, len(order)))
+    ing_map = {iid: [fname for _, fname in funcs] for iid, funcs in itags.items()}
+    for g in groups:
+        fname = g.get("function_name")
+        pids = g.get("product_ids") or []
+        if not g.get("ingredients"):
+            items = []
+            for p in prods:
+                pid = p["product"]["product_id"]
+                if pid in pids:
+                    for ing in p.get("ingredients", []):
+                        if ing.get("is_functional_ingredient"):
+                            iid = ing.get("ingredient_id")
+                            if fname in ing_map.get(iid, []):
+                                items.append({"standard_name": ing.get("raw_ingredient_name"), "product_ids": [pid]})
+            g["ingredients"] = items
+
+
 @router.get("/analysis/{analysis_id}")
 def analysis_result(request: Request, analysis_id: int, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)) -> Response:
-    return render(request, "features/analysis/result.html", {"result": service.get_result(db, "analysis", user_id, analysis_id)})
+    res = service.get_result(db, "analysis", user_id, analysis_id)
+    itags = repository.select_ingredient_tags(db)
+    _enrich_functional_ingredients(res.get("routine_report"), itags)
+    _enrich_functional_ingredients(res.get("replaced_report"), itags)
+    return render(request, "features/analysis/result.html", {"result": res})
 
 
 @router.post("/compare")
-def compare(base_product_id: int = Form(...), product_ids: list[int] = Form([]), user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
+def compare(base_product_id: int = Form(...), product_ids: list[int] = Form([]), return_url: str | None = Form(None), user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
     result = service.compare(db, user_id, base_product_id, product_ids)
-    return RedirectResponse(f"/compare/{result['comparison_id']}", status_code=303)
+    target = f"/compare/{result['comparison_id']}"
+    if return_url and re.fullmatch(r"/analysis/[0-9]+", return_url):
+        target += "?return_url=" + quote(return_url, safe="")
+    return RedirectResponse(target, status_code=303)
 
 
 @router.get("/compare/{comparison_id}")
 def comparison_result(request: Request, comparison_id: int, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)) -> Response:
-    return render(request, "features/analysis/compare.html", {"result": service.get_result(db, "comparison", user_id, comparison_id)})
+    return_url = request.query_params.get("return_url", "")
+    return render(request, "features/analysis/compare.html", {
+        "result": service.get_result(db, "comparison", user_id, comparison_id),
+        "analysis_return_url": return_url if re.fullmatch(r"/analysis/[0-9]+", return_url) else None,
+    })
+
+
+@router.get("/compare/{comparison_id}/download")
+def comparison_download(request: Request, comparison_id: int, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)) -> Response:
+    """본인이 저장한 비교 결과를 독립 HTML 표로 내려받는다."""
+    result = service.get_result(db, "comparison", user_id, comparison_id)
+    response = render(request, "features/analysis/comparison_download.html", {"result": result})
+    response.headers["Content-Disposition"] = f'attachment; filename="beauty-archive-comparison-{comparison_id}.html"'
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 @router.get("/history")

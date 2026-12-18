@@ -34,9 +34,37 @@
 .replace-current a { display: flex; flex: none; align-items: center; min-height: 48px; padding: 0 8px; color: var(--color-action); font-size: 13px; font-weight: 600; }
 
 /* 결과 화면과 같은 폭·버튼 규격으로 선택 단계를 보여 줘요. */
-.replace-flow-intro { background:#F2EFFA; border-radius:20px; padding:16px; margin:0 0 20px; }
-.replace-flow-intro h2 { font-size:21px; font-weight:700; line-height:1.45; margin:10px 0 8px; word-break:keep-all; }
-.replace-flow-intro p { color:#70798C; font-size:13px; line-height:1.6; margin:0; }
+.replace-flow-intro {
+  background: #F5F2FA;
+  border: 1px solid #E5E8EF;
+  border-radius: 20px;
+  padding: 20px;
+  margin: 0 0 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+.replace-flow-intro .ar-badge {
+  background: #FFFFFF;
+  color: var(--color-action, #356AE6);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.replace-flow-intro h2 {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--color-text, #2D283E);
+  margin: 10px 0 6px;
+  letter-spacing: -0.4px;
+  word-break: keep-all;
+}
+.replace-flow-intro p {
+  color: #70798C;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+}
 .replace-flow .replace-help { font-size:12px; line-height:1.5; margin:4px 0 0; }
 .replace-flow .replace-help a { min-height:48px; padding:14px 4px; }
 .replace-flow .replace-product { border-radius:16px; margin-bottom:8px; min-height:80px; }

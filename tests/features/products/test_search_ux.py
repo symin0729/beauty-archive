@@ -39,7 +39,7 @@ def test_search_ux_elements(guest_client, db_session):
     r_cmp = guest_client.get('/search?purpose=compare&q=테스트')
     assert r_cmp.status_code == 200
     html_cmp = r_cmp.text
-    assert '기준으로 지정' in html_cmp
+    assert '+ 비교에 담기' in html_cmp
 
     r_cmp_with_base = guest_client.get('/search?purpose=compare&q=테스트&base_product_id=1')
     assert r_cmp_with_base.status_code == 200
