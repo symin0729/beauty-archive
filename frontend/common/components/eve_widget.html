@@ -220,9 +220,17 @@
 .eve-w .msg--user{justify-content:flex-end}
 .eve-w .bubble{max-width:86%; padding:12px 16px 13px; font-size:14.5px; line-height:1.6; letter-spacing:-.012em; word-break:keep-all; border-radius:18px}
 .eve-w .bubble p{margin:0; white-space:pre-line}
+.eve-w .bubble p strong{color:#111213; font-weight:700}
+.eve-w .eve-list-item{display:flex; align-items:baseline; gap:6px; margin:4px 0}
+.eve-w .eve-bullet{color:var(--pink-strong); font-weight:800; font-size:12px; flex:none}
 .eve-w .bubble--eve{background:#FFFFFF; color:var(--ink); border:1px solid rgba(31,33,32,.08); border-bottom-left-radius:6px; box-shadow:0 2px 8px rgba(31,33,32,.04)}
 .eve-w .bubble--user{background:linear-gradient(135deg, var(--bubble-user-1) 0%, var(--bubble-user-2) 100%); color:var(--bubble-user-ink); border-bottom-right-radius:6px; box-shadow:0 6px 16px rgba(240,138,174,.22)}
 .eve-w .bubble--answer{padding-bottom:11px}
+.eve-w .eve-bubble-tools{display:flex; justify-content:flex-end; align-items:center; gap:6px; margin-top:8px; padding-top:6px; border-top:1px solid rgba(31,33,32,0.06)}
+.eve-w .eve-tool-btn{display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:8px; border:1px solid rgba(31,33,32,0.08); background:rgba(31,33,32,0.03); color:var(--ink-2); font-size:11px; font-weight:600; font-family:inherit; cursor:pointer; transition:background .15s, color .15s, transform .15s}
+.eve-w .eve-tool-btn:hover{background:rgba(31,33,32,0.07); color:var(--ink); transform:translateY(-0.5px)}
+.eve-w .eve-tool-btn:active{transform:scale(0.96)}
+.eve-w .eve-tool-btn.is-copied{background:var(--blue-soft); border-color:rgba(111,174,255,0.4); color:var(--blue-ink)}
 .eve-w .eve-action-group{display:flex; flex-direction:column; gap:8px; margin-top:10px; width:100%}
 .eve-w .eve-action-btn{display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:48px; padding:10px 14px; border-radius:14px; background:#FFFFFF; border:1.5px solid var(--line-2); color:var(--ink); font-size:13px; font-weight:600; font-family:inherit; text-align:left; cursor:pointer; box-shadow:0 2px 6px rgba(31,33,32,0.04); transition:transform .15s ease, border-color .2s, background .2s, box-shadow .2s; width:100%; box-sizing:border-box}
 .eve-w .eve-action-btn:hover{border-color:rgba(240,138,174,0.65); background:#FFF9FA; transform:translateY(-1px); box-shadow:0 4px 12px rgba(240,138,174,0.12)}
@@ -604,11 +612,25 @@
     }
     return null;
   }
+  function formatEveText(raw) {
+    var escaped = esc(raw || '');
+    escaped = escaped.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    var lines = escaped.split('\n');
+    var formatted = lines.map(function (line) {
+      var trimmed = line.trim();
+      if (/^[•\-*]\s+/.test(trimmed)) {
+        return '<span class="eve-list-item"><span class="eve-bullet">•</span><span>' + trimmed.replace(/^[•\-*]\s+/, '') + '</span></span>';
+      }
+      return line;
+    }).join('<br>');
+    return formatted;
+  }
   function answerBubble(res, lastQ) {
-    var text = typeof res === 'string' ? res : (res && res.answer ? res.answer : '');
+    var rawText = typeof res === 'string' ? res : (res && res.answer ? res.answer : '');
+    var formattedText = formatEveText(rawText);
     var picks = getPickActions(res);
     var nav = navOf(res);
-    var html = '<div class="msg msg--eve"><div class="bubble bubble--eve bubble--answer"><p>' + esc(text) + '</p>';
+    var html = '<div class="msg msg--eve"><div class="bubble bubble--eve bubble--answer"><p>' + formattedText + '</p>';
     if (picks && picks.length > 0) {
       html += '<div class="eve-action-group">';
       picks.forEach(function (p) {
@@ -625,6 +647,14 @@
     }
     if (nav) {
       html += '<a class="nav-btn" href="' + esc(nav.href) + '">' + esc(nav.label) + '<span class="nav-btn__arrow" aria-hidden="true">→</span></a>';
+    }
+    if (rawText) {
+      html += '<div class="eve-bubble-tools">' +
+        '<button type="button" class="eve-tool-btn eve-copy-btn" data-copy-text="' + esc(rawText) + '" aria-label="답변 복사">' +
+        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
+        '<span class="eve-copy-label">복사</span>' +
+        '</button>' +
+        '</div>';
     }
     html += '</div></div>';
     return html;
@@ -744,17 +774,25 @@
       setChatOrb('blue');
       smile(headerOrb, 450); smile(floatOrb, 450);
       if (chat.hidden) setOrbState(floatOrb, 'pink');   /* 대화창이 닫혀 있으면 플로팅 구슬은 대기(핑크) */
+      var followUps = getFollowUpChips(q, typeof res === 'string' ? res : (res && res.answer ? res.answer : ''));
+      renderFollowUpChips(followUps);
       busy = false; inputEl.disabled = false; $('eveBtnSend').disabled = false;
       scrollToBottom();
     })();
   }
+
+  var DEFAULT_CHIPS = [
+    { id: 'Q1', label: '내 화장대에 나이아신아마이드 든 거 찾아줘' },
+    { id: 'Q2', label: '이 앰플이랑 내 화장대 앰플 뭐가 겹쳐?' },
+    { id: 'Q3', label: '지루성 피부염이나 임산부가 써도 안전해?' }
+  ];
 
   function boot() {
     runId++; busy = false; inputEl.disabled = false; $('eveBtnSend').disabled = false;
     messagesEl.innerHTML = ''; inputEl.value = '';
     setChatOrb('pink');
     quickMenu.hidden = true; btnPlus.setAttribute('aria-expanded', 'false');
-    if (chipsEl) chipsEl.hidden = false;
+    renderFollowUpChips(DEFAULT_CHIPS);
     $('eveBtnSuggest').setAttribute('aria-pressed', 'true');
     convId = 'c_' + Date.now().toString(36);
     var day = document.createElement('div'); day.className = 'day-chip'; day.textContent = TEXT.day; messagesEl.appendChild(day);
@@ -777,7 +815,91 @@
   scheduleNextBlink();
   syncTipMuteBtnUI();
 
-  // 말풍선 본체 클릭 -> 챗봇 대화창 열고 해당 질문 실행
+  /* ---- 지능형 동적 후속 질문 생성 ---- */
+  function getFollowUpChips(q, answerText) {
+    var combined = ((q || '') + ' ' + (answerText || '')).toLowerCase();
+    if (/나이아신|겹|중복|성분 겹/.test(combined)) {
+      return [
+        { id: 'F1', label: '함께 바르면 좋은 조합은?' },
+        { id: 'F2', label: '아침/저녁 어떻게 나눠 바를까?' },
+        { id: 'F3', label: '순한 대체 제품 추천해줘' }
+      ];
+    }
+    if (/임산부|임신|지루성|피부염|민감|안전|부작용|자극/.test(combined)) {
+      return [
+        { id: 'F1', label: '피해야 할 주의 성분은?' },
+        { id: 'F2', label: '화장대에서 안전한 제품만 골라줘' },
+        { id: 'F3', label: '자극 완화 루틴 순서' }
+      ];
+    }
+    if (/비교|차이|세럼|앰플|크림|토너|클렌징/.test(combined)) {
+      return [
+        { id: 'F1', label: '두 제품 차이점 한눈에 보기' },
+        { id: 'F2', label: '건성 피부에 더 맞는 것은?' },
+        { id: 'F3', label: '내 화장대 다른 제품과 비교' }
+      ];
+    }
+    return [
+      { id: 'F1', label: '내 화장대 루틴 진단해줘' },
+      { id: 'F2', label: '이 제품 주의할 성분은?' },
+      { id: 'F3', label: '비슷한 효능 다른 제품' }
+    ];
+  }
+
+  function renderFollowUpChips(chips) {
+    if (!chipsEl || !chips || !chips.length) return;
+    chipsEl.innerHTML = '';
+    chips.forEach(function (c, idx) {
+      var badgeK = 'Q' + (idx + 1);
+      var btn = document.createElement('button');
+      btn.className = 'chip';
+      btn.type = 'button';
+      btn.dataset.id = c.id || badgeK;
+      btn.innerHTML = '<span class="chip__k">' + badgeK + '</span>' + esc(c.label);
+      chipsEl.appendChild(btn);
+    });
+    chipsEl.hidden = false;
+    $('eveBtnSuggest').setAttribute('aria-pressed', 'true');
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (err) {}
+    document.body.removeChild(ta);
+  }
+
+  // 답변 복사 버튼 클릭 이벤트 (이벤트 위임)
+  messagesEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('.eve-copy-btn');
+    if (!btn) return;
+    var textToCopy = btn.dataset.copyText || '';
+    if (!textToCopy) return;
+
+    var labelEl = btn.querySelector('.eve-copy-label');
+    function showCopied() {
+      btn.classList.add('is-copied');
+      if (labelEl) labelEl.textContent = '복사됨 ✓';
+      setTimeout(function () {
+        btn.classList.remove('is-copied');
+        if (labelEl) labelEl.textContent = '복사';
+      }, 1800);
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(textToCopy).then(showCopied).catch(function () {
+        fallbackCopy(textToCopy);
+        showCopied();
+      });
+    } else {
+      fallbackCopy(textToCopy);
+      showCopied();
+    }
+  });
   if (tooltipBtn) {
     tooltipBtn.addEventListener('click', function () {
       var query = (currentTip && currentTip.query) || '';
