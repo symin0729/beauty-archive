@@ -109,3 +109,23 @@ def test_save_violations_writes_log_without_personal_data(db_session):
     row = db.execute(text("SELECT * FROM chat_guard_log")).mappings().one()
     assert json.loads(row["violations"]) == ["banned:안전"] and row["intent"] == "sensitive_check"
     assert "user_id" not in row.keys()
+
+
+@pytest.mark.parametrize("answer", [
+    "공식 자료로 확인한 내용을 알려드릴게요.", "공식 사이트에서 확인했어요.",
+    "공 식 자 료 로 확 인 한 내용이에요.", "임상 자료를 검토했어요.",
+])
+def test_unperformed_source_review_claim_is_rejected(answer):
+    assert "unsupported_source_claim" in check(answer).violations
+
+
+@pytest.mark.parametrize("answer", [
+    "등록된 자료로는 확인할 수 없어요.", "공식 자료로는 확인할 수 없어요.",
+    "공식 자료가 없어 확인하지 못했어요.", "브랜드 고객센터로 확인해 주세요.",
+])
+def test_uncertainty_and_confirmation_guidance_are_allowed(answer):
+    assert check(answer, answer_class="cannot_confirm").ok
+
+
+def test_empty_model_answer_is_rejected():
+    assert "empty_answer" in check("  ").violations
