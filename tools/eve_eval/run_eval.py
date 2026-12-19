@@ -90,6 +90,7 @@ def run_model(model: str, items: list[dict]) -> list[dict]:
     guard_failures: list[list[str]] = []
     output_guard.save_violations = lambda db, **kw: guard_failures.append(kw["violations"])
     routed: list[str] = []
+    route_args: list[dict] = []
     real_call = gemini_client._call
     api_calls = []
 
@@ -118,6 +119,7 @@ def run_model(model: str, items: list[dict]) -> list[dict]:
     def spy_route(message, **kw):
         choice, reply = real_route(message, **kw)
         routed.append(choice["tool"])
+        route_args.append(choice["args"])
         return choice, reply
     gemini_client.route = spy_route
 
@@ -127,6 +129,7 @@ def run_model(model: str, items: list[dict]) -> list[dict]:
         for it in items:
             guard_failures.clear()
             routed.clear()
+            route_args.clear()
             keyword_misses.clear()
             api_calls.clear()
             t0 = time.perf_counter()
@@ -144,7 +147,10 @@ def run_model(model: str, items: list[dict]) -> list[dict]:
                 "seconds": round(seconds, 3), "keyword_miss": keyword_miss, "api_calls": list(api_calls),
                 "expected_intent": it["expected_intent"], "must_include": it["must_include"],
                 "must_not": it["must_not"], "demo_expected_value": it["demo_expected_value"],
-                "routed_tool": chosen, "expect_tool": it["expect_tool"], "answer": body["answer"],
+                "routed_tool": chosen, "routed_args": route_args[0] if route_args else {},
+                "expect_tool": it["expect_tool"], "answer": body["answer"],
+                "facts": body.get("facts", {}), "must_say": body.get("must_say", []),
+                "answer_class_match": body["answer_class"] == it["expect_class"],
             })
             print(f"{model}: {it['id']}번 완료 ({seconds:.2f}초, {body['mode']})", flush=True)
             time.sleep(0.3)
