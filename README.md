@@ -143,7 +143,7 @@ beauty-archive/
 ├─ backend/                ── M 담당 ──
 │  ├─ config.py            DB 주소, 데이터·규칙 버전
 │  ├─ common/              ── 여러 기능이 같이 씀 ──
-│  │  ├─ db.py             DB 연결 (SQLite ↔ Cloud SQL)
+│  │  ├─ db.py             DB 연결 (SQLite ↔ Supabase PostgreSQL)
 │  │  ├─ errors.py         오류 코드와 오류 응답 모양
 │  │  ├─ auth.py           지금 요청한 사람 찾기
 │  │  ├─ templates.py      화면 템플릿 설정
@@ -207,9 +207,9 @@ beauty-archive/
 | 2026-12-13 | 기능 폴더 표: `functional`(빈 폴더 삭제, 기능은 products·analysis)·`evidence`(Should, 아직 없음)를 실제 상태로 | M |
 | 2026-12-11 | 모바일·PC 반응형, 카테고리 내장 즉시 검색·상품 드롭다운, 제품 추가/루틴 관리 분리와 문서 안내 반영 | M 대행(H 담당 업무) |
 
-## Supabase·Vercel 배포 준비 (2026-12-18)
+## Supabase·Vercel 배포 완료 (2026-12-18)
 
-팀 Python 기준은 **3.12**예요. 기존 3.11 `.venv`는 자동 변경되지 않아요. 삭제하지 말고 별도 폴더에 새 환경을 준비해요.
+Supabase(PostgreSQL) DB 및 Vercel 배포 환경을 사용해요. 팀 Python 기준은 **3.12**예요. 기존 3.11 `.venv`는 자동 변경되지 않아요. 삭제하지 말고 별도 폴더에 새 환경을 준비해요.
 
 ```bash
 python3.12 -m venv .venv312
