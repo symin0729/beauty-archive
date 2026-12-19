@@ -1,6 +1,6 @@
 """이브 모델 선택 시험 (planning/11 §5.4 v2.0). 관리: M
 
-골든셋 30문항을 후보 모델마다 live 모드로 돌려 통과선 ①②③⑤를 자동으로 재고,
+J CSV의 활성 문항을 후보 모델마다 live 모드로 돌려 통과선 ①②③⑤를 자동으로 재고,
 ④(팀 채점)용 답변 표를 모델 이름을 가린 채 만든다.
 
 실행 (GEMINI_API_KEY가 ENV_FILE 또는 환경변수에 있어야 함, 시험 동안 실제 요금 발생):
@@ -17,7 +17,6 @@ import csv
 import json
 import os
 import random
-import statistics
 import sys
 import time
 from datetime import datetime
@@ -40,6 +39,43 @@ TOOL_OF_INTENT = {"vanity_ingredient_search": "search_my_vanity", "product_compa
                   "out_of_scope": "none", None: "none"}
 
 
+def load_items(config_path: Path = GOLDEN) -> tuple[list[dict], list[dict]]:
+    """J 문제지와 M 시험 조건을 번호로 연결한다. 원본 질문·기대값은 바꾸지 않는다."""
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    with (ROOT / config["questions_file"]).open(encoding="utf-8-sig", newline="") as f:
+        questions = list(csv.DictReader(f))
+    conditions = config["items"]
+    question_ids = [int(q["no"]) for q in questions]
+    condition_ids = [c["id"] for c in conditions]
+    if (len(set(question_ids)) != len(question_ids)
+            or len(set(condition_ids)) != len(condition_ids)
+            or set(question_ids) != set(condition_ids)):
+        raise ValueError("J 문제지와 M 시험 조건의 번호가 중복되거나 서로 달라요.")
+    by_id = {c["id"]: c for c in conditions}
+    intent_tools = {
+        "vanity_ingredient_search": "search_my_vanity", "product_compare": "compare_products",
+        "origin": "none", "exact_amount": "none", "clinical_efficacy": "none",
+        "technology": "none", "concept_explain": "none", "purchase_advice": "none",
+        **{name: "get_product_ingredients" for name in (
+            "oil_presence", "fragrance_status", "allergen25", "functional_status",
+            "order_question", "ingredient_purpose", "pregnancy", "seborrheic_derm",
+            "folliculitis", "product_lookup_fail", "combination", "acne")},
+    }
+    active, skipped = [], []
+    for q in questions:
+        condition = by_id[int(q["no"])]
+        item = {**q, **condition, "message": q["question"], "expect_class": q["expected_answer_class"]}
+        if not condition.get("enabled", True):
+            skipped.append(item)
+            continue
+        tools = {intent_tools[name] for name in q["expected_intent"].split("+")}
+        if len(tools) != 1:
+            raise ValueError(f"{q['no']}번의 기대 도구를 하나로 정할 수 없어요.")
+        item["expect_tool"] = tools.pop()
+        active.append(item)
+    return active, skipped
+
+
 def p95(values: list[float]) -> float:
     values = sorted(values)
     return values[min(len(values) - 1, int(round(0.95 * (len(values) - 1))))] if values else 0.0
@@ -54,6 +90,29 @@ def run_model(model: str, items: list[dict]) -> list[dict]:
     guard_failures: list[list[str]] = []
     output_guard.save_violations = lambda db, **kw: guard_failures.append(kw["violations"])
     routed: list[str] = []
+    real_call = gemini_client._call
+    api_calls = []
+
+    def spy_call(*args, **kwargs):
+        try:
+            reply = real_call(*args, **kwargs)
+        except gemini_client.GeminiError as exc:
+            api_calls.append({"error": str(exc)})
+            raise
+        api_calls.append({"model": reply.model, "text": reply.text,
+                          "token_in": reply.token_in, "token_out": reply.token_out})
+        return reply
+
+    gemini_client._call = spy_call
+    real_keyword = service.keyword_item
+    keyword_misses = []
+
+    def spy_keyword(*args, **kwargs):
+        item = real_keyword(*args, **kwargs)
+        keyword_misses.append(item is None)
+        return item
+
+    service.keyword_item = spy_keyword
     real_route = gemini_client.route
 
     def spy_route(message, **kw):
@@ -68,22 +127,30 @@ def run_model(model: str, items: list[dict]) -> list[dict]:
         for it in items:
             guard_failures.clear()
             routed.clear()
+            keyword_misses.clear()
+            api_calls.clear()
             t0 = time.perf_counter()
             body = service.answer(it["message"], None, db=db, user_id=None, product_id=it.get("product_id"),
                                   compare_product_id=it.get("compare_product_id"))
             seconds = time.perf_counter() - t0
             rendered = body["answer_class"] in service.RENDER_CLASSES and body.get("intent") != "navigation"
-            chosen = routed[0] if routed else TOOL_OF_INTENT.get(body.get("intent"), "none")
+            keyword_miss = bool(keyword_misses and keyword_misses[0])
+            chosen = routed[0] if routed else ("router_failed" if keyword_miss else TOOL_OF_INTENT.get(body.get("intent"), "none"))
             rows.append({
                 "id": it["id"], "message": it["message"], "model": model, "mode": body["mode"],
                 "answer_class": body["answer_class"], "expect_class": it["expect_class"],
                 "rendered": rendered, "guard_ok": body["mode"] == "live" if rendered else None,
                 "violations": list(guard_failures[0]) if guard_failures else [],
-                "seconds": round(seconds, 3), "keyword_miss": bool(it.get("keyword_miss")),
+                "seconds": round(seconds, 3), "keyword_miss": keyword_miss, "api_calls": list(api_calls),
+                "expected_intent": it["expected_intent"], "must_include": it["must_include"],
+                "must_not": it["must_not"], "demo_expected_value": it["demo_expected_value"],
                 "routed_tool": chosen, "expect_tool": it["expect_tool"], "answer": body["answer"],
             })
+            print(f"{model}: {it['id']}번 완료 ({seconds:.2f}초, {body['mode']})", flush=True)
             time.sleep(0.3)
     finally:
+        gemini_client._call = real_call
+        service.keyword_item = real_keyword
         gemini_client.route = real_route
         db.close()
     return rows
@@ -95,21 +162,27 @@ def summarize(model: str, rows: list[dict]) -> dict:
     violations = sum(1 for r in rows for v in r["violations"] if v.startswith(("banned:", "unknown_number:")))
     seconds = p95([r["seconds"] for r in rows])
     misses = [r for r in rows if r["keyword_miss"]]
-    routing = sum(1 for r in misses if r["routed_tool"] == r["expect_tool"]) / len(misses) if misses else 1.0
+    routing = sum(1 for r in misses if r["routed_tool"] == r["expect_tool"]) / len(misses) if misses else None
     s = {"model": model, "guard_rate": round(guard_rate, 3), "violations": violations, "p95_seconds": round(seconds, 2),
-         "routing": round(routing, 3), "rendered": len(rendered), "keyword_miss": len(misses)}
+         "routing": round(routing, 3) if routing is not None else None, "rendered": len(rendered), "keyword_miss": len(misses)}
     s["auto_pass"] = (guard_rate >= PASS["guard_rate"] and violations <= PASS["violations"]
-                      and seconds <= PASS["p95_seconds"] and routing >= PASS["routing"])
+                      and seconds <= PASS["p95_seconds"] and routing is not None and routing >= PASS["routing"])
     return s
 
 
 def main():
     parser = argparse.ArgumentParser(description="이브 모델 선택 시험")
     parser.add_argument("--models", nargs="+", default=["gemini-3.5-flash-lite", "gemini-3.8-flash"])
+    parser.add_argument("--dry-run", action="store_true", help="파일 연결만 확인해요. DB·Gemini 호출은 없어요.")
     args = parser.parse_args()
+    items, skipped = load_items()
+    if args.dry_run:
+        print(f"문제지 연결 정상: 실행 {len(items)}문항, 제외 {len(skipped)}문항")
+        for item in skipped:
+            print(f"제외 {item['id']}번: {item['reason']}")
+        return
     if not gemini_client.api_key():
         sys.exit("GEMINI_API_KEY가 없어요. ENV_FILE이 가리키는 파일에 키를 넣어 주세요.")
-    items = json.loads(GOLDEN.read_text(encoding="utf-8"))["items"]
     out = Path(__file__).with_name("results") / datetime.now().strftime("%Y%m%d_%H%M")
     out.mkdir(parents=True, exist_ok=True)
 
@@ -120,13 +193,15 @@ def main():
         summaries.append(summarize(model, rows))
         (out / f"{model}.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    lines = ["# 이브 모델 선택 시험 결과", "", f"- 골든셋: {GOLDEN.name} ({len(items)}문항)",
+    lines = ["# 이브 모델 선택 시험 결과", "", f"- 문제지: tests/features/chatbot/golden_set_qa.csv · 시험 조건: {GOLDEN.name}",
+             f"- 실행 {len(items)}문항 · 제외 {len(skipped)}문항: " + "; ".join(f"{it['id']}번 {it['reason']}" for it in skipped),
              f"- 통과선: ① 검사 통과율 ≥ {PASS['guard_rate']:.0%} · ② 금지어·틀린 숫자 0건 · ③ p95 ≤ {PASS['p95_seconds']}초 "
              f"· ④ 팀 채점 ≥ 4/5 (blind_answers.csv) · ⑤ 라우팅 ≥ {PASS['routing']:.0%}", "",
              "| 모델 | ① 통과율 | ② 위반 | ③ p95(초) | ⑤ 라우팅 | ①②③⑤ 자동 판정 |", "|---|---|---|---|---|---|"]
     for s in summaries:
+        routing_label = f"{s['routing']:.0%}" if s["routing"] is not None else "평가 불가"
         lines.append(f"| {s['model']} | {s['guard_rate']:.0%} ({s['rendered']}문항) | {s['violations']} | {s['p95_seconds']} "
-                     f"| {s['routing']:.0%} ({s['keyword_miss']}문항) | {'통과' if s['auto_pass'] else '실패'} |")
+                     f"| {routing_label} ({s['keyword_miss']}문항) | {'통과' if s['auto_pass'] else '실패'} |")
     (out / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     labels = {m: f"모델{chr(65 + i)}" for i, m in enumerate(random.sample(args.models, len(args.models)))}
