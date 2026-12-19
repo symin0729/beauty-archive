@@ -48,7 +48,6 @@
         <span class="sr-only" id="eveStatus" aria-live="polite">무엇을 찾아볼까요?</span>
       </div>
       <div class="chat__actions">
-        <button class="pill-btn" id="eveBtnReset" type="button">초기화</button>
         <button class="icon-btn" id="eveBtnClose" type="button" aria-label="대화창 닫기">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
@@ -62,6 +61,7 @@
         <button type="button" data-quick="제품명: "><i></i>제품명으로 찾기</button>
         <button type="button" data-quick="성분: "><i></i>성분 이름으로 찾기</button>
         <button type="button" id="eveQuickTipMute"><i class="quickmenu__icon-tip"></i><span id="eveQuickTipLabel">말걸기 팁 끄기</span></button>
+        <button type="button" id="eveQuickReset"><i class="quickmenu__icon-reset"></i>대화 초기화</button>
       </div>
       <div class="chips" id="eveChips" aria-label="추천 질문">
         <button class="chip" type="button" data-id="Q1"><span class="chip__k">Q1</span>내 화장대에 나이아신아마이드 든 거 찾아줘</button>
@@ -83,16 +83,17 @@
 /* ===== 토큰 (eve_orb_demo.html 라이트 테마 그대로) ===== */
 .eve-w{
   --bg:#F7F3F1; --surface:#FFFFFF; --surface-2:#FBF8F6;
+  --eve-bg:#F8F6F9;
   --ink:#1F2120; --ink-2:#57534F; --ink-3:#97928D;
   --line:rgba(31,33,32,.08); --line-2:rgba(31,33,32,.14);
   --pink:#FFB9CE; --pink-strong:#F08AAE; --pink-soft:#FFE4EC; --pink-ink:#93435D;
   --purple:#A98BFF; --purple-soft:#F0EAFF; --purple-ink:#5B45A8;
   --blue:#6FAEFF; --blue-soft:#E5F1FF; --blue-ink:#2C5E9E;
-  --bubble-eve:#FFFFFF; --bubble-user-1:#FFD8E2; --bubble-user-2:#FFC3D6; --bubble-user-ink:#2B1A20;
-  --header-bg:rgba(255,255,255,.74); --composer-bg:rgba(255,255,255,.86);
+  --bubble-eve:#FFFFFF; --bubble-user-1:#FFE9F1; --bubble-user-2:#FFD6E5; --bubble-user-ink:#1F2120;
+  --header-bg:linear-gradient(to bottom, #F8F6F9 0%, rgba(248,246,249,.92) 55%, rgba(248,246,249,0) 100%); --composer-bg:rgba(255,255,255,.86);
   --shadow-lg:0 34px 80px rgba(31,33,32,.16), 0 8px 22px rgba(31,33,32,.07);
   --shadow-md:0 14px 34px rgba(31,33,32,.10), 0 3px 8px rgba(31,33,32,.05);
-  --shadow-sm:0 4px 14px rgba(31,33,32,.07);
+  --shadow-sm:0 2px 8px rgba(31,33,32,.06);
   --eve-img-pink:url("{{ url_for('static', path='img/eve/eve_pink.png') }}");
   --eve-img-purple:url("{{ url_for('static', path='img/eve/eve_purple.png') }}");
   --eve-img-blue:url("{{ url_for('static', path='img/eve/eve_blue.png') }}");
@@ -174,12 +175,14 @@
 
 .eve-w .chat__header{--hdr-h:96px; position:absolute; z-index:30; top:0; left:0; right:0; height:var(--hdr-h);
   display:grid; grid-template-columns:1fr auto 1fr; align-items:center; padding:max(14px, env(safe-area-inset-top, 14px)) 14px 10px;
-  background:var(--header-bg); -webkit-backdrop-filter:blur(20px) saturate(1.5); backdrop-filter:blur(20px) saturate(1.5); border-bottom:1px solid var(--line)}
-.eve-w .chat__header::after{content:""; position:absolute; left:0; right:0; bottom:-14px; height:14px; background:linear-gradient(to bottom, rgba(255,255,255,.35), rgba(255,255,255,0)); pointer-events:none}
+  background:linear-gradient(to bottom, #F8F6F9 0%, rgba(248,246,249,.92) 55%, rgba(248,246,249,0) 100%); border-bottom:0; pointer-events:none}
+.eve-w .chat__header-left,
+.eve-w .chat__center,
+.eve-w .chat__actions{pointer-events:auto}
 .eve-w .chat__header-left{display:flex; justify-content:flex-start}
 .eve-w .chat__center{position:relative; display:flex; flex-direction:column; align-items:center; z-index:2}
 .eve-w .chat__actions{display:flex; justify-content:flex-end; align-items:center; gap:6px}
-.eve-w .icon-btn{width:38px; height:38px; border-radius:50%; display:inline-grid; place-items:center; border:1px solid var(--line-2); background:var(--surface); color:var(--ink); box-shadow:var(--shadow-sm); transition:transform .15s ease, background .2s; flex:none; padding:0}
+.eve-w .icon-btn{width:38px; height:38px; border-radius:50%; display:inline-grid; place-items:center; border:1px solid rgba(31,33,32,0.06); background:#FFFFFF; color:var(--ink); box-shadow:0 2px 8px rgba(31,33,32,0.06); transition:transform .15s ease, background .2s; flex:none; padding:0; pointer-events:auto}
 .eve-w .icon-btn:hover{transform:translateY(-1px)}
 .eve-w .icon-btn:active{transform:scale(.95)}
 .eve-w .pill-btn{height:38px; padding:0 14px; border-radius:999px; border:1px solid var(--line-2); background:var(--surface); color:var(--ink); font-size:12.5px; font-weight:700; box-shadow:var(--shadow-sm); transition:transform .15s ease}
@@ -188,7 +191,9 @@
 
 .eve-w .chat__messages{flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:calc(96px + 12px) 18px 10px; display:flex; flex-direction:column;
   scrollbar-width:thin; scrollbar-color:var(--line-2) transparent;
-  background:radial-gradient(70% 32% at 50% 0%, rgba(255,222,232,.35), rgba(255,222,232,0) 100%), #F8F5F3; scroll-behavior:smooth}
+  background:radial-gradient(70% 32% at 50% 0%, rgba(255,222,232,.35), rgba(255,222,232,0) 100%), #F8F6F9; scroll-behavior:smooth;
+  -webkit-mask-image:linear-gradient(to bottom, transparent 0px, black 56px);
+  mask-image:linear-gradient(to bottom, transparent 0px, black 56px)}
 .eve-w .chat__messages::-webkit-scrollbar{width:5px}
 .eve-w .chat__messages::-webkit-scrollbar-thumb{background:var(--line-2); border-radius:999px}
 .eve-w .day-chip{align-self:center; margin:2px 0 12px; padding:4px 12px; border-radius:999px; font-size:11px; font-weight:700; color:var(--ink-3); background:var(--surface); border:1px solid var(--line)}
@@ -248,6 +253,7 @@
 .eve-w .quickmenu button:hover{background:var(--surface-2)}
 .eve-w .quickmenu i{width:8px; height:8px; border-radius:50%; flex:none; background:var(--pink)}
 .eve-w .quickmenu i.quickmenu__icon-tip{background:var(--purple)}
+.eve-w .quickmenu i.quickmenu__icon-reset{background:var(--ink-3)}
 
 @media (max-width:560px){
   .eve-w .chat__header{--hdr-h:88px; padding-top:max(16px, env(safe-area-inset-top, 16px))}
@@ -361,7 +367,7 @@
   var messagesEl = $('eveMessages'), chipsEl = $('eveChips'), inputEl = $('eveInput'), composerEl = $('eveComposer');
   var quickMenu = $('eveQuickMenu'), btnPlus = $('eveBtnPlus'), statusEl = $('eveStatus');
   var tooltipEl = $('eveTooltip'), tooltipBtn = $('eveTooltipBtn'), tooltipText = $('eveTooltipText'), tooltipClose = $('eveTooltipClose');
-  var quickTipMuteBtn = $('eveQuickTipMute'), quickTipLabel = $('eveQuickTipLabel');
+  var quickTipMuteBtn = $('eveQuickTipMute'), quickTipLabel = $('eveQuickTipLabel'), quickResetBtn = $('eveQuickReset');
   var busy = false, runId = 0, booted = false, mock = null, liveMode = null;
   var convId = 'c_' + Date.now().toString(36);
   var tipTimer = null, currentTip = null;
@@ -673,6 +679,15 @@
     });
   }
 
+  // 퀵메뉴 내 대화 초기화 버튼 클릭
+  if (quickResetBtn) {
+    quickResetBtn.addEventListener('click', function () {
+      boot();
+      quickMenu.hidden = true;
+      btnPlus.setAttribute('aria-expanded', 'false');
+    });
+  }
+
   // 퀵메뉴 내 말걸기 팁 끄기/켜기 토글 버튼 클릭
   if (quickTipMuteBtn) {
     quickTipMuteBtn.addEventListener('click', function () {
@@ -705,7 +720,8 @@
   });
   inputEl.addEventListener('input', function () { if (!busy && inputEl.value.length && headerOrb.dataset.state !== 'pink') setChatOrb('pink'); });
   inputEl.addEventListener('focus', function () { if (!busy && headerOrb.dataset.state !== 'pink') setChatOrb('pink'); });
-  $('eveBtnReset').addEventListener('click', boot);
+  var resetBtn = $('eveBtnReset');
+  if (resetBtn) resetBtn.addEventListener('click', boot);
   $('eveBtnClose').addEventListener('click', function () { open(false); inputEl.blur(); floatBtn.focus(); });
   floatBtn.addEventListener('click', function () { open(true); });
   $('eveBtnSuggest').addEventListener('click', function () {
