@@ -416,7 +416,7 @@ def keyword_item(message, db, user_id, product_id, compare_product_id, target_pr
             return nav
     if compare_product_id or COMPARE_RE.search(message):
         return _compare_flow(db, user_id, product_id, compare_product_id)
-    if "화장대" in message:
+    if "화장대" in message or "내 제품" in message or "제품 중" in message:
         found = search_my_vanity.find_ingredient_in_text(db, message)
         if found:
             item = _vanity_flow(db, user_id, found[1])

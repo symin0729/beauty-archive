@@ -134,7 +134,9 @@
 .eve-w .eve-orb[data-state="purple"] .eve-orb__img{background-image:var(--eve-img-purple)}
 .eve-w .eve-orb[data-state="blue"]   .eve-orb__img{background-image:var(--eve-img-blue)}
 .eve-w .eve-orb__face{position:absolute; inset:0; z-index:2; width:100%; height:100%; overflow:visible; pointer-events:none}
-.eve-w .eve-orb__badge{position:relative; z-index:3; margin-top:-8px; display:inline-flex; align-items:center; justify-content:center; text-align:center; padding:3px 10px 3.5px; border-radius:999px; background:#1F2120; color:#fff; font-size:11.5px; font-weight:800; letter-spacing:-.03em; line-height:1; border:1px solid rgba(255,255,255,.14); box-shadow:0 4px 10px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.16); white-space:nowrap}
+.eve-w .eve-orb__badge{position:relative; z-index:3; margin-top:-8px; display:inline-flex; align-items:center; justify-content:center; gap:4px; text-align:center; padding:3px 10px 3.5px; border-radius:999px; background:#1F2120; color:#fff; font-size:11.5px; font-weight:800; letter-spacing:-.03em; line-height:1; border:1px solid rgba(255,255,255,.14); box-shadow:0 4px 10px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.16); white-space:nowrap; transition:background-color 200ms ease, border-color 200ms ease, color 200ms ease, width 200ms ease, padding 200ms ease}
+.eve-w .eve-badge-spinner{width:10px; height:10px; border-radius:50%; border:1.5px solid rgba(255,255,255,0.3); border-top-color:#FFFFFF; animation:eve-spin .8s linear infinite; flex:none}
+.eve-w .eve-badge-check{font-size:10px; font-weight:800; line-height:1; flex:none}
 .eve-w .eve-orb--mini{--eve-size:26px}
 .eve-w .eve-orb--mini .eve-orb__ball{filter:drop-shadow(0 2px 4px rgba(31,33,32,.14))}
 .eve-w .eve-orb--mini .eve-orb__badge{display:none}
@@ -625,9 +627,35 @@
     if (!el) return; el.dataset.face = 'smile'; el.classList.remove('is-blinking'); clearTimeout(el._eveSmileTimer);
     el._eveSmileTimer = setTimeout(function () { if (el.dataset.face === 'smile') el.dataset.face = ''; }, ms || 1500);
   }
+  var headerBadgeTimer = null;
+  function updateHeaderBadge(state) {
+    var badge = headerOrb ? headerOrb.querySelector('.eve-orb__badge') : null;
+    if (!badge) return;
+    clearTimeout(headerBadgeTimer);
+    if (state === 'purple') {
+      badge.style.background = '#5B45A8';
+      badge.style.borderColor = 'rgba(255,255,255,0.22)';
+      badge.innerHTML = '<span class="eve-badge-spinner" aria-hidden="true"></span><span>분석 중…</span>';
+    } else if (state === 'blue') {
+      badge.style.background = '#2C5E9E';
+      badge.style.borderColor = 'rgba(255,255,255,0.22)';
+      badge.innerHTML = '<span class="eve-badge-check" aria-hidden="true">✓</span><span>확인 완료</span>';
+      headerBadgeTimer = setTimeout(function () {
+        if (!busy) {
+          setChatOrb('pink');
+        }
+      }, 1500);
+    } else {
+      badge.style.background = '#1F2120';
+      badge.style.borderColor = 'rgba(255,255,255,0.14)';
+      badge.innerHTML = '이브';
+    }
+  }
   function setChatOrb(state) {
-    setOrbState(headerOrb, state); setOrbState(floatOrb, state);
-    statusEl.textContent = state === 'purple' ? TEXT.step : (state === 'blue' ? '답변했어요' : '무엇을 찾아볼까요?');
+    setOrbState(headerOrb, state);
+    setOrbState(floatOrb, state === 'blue' || state === 'purple' ? state : 'pink');
+    updateHeaderBadge(state);
+    statusEl.textContent = state === 'purple' ? '분석 중…' : (state === 'blue' ? '확인 완료' : '무엇을 찾아볼까요?');
     messagesEl.setAttribute('aria-busy', state === 'purple' ? 'true' : 'false');
   }
 
@@ -1018,7 +1046,7 @@
     });
   }
 
-  /* ---- 한 번의 질문: 핑크(접수) → 퍼플(조회 중 카드 + 타이핑) → 블루(완료 카드 + 답변 + 눈웃음) ---- */
+  /* ---- 한 번의 질문: 상단 구슬 퍼플(분석 중…) + 타이핑 인디케이터 → 블루(확인 완료) + 답변 버블 ---- */
   function ask(q, id, extraParams) {
     q = (q || '').trim();
     if (!q) return;
@@ -1032,17 +1060,12 @@
     var replyPayload = currentReplyTo ? { role: currentReplyTo.role, text_preview: currentReplyTo.text_preview } : null;
     clearReplyTarget();
 
-    var started = Date.now();
     var answerP = getAnswer(q, id, extraParams, replyPayload);                 /* 보내는 즉시 요청 */
     (async function () {
       setChatOrb('pink');
-      await sleep(EVE_CONFIG.pinkMs);
+      await sleep(200);
       if (my !== runId) return;
-      var pre = id && mock ? pickMock(q, id) : null;
       setChatOrb('purple');
-      if (typingNode && typingNode.parentNode) typingNode.remove();
-      var leadNode = addNode(fromHTML(eveBubble((pre && pre.states && pre.states.pink) || TEXT.lead)));
-      var card = addNode(fromHTML(statusCard('purple', (pre && pre.states && pre.states.purple) || TEXT.step)));
       var res = await answerP;
       if (my !== runId) return;
 
@@ -1050,17 +1073,11 @@
       var isAnalysis = isAnalysisResponse(res, rawAnswer);
 
       if (isAnalysis) {
-        if (res.states && res.states.purple) { var lb = card.querySelector('.status-card__label'); if (lb) lb.textContent = res.states.purple; }
         await sleep(EVE_CONFIG.stepMs);              /* 퍼플 최소 유지 (§2.3 최소 400ms) */
         if (my !== runId) return;
-        completeCard(card, doneText(res.facts));
-        await sleep(220);
-        if (my !== runId) return;
-      } else {
-        if (card && card.parentNode) card.remove();
-        if (leadNode && leadNode.parentNode) leadNode.remove();
       }
 
+      if (typingNode && typingNode.parentNode) typingNode.remove();
       addNode(fromHTML(answerBubble(res, q)));
       setChatOrb('blue');
       smile(headerOrb, 450); smile(floatOrb, 450);
@@ -1154,8 +1171,8 @@
   function saveChatHistory() {
     try {
       var clone = messagesEl.cloneNode(true);
-      // 진행 중인 임시 상태 카드 제거 후 저장
-      clone.querySelectorAll('.status-card[data-tone="purple"]').forEach(function (c) { c.remove(); });
+      // 진행 중인 임시 요소(타이핑 인디케이터 등) 제거 후 저장
+      clone.querySelectorAll('.msg--typing, .status-card[data-tone="purple"]').forEach(function (c) { c.remove(); });
       var chip = clone.querySelector('.eve-context-chip');
       if (chip) chip.remove();
       var html = clone.innerHTML.trim();
