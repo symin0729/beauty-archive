@@ -22,6 +22,7 @@
 | 11 | [홈·탐색 분리 및 하단 5개 탭 개편안](planning/08_home-tab-restructure.md) | 하단 탭 5개 분리, 홈 2가지 상태 UI, 신규 탐색 탭, 분석 탭 단일 입구화, 결과 3줄 요약 규칙 | 홈·탐색·분석 화면 및 API를 개편할 때 | M |
 | 12 | [J의 Supabase 무료 DB + M의 Vercel 연결 안내서](04_vercel-supabase-guide.md) | J: Supabase Free DB 생성·정보 전달 / M: 코드 준비·Vercel 연결·검증 | 시연용 배포를 준비할 때 | M |
 | 13 | [처음 따라 하는 GA4·GTM 안내서](05_ga4-gtm-beginner-guide.md) | 계정 생성, 공통 HTML 설치 위치, GA4 연결, 미리보기·게시, 화장대 추가 성공 측정 | 사용자 테스트의 방문·행동 측정을 준비할 때 | 작성 요청자(이니셜 확인 후 기입) |
+| 14 | [12/22 발표 최종 스프린트 계획](planning/09_final-sprint-and-presentation-plan.md) | 9대 과제 우선순위, 기준선(Stop Line), 역할 분담(준형·지현·서영), 일자별 마일스톤 | 발표 준비 및 최종 스프린트를 진행할 때 | 준형 |
 
 ## 폴더 구성
 
