@@ -1,6 +1,6 @@
 # 뷰티 아카이브 API 명세서
 
-> 문서 버전: **v3.9** · 비교 상세·교체 복귀 및 다운로드 계약 동기화 (2026-12-18, M) · 이전: **v3.8** · 홈·탐색 분리에 따른 `GET /explore` 라우트 신설, 3줄 요약 문장(`summary`) 필드 추가, 화면별 넘기는 값 갱신 (2026-12-17, M) · 이전: **v3.7** · 5장 목적별 등록·교체 검색 데이터·구현 현황 동기화 (2026-12-16, M) · 이전: **v3.6** · 3-4에 결과 화면용 값 설명 추가, 6장 결과 화면 순서 (API 응답은 그대로, 2026-12-16, M) · 이전: **v3.5** · 제품 카드·검색·상세에 `clean_name` 추가 (H-10·J-9, 2026-12-15, M) · 이전: **v3.4** · 3-3 `general_tags`에 성분마다 문헌 근거 요약 `evidences` (태그 B 근거를 MVP 화면에, 2026-12-14, M) · 이전: v3.3 3-3·3-4·3-5 기능성 고시 성분을 식약처 기능성 데이터의 주성분 기준으로 (11개 → 28개, 2026-12-14, M) · 이전: v3.2 5-2 홈 검색에서 성분도 찾기 `ingredient_items`, 4-23 흔한 이름 짝 목록·자동 바꿈 규칙, 5-2 홈 검색 제품 결과에 성분이 든 제품 (S9, 2026-12-14, M) · 이전: v3.1 3-3 기능성 태그에 식약처 번호·SPF·PA (J-2 ⑦, 2026-12-14, M) · v3.0 3-3 `general_tags` 태그 B 채움 (MVP M11, planning/06 v0.3, 2026-12-14, M) · v2.9 Should S9 성분 조회 3-5·4-23·4-24·5장 (H-8, 2026-12-14, M) · v2.8 5-3 구현 현황을 12-13 기준으로(2026-12-13, M) · v2.7 4-9 루틴 분석 #2·#3을 Must(M10)로 · v2.6 4-9 루틴 분석 #2·#3 서버 만듦 · v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
+> 문서 버전: **v4.4** · 이브 live 모드(Gemini) (2026-12-19, M) · 이전: **v4.3** · 이브 이동 버튼 화이트리스트 확정 (2026-12-19, M) · 이전: **v4.2** · 이브 제품 성분 조회: 요청 `target_product_id`, 응답 `must_say`, `pick_product` 버튼 (2026-12-19, M) · 이전: **v4.1** · 이브 비교(`compare_products`): 요청 `compare_product_id`, 되묻기 `ask_back`·`pick_compare` 버튼 (2026-12-19, M) · 이전: **v4.0** · 이브(EVE) 챗봇 API 4-25·4-26 추가, 오류 `CHATBOT_DISABLED` (2026-12-19, M) · 이전: **v3.9** · 비교 상세·교체 복귀 및 다운로드 계약 동기화 (2026-12-18, M) · 이전: **v3.8** · 홈·탐색 분리에 따른 `GET /explore` 라우트 신설, 3줄 요약 문장(`summary`) 필드 추가, 화면별 넘기는 값 갱신 (2026-12-17, M) · 이전: **v3.7** · 5장 목적별 등록·교체 검색 데이터·구현 현황 동기화 (2026-12-16, M) · 이전: **v3.6** · 3-4에 결과 화면용 값 설명 추가, 6장 결과 화면 순서 (API 응답은 그대로, 2026-12-16, M) · 이전: **v3.5** · 제품 카드·검색·상세에 `clean_name` 추가 (H-10·J-9, 2026-12-15, M) · 이전: **v3.4** · 3-3 `general_tags`에 성분마다 문헌 근거 요약 `evidences` (태그 B 근거를 MVP 화면에, 2026-12-14, M) · 이전: v3.3 3-3·3-4·3-5 기능성 고시 성분을 식약처 기능성 데이터의 주성분 기준으로 (11개 → 28개, 2026-12-14, M) · 이전: v3.2 5-2 홈 검색에서 성분도 찾기 `ingredient_items`, 4-23 흔한 이름 짝 목록·자동 바꿈 규칙, 5-2 홈 검색 제품 결과에 성분이 든 제품 (S9, 2026-12-14, M) · 이전: v3.1 3-3 기능성 태그에 식약처 번호·SPF·PA (J-2 ⑦, 2026-12-14, M) · v3.0 3-3 `general_tags` 태그 B 채움 (MVP M11, planning/06 v0.3, 2026-12-14, M) · v2.9 Should S9 성분 조회 3-5·4-23·4-24·5장 (H-8, 2026-12-14, M) · v2.8 5-3 구현 현황을 12-13 기준으로(2026-12-13, M) · v2.7 4-9 루틴 분석 #2·#3을 Must(M10)로 · v2.6 4-9 루틴 분석 #2·#3 서버 만듦 · v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
 > 함께 볼 문서: [`docs/01_공통규칙.md`](01_공통규칙.md) (코드값 1.5, 응답 규칙 3.4, 부록 A~D) · [`docs/planning/02_screen-design.md`](planning/02_screen-design.md) (화면 구성·흐름 원본) · [`docs/planning/01_mvp-scope.md`](planning/01_mvp-scope.md) (Must/Should)
 >
 > **표시**
@@ -135,6 +135,7 @@
 | `ANALYSIS_NOT_FOUND` | 404 | 없는 분석 결과, 또는 **다른 사람의** 분석 결과를 요청함 (둘을 구분하지 않음) | 분석 결과를 찾을 수 없어요. |
 | `COMPARISON_NOT_FOUND` | 404 | 없는 비교 기록, 또는 **다른 사람의** 비교 기록을 요청함 | 비교 기록을 찾을 수 없어요. |
 | `ANALYSIS_FAILED` | 500 | 분석 중 예상하지 못한 문제가 생김 | 분석 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요. |
+| `CHATBOT_DISABLED` | 503 | 이브 챗봇을 끈 상태(`CHATBOT_MODE=off`)에서 질문함 (4-25) | 이브가 지금은 쉬고 있어요. 잠시 후 다시 열게요. |
 
 ### 2-3. 공통규칙의 "오류 4종"은 이렇게 나뉩니다
 
@@ -1009,6 +1010,74 @@
 
 ---
 
+### 4-25. 이브(EVE) 챗봇 질문 `POST /api/eve/chat` — Must (12-19 확정)
+
+같은 처리: `POST /api/chat` (별칭, `/docs`에는 안 보임). 원본 계약: [이브 챗봇 명세서](planning/11_eve-chatbot-spec.md) §5.2.2. 화면: 모든 화면 우측 하단 이브 위젯 (`frontend/common/components/eve_widget.html`, `base.html`에서 불러옴).
+
+> **지금 상태 (2026-12-19, M):** **mock 모드만** 됩니다. 질문 문장을 보고 시연 Mock JSON(`frontend/assets/data/eve_demo_mock_v1.json`)의 Q1~Q3 답을 그대로 돌려줍니다. 도구 4개 + Gemini로 답하는 live 모드는 다음 단계에서 붙이고, 이 절을 고칩니다. 사용자 쿠키는 보지 않습니다(데모 계정 고정).
+
+요청 본문 (JSON)
+
+| 값 | 필수 | 설명 |
+|---|---|---|
+| `message` | 예 | 질문 1~500자 |
+| `product_id` | 아니오 | 지금 보고 있는 제품 (시연: `1095`) |
+| `capture_id` | 아니오 | 캡처 제품 ID (발표 후, 지금은 쓰지 않음) |
+| `routine_ids` | 아니오 | 비교할 루틴 제품 ID, 최대 20개 (고도화, 지금은 안 씀) |
+| `target_product_id` | 아니오 | v4.2: 제품 되묻기(`pick_product` 버튼)에서 사용자가 고른 제품. 질문 속 제품명·화면 제품보다 먼저 씀 |
+| `compare_product_id` | 아니오 | v4.1: 비교 되묻기(`answer_class: "ask_back"`)에서 사용자가 고른 제품. `product_id`(보고 있는 제품)와 비교하고, 사용자가 있으면 비교 기록에 저장 |
+| `skin_type` | 아니오 | 질문에서 말한 피부 타입 (저장하지 않음, live 모드부터) |
+| `conversation_id` | 아니오 | 없으면 서버가 만들어 응답에 돌려줌 |
+| `client` | 아니오 | `{ "platform": "web", "app_version": "0.1.0" }` |
+
+```json
+{ "message": "내 화장대에 나이아신아마이드 든 거 찾아줘", "product_id": 1095, "conversation_id": "c_abc123" }
+```
+
+응답 `200`
+
+```json
+{
+  "request_id": "9f1c…",
+  "conversation_id": "c_abc123",
+  "answer": "이브가 찾아봤어요. 화장대 8개 중 6개에 나이아신아마이드가 있어요. …",
+  "answer_class": "factual",
+  "intent": "vanity_ingredient_search",
+  "states": { "pink": "화장대 제품의 전성분을 찾아볼게요.", "purple": "화장대 8개 제품 확인 중..." },
+  "facts": { "vanity_count": 8, "matched_products": 6 },
+  "actions": [ { "type": "navigate", "key": "my_vanity", "label": "내 화장대에서 보기", "url": "/vanity" } ],
+  "limits": [ "기준: 뷰티 아카이브 v9 (2026-12-11)" ],
+  "mode": "mock",
+  "model": null,
+  "latency_ms": 0,
+  "data_version": "v9-2026-12-11",
+  "rule_version": "dre-2026.12.1"
+}
+```
+
+- `answer`: 해요체 답 (줄바꿈 `\n` 포함). 공통규칙 1.4 쓰지 않는 표현 0건.
+- `answer_class`: `factual`(DB 사실) · `caution`(질환·임신 등, 끝에 전문의·약사 안내) · `cannot_confirm`(확인 불가) · `mixed` · `knowledge`(발표 후).
+- `states`: 위젯 퍼플 진행 카드 문구 (없으면 `null`).
+- `facts`: 사실 카드용 값 (코드가 만든 값). 모양은 질문마다 다름 — 명세서 §3.
+- `actions`: 이동 버튼 최대 1개. `key`는 `my_vanity` · `compare` · `routine_analysis` · `product_detail` · `ingredient_dictionary`만.
+- `mode`: `live` · `template` · `mock` · `rag`. 지금은 항상 `mock`.
+- Q1~Q3에 안 맞는 질문 (mock 모드): `answer_class: "cannot_confirm"`, "지금은 추천 질문으로만 답할 수 있어요. 아래 질문 중 하나를 눌러 주세요."
+- 오류: `message` 빈칸·500자 초과 → `422 INVALID_REQUEST` · 서버 환경변수 `CHATBOT_MODE=off` → `503 CHATBOT_DISABLED`
+
+### 4-26. 이브 챗봇 상태 `GET /api/health` — Must (12-19 확정)
+
+위젯이 `mode: 'auto'`일 때 live·mock을 고르려고 부릅니다.
+
+응답 `200`
+
+```json
+{ "ok": true, "chatbot_mode": "mock", "data_version": "v9-2026-12-11" }
+```
+
+- `chatbot_mode`: 서버 환경변수 `CHATBOT_MODE` 값 (`live` · `mock` · `template` · `off`, 없거나 틀리면 `mock`). Stop Line 실패 시 배포 없이 `mock`으로 바꿉니다.
+
+---
+
 ## 5. 화면 주소 목록 (`pages.py`)
 
 | 화면 | 메서드·주소 | 하는 일 | 쓰는 service (= JSON API) | 템플릿 | 폴더 | 범위 |
@@ -1264,6 +1333,11 @@
 
 | 버전 | 날짜 | 내용 | 작성 |
 |---|---|---|---|
+| v4.4 | 2026-12-19 | 4-25 `mode: "live"`(Gemini 문장, 검사 통과)·`model`(쓴 Gemini 모델 이름, 아니면 null) 실제 값으로 채움. 검사 실패·시간 초과·사용량 초과·키 없음이면 `mode: "template"`. 키워드가 못 잡은 질문은 Gemini가 도구를 고르고 범위 밖이면 `intent: "out_of_scope"` 안내 | M |
+| v4.3 | 2026-12-19 | 4-25 `actions[]`: 화면 이동(`type: "navigate"`)은 최대 1개, `key`는 `my_vanity`·`compare`·`routine_analysis`·`product_detail`·`ingredient_dictionary`·`search`만, `url`은 서버가 채움(프론트는 `url`을 그대로 씀). 비교 기록이 없으면 이동 버튼 없음. 고르기 버튼(`pick_*`)은 최대 8개. 원본 planning/11 §2.6 | M |
+| v4.2 | 2026-12-19 | 4-25 이브 제품 성분 조회(Q3·Q4·일반 성분 질문): 요청 `target_product_id`, 응답 `must_say`(민감 질문에 꼭 들어간 안내 문장), 제품명 후보 되묻기 `actions[].type: "pick_product"`(최대 8개). DB에 없는 제품은 `answer_class: "cannot_confirm"`, `facts: {"found": false}` | M |
+| v4.1 | 2026-12-19 | 4-25 이브 두 제품 비교: 요청 `compare_product_id` 추가. 비교 질문이면 먼저 `answer_class: "ask_back"`와 화장대 제품 버튼(`actions[].type: "pick_compare"`, `product_id`, 최대 8개)을 돌려주고, 고르면 사이트 비교와 같은 숫자(`shared_count` 등)로 답함. `CHATBOT_MODE=template`부터 | M |
+| v4.0 | 2026-12-19 | 이브(EVE) 챗봇 API 추가: 4-25 `POST /api/eve/chat`(별칭 `/api/chat`), 4-26 `GET /api/health`, 2-2 오류 `CHATBOT_DISABLED`. 지금은 mock 모드만. 원본 계약은 planning/11 §5.2 | M |
 | v3.9 | 2026-12-18 | HTML 비교 return_url 검증·전달, 제품 상세 compare_url/replacement_context, 개별 삭제·기준 승계, 다운로드 계약 및 전성분 강조 표시를 구현과 동기화. JSON API·저장 형식 유지 | M |
 | v3.7 | 2026-12-16 | 검색 목적별 JSON 등록·부분 실패 처리·routine 파라미터·current_product·교체 선택 템플릿 값 및 화면 구현 현황 보충 | M |
 | v3.6 | 2026-12-16 | 3-4에 "결과 화면에만 쓰는 값" 추가 (전성분·확인 상태·보고번호·태그별 묶음), 6장 결과 화면 순서를 새 표에 맞춤. JSON API 응답 모양·판정 규칙은 그대로 | M |

@@ -21,3 +21,9 @@ node_modules/
 # 개발용 DB (각자 data/scripts/build_db.py로 만듦)
 *.db
 *.sqlite3
+
+# GTM 컨테이너 내보내기 파일 (로컬 보관용, 올리지 않음)
+gtm_*.json
+
+# 이브 모델 시험 결과 (로컬 전용)
+tools/eve_eval/results/

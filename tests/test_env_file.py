@@ -32,3 +32,16 @@ def test_missing_explicit_file_fails(tmp_path, monkeypatch):
     monkeypatch.setenv('ENV_FILE', str(tmp_path / 'missing.env'))
     with pytest.raises(RuntimeError, match='ENV_FILE'):
         load_environment(tmp_path)
+
+
+def test_env_file_accepts_two_files(tmp_path, monkeypatch):
+    """12-19: 쉼표로 두 파일(supabase.env, gemini.env)을 함께 읽어요."""
+    a, b = tmp_path / 'supabase.env', tmp_path / 'gemini.env'
+    a.write_text('EVE_TEST_A=1\n', encoding='utf-8')
+    b.write_text('EVE_TEST_B=2\n', encoding='utf-8')
+    monkeypatch.delenv('EVE_TEST_A', raising=False)
+    monkeypatch.delenv('EVE_TEST_B', raising=False)
+    monkeypatch.setenv('ENV_FILE', f'{a},{b}')
+    assert load_environment(tmp_path) == a
+    import os
+    assert os.environ['EVE_TEST_A'] == '1' and os.environ['EVE_TEST_B'] == '2'

@@ -300,6 +300,20 @@ M의 비밀 값은 `/Users/msy/env/.env`에 두고 프로젝트의 `.env`에는 
 ENV_FILE=/Users/msy/env/.env
 ```
 
+**2026-12-19부터 M은 비밀 값을 두 파일로 나눠 함께 읽어요.** `ENV_FILE`에 쉼표로 여러 파일을 줄 수 있어요(앞 파일 값이 먼저).
+
+| 파일 | 들어 있는 것 |
+|---|---|
+| `/Users/msy/env/supabase.env` | `DATABASE_URL`, `MIGRATION_DATABASE_URL` |
+| `/Users/msy/env/gemini.env` | `GEMINI_API_KEY` |
+
+```dotenv
+ENV_FILE=/Users/msy/env/supabase.env,/Users/msy/env/gemini.env
+```
+
+- ⚠️ 이렇게 두면 **로컬 서버·이브 모델 시험·일부 챗봇 테스트도 배포 Supabase DB를 써요.** 로컬에서 화장대 담기·비교를 하면 배포 DB에 기록돼요. 로컬 DB로 작업하려면 명령 앞에 `ENV_FILE=/Users/msy/env/gemini.env`를 붙여요(터미널 값이 `.env`보다 우선).
+- 비밀 파일은 본인만 읽게(`chmod 600`) 두고, 값을 화면에 출력하지 않아요.
+
 외부 파일에 `MIGRATION_DATABASE_URL`·`DATABASE_URL` 등 실제 설정을 입력해요. ENV_FILE을 지정하면 프로젝트 .env의 나머지 값 대신 외부 파일을 읽어요. 서버와 적재 도구 모두 같은 규칙을 사용하고, 터미널·Vercel에 직접 등록한 환경변수는 파일 값보다 우선해요. 파일 변경 후 서버를 다시 켜요. Vercel에는 M 컴퓨터의 ENV_FILE 경로를 넣지 않아요.
 
 ### 7-2. 실행 전 확인해요
@@ -397,6 +411,22 @@ python data/scripts/postgres_db.py check
 - 사전의 기존 번호가 최신 CSV에서 빠졌거나 제품 번호에 다른 goods_no를 재사용하려 하면 중단해요. 이런 변경은 별도 이관 검토가 필요해요.
 - 갱신 전체가 한 트랜잭션이며 오류 시 취소돼요. 테이블 잠금으로 서비스 요청이 잠시 기다릴 수 있어요.
 - 여러 적재 작업의 중복 실행을 막는 잠금을 사용해요. 스키마 변경 도구가 아니므로 새 열·새 제약 추가는 별도 마이그레이션이 필요해요.
+
+### 7-6-1. 이미 만든 DB에 새 표만 더해요 (`migrate`) `[2026-12-19]`
+
+`init`은 빈 DB에서만 돌아요. 이미 운영 중인 DB에 **새 표**가 생기면 `migrate`로 그 표만 더해요. 지금 대상: 이브 답변 검사 기록 `chat_guard_log`(사용자 번호·질문 원문 없음, planning/11 §8.4), 이브 Gemini 사용량 `chat_usage_counter`(사용자 칸은 해시, §5.4).
+
+이브 Gemini를 켤 때 Vercel 환경변수: `GEMINI_API_KEY`(유료 키), `CHATBOT_MODE=live`, 선택 `GEMINI_MODEL`(모델 시험 결과), `LLM_DAILY_LIMIT`(기본 2000), `EVE_USER_PER_MINUTE`(기본 10). 바꾼 뒤 Redeploy.
+
+```bash
+python data/scripts/postgres_db.py migrate
+python data/scripts/postgres_db.py grant-runtime --runtime-role beauty_archive_app
+python data/scripts/postgres_db.py check
+```
+
+- 없는 표만 만들고(`CREATE TABLE IF NOT EXISTS`) 기존 표·자료는 건드리지 않아요. 여러 번 실행해도 결과가 같아요.
+- `grant-runtime`을 다시 돌려야 앱이 새 표에 기록(INSERT)할 수 있어요.
+- **새 코드를 배포한 뒤 `refresh`·`check`보다 먼저** 실행해요. 새 표가 없으면 `check`가 "필요한 앱 테이블이 없어요"로 멈춰요. (앱 답변 자체는 기록 실패와 상관없이 나가요.)
 
 ### 7-7. 현재 검증 상태를 구분해요
 
@@ -512,6 +542,9 @@ Python 3.12 기준·PostgreSQL 준비 코드·검사·이 안내서를 반영했
 
 | 날짜 | 내용 | 작성 |
 |---|---|---|
+| 2026-12-19 | 외부 비밀 파일을 `supabase.env`·`gemini.env`로 나누고 `ENV_FILE`에 쉼표로 함께 지정(로컬도 배포 DB 사용 주의) | M |
+| 2026-12-19 | 7-6-1에 `chat_usage_counter`와 이브 Gemini 환경변수 추가 | M |
+| 2026-12-19 | 7-6-1 `migrate` 추가: 이미 만든 DB에 새 표(`chat_guard_log`)만 더하는 방법 | M |
 | 2026-12-18 | 별도 Python 3.12 환경 패키지 설치·의존성 검사 완료, 테스트 307개 통과·PostgreSQL 통합 1개 미실행 반영 | M (AI 작성 보조) |
 | 2026-12-18 | PostgreSQL 준비 코드·Python 3.12 전환·초기 적재·보존 갱신·전용 역할 명령과 검증 한계 반영 | M (AI 작성 보조) |
 | 2026-12-18 | 회원가입 전 준비·이메일 가입과 인증·GitHub 대안·Free 조직·프로젝트 생성·비밀번호 구분·가입 오류·완료 체크리스트를 상세히 추가 | M (AI 작성 보조) |
