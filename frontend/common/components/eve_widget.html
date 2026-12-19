@@ -60,6 +60,7 @@
       <div class="quickmenu" id="eveQuickMenu" hidden>
         <button type="button" data-quick="제품명: "><i></i>제품명으로 찾기</button>
         <button type="button" data-quick="성분: "><i></i>성분 이름으로 찾기</button>
+        <button type="button" id="eveQuickSearch"><i class="quickmenu__icon-search"></i>대화 내용 검색</button>
         <button type="button" id="eveQuickTipMute"><i class="quickmenu__icon-tip"></i><span id="eveQuickTipLabel">말걸기 팁 끄기</span></button>
         <button type="button" id="eveQuickReset"><i class="quickmenu__icon-reset"></i>대화 초기화</button>
       </div>
@@ -222,6 +223,13 @@
 .eve-w .bubble--eve{background:#FFFFFF; color:var(--ink); border:1px solid rgba(31,33,32,.08); border-bottom-left-radius:6px; box-shadow:0 2px 8px rgba(31,33,32,.04)}
 .eve-w .bubble--user{background:linear-gradient(135deg, var(--bubble-user-1) 0%, var(--bubble-user-2) 100%); color:var(--bubble-user-ink); border-bottom-right-radius:6px; box-shadow:0 6px 16px rgba(240,138,174,.22)}
 .eve-w .bubble--answer{padding-bottom:11px}
+.eve-w .eve-action-group{display:flex; flex-direction:column; gap:8px; margin-top:10px; width:100%}
+.eve-w .eve-action-btn{display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:48px; padding:10px 14px; border-radius:14px; background:#FFFFFF; border:1.5px solid var(--line-2); color:var(--ink); font-size:13px; font-weight:600; font-family:inherit; text-align:left; cursor:pointer; box-shadow:0 2px 6px rgba(31,33,32,0.04); transition:transform .15s ease, border-color .2s, background .2s, box-shadow .2s; width:100%; box-sizing:border-box}
+.eve-w .eve-action-btn:hover{border-color:rgba(240,138,174,0.65); background:#FFF9FA; transform:translateY(-1px); box-shadow:0 4px 12px rgba(240,138,174,0.12)}
+.eve-w .eve-action-btn:active{transform:scale(0.98)}
+.eve-w .eve-action-btn__icon{flex:none; font-size:14px; line-height:1}
+.eve-w .eve-action-btn__label{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.eve-w .eve-action-btn__arrow{flex:none; color:var(--pink-ink); font-weight:800; font-size:13px}
 .eve-w .nav-btn{display:inline-flex; align-items:center; gap:8px; margin-top:10px; padding:7px 8px 7px 14px; border:0; border-radius:999px; background:#1F2120; color:#fff; font-size:12.5px; font-weight:700; letter-spacing:-.01em; box-shadow:0 6px 14px rgba(31,33,32,.18); transition:transform .15s ease, box-shadow .2s; text-decoration:none}
 .eve-w .nav-btn:hover{transform:translateY(-1px); box-shadow:0 9px 18px rgba(31,33,32,.24)}
 .eve-w .nav-btn__arrow{display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:rgba(255,255,255,.16); font-size:12px; line-height:1}
@@ -272,8 +280,18 @@
 .eve-w .quickmenu button{display:flex; align-items:center; gap:8px; text-align:left; padding:9px 11px; border:0; border-radius:12px; background:transparent; font-size:12.5px; font-weight:600; color:var(--ink); width:100%}
 .eve-w .quickmenu button:hover{background:var(--surface-2)}
 .eve-w .quickmenu i{width:8px; height:8px; border-radius:50%; flex:none; background:var(--pink)}
+.eve-w .quickmenu i.quickmenu__icon-search{background:var(--blue)}
 .eve-w .quickmenu i.quickmenu__icon-tip{background:var(--purple)}
 .eve-w .quickmenu i.quickmenu__icon-reset{background:var(--ink-3)}
+.eve-w .bubble.is-search-match{
+  animation:eve-search-pulse 2s cubic-bezier(.2,.8,.2,1);
+  outline:2px solid var(--blue);
+  box-shadow:0 0 0 4px rgba(111,174,255,.28);
+}
+@keyframes eve-search-pulse{
+  0%,100%{outline-color:transparent; box-shadow:none}
+  15%,85%{outline-color:var(--blue); box-shadow:0 0 0 4px rgba(111,174,255,.28)}
+}
 
 @media (max-width:560px){
   .eve-w .chat__header{--hdr-h:88px; padding-top:max(16px, env(safe-area-inset-top, 16px))}
@@ -352,7 +370,7 @@
 (function () {
   /* ===== 설정: 여기만 바꾸면 돼요 ===== */
   var EVE_CONFIG = {
-    mode: 'mock',                      // 'mock': Mock 파일만 / 'auto': /api/health를 보고 live·mock 결정
+    mode: 'auto',                      // 'mock': Mock 파일만 / 'auto': /api/health를 보고 live·mock 결정
     apiUrl: '/api/eve/chat',           // 서영님 API (명세서 §5.2.2)
     healthUrl: '/api/health',          // {"chatbot_mode":"live|mock|template|off"}
     mockUrl: "{{ url_for('static', path='data/eve_demo_mock_v1.json') }}",
@@ -388,7 +406,7 @@
   var messagesEl = $('eveMessages'), chipsEl = $('eveChips'), inputEl = $('eveInput'), composerEl = $('eveComposer');
   var quickMenu = $('eveQuickMenu'), btnPlus = $('eveBtnPlus'), statusEl = $('eveStatus');
   var tooltipEl = $('eveTooltip'), tooltipBtn = $('eveTooltipBtn'), tooltipText = $('eveTooltipText'), tooltipClose = $('eveTooltipClose');
-  var quickTipMuteBtn = $('eveQuickTipMute'), quickTipLabel = $('eveQuickTipLabel'), quickResetBtn = $('eveQuickReset');
+  var quickTipMuteBtn = $('eveQuickTipMute'), quickTipLabel = $('eveQuickTipLabel'), quickResetBtn = $('eveQuickReset'), quickSearchBtn = $('eveQuickSearch');
   var busy = false, runId = 0, booted = false, mock = null, liveMode = null;
   var convId = 'c_' + Date.now().toString(36);
   var tipTimer = null, currentTip = null;
@@ -562,10 +580,54 @@
   function addNode(node) { messagesEl.appendChild(node); mountEveFaces(node); scrollToBottom(); return node; }
   function userBubble(text) { return '<div class="msg msg--user"><div class="bubble bubble--user">' + esc(text) + '</div></div>'; }
   function eveBubble(text) { return '<div class="msg msg--eve"><div class="bubble bubble--eve"><p>' + esc(text) + '</p></div></div>'; }
-  function answerBubble(text, nav) {
-    return '<div class="msg msg--eve"><div class="bubble bubble--eve bubble--answer"><p>' + esc(text) + '</p>' +
-      (nav ? '<a class="nav-btn" href="' + esc(nav.href) + '">' + esc(nav.label) + '<span class="nav-btn__arrow" aria-hidden="true">→</span></a>' : '') +
-      '</div></div>';
+  function getPickActions(res) {
+    var actions = (res && res.actions) ? res.actions : [];
+    return actions.filter(function (a) {
+      return a && (a.type === 'pick_compare' || a.type === 'pick_product' || a.key === 'compare_pick' || a.key === 'product_pick');
+    });
+  }
+  function navOf(res) {
+    var actions = (res && res.actions) ? res.actions : [];
+    for (var i = 0; i < actions.length; i++) {
+      var a = actions[i];
+      if (!a) continue;
+      if (a.type === 'pick_compare' || a.type === 'pick_product' || a.key === 'compare_pick' || a.key === 'product_pick') {
+        continue;
+      }
+      if (a.url) {
+        return { href: a.url, label: a.label || '자세히 보기' };
+      }
+      if (NAV[a.key]) {
+        var href = NAV[a.key](a);
+        if (href) return { href: href, label: a.label || '자세히 보기' };
+      }
+    }
+    return null;
+  }
+  function answerBubble(res, lastQ) {
+    var text = typeof res === 'string' ? res : (res && res.answer ? res.answer : '');
+    var picks = getPickActions(res);
+    var nav = navOf(res);
+    var html = '<div class="msg msg--eve"><div class="bubble bubble--eve bubble--answer"><p>' + esc(text) + '</p>';
+    if (picks && picks.length > 0) {
+      html += '<div class="eve-action-group">';
+      picks.forEach(function (p) {
+        var type = p.type || p.key || 'pick_compare';
+        var pId = p.product_id != null ? p.product_id : '';
+        var label = p.label || '제품 선택';
+        html += '<button type="button" class="eve-action-btn" data-action-type="' + esc(type) + '" data-product-id="' + esc(pId) + '" data-label="' + esc(label) + '" data-last-q="' + esc(lastQ || '') + '">' +
+          '<span class="eve-action-btn__icon">🧴</span>' +
+          '<span class="eve-action-btn__label">' + esc(label) + '</span>' +
+          '<span class="eve-action-btn__arrow" aria-hidden="true">→</span>' +
+          '</button>';
+      });
+      html += '</div>';
+    }
+    if (nav) {
+      html += '<a class="nav-btn" href="' + esc(nav.href) + '">' + esc(nav.label) + '<span class="nav-btn__arrow" aria-hidden="true">→</span></a>';
+    }
+    html += '</div></div>';
+    return html;
   }
   function statusCard(tone, text) {
     var state = tone === 'blue' ? 'blue' : 'purple';
@@ -618,11 +680,21 @@
       .catch(function () { liveMode = 'mock'; return liveMode; })
       .finally(function () { clearTimeout(t); });
   }
-  function callApi(q) {
+  function callApi(q, extraParams) {
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, EVE_CONFIG.timeoutMs);
+    var bodyData = {
+      message: q,
+      product_id: currentProductId(),
+      conversation_id: convId,
+      client: { platform: 'web', app_version: '0.1.0' }
+    };
+    if (extraParams) {
+      if (extraParams.compare_product_id != null) bodyData.compare_product_id = extraParams.compare_product_id;
+      if (extraParams.target_product_id != null) bodyData.target_product_id = extraParams.target_product_id;
+    }
     return fetch(EVE_CONFIG.apiUrl, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: c.signal,
-      body: JSON.stringify({ message: q, product_id: currentProductId(), conversation_id: convId, client: { platform: 'web', app_version: '0.1.0' } })
+      body: JSON.stringify(bodyData)
     }).then(function (r) {
       if (r.status === 429) return { answer: TEXT.rate };
       if (r.status === 503) return { answer: TEXT.off };
@@ -631,23 +703,17 @@
     }).catch(function (e) { return { answer: e && e.name === 'AbortError' ? TEXT.timeout : TEXT.network }; })
       .finally(function () { clearTimeout(t); });
   }
-  function getAnswer(q, id) {
+  function getAnswer(q, id, extraParams) {
     return resolveMode().then(function (mode) {
       if (mode === 'off') return { answer: TEXT.off };
-      if (mode === 'live') return callApi(q);
+      if (mode === 'live') return callApi(q, extraParams);
       return loadMock().then(function () { return pickMock(q, id) || { answer: TEXT.onlyChips }; })
         .catch(function () { return { answer: TEXT.network }; });
     });
   }
-  function navOf(res) {
-    var a = (res.actions || [])[0];
-    if (!a || !NAV[a.key]) return null;
-    var href = NAV[a.key](a);
-    return href ? { href: href, label: a.label } : null;
-  }
 
   /* ---- 한 번의 질문: 핑크(접수) → 퍼플(조회 중 카드) → 블루(완료 카드 + 답변 + 눈웃음) ---- */
-  function ask(q, id) {
+  function ask(q, id, extraParams) {
     q = (q || '').trim();
     if (!q) return;
     if (busy) { nudge(); return; }
@@ -657,7 +723,7 @@
     $('eveBtnSuggest').setAttribute('aria-pressed', 'false');
     addNode(fromHTML(userBubble(q)));
     var started = Date.now();
-    var answerP = getAnswer(q, id);                 /* 보내는 즉시 요청 */
+    var answerP = getAnswer(q, id, extraParams);                 /* 보내는 즉시 요청 */
     (async function () {
       setChatOrb('pink');
       await sleep(EVE_CONFIG.pinkMs);
@@ -674,7 +740,7 @@
       completeCard(card, doneText(res.facts));
       await sleep(220);
       if (my !== runId) return;
-      addNode(fromHTML(answerBubble(res.answer, navOf(res))));
+      addNode(fromHTML(answerBubble(res, q)));
       setChatOrb('blue');
       smile(headerOrb, 450); smile(floatOrb, 450);
       if (chat.hidden) setOrbState(floatOrb, 'pink');   /* 대화창이 닫혀 있으면 플로팅 구슬은 대기(핑크) */
@@ -744,6 +810,38 @@
     });
   }
 
+  // 퀵메뉴 내 대화 내용 검색 버튼 클릭
+  function searchMessages(query) {
+    var raw = (query || '').replace(/^검색:\s*/, '').trim();
+    if (!raw) return;
+    var q = raw.toLowerCase();
+    var bubbles = Array.from(messagesEl.querySelectorAll('.bubble'));
+    var matched = null;
+    bubbles.forEach(function (b) { b.classList.remove('is-search-match'); });
+    for (var i = bubbles.length - 1; i >= 0; i--) {
+      var b = bubbles[i];
+      if (b.textContent.toLowerCase().indexOf(q) !== -1) {
+        matched = b;
+        b.classList.add('is-search-match');
+        b.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        break;
+      }
+    }
+    if (!matched) {
+      addNode(fromHTML(eveBubble("이전 대화에서 '" + esc(raw) + "'에 대한 내용을 찾지 못했어요.")));
+      scrollToBottom();
+    }
+  }
+
+  if (quickSearchBtn) {
+    quickSearchBtn.addEventListener('click', function () {
+      quickMenu.hidden = true;
+      btnPlus.setAttribute('aria-expanded', 'false');
+      inputEl.value = '검색: ';
+      inputEl.focus();
+    });
+  }
+
   // 퀵메뉴 내 말걸기 팁 끄기/켜기 토글 버튼 클릭
   if (quickTipMuteBtn) {
     quickTipMuteBtn.addEventListener('click', function () {
@@ -768,11 +866,33 @@
     tryTriggerProactiveTip();
   }, 1800);
 
+  // 되묻기 제품 선택 버튼(pick_compare, pick_product) 클릭 이벤트
+  messagesEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('.eve-action-btn');
+    if (!btn || busy) return;
+    var pId = btn.dataset.productId ? Number(btn.dataset.productId) : null;
+    var type = btn.dataset.actionType || '';
+    var label = btn.dataset.label || '';
+    var lastQ = btn.dataset.lastQ || label;
+    var extra = {};
+    if (type === 'pick_compare' || type === 'compare_pick') {
+      extra.compare_product_id = pId;
+    } else if (type === 'pick_product' || type === 'product_pick') {
+      extra.target_product_id = pId;
+    }
+    ask(label, null, extra);
+  });
+
   chipsEl.addEventListener('click', function (e) { var c = e.target.closest('.chip'); if (!c) return; ask(c.textContent.replace(/^Q\d/, ''), c.dataset.id); });
   composerEl.addEventListener('submit', function (e) {
     e.preventDefault(); var t = inputEl.value.trim(); if (!t) return;
     if (busy) { nudge(); return; }
-    inputEl.value = ''; quickMenu.hidden = true; btnPlus.setAttribute('aria-expanded', 'false'); ask(t);
+    inputEl.value = ''; quickMenu.hidden = true; btnPlus.setAttribute('aria-expanded', 'false');
+    if (/^검색:\s*/.test(t)) {
+      searchMessages(t);
+      return;
+    }
+    ask(t);
   });
   inputEl.addEventListener('input', function () { if (!busy && inputEl.value.length && headerOrb.dataset.state !== 'pink') setChatOrb('pink'); });
   inputEl.addEventListener('focus', function () { if (!busy && headerOrb.dataset.state !== 'pink') setChatOrb('pink'); });
