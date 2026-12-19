@@ -145,6 +145,9 @@
 .eve-w .eve-float .eve-orb__shadow-f{position:absolute; left:50%; bottom:14px; width:40px; height:7px; margin-left:-20px; border-radius:50%; background:radial-gradient(ellipse at 50% 50%, rgba(31,33,32,.22), rgba(31,33,32,0) 70%); animation:eve-ground 3.2s ease-in-out infinite}
 .eve-w[data-open="true"] .eve-float{display:none}
 @media (min-width:1024px){.eve-w .eve-float{right:26px; bottom:30px}}
+/* 하단 버튼 가림 방지: 고정 하단 버튼 바가 있으면 구슬을 위로, 화면 끝 버튼은 스크롤로 구슬 위까지 올라오게 여백 */
+body:has(.bottom-action-bar) .eve-w .eve-float{bottom:136px}
+body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 
 /* ===== 대화창 (데모 폰 화면 그대로) ===== */
 .eve-w .chat{position:fixed; z-index:900; right:24px; bottom:24px; width:424px; height:min(860px, calc(100vh - 48px));
