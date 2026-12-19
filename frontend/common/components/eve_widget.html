@@ -69,7 +69,9 @@
         <button class="chip" type="button" data-id="Q3"><span class="chip__k">Q3</span>지루성 피부염이나 임산부가 써도 안전해?</button>
       </div>
       <form class="composer" id="eveComposer" autocomplete="off">
-        <button class="composer__plus" id="eveBtnPlus" type="button" aria-label="빠른 입력 메뉴" aria-expanded="false">+</button>
+        <button class="composer__plus" id="eveBtnPlus" type="button" aria-label="빠른 입력 메뉴" aria-expanded="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
         <input class="composer__input" id="eveInput" type="text" placeholder="이브에게 물어보세요" aria-label="이브에게 물어보세요" maxlength="500">
         <button class="composer__send" id="eveBtnSend" type="submit" aria-label="보내기">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
@@ -179,10 +181,11 @@
 .eve-w .chat__header-left,
 .eve-w .chat__center,
 .eve-w .chat__actions{pointer-events:auto}
-.eve-w .chat__header-left{display:flex; justify-content:flex-start}
+.eve-w .chat__header-left{display:flex; justify-content:flex-start; align-items:center}
 .eve-w .chat__center{position:relative; display:flex; flex-direction:column; align-items:center; z-index:2}
 .eve-w .chat__actions{display:flex; justify-content:flex-end; align-items:center; gap:6px}
-.eve-w .icon-btn{width:38px; height:38px; border-radius:50%; display:inline-grid; place-items:center; border:1px solid rgba(31,33,32,0.06); background:#FFFFFF; color:var(--ink); box-shadow:0 2px 8px rgba(31,33,32,0.06); transition:transform .15s ease, background .2s; flex:none; padding:0; pointer-events:auto}
+.eve-w .icon-btn{flex:0 0 38px; width:38px; height:38px; min-width:38px; min-height:38px; max-width:38px; max-height:38px; aspect-ratio:1/1; border-radius:50%; display:grid; place-items:center; border:1px solid rgba(31,33,32,0.06); background:#FFFFFF; color:var(--ink); box-shadow:0 2px 8px rgba(31,33,32,0.06); transition:transform .15s ease, background .2s; padding:0; box-sizing:border-box; pointer-events:auto}
+.eve-w .icon-btn svg{display:block; flex:none; pointer-events:none}
 .eve-w .icon-btn:hover{transform:translateY(-1px)}
 .eve-w .icon-btn:active{transform:scale(.95)}
 .eve-w .pill-btn{height:38px; padding:0 14px; border-radius:999px; border:1px solid var(--line-2); background:var(--surface); color:var(--ink); font-size:12.5px; font-weight:700; box-shadow:var(--shadow-sm); transition:transform .15s ease}
@@ -238,7 +241,8 @@
 .eve-w .chip__k{display:inline-grid; place-items:center; flex:none; width:24px; height:24px; aspect-ratio:1/1; border-radius:50%; background:var(--pink-soft); color:var(--pink-ink); font-size:10.5px; font-weight:800; letter-spacing:0}
 .eve-w .composer{display:flex; align-items:center; gap:8px; padding:6px; border-radius:999px; border:1px solid var(--line-2); background:var(--composer-bg);
   -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4); box-shadow:0 14px 34px rgba(31,33,32,.14), 0 3px 8px rgba(31,33,32,.06)}
-.eve-w .composer__plus{flex:0 0 38px; width:38px; height:38px; min-width:38px; min-height:38px; max-width:38px; max-height:38px; aspect-ratio:1/1; border-radius:50%; background:var(--surface-2); color:var(--ink); font-size:22px; font-weight:400; line-height:1; display:grid; place-items:center; padding:0; border:1px solid var(--line); transition:transform .2s ease, background .2s; box-sizing:border-box}
+.eve-w .composer__plus{flex:0 0 38px; width:38px; height:38px; min-width:38px; min-height:38px; max-width:38px; max-height:38px; aspect-ratio:1/1; border-radius:50%; background:var(--surface-2); color:var(--ink); display:grid; place-items:center; padding:0; border:1px solid var(--line); transition:transform .2s ease, background .2s; box-sizing:border-box}
+.eve-w .composer__plus svg{display:block; flex:none; pointer-events:none}
 .eve-w .composer__plus:hover{background:var(--pink-soft)}
 .eve-w .composer__plus[aria-expanded="true"]{transform:rotate(45deg); background:var(--pink-soft)}
 .eve-w .composer__input{flex:1; min-width:0; height:38px; border:0; outline:0; background:transparent; font-family:inherit; font-size:14px; font-weight:500; letter-spacing:-.01em; color:var(--ink); padding:0 4px}
