@@ -15,11 +15,35 @@ def search(
     db: Session, words: list[str], brand: str | None, category: str | None, limit: int, offset: int
 ) -> tuple[list[dict], int]:
     """검색어 낱말이 **모두** 제품명이나 브랜드에 들어 있는 제품. (목록, 전체 개수)"""
-    where = []
     params: dict = {"limit": limit, "offset": offset}
-    for i, word in enumerate(words):
-        where.append(f"(LOWER(product_name) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(brand) LIKE LOWER(:w{i}) ESCAPE '\\')")
-        params[f"w{i}"] = _like(word)
+    where = []
+    if words:
+        full_q = " ".join(words).strip()
+        params["full_q"] = full_q
+
+        name_cond = []
+        score_terms = []
+        for i, word in enumerate(words):
+            name_cond.append(f"(LOWER(product_name) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(brand) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(clean_name) LIKE LOWER(:w{i}) ESCAPE '\\')")
+            score_terms.append(f"(CASE WHEN (LOWER(product_name) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(brand) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(clean_name) LIKE LOWER(:w{i}) ESCAPE '\\') THEN 10 ELSE 0 END)")
+            params[f"w{i}"] = _like(word)
+
+        all_words_sql = " AND ".join(name_cond)
+        score_sql = " + ".join(score_terms)
+
+        relevance_sql = f"""
+        CASE
+          WHEN LOWER(brand || ' ' || clean_name) = LOWER(:full_q) THEN 1000
+          WHEN LOWER(clean_name) = LOWER(:full_q) THEN 1000
+          WHEN LOWER(product_name) = LOWER(:full_q) THEN 900
+          ELSE 500 + ({score_sql})
+        END
+        """
+        where.append(f"({all_words_sql})")
+        order_clause = f"({relevance_sql}) DESC, brand, clean_name, product_name, product_id"
+    else:
+        order_clause = "brand, clean_name, product_name, product_id"
+
     if brand:
         where.append("brand = :brand")
         params["brand"] = brand
@@ -29,7 +53,7 @@ def search(
     cond = " WHERE " + " AND ".join(where) if where else ""
     total = db.execute(text(f"SELECT COUNT(*) FROM product{cond}"), params).scalar_one()
     rows = db.execute(
-        text(f"SELECT {SUMMARY_COLUMNS} FROM product{cond} ORDER BY brand, product_name, product_id LIMIT :limit OFFSET :offset"),
+        text(f"SELECT {SUMMARY_COLUMNS} FROM product{cond} ORDER BY {order_clause} LIMIT :limit OFFSET :offset"),
         params,
     ).mappings().all()
     return [dict(r) for r in rows], total
@@ -39,17 +63,46 @@ def search_with_ingredients(
     db: Session, words: list[str], ingredient_ids: list[int], category: str | None, limit: int, offset: int,
     require_ingredient_match: bool = False,
 ) -> tuple[list[dict], int]:
-    """홈 검색(explore): 낱말이 모두 제품명·브랜드에 있거나, 성분 번호 중 하나가 전성분에 든 제품. (목록, 전체 개수)
+    """홈 검색(explore): 낱말이 제품명·브랜드에 있거나, 성분 번호 중 하나가 전성분에 든 제품. (목록, 전체 개수)
 
-    제품명·브랜드로 맞은 제품이 먼저(name_match=1), 그다음 성분으로 맞은 제품. 각 묶음 안에서는 브랜드·이름순.
+    정확 일치 및 제품명 매칭이 우선, 그다음 연관 제품 및 성분 매칭 제품.
     require_ingredient_match: True이면 성분 칩을 직접 선택한 경우로서 해당 정규 성분이 반드시 포함된 제품만 조회.
     """
     params: dict = {"limit": limit, "offset": offset}
-    name_cond = []
-    for i, word in enumerate(words):
-        name_cond.append(f"(LOWER(product_name) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(brand) LIKE LOWER(:w{i}) ESCAPE '\\')")
-        params[f"w{i}"] = _like(word)
-    name_sql = " AND ".join(name_cond) if name_cond else "FALSE"
+    if words:
+        full_q = " ".join(words).strip()
+        brand_cand = words[0]
+        params["full_q"] = full_q
+        params["brand_cand"] = brand_cand
+
+        name_cond = []
+        score_terms = []
+        for i, word in enumerate(words):
+            name_cond.append(f"(LOWER(product_name) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(brand) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(clean_name) LIKE LOWER(:w{i}) ESCAPE '\\')")
+            score_terms.append(f"(CASE WHEN (LOWER(product_name) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(brand) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(clean_name) LIKE LOWER(:w{i}) ESCAPE '\\') THEN 10 ELSE 0 END)")
+            params[f"w{i}"] = _like(word)
+
+        all_words_sql = " AND ".join(name_cond)
+        any_words_sql = " OR ".join(name_cond)
+        score_sql = " + ".join(score_terms)
+
+        relevance_sql = f"""
+        CASE
+          WHEN LOWER(brand || ' ' || clean_name) = LOWER(:full_q) THEN 1000
+          WHEN LOWER(clean_name) = LOWER(:full_q) THEN 1000
+          WHEN LOWER(product_name) = LOWER(:full_q) THEN 900
+          WHEN ({all_words_sql}) THEN 500 + ({score_sql})
+          ELSE ({score_sql}) + (CASE WHEN LOWER(brand) = LOWER(:brand_cand) THEN 30 ELSE 0 END)
+        END
+        """
+        name_sql = any_words_sql
+        order_clause = f"({relevance_sql}) DESC, brand, clean_name, product_name, product_id"
+        name_match_sql = f"CASE WHEN ({all_words_sql}) THEN 1 WHEN ({any_words_sql}) THEN 1 ELSE 0 END"
+    else:
+        name_sql = "FALSE"
+        order_clause = "brand, clean_name, product_name, product_id"
+        name_match_sql = "0"
+
     if ingredient_ids:
         marks = ", ".join(f":g{k}" for k in range(len(ingredient_ids)))
         params.update({f"g{k}": gid for k, gid in enumerate(ingredient_ids)})
@@ -66,8 +119,8 @@ def search_with_ingredients(
     total = db.execute(text(f"SELECT COUNT(*) FROM product WHERE {cond}"), params).scalar_one()
     rows = db.execute(
         text(
-            f"SELECT {SUMMARY_COLUMNS}, CASE WHEN ({name_sql}) THEN 1 ELSE 0 END AS name_match FROM product WHERE {cond} "
-            "ORDER BY name_match DESC, brand, product_name, product_id LIMIT :limit OFFSET :offset"
+            f"SELECT {SUMMARY_COLUMNS}, {name_match_sql} AS name_match FROM product WHERE {cond} "
+            f"ORDER BY {order_clause} LIMIT :limit OFFSET :offset"
         ),
         params,
     ).mappings().all()
