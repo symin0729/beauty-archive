@@ -26,6 +26,11 @@ BANNED = [
 DEFAULT_MUST_NOT_CLAIM = ["사용 가능", "자극 없음", "모공 막힘"]
 CAUTION_ESCAPE_KEYS = ("전문의", "약사", "상담", "고객센터")
 CANNOT_CONFIRM_OVERCLAIM = ("있어요", "입니다", "확실")
+# 실제로 수행하지 않은 외부 출처 검토를 했다고 주장하는 표현을 검사해요.
+SOURCE_CLAIM_RE = re.compile(
+    r"(?:공식(?:자료|문서|사이트|출처|몰)|임상(?:자료|연구|논문)).{0,20}"
+    r"(?:확인했|확인한|확인해봤|확인해드|검토했|검토한|조회했|조회한|검증했|검증한|근거로|바탕으로)"
+)
 MAX_LENGTH = 700
 # 사전에 없는 성분 같은 낱말 (지어낸 성분명 잡기, 완벽한 성분 인식은 아님)
 INGREDIENT_LIKE = re.compile(r"[가-힣A-Za-z0-9\-]{1,30}(?:애씨드|추출물|오일|글라이콜|하이알루로네이트|세라마이드|펩타이드)")
@@ -106,6 +111,11 @@ def validate_output(text: str, *, answer_class: str, facts: dict, must_say: Iter
     v: list[str] = []
     norm, compact = _norm(text), _compact(text)
     must_say = list(must_say)
+
+    if not (text or "").strip():
+        v.append("empty_answer")
+    if SOURCE_CLAIM_RE.search(compact):
+        v.append("unsupported_source_claim")
 
     # 1) 금지어: 부분 문자열(부정문 포함) + 띄어쓰기 우회
     v += [f"banned:{w}" for w in BANNED if _norm(w) in norm or _compact(w) in compact]

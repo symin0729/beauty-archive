@@ -447,3 +447,35 @@ def test_functional_status_and_allergen_notice_are_required(status):
     assert any(v.startswith("missing_must_say:") for v in missing.violations)
     allergens = service.product_facts_item(facts, "향료 표기와 알레르기 확인해줘")
     assert service.ALLERGEN_LIMIT in allergens["answer"] and service.ALLERGEN_LIMIT in allergens["must_say"]
+
+
+@pytest.mark.parametrize("prefix", ["안녕하세요, 이브예요. ", "안녕하세요! 뷰티 아카이브의 성분 안내 도우미 이브입니다.\n", ""])
+def test_render_cleanup_preserves_facts_and_mandatory_notices(prefix, monkeypatch):
+    monkeypatch.setattr(usage, "count_call", lambda *a: True)
+    monkeypatch.setattr(search_my_vanity, "load_ingredient_names", lambda *a: {})
+    monkeypatch.setattr(service, "asked_ingredients", lambda *a: [])
+    item = {"answer": "코드 답변이에요.", "answer_class": "factual", "intent": "product_ingredients",
+            "facts": {"functional_checked_at": "2026-12-08"},
+            "must_say": ["기능성 확인 기준일: 2026-12-08", service.ALLERGEN_LIMIT]}
+    actual = "기능성 확인 기준일: 2026-12-08\n" + service.ALLERGEN_LIMIT
+    monkeypatch.setattr(gemini_client, "render", lambda *a, **kw: gemini_client.GeminiReply(prefix + actual, "fake-model"))
+    result, mode, _ = service.live_render(item, "질문", object(), None)
+    assert mode == "live" and result["answer"] == actual
+    assert all(phrase in result["answer"] for phrase in item["must_say"])
+
+
+@pytest.mark.parametrize("reply,expected_violation", [
+    ("공식 자료로 확인한 내용이에요. ", "unsupported_source_claim"),
+    ("안녕하세요, 이브예요.", "empty_answer"),
+])
+def test_bad_source_or_intro_only_reply_falls_back_to_code(reply, expected_violation, monkeypatch):
+    monkeypatch.setattr(usage, "count_call", lambda *a: True)
+    monkeypatch.setattr(search_my_vanity, "load_ingredient_names", lambda *a: {})
+    monkeypatch.setattr(service, "asked_ingredients", lambda *a: [])
+    saved = []
+    monkeypatch.setattr(service.output_guard, "save_violations", lambda db, **kw: saved.extend(kw["violations"]))
+    item = {"answer": "등록된 전성분 기준으로 안내해요.", "answer_class": "factual", "intent": "product_ingredients", "facts": {}}
+    monkeypatch.setattr(gemini_client, "render", lambda *a, **kw: gemini_client.GeminiReply(reply, "fake-model"))
+    result, mode, _ = service.live_render(item, "질문", object(), None)
+    assert mode == "template" and result["answer"] == item["answer"]
+    assert expected_violation in saved
