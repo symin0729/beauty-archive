@@ -29,7 +29,7 @@
   </div>
 
   <!-- 대화창 -->
-  <div class="chat" id="eveChat" role="dialog" aria-modal="false" aria-label="이브 챗봇" hidden>
+  <div class="chat eve-chat-window eve-body" id="eveChat" role="dialog" aria-modal="false" aria-label="이브 챗봇" hidden>
     <header class="chat__header">
       <div class="chat__header-left">
         <button class="icon-btn" id="eveBtnSuggest" type="button" aria-label="추천 질문 보기" aria-pressed="true">
@@ -58,9 +58,9 @@
       </div>
     </header>
 
-    <div class="chat__messages" id="eveMessages" role="log" aria-live="polite" aria-relevant="additions"></div>
+    <div class="chat__messages messages" id="eveMessages" role="log" aria-live="polite" aria-relevant="additions"></div>
 
-    <div class="chat__bottom">
+    <div class="chat__bottom eve-footer" id="eveBottom">
       <div class="quickmenu" id="eveQuickMenu" hidden>
         <button type="button" data-quick="제품명: "><i></i>제품명으로 찾기</button>
         <button type="button" data-quick="성분: "><i></i>성분 이름으로 찾기</button>
@@ -68,10 +68,12 @@
         <button type="button" id="eveQuickTipMute"><i class="quickmenu__icon-tip"></i><span id="eveQuickTipLabel">말걸기 팁 끄기</span></button>
         <button type="button" id="eveQuickReset"><i class="quickmenu__icon-reset"></i>대화 초기화</button>
       </div>
-      <div class="chips" id="eveChips" aria-label="추천 질문">
-        <button class="chip" type="button" data-id="Q1"><span class="chip__k">Q1</span>내 제품 중에 나이아신아마이드 든 거 있어?</button>
-        <button class="chip" type="button" data-id="Q2"><span class="chip__k">Q2</span>이거, 내가 쓰는 앰플이랑 겹쳐?</button>
-        <button class="chip" type="button" data-id="Q3"><span class="chip__k">Q3</span>지루성 피부염이나 임산부도 써도 돼?</button>
+      <div class="eve-chips-wrap" id="eveChipsWrap">
+        <div class="chips eve-chips" id="eveChips" aria-label="추천 질문">
+          <button class="chip eve-chip" type="button" data-id="Q1"><span class="chip__k">Q1</span>내 제품 중에 나이아신아마이드 든 거 있어?</button>
+          <button class="chip eve-chip" type="button" data-id="Q2"><span class="chip__k">Q2</span>이거, 내가 쓰는 앰플이랑 겹쳐?</button>
+          <button class="chip eve-chip" type="button" data-id="Q3"><span class="chip__k">Q3</span>지루성 피부염이나 임산부도 써도 돼?</button>
+        </div>
       </div>
       <div class="eve-reply-bar" id="eveReplyBar" hidden>
         <div class="eve-reply-bar__content">
@@ -80,11 +82,11 @@
         </div>
         <button type="button" class="eve-reply-bar__close" id="eveReplyCloseBtn" aria-label="답장 취소">✕</button>
       </div>
-      <form class="composer" id="eveComposer" autocomplete="off">
+      <form class="composer composer-bar eve-composer-wrap" id="eveComposer" autocomplete="off">
         <button class="composer__plus" id="eveBtnPlus" type="button" aria-label="빠른 입력 메뉴" aria-expanded="false">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         </button>
-        <input class="composer__input" id="eveInput" type="text" placeholder="이브에게 물어보세요" aria-label="이브에게 물어보세요" maxlength="500">
+        <textarea class="composer__input" id="eveInput" rows="1" placeholder="이브에게 물어보세요" aria-label="이브에게 물어보세요" maxlength="500"></textarea>
         <button class="composer__send" id="eveBtnSend" type="submit" aria-label="보내기">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
         </button>
@@ -217,17 +219,18 @@ body:has(.bottom-action-bar) .eve-w .eve-float{bottom:136px}
 body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 
 /* ===== 대화창 (데모 폰 화면 그대로) ===== */
-.eve-w .chat{position:fixed; z-index:900; right:24px; bottom:24px; width:424px; height:min(860px, calc(100vh - 48px));
+.eve-w .chat, .eve-w .eve-chat-window, .eve-w .eve-body{position:fixed; z-index:900; right:24px; bottom:24px; width:424px; height:min(860px, calc(100vh - 48px));
   border-radius:46px; background:#F8F6F9; border:1px solid var(--line-2); box-shadow:0 0 0 10px rgba(31,33,32,.035), var(--shadow-lg);
-  overflow:hidden; display:flex; flex-direction:column}
-.eve-w .chat[hidden]{display:none}
+  overflow:hidden}
+.eve-w .chat[hidden], .eve-w .eve-chat-window[hidden]{display:none}
 @media (max-width:560px){
-  .eve-w .chat{inset:0; width:auto; height:100dvh; max-height:100dvh; border-radius:0; border:0; box-shadow:none}
+  .eve-w .chat, .eve-w .eve-chat-window, .eve-w .eve-body{inset:0; width:auto; height:100dvh; max-height:100dvh; border-radius:0; border:0; box-shadow:none}
 }
 
 .eve-w .chat__header{position:absolute; z-index:30; top:0; left:0; right:0;
   display:grid; grid-template-columns:1fr auto 1fr; align-items:flex-start; padding:max(16px, env(safe-area-inset-top, 16px)) 14px 14px;
-  background:linear-gradient(to bottom, #F8F6F9 0%, rgba(248,246,249,.94) 65%, rgba(248,246,249,0) 100%); border-bottom:0; pointer-events:none}
+  background:linear-gradient(to bottom, #F8F6F9 0%, #F8F6F9 78%, rgba(248,246,249,0) 100%); border-bottom:none !important; box-shadow:none !important; pointer-events:none}
+.eve-w .chat__header::before, .eve-w .chat__header::after{display:none !important; border:none !important; box-shadow:none !important}
 .eve-w .chat__header-left,
 .eve-w .chat__center,
 .eve-w .chat__actions{pointer-events:auto}
@@ -242,41 +245,87 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 .eve-w .pill-btn:hover{transform:translateY(-1px)}
 .eve-w .pill-btn:active{transform:scale(.96)}
 
-.eve-w .chat__messages{flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:calc(max(16px, env(safe-area-inset-top, 16px)) + 144px) 18px 20px; display:flex; flex-direction:column;
+.eve-w .chat__messages, .eve-w .messages{position:absolute; inset:0; overflow-y:auto; overflow-x:hidden !important; overscroll-behavior:contain; padding:calc(max(16px, env(safe-area-inset-top, 16px)) + 144px) 18px 120px; display:flex; flex-direction:column;
   scrollbar-width:thin; scrollbar-color:var(--line-2) transparent;
   background:#F8F6F9; scroll-behavior:smooth;
-  -webkit-mask-image:linear-gradient(to bottom, transparent 0px, black 64px);
-  mask-image:linear-gradient(to bottom, transparent 0px, black 64px)}
-.eve-w .chat__messages::-webkit-scrollbar{width:5px}
-.eve-w .chat__messages::-webkit-scrollbar-thumb{background:var(--line-2); border-radius:999px}
+  border-top:none !important; border-bottom:none !important; box-shadow:none !important;
+  -webkit-mask-image:linear-gradient(
+    to bottom,
+    transparent 0px,
+    #000 120px,
+    #000 calc(100% - 110px),
+    transparent 100%
+  );
+  mask-image:linear-gradient(
+    to bottom,
+    transparent 0px,
+    #000 120px,
+    #000 calc(100% - 110px),
+    transparent 100%
+  )}
+.eve-w .chat__messages::-webkit-scrollbar, .eve-w .messages::-webkit-scrollbar{width:5px}
+.eve-w .chat__messages::-webkit-scrollbar-thumb, .eve-w .messages::-webkit-scrollbar-thumb{background:var(--line-2); border-radius:999px}
+.eve-w .chat__messages::before, .eve-w .chat__messages::after,
+.eve-w .messages::before, .eve-w .messages::after{display:none !important; border:none !important; box-shadow:none !important}
+
 .eve-w .eve-context-chip{margin-top:10px; height:26px; padding:0 10px 0 9px; border-radius:999px; font-size:11px; font-weight:700; color:#57534F; background:#FFFFFF; border:1px solid rgba(31,33,32,0.08); display:inline-flex; align-items:center; justify-content:center; gap:6px; line-height:1; max-width:240px; box-sizing:border-box; box-shadow:0 1px 3px rgba(31,33,32,0.02); pointer-events:auto; cursor:default}
 .eve-w .eve-context-chip__dot{width:6px; height:6px; border-radius:50%; flex:none}
 .eve-w .eve-context-chip__text{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; transform:translateY(0.5px); display:inline-block}
 
-.eve-w .msg{position:relative; display:flex; flex-direction:row; align-items:flex-end; gap:6px; margin-bottom:12px; animation:eve-msg-in .32s cubic-bezier(.2,.8,.2,1) both; touch-action:pan-y; transition:transform .12s cubic-bezier(.2,.8,.2,1)}
-.eve-w .msg--eve{justify-content:flex-start}
-.eve-w .msg--user{justify-content:flex-start; flex-direction:row-reverse}
-.eve-w .msg__bubble-wrap{display:flex; flex-direction:column; max-width:82%}
-.eve-w .msg--user .msg__bubble-wrap{align-items:flex-end}
-.eve-w .msg--eve .msg__bubble-wrap{align-items:flex-start}
-.eve-w .msg__read-wrap{margin-top:3px; font-size:10px; font-weight:600; color:#97928D; line-height:1; text-align:right; user-select:none; -webkit-user-select:none}
-.eve-w .msg__read{color:#97928D; font-weight:600}
-.eve-w .msg-time{font-size:10px; font-weight:500; color:#97928D; line-height:1; opacity:0; pointer-events:none; transition:opacity 150ms ease; user-select:none; -webkit-user-select:none; white-space:nowrap; flex:none; margin-bottom:2px}
-@media (hover:hover) and (pointer:fine){
+.eve-w .msg, .eve-w .msg-row{position:relative; display:flex; flex-direction:column; margin-bottom:10px; animation:eve-msg-in .32s cubic-bezier(.2,.8,.2,1) both; cursor:pointer; touch-action:pan-y; transition:transform .12s cubic-bezier(.2,.8,.2,1)}
+.eve-w .msg--eve, .eve-w .msg-row.assistant{align-items:flex-start}
+.eve-w .msg--user, .eve-w .msg-row.user{align-items:flex-end}
+.eve-w .msg-bubble-wrap, .eve-w .msg__bubble-wrap{position:relative; display:inline-block; max-width:82%}
+.eve-w .msg-time{
+  position:absolute;
+  bottom:2px;
+  font-size:10px;
+  line-height:1;
+  font-weight:500;
+  color:#97928D;
+  white-space:nowrap;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity 150ms ease;
+}
+.eve-w .msg-row.user .msg-time, .eve-w .msg--user .msg-time{right:calc(100% + 6px)}      /* 말풍선 왼쪽 하단 */
+.eve-w .msg-row.assistant .msg-time, .eve-w .msg--eve .msg-time{left:calc(100% + 6px)}  /* 말풍선 오른쪽 하단 */
+
+/* PC는 마우스 올릴 때만 표시, 떼면 즉시 숨김 */
+@media (hover: hover) and (pointer: fine) {
+  .eve-w .msg-row:hover .msg-time,
   .eve-w .msg:hover .msg-time{opacity:1}
 }
-@media (hover:none){
+/* 모바일은 탭한 메시지만 .show-time / .is-time-open 클래스로 토글 */
+@media (hover: none) {
+  .eve-w .msg-row.show-time .msg-time,
+  .eve-w .msg.show-time .msg-time,
+  .eve-w .msg-row.is-time-open .msg-time,
   .eve-w .msg.is-time-open .msg-time{opacity:1}
+}
+
+.eve-w .msg-read-receipt, .eve-w .msg__read-wrap{
+  margin-top:3px;
+  font-size:10px;
+  line-height:1;
+  font-weight:500;
+  color:#97928D;
+  text-align:right;
+  align-self:flex-end;
+  user-select:none;
+  animation:eve-msg-in .15s ease both;
 }
 .eve-w .time-divider-chip{align-self:center; margin:10px 0 14px; padding:3px 10px; border-radius:999px; font-size:10px; font-weight:600; color:#97928D; background:rgba(31,33,32,0.04); border:1px solid rgba(31,33,32,0.05); user-select:none; animation:eve-msg-in .25s ease both}
 .eve-w .eve-retry-btn{display:inline-flex; align-items:center; gap:5px; margin-top:8px; padding:6px 12px; border-radius:10px; border:1px solid rgba(240,138,174,0.4); background:var(--pink-soft); color:var(--pink-ink); font-size:11.5px; font-weight:700; font-family:inherit; cursor:pointer; transition:background .15s, transform .15s}
 .eve-w .eve-retry-btn:hover{background:#FFE2EB; transform:translateY(-0.5px)}
 .eve-w .eve-retry-btn:active{transform:scale(0.96)}
-.eve-w .bubble{position:relative; max-width:100%; padding:12px 16px 13px; font-size:14.5px; line-height:1.6; letter-spacing:-.012em; word-break:keep-all; border-radius:18px; -webkit-user-select:none; user-select:none}
-.eve-w .bubble p{margin:0; white-space:pre-line}
-.eve-w .bubble p strong{color:#111213; font-weight:700}
-.eve-w .eve-list-item{display:flex; align-items:baseline; gap:6px; margin:4px 0}
-.eve-w .eve-bullet{color:var(--pink-strong); font-weight:800; font-size:12px; flex:none}
+.eve-w .bubble{position:relative; width:fit-content; max-width:100%; padding:12px 16px 13px; font-size:14.5px; line-height:1.48; letter-spacing:-.012em; word-break:keep-all; border-radius:18px; -webkit-user-select:none; user-select:none}
+.eve-w .bubble p, .eve-w .bubble .eve-para{margin:0; line-height:1.48; white-space:pre-line}
+.eve-w .bubble p strong, .eve-w .bubble .eve-para strong{color:#111213; font-weight:700}
+.eve-w .eve-para + .eve-para{margin-top:10px}
+.eve-w .eve-list-item{display:flex; align-items:baseline; gap:6px; margin-top:5px; line-height:1.48}
+.eve-w .eve-text-block{display:block; margin-top:6px; line-height:1.48}
+.eve-w .eve-bullet{color:var(--pink-strong); font-weight:800; font-size:12px; flex:none; line-height:1}
 .eve-w .bubble--eve{background:#FFFFFF; color:var(--ink); border:1px solid rgba(31,33,32,.08); border-bottom-left-radius:6px; box-shadow:0 2px 8px rgba(31,33,32,.04)}
 .eve-w .bubble--user{background:linear-gradient(135deg, var(--bubble-user-1) 0%, var(--bubble-user-2) 100%); color:var(--bubble-user-ink); border-bottom-right-radius:6px; box-shadow:0 6px 16px rgba(240,138,174,.22)}
 .eve-w .bubble--answer{padding-bottom:11px}
@@ -305,7 +354,7 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 .eve-w .eve-toast[hidden]{display:none}
 
 /* 답장 인용 바 */
-.eve-w .eve-reply-bar{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 12px; margin-bottom:8px; border-radius:12px; background:#FFFFFF; border:1px solid var(--line-2); box-shadow:var(--shadow-sm); pointer-events:auto; animation:eve-msg-in .15s ease both}
+.eve-w .eve-reply-bar{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 12px; margin:0 14px 8px; border-radius:12px; background:#FFFFFF; border:1px solid var(--line-2); box-shadow:var(--shadow-sm); pointer-events:auto; animation:eve-msg-in .15s ease both}
 .eve-w .eve-reply-bar[hidden]{display:none}
 .eve-w .eve-reply-bar__content{display:flex; align-items:center; gap:6px; min-width:0; font-size:11.5px; font-weight:600; color:var(--ink-2)}
 .eve-w .eve-reply-bar__icon{color:var(--pink-ink); font-weight:800; font-size:13px; flex:none}
@@ -325,7 +374,7 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 .eve-w .eve-feedback-btn.is-active{background:var(--pink-soft); border-color:rgba(240,138,174,0.4); color:var(--pink-ink)}
 .eve-w .eve-profile-tag{display:inline-flex; align-items:center; gap:5px; margin-bottom:8px; padding:3px 9px; border-radius:999px; background:var(--pink-soft); color:var(--pink-ink); font-size:11px; font-weight:700; border:1px solid rgba(240,138,174,0.3)}
 .eve-w .eve-profile-tag__dot{font-size:10px}
-.eve-w .eve-action-group{display:flex; flex-direction:column; gap:8px; margin-top:10px; width:100%}
+.eve-w .eve-action-group{display:flex; flex-direction:column; gap:8px; margin-top:12px; width:100%}
 .eve-w .eve-action-btn{display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:48px; padding:10px 14px; border-radius:14px; background:#FFFFFF; border:1.5px solid var(--line-2); color:var(--ink); font-size:13px; font-weight:600; font-family:inherit; text-align:left; cursor:pointer; box-shadow:0 2px 6px rgba(31,33,32,0.04); transition:transform .15s ease, border-color .2s, background .2s, box-shadow .2s; width:100%; box-sizing:border-box}
 .eve-w .eve-action-btn:hover{border-color:rgba(240,138,174,0.65); background:#FFF9FA; transform:translateY(-1px); box-shadow:0 4px 12px rgba(240,138,174,0.12)}
 .eve-w .eve-action-btn:active{transform:scale(0.98)}
@@ -334,7 +383,7 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 .eve-w .eve-action-btn__arrow{flex:none; color:var(--pink-ink); font-weight:800; font-size:13px}
 
 /* ===== 인라인 미니 제품 / 성분 카드 (P1) ===== */
-.eve-w .eve-cards{display:flex; flex-direction:column; gap:8px; margin-top:10px; width:100%}
+.eve-w .eve-cards{display:flex; flex-direction:column; gap:8px; margin-top:12px; width:100%}
 .eve-w .eve-mini-card{display:flex; flex-direction:column; gap:8px; padding:10px 12px; border-radius:14px; background:#FFFFFF; border:1px solid rgba(31,33,32,0.08); box-shadow:0 2px 8px rgba(31,33,32,0.03); transition:border-color .2s, transform .15s}
 .eve-w .eve-mini-card:hover{border-color:rgba(240,138,174,0.5)}
 .eve-w .eve-mini-card__head{display:flex; align-items:center; gap:9px}
@@ -353,7 +402,7 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 .eve-w .eve-card-btn--primary:hover{background:#353836; border-color:#353836; color:#FFFFFF}
 .eve-w .eve-card-btn.is-added{background:var(--blue-soft); border-color:rgba(111,174,255,0.4); color:var(--blue-ink)}
 
-.eve-w .nav-btn{display:inline-flex; align-items:center; gap:8px; margin-top:10px; padding:7px 8px 7px 14px; border:0; border-radius:999px; background:#1F2120; color:#fff; font-size:12.5px; font-weight:700; letter-spacing:-.01em; box-shadow:0 6px 14px rgba(31,33,32,.18); transition:transform .15s ease, box-shadow .2s; text-decoration:none}
+.eve-w .nav-btn{display:inline-flex; align-items:center; gap:8px; margin-top:12px; padding:7px 8px 7px 14px; border:0; border-radius:999px; background:#1F2120; color:#fff; font-size:12.5px; font-weight:700; letter-spacing:-.01em; box-shadow:0 6px 14px rgba(31,33,32,.18); transition:transform .15s ease, box-shadow .2s; text-decoration:none}
 .eve-w .nav-btn:hover{transform:translateY(-1px); box-shadow:0 9px 18px rgba(31,33,32,.24)}
 .eve-w .nav-btn__arrow{display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:rgba(255,255,255,.16); font-size:12px; line-height:1}
 
@@ -375,24 +424,105 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 .eve-w .status-card[data-tone="blue"] .dots{display:none}
 .eve-w .status-card.is-nudge{animation:eve-nudge .35s ease}
 
-/* 추천 질문 칩 + 하단 캡슐 입력바 */
-.eve-w .chat__bottom{flex:none; position:relative; padding:8px 14px 14px; border-top:none; background:#F8F6F9; pointer-events:none}
-.eve-w .chips, .eve-w .composer, .eve-w .quickmenu{pointer-events:auto}
-.eve-w .chips{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; transition:opacity .2s ease, transform .2s ease}
-.eve-w .chips[hidden]{display:none}
-.eve-w .chip{display:inline-flex; align-items:center; gap:6px; height:35px; padding:0 12px 0 6px; border-radius:999px; border:1px solid var(--line-2); background:#FFFFFF; color:var(--ink); font-size:12px; font-weight:600; letter-spacing:-.01em; box-shadow:var(--shadow-sm); transition:transform .15s ease, border-color .2s, background .2s; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; box-sizing:border-box}
-.eve-w .chip:hover{transform:translateY(-1px); border-color:rgba(240,138,174,.55); background:var(--surface-2)}
-.eve-w .chip:active{transform:scale(.97)}
+/* 추천 질문 칩 + 하단 캡슐 입력바 (오버레이) */
+.eve-w .chat__bottom, .eve-w .eve-footer{
+  position:absolute; left:0; right:0; bottom:0; z-index:15;
+  background:#F8F6F9; /* Q1~입력창 뒤 완전 불투명 */
+  padding-top:8px;
+  padding-bottom:max(12px, env(safe-area-inset-bottom, 12px));
+  border-top:none !important; border-bottom:none !important; box-shadow:none !important;
+  pointer-events:none;
+}
+.eve-w .chat__bottom::before, .eve-w .eve-footer::before{
+  content:"";
+  position:absolute;
+  left:0; right:0;
+  bottom:100%;
+  height:44px;
+  background:linear-gradient(
+    to top,
+    #F8F6F9 0%,
+    rgba(248, 246, 249, 0.85) 45%,
+    rgba(248, 246, 249, 0) 100%
+  );
+  pointer-events:none;
+  display:block !important;
+  border:none !important;
+  box-shadow:none !important;
+}
+.eve-w .chat__bottom::after, .eve-w .eve-footer::after{display:none !important}
+
+.eve-w .eve-chips-wrap{
+  position:relative;
+  margin:0 14px 8px; /* 입력창 좌우 끝선과 정확히 일치 */
+  overflow:hidden;
+  pointer-events:auto;
+}
+.eve-w .eve-chips-wrap:has(.eve-chips[hidden]),
+.eve-w .eve-chips-wrap:has(.chips[hidden]),
+.eve-w .eve-chips-wrap[hidden]{display:none !important; margin:0 !important}
+
+.eve-w .chips, .eve-w .eve-chips,
+.eve-w .composer, .eve-w .composer-bar, .eve-w .eve-composer-wrap, .eve-w .eve-composer-bar,
+.eve-w .quickmenu, .eve-w .eve-reply-bar{pointer-events:auto}
+
+/* 추천 질문 Q1~Q3 항상 1줄 가로 스크롤 (양끝 페이드) */
+.eve-w .chips, .eve-w .eve-chips{
+  display:flex; flex-direction:row; flex-wrap:nowrap; gap:8px;
+  overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch;
+  padding:2px 24px 2px 2px; /* 우측 페이드 구간 여유 */
+  scrollbar-width:none;
+  transition:opacity .2s ease, transform .2s ease;
+  border-top:none !important; border-bottom:none !important; box-shadow:none !important;
+  -webkit-mask-image:linear-gradient(
+    to right,
+    transparent 0px,
+    #000 8px,
+    #000 calc(100% - 28px),
+    transparent 100%
+  );
+  mask-image:linear-gradient(
+    to right,
+    transparent 0px,
+    #000 8px,
+    #000 calc(100% - 28px),
+    transparent 100%
+  );
+}
+.eve-w .chips::before, .eve-w .chips::after,
+.eve-w .eve-chips::before, .eve-w .eve-chips::after{display:none !important; border:none !important; box-shadow:none !important}
+.eve-w .chips::-webkit-scrollbar, .eve-w .eve-chips::-webkit-scrollbar{display:none}
+.eve-w .chips[hidden], .eve-w .eve-chips[hidden]{display:none}
+
+.eve-w .chip, .eve-w .eve-chip{
+  flex:0 0 auto; display:inline-flex; align-items:center; gap:6px; height:35px;
+  padding:0 12px 0 6px; border-radius:999px; border:1px solid var(--line-2);
+  background:#FFFFFF; color:var(--ink); font-size:12px; font-weight:600; letter-spacing:-.01em;
+  box-shadow:var(--shadow-sm); transition:transform .15s ease, border-color .2s, background .2s;
+  white-space:nowrap; box-sizing:border-box;
+}
+.eve-w .chip:hover, .eve-w .eve-chip:hover{transform:translateY(-1px); border-color:rgba(240,138,174,.55); background:var(--surface-2)}
+.eve-w .chip:active, .eve-w .eve-chip:active{transform:scale(.97)}
 .eve-w .chip__k{display:inline-grid; place-items:center; flex:0 0 24px; flex-shrink:0; width:24px; height:24px; aspect-ratio:1/1; border-radius:50%; background:#FFE4EC; color:#93435D; font-size:10.5px; font-weight:800; letter-spacing:0; line-height:1; box-sizing:border-box}
 .eve-w .chip[data-id="Q2"] .chip__k, .eve-w .chip:nth-child(2) .chip__k{background:#F0EAFF; color:#5B45A8}
 .eve-w .chip[data-id="Q3"] .chip__k, .eve-w .chip:nth-child(3) .chip__k{background:#E5F1FF; color:#2C5E9E}
-.eve-w .composer{display:flex; align-items:center; gap:8px; padding:6px; border-radius:999px; border:1px solid var(--line-2); background:var(--composer-bg);
-  -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4); box-shadow:0 14px 34px rgba(31,33,32,.14), 0 3px 8px rgba(31,33,32,.06)}
+.eve-w .composer, .eve-w .composer-bar, .eve-w .eve-composer-wrap, .eve-w .eve-composer-bar{
+  margin:0 14px;
+  display:flex; align-items:flex-end; gap:8px; padding:6px; border-radius:25px; border:1px solid var(--line-2); background:var(--composer-bg);
+  -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4); box-shadow:0 14px 34px rgba(31,33,32,.14), 0 3px 8px rgba(31,33,32,.06);
+  pointer-events:auto;
+}
 .eve-w .composer__plus{flex:0 0 38px; width:38px; height:38px; min-width:38px; min-height:38px; max-width:38px; max-height:38px; aspect-ratio:1/1; border-radius:50%; background:var(--surface-2); color:var(--ink); display:grid; place-items:center; padding:0; border:1px solid var(--line); transition:transform .2s ease, background .2s; box-sizing:border-box}
 .eve-w .composer__plus svg{display:block; flex:none; pointer-events:none}
 .eve-w .composer__plus:hover{background:var(--pink-soft)}
 .eve-w .composer__plus[aria-expanded="true"]{transform:rotate(45deg); background:var(--pink-soft)}
-.eve-w .composer__input{flex:1; min-width:0; height:38px; border:0; outline:0; background:transparent; font-family:inherit; font-size:14px; font-weight:500; letter-spacing:-.01em; color:var(--ink); padding:0 4px}
+.eve-w .composer__input, .eve-w textarea.composer__input{
+  flex:1; min-width:0; resize:none; border:none; outline:none; background:transparent;
+  font-family:inherit; font-size:14px; font-weight:500; letter-spacing:-.01em; color:var(--ink);
+  line-height:1.45; min-height:38px; max-height:108px;
+  padding:9px 4px; overflow-y:auto;
+  word-break:break-word; overflow-wrap:anywhere; box-sizing:border-box;
+}
 .eve-w .composer__input::placeholder{color:var(--ink-3); font-weight:500}
 .eve-w .composer__send{flex:0 0 38px; width:38px; height:38px; min-width:38px; min-height:38px; max-width:38px; max-height:38px; aspect-ratio:1/1; border-radius:50%; border:0; background:#1F2120; color:#fff; display:grid; place-items:center; box-shadow:0 6px 14px rgba(31,33,32,.28); transition:transform .15s ease, opacity .2s; padding:0; box-sizing:border-box}
 .eve-w .composer__send svg{width:17px; height:17px; display:block; flex:none}
@@ -419,8 +549,8 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 @media (max-width:560px){
   .eve-w .chat__header{padding-top:max(16px, env(safe-area-inset-top, 16px)); padding-bottom:12px}
   .eve-w .eve-orb--header{--eve-size:56px}
-  .eve-w .chat__messages{padding-top:calc(max(16px, env(safe-area-inset-top, 16px)) + 132px)}
-  .eve-w .chat__bottom{padding-bottom:max(14px, env(safe-area-inset-bottom, 14px))}
+  .eve-w .chat__messages, .eve-w .messages{padding-top:calc(max(16px, env(safe-area-inset-top, 16px)) + 132px)}
+  .eve-w .chat__bottom, .eve-w .eve-footer{padding-bottom:max(12px, env(safe-area-inset-bottom, 12px))}
 }
 
 /* ===== 선제 말풍선 툴팁 ===== */
@@ -526,13 +656,26 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
   if (!root) return;
   var $ = function (id) { return document.getElementById(id); };
   var chat = $('eveChat'), floatBtn = $('eveFloat'), floatOrb = $('eveFloatOrb'), headerOrb = $('eveHeaderOrb');
-  var messagesEl = $('eveMessages'), chipsEl = $('eveChips'), inputEl = $('eveInput'), composerEl = $('eveComposer');
+  var messagesEl = $('eveMessages'), chipsEl = $('eveChips'), chipsWrapEl = $('eveChipsWrap'), inputEl = $('eveInput'), composerEl = $('eveComposer');
+  var bottomEl = $('eveBottom') || document.querySelector('.eve-w .chat__bottom');
   var quickMenu = $('eveQuickMenu'), btnPlus = $('eveBtnPlus'), statusEl = $('eveStatus');
   var tooltipEl = $('eveTooltip'), tooltipBtn = $('eveTooltipBtn'), tooltipText = $('eveTooltipText'), tooltipClose = $('eveTooltipClose');
   var quickTipMuteBtn = $('eveQuickTipMute'), quickTipLabel = $('eveQuickTipLabel'), quickResetBtn = $('eveQuickReset'), quickSearchBtn = $('eveQuickSearch');
   var busy = false, runId = 0, booted = false, mock = null, liveMode = null;
   var convId = 'c_' + Date.now().toString(36);
   var tipTimer = null, currentTip = null;
+
+  function updateMessagesPadding() {
+    if (!messagesEl || !bottomEl) return;
+    var footerHeight = bottomEl.offsetHeight || 0;
+    messagesEl.style.paddingBottom = (footerHeight + 16) + 'px';
+  }
+  if (window.ResizeObserver && bottomEl) {
+    var footerObserver = new ResizeObserver(function () {
+      updateMessagesPadding();
+    });
+    footerObserver.observe(bottomEl);
+  }
 
   /* ---- 선제 말걸기 팁 및 Mute 설정 키 ---- */
   var MUTE_STORAGE_KEY = 'eve_proactive_mute_until';
@@ -760,33 +903,30 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
   }
   function userBubble(text, time) {
     var tm = time || getMsgTime();
-    var prevReads = messagesEl.querySelectorAll('.msg__read-wrap');
+    var prevReads = messagesEl.querySelectorAll('.msg-read-receipt, .msg__read-wrap');
     prevReads.forEach(function (el) { el.remove(); });
-    return '<div class="msg msg--user" data-role="user" data-text="' + esc(text) + '">' +
-      '<span class="msg-time" aria-hidden="true">' + tm + '</span>' +
-      '<div class="msg__bubble-wrap">' +
+    return '<div class="msg msg-row user msg--user" data-role="user" data-text="' + esc(text) + '">' +
+      '<div class="msg-bubble-wrap msg__bubble-wrap">' +
         '<div class="bubble bubble--user">' + esc(text) + '</div>' +
-        '<div class="msg__read-wrap"><span class="msg__read">읽음</span></div>' +
+        '<span class="msg-time" aria-hidden="true">' + tm + '</span>' +
       '</div>' +
+      '<div class="msg-read-receipt">읽음</div>' +
       '</div>';
   }
   function eveBubble(text, time) {
     var tm = time || getMsgTime();
-    return '<div class="msg msg--eve" data-role="assistant" data-text="' + esc(text) + '">' +
-      '<div class="msg__bubble-wrap">' +
+    return '<div class="msg msg-row assistant msg--eve" data-role="assistant" data-text="' + esc(text) + '">' +
+      '<div class="msg-bubble-wrap msg__bubble-wrap">' +
         '<div class="bubble bubble--eve"><p>' + esc(text) + '</p></div>' +
+        '<span class="msg-time" aria-hidden="true">' + tm + '</span>' +
       '</div>' +
-      '<span class="msg-time" aria-hidden="true">' + tm + '</span>' +
       '</div>';
   }
   function eveTypingBubble() {
     return '<div class="msg msg--eve msg--typing" id="eveTypingMsg">' +
-      '<div class="msg__bubble-wrap">' +
-        '<div class="bubble bubble--eve bubble--typing">' +
-          '<div class="eve-typing-dots"><span></span><span></span><span></span></div>' +
-        '</div>' +
-      '</div>' +
-      '</div>';
+      '<div class="bubble bubble--eve bubble--typing">' +
+      '<div class="eve-typing-dots"><span></span><span></span><span></span></div>' +
+      '</div></div>';
   }
   function getPickActions(res) {
     var actions = (res && res.actions) ? res.actions : [];
@@ -815,15 +955,33 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
   function formatEveText(raw) {
     var escaped = esc(raw || '');
     escaped = escaped.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-    var lines = escaped.split('\n');
-    var formatted = lines.map(function (line) {
-      var trimmed = line.trim();
-      if (/^[•\-*]\s+/.test(trimmed)) {
-        return '<span class="eve-list-item"><span class="eve-bullet">•</span><span>' + trimmed.replace(/^[•\-*]\s+/, '') + '</span></span>';
+    escaped = escaped.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+
+    var paragraphs = escaped.split(/\n\n+/);
+    var html = paragraphs.map(function (para) {
+      var lines = para.split('\n');
+      var rendered = '';
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+        if (!line) continue;
+        if (/^[•\-*]\s+/.test(line)) {
+          var itemText = line.replace(/^[•\-*]\s+/, '');
+          rendered += '<span class="eve-list-item"><span class="eve-bullet">•</span><span>' + itemText + '</span></span>';
+        } else {
+          if (rendered) {
+            if (rendered.endsWith('</span>')) {
+              rendered += '<span class="eve-text-block">' + line + '</span>';
+            } else {
+              rendered += '<br>' + line;
+            }
+          } else {
+            rendered += line;
+          }
+        }
       }
-      return line;
-    }).join('<br>');
-    return formatted;
+      return '<div class="eve-para">' + rendered + '</div>';
+    }).join('');
+    return html;
   }
   function isAnalysisResponse(res, rawText) {
     if (!rawText) return false;
@@ -862,11 +1020,11 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
       ? '<div class="eve-profile-tag"><span class="eve-profile-tag__dot">✨</span><span>' + esc(profile.skinType) + ' 맞춤 분석</span></div>'
       : '';
 
-    var html = '<div class="msg msg--eve" data-role="assistant" data-text="' + esc(rawText) + '"' + (isAnalysis ? ' data-is-analysis="true"' : '') + '>' +
-      '<div class="msg__bubble-wrap">' +
+    var html = '<div class="msg msg-row assistant msg--eve" data-role="assistant" data-text="' + esc(rawText) + '"' + (isAnalysis ? ' data-is-analysis="true"' : '') + '>' +
+      '<div class="msg-bubble-wrap msg__bubble-wrap">' +
       '<div class="bubble bubble--eve bubble--answer">' +
       profileTagHtml +
-      '<p>' + formattedText + '</p>';
+      formattedText;
     if (cardsHtml) {
       html += cardsHtml;
     }
@@ -893,9 +1051,7 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
     if (nav) {
       html += '<a class="nav-btn" href="' + esc(nav.href) + '">' + esc(nav.label) + '<span class="nav-btn__arrow" aria-hidden="true">→</span></a>';
     }
-    html += '</div></div>' +
-      '<span class="msg-time" aria-hidden="true">' + tm + '</span>' +
-      '</div>';
+    html += '</div><span class="msg-time" aria-hidden="true">' + tm + '</span></div></div>';
     return html;
   }
   /* ---- 인라인 미니 카드 렌더러 (P1) ---- */
@@ -1072,15 +1228,18 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
   }
 
   /* ---- 한 번의 질문: 상단 구슬 퍼플(분석 중…) + 타이핑 인디케이터 → 블루(확인 완료) + 답변 버블 ---- */
-  function ask(q, id, extraParams) {
+  function ask(q, id, extraParams, displayText) {
     q = (q || '').trim();
     if (!q) return;
     if (busy) { nudge(); return; }
     var my = ++runId;
     busy = true; inputEl.disabled = true; $('eveBtnSend').disabled = true;
-    if (chipsEl) chipsEl.hidden = true;
+    if (chipsEl) {
+      chipsEl.hidden = true;
+      if (chipsWrapEl) chipsWrapEl.hidden = true;
+    }
     $('eveBtnSuggest').setAttribute('aria-pressed', 'false');
-    addNode(fromHTML(userBubble(q)));
+    addNode(fromHTML(userBubble(displayText || q)));
     var typingNode = addNode(fromHTML(eveTypingBubble()));
     var replyPayload = currentReplyTo ? { role: currentReplyTo.role, text_preview: currentReplyTo.text_preview } : null;
     clearReplyTarget();
@@ -1235,9 +1394,19 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
     return info;
   }
 
+  function adjustInputHeight(el) {
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 108) + 'px';
+  }
+  function resetInputHeight(el) {
+    if (!el) return;
+    el.style.height = '38px';
+  }
+
   function boot(forceReset) {
     runId++; busy = false; inputEl.disabled = false; $('eveBtnSend').disabled = false;
-    messagesEl.innerHTML = ''; inputEl.value = '';
+    messagesEl.innerHTML = ''; inputEl.value = ''; resetInputHeight(inputEl);
     setChatOrb('pink');
     quickMenu.hidden = true; btnPlus.setAttribute('aria-expanded', 'false');
     updatePlaceholder();
@@ -1323,14 +1492,16 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
     chips.forEach(function (c, idx) {
       var badgeK = 'Q' + (idx + 1);
       var btn = document.createElement('button');
-      btn.className = 'chip';
+      btn.className = 'chip eve-chip';
       btn.type = 'button';
       btn.dataset.id = c.id || badgeK;
       btn.innerHTML = '<span class="chip__k">' + badgeK + '</span>' + esc(c.label);
       chipsEl.appendChild(btn);
     });
     chipsEl.hidden = false;
+    if (chipsWrapEl) chipsWrapEl.hidden = false;
     $('eveBtnSuggest').setAttribute('aria-pressed', 'true');
+    updateMessagesPadding();
   }
 
   function fallbackCopy(text) {
@@ -1405,6 +1576,7 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
       quickMenu.hidden = true;
       btnPlus.setAttribute('aria-expanded', 'false');
       inputEl.value = '검색: ';
+      adjustInputHeight(inputEl);
       inputEl.focus();
     });
   }
@@ -1443,32 +1615,15 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
     }
   });
 
-  // 말풍선 터치/탭 시 타임스탬프 토글 (모바일 탭 대응: 터치 탭 시 3초 후 자동 해제, PC 마우스 클릭 시 고정 방지)
-  var lastTouchTapTime = 0;
-  messagesEl.addEventListener('pointerup', function (e) {
-    if (e.pointerType === 'touch') {
-      lastTouchTapTime = Date.now();
-    }
-  });
-
+  // 말풍선 클릭/탭 시 타임스탬프 토글 (모바일 탭 대응: .show-time 및 .is-time-open 토글)
   messagesEl.addEventListener('click', function (e) {
     if (e.target.closest('button, a, .eve-tool-btn, .eve-feedback-btn, .eve-copy-btn, .eve-card-btn, .eve-action-btn, .eve-retry-btn')) {
       return;
     }
-    // 터치 디바이스에서 탭한 경우에만 토글 및 3초 후 자동 페이드아웃
-    var isTouch = (Date.now() - lastTouchTapTime < 500) || (e.pointerType === 'touch');
-    if (!isTouch) {
-      // PC 마우스 클릭 시에는 hover로 충분하므로 클래스 토글 없이 종료
-      return;
-    }
-    var msg = e.target.closest('.msg');
+    var msg = e.target.closest('.msg, .msg-row');
     if (msg) {
-      var isOpen = msg.classList.toggle('is-time-open');
-      if (isOpen) {
-        setTimeout(function () {
-          msg.classList.remove('is-time-open');
-        }, 3000);
-      }
+      msg.classList.toggle('show-time');
+      msg.classList.toggle('is-time-open');
     }
   });
 
@@ -1479,14 +1634,14 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
     var pId = btn.dataset.productId ? Number(btn.dataset.productId) : null;
     var type = btn.dataset.actionType || '';
     var label = btn.dataset.label || '';
-    var lastQ = btn.dataset.lastQ || label;
+    var lastQ = (btn.dataset.lastQ || '').trim() || label;
     var extra = {};
     if (type === 'pick_compare' || type === 'compare_pick') {
       extra.compare_product_id = pId;
     } else if (type === 'pick_product' || type === 'product_pick') {
       extra.target_product_id = pId;
     }
-    ask(label, null, extra);
+    ask(lastQ, null, extra, label);
   });
 
   /* ---- 메신저 인터랙션 4종 (답장 인용 바, 복사 토스트, 롱프레스 팝오버, 스와이프 제스처) ---- */
@@ -1761,14 +1916,26 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
   composerEl.addEventListener('submit', function (e) {
     e.preventDefault(); var t = inputEl.value.trim(); if (!t) return;
     if (busy) { nudge(); return; }
-    inputEl.value = ''; quickMenu.hidden = true; btnPlus.setAttribute('aria-expanded', 'false');
+    inputEl.value = ''; resetInputHeight(inputEl); quickMenu.hidden = true; btnPlus.setAttribute('aria-expanded', 'false');
     if (/^검색:\s*/.test(t)) {
       searchMessages(t);
       return;
     }
     ask(t);
   });
-  inputEl.addEventListener('input', function () { if (!busy && inputEl.value.length && headerOrb.dataset.state !== 'pink') setChatOrb('pink'); });
+  inputEl.addEventListener('input', function () {
+    adjustInputHeight(inputEl);
+    if (!busy && inputEl.value.length && headerOrb.dataset.state !== 'pink') setChatOrb('pink');
+  });
+  inputEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (!e.shiftKey) {
+        e.preventDefault();
+        composerEl.dispatchEvent(new Event('submit', { cancelable: true }));
+      }
+    }
+  });
   inputEl.addEventListener('focus', function () { if (!busy && headerOrb.dataset.state !== 'pink') setChatOrb('pink'); });
   var resetBtn = $('eveBtnReset');
   if (resetBtn) resetBtn.addEventListener('click', function () { boot(true); });
@@ -1777,13 +1944,14 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
   $('eveBtnSuggest').addEventListener('click', function () {
     if (busy || !chipsEl) return;
     chipsEl.hidden = !chipsEl.hidden;
+    if (chipsWrapEl) chipsWrapEl.hidden = chipsEl.hidden;
     this.setAttribute('aria-pressed', String(!chipsEl.hidden));
     if (!chipsEl.hidden) scrollToBottom();
   });
   btnPlus.addEventListener('click', function (e) { e.stopPropagation(); quickMenu.hidden = !quickMenu.hidden; btnPlus.setAttribute('aria-expanded', String(!quickMenu.hidden)); });
   quickMenu.addEventListener('click', function (e) {
     var b = e.target.closest('button[data-quick]'); if (!b) return;
-    inputEl.value = b.dataset.quick; quickMenu.hidden = true; btnPlus.setAttribute('aria-expanded', 'false'); inputEl.focus();
+    inputEl.value = b.dataset.quick; adjustInputHeight(inputEl); quickMenu.hidden = true; btnPlus.setAttribute('aria-expanded', 'false'); inputEl.focus();
     if (!busy) setChatOrb('pink');
   });
   document.addEventListener('click', function (e) {
