@@ -430,7 +430,7 @@ body:has(.vanity-pick-tray:not([hidden])) .toast-container { bottom: calc(220px 
 
 /* ─── 홈 및 상세 화면 반응형 보완 (관리: H) ───────────────────────── */
 @media (min-width: 900px) {
-  .btn-scroll-top { right: 32px; bottom: 32px; }
+  .btn-scroll-top { left: 24px; right: auto; bottom: 24px; }
   .home-search-box { min-height: 48px; padding: 0 8px 0 18px; }
   .home-search-box input[type="search"] { padding: 12px 0; font-size: 14.5px; }
   .home-search-submit-btn { width: 34px; height: 34px; min-width: 34px; min-height: 34px; }
