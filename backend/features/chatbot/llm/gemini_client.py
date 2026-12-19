@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -18,7 +19,8 @@ import httpx
 
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
-TIMEOUT_SECONDS = 4.0  # 전체 5초 안에 템플릿으로 바꿀 여유 (§5.6)
+TIMEOUT_SECONDS = 4.0  # HTTP 단계별 대기 상한
+REQUEST_BUDGET_SECONDS = 4.0  # 라우팅·문장화가 함께 쓰는 대기 예산(§5.6)
 PROMPT_DIR = Path(__file__).resolve().parents[1] / "prompts"
 MAX_FACTS_CHARS = 4000  # §5.4 컨텍스트 예산
 
@@ -50,22 +52,30 @@ def prompt(name: str) -> str:
 
 
 def _call(system: str, user: str, *, json_output: bool, max_tokens: int, model: str | None = None,
-          client: httpx.Client | None = None) -> GeminiReply:
+          client: httpx.Client | None = None, deadline: float | None = None) -> GeminiReply:
     key = api_key()
     if not key:
         raise GeminiError("no_api_key")
+    if deadline is not None and time.perf_counter() >= deadline:
+        raise GeminiError("timeout")
     model = model or model_name()
+    # 두 후보 모델이 지원하는 낮은 추론 수준을 명시해요(공식 모델 문서 기준).
+    thinking_level = {"gemini-3.5-flash-lite": "MINIMAL", "gemini-3.8-flash": "LOW"}.get(model)
     body = {
         "systemInstruction": {"parts": [{"text": system}]},
         "contents": [{"role": "user", "parts": [{"text": user}]}],
         "generationConfig": {"temperature": 0.1, "topP": 0.8, "maxOutputTokens": max_tokens,
-                             **({"responseMimeType": "application/json"} if json_output else {})},
+                             **({"responseMimeType": "application/json"} if json_output else {}),
+                             **({"thinkingConfig": {"thinkingLevel": thinking_level}} if thinking_level else {})},
         # 렌더링·라우팅 모두 외부 도구(검색 그라운딩·코드 실행) 없이 (공통규칙 1.2)
     }
     try:
         http = client or httpx.Client(timeout=TIMEOUT_SECONDS)
         try:
-            res = http.post(API_URL.format(model=model), json=body,
+            remaining = TIMEOUT_SECONDS if deadline is None else min(TIMEOUT_SECONDS, deadline - time.perf_counter())
+            if remaining <= 0:
+                raise GeminiError("timeout")
+            res = http.post(API_URL.format(model=model), json=body, timeout=remaining,
                             headers={"x-goog-api-key": key, "Content-Type": "application/json"})
         finally:
             if client is None:
@@ -74,6 +84,8 @@ def _call(system: str, user: str, *, json_output: bool, max_tokens: int, model: 
         raise GeminiError("timeout") from e
     except httpx.HTTPError as e:
         raise GeminiError("network") from e
+    if deadline is not None and time.perf_counter() >= deadline:
+        raise GeminiError("timeout")
     if res.status_code != 200:
         raise GeminiError(f"http_{res.status_code}")
     data = res.json()

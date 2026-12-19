@@ -130,6 +130,10 @@ def run(db: Session, product_id: int) -> dict:
         "essential_oil_count": len(oils.get("essential_oil") or []),
         "silicone_count": len(oils.get("silicone") or []),
         "functional_tags": [t["function_name"] for t in f["functional_tags"] or []],
+        "functional_check_status": f["functional_check_status"],
+        "functional_checked_at": f["functional_checked_at"],
+        "ingredients": [{"ingredient_id": i["ingredient_id"], "name": i["standard_name"] or i["raw_ingredient_name"],
+                         "order": i["ingredient_order"]} for i in ings],
         "retinoid_names": [n for n in names if RETINOID_RE.search(n)],
         "salicylic_listed": any(SALICYLIC_RE.search(n) for n in names),
     }
