@@ -172,3 +172,82 @@ def test_template_navigation_questions(monkeypatch):
     assert [a["url"] for a in v["actions"]] == ["/vanity"]
     i = client.post("/api/eve/chat", json={"message": "성분사전은 어디서 봐?"}).json()
     assert i["intent"] == "navigation" and i["actions"] == []
+
+
+@requires_real_db
+def test_ingredient_clarification_then_explicit_search(monkeypatch):
+    """짧은 이름은 목적을 되묻고, 완전한 재질문은 실제 화장대 조회로 이어져요."""
+    from backend.features.chatbot.llm import gemini_client, usage
+    _demo_vanity(monkeypatch)
+    monkeypatch.setenv("CHATBOT_MODE", "live")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(usage, "allow_question", lambda *a: True)
+    monkeypatch.setattr(usage, "count_call", lambda *a: True)
+    routed = []
+
+    def route(message, **kw):
+        routed.append(message)
+        return {"tool": "search_my_vanity", "args": {"ingredient": "나이아신마이드"}}, gemini_client.GeminiReply("{}", "fake-model")
+
+    monkeypatch.setattr(gemini_client, "route", route)
+    monkeypatch.setattr(gemini_client, "render", lambda *a, **kw: gemini_client.GeminiReply("화장대 8개 중 6개에 나이아신아마이드가 있어요.", "fake-model"))
+    ask = client.post("/api/eve/chat", json={"message": "나이아신마이드 있는 제품 찾아줘"}).json()
+    assert ask["answer_class"] == "ask_back" and "matched_products" not in ask["facts"]
+    cid = ask["conversation_id"]
+    bare = client.post("/api/eve/chat", json={"message": "나이아신아마이드", "conversation_id": cid}).json()
+    assert bare["answer_class"] == "ask_back" and "matched_products" not in bare["facts"]
+    assert "내 화장대에 나이아신아마이드 든 제품 찾아줘" in bare["answer"] and len(routed) == 1
+    found = client.post("/api/eve/chat", json={"message": "내 화장대에 나이아신아마이드 든 제품 찾아줘", "conversation_id": cid}).json()
+    assert found["conversation_id"] == cid and found["answer_class"] == "factual"
+    assert found["facts"]["matched_products"] == 6 and found["facts"]["vanity_count"] == 8
+    assert len(routed) == 1
+
+
+@requires_real_db
+def test_order_and_purpose_clarification_then_named_question(monkeypatch):
+    monkeypatch.setenv("CHATBOT_MODE", "template")
+    for initial,followup,expected in [
+        ("몇 번째 성분이에요?", "나이아신아마이드 몇 번째 성분이에요?", "factual"),
+        ("이 성분 역할이 뭐예요?", "나이아신아마이드 역할이 뭐예요?", "cannot_confirm"),
+    ]:
+        first = client.post("/api/eve/chat", json={"message": initial,"product_id":1095}).json()
+        assert first["answer_class"] == "ask_back"
+        second = client.post("/api/eve/chat", json={"message":followup,"product_id":1095,"conversation_id":first["conversation_id"]}).json()
+        assert second["answer_class"] == expected
+        if expected == "factual":
+            assert second["facts"]["orders"] == [4] and "4번째" in second["answer"]
+        else:
+            assert "배합 목적" in second["answer"] and "확인할 수 없어요" in second["answer"]
+
+
+@requires_real_db
+def test_failed_live_router_does_not_return_demo_vanity(monkeypatch):
+    from backend.features.chatbot.llm import gemini_client, usage
+    monkeypatch.setenv("CHATBOT_MODE", "live")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(usage, "allow_question", lambda *a: True)
+    monkeypatch.setattr(usage, "count_call", lambda *a: True)
+
+    def timeout(*a, **kw):
+        raise gemini_client.GeminiError("timeout")
+
+    monkeypatch.setattr(gemini_client, "route", timeout)
+    # 기존 mock 선택기는 '나이아신' 글자만 있으면 고정 데모 6/8을 반환했어요.
+    body = client.post("/api/eve/chat", json={"message":"나이아신마이드 있는 제품 찾아줘"}).json()
+    assert body["mode"] == "template" and body["answer_class"] == "cannot_confirm"
+    assert body["facts"] == {} and "6개" not in body["answer"]
+
+
+@requires_real_db
+def test_product_pick_with_original_question_keeps_functional_notices(monkeypatch):
+    """제품 선택 후 원래 질문·선택 번호를 함께 보내면 필수 기능성 안내를 유지해요."""
+    monkeypatch.setenv("CHATBOT_MODE", "template")
+    message = "달바 비타 캡슐 세럼 기능성 있나요?"
+    ask = client.post("/api/eve/chat", json={"message":message}).json()
+    assert ask["answer_class"] == "ask_back"
+    assert 1095 in [a["product_id"] for a in ask["actions"]]
+    picked = client.post("/api/eve/chat", json={"message":message,"target_product_id":1095,
+                        "conversation_id":ask["conversation_id"]}).json()
+    assert picked["answer_class"] == "factual"
+    assert "기능성 확인 상태" in picked["answer"] and "기능성 확인 기준일" in picked["answer"]
+    assert all(required in picked["answer"] for required in picked["must_say"])

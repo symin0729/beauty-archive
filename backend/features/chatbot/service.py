@@ -1,8 +1,9 @@
 """이브 챗봇 처리 (명세서 §5.3).
 
 - mock: 질문 문장을 보고 시연 Mock JSON(Q1~Q4)의 답을 그대로 돌려준다.
-- template(·live): 도구가 있는 질문은 DB에서 직접 계산해 템플릿 문장으로 답한다.
-  아직 도구가 없는 질문은 mock 답을 쓴다. Gemini 문장화(live)는 다음 단계.
+- template: 도구가 있는 질문은 DB로 계산해 코드 문장으로 답한다.
+- live: 같은 사실을 Gemini가 문장화하고 검사한다. 처리 실패 시 코드 안내를 사용하며
+  조회하지 않은 시연 facts를 대신 반환하지 않는다. 대화 ID만으로 이전 질문을 복원하지 않는다.
 """
 
 import json
@@ -286,7 +287,7 @@ def ingredient_ask_item(db: Session, message: str) -> dict:
     names = search_my_vanity.load_ingredient_names(db)
     keys = get_close_matches(token, names, n=3, cutoff=0.8) if len(token) >= 4 else []
     candidates = list(dict.fromkeys(names[k][1] for k in keys))
-    text_ = "성분 이름을 정확히 확인해 주세요. 정확한 이름으로 다시 물어보면 조회할 수 있어요."
+    text_ = "성분 이름을 정확히 확인해 주세요. 화장대에서 찾으려면 '내 화장대에 [정확한 성분명] 든 제품 찾아줘'처럼 조회할 내용도 함께 적어 주세요."
     if candidates:
         text_ = f"혹시 {', '.join(candidates)} 중 하나를 말씀하셨나요? " + text_
     return {"answer": text_, "answer_class": "ask_back", "intent": "vanity_ingredient_search",
@@ -410,6 +411,15 @@ def keyword_item(message, db, user_id, product_id, compare_product_id, target_pr
     if unconfirmable is not None:
         return unconfirmable
     if not compare_product_id and not target_product_id:
+        # 대화 기억 없이 성분 이름만으로 이전 조회 목적을 임의 확정하지 않아요.
+        if len(message.split()) == 1:
+            token = search_my_vanity._key(message.rstrip("?？!."))
+            exact = search_my_vanity.load_ingredient_names(db).get(token)
+            if exact:
+                name = exact[1]
+                return {"answer": f"{name}로 어떤 정보를 확인할까요? 화장대에서 찾으려면 '내 화장대에 {name} 든 제품 찾아줘'처럼 질문해 주세요. 성분 순서가 궁금하면 제품 화면에서 성분 이름과 '몇 번째 성분이에요?'를 함께 적어 주세요.",
+                        "answer_class": "ask_back", "intent": None, "facts": {"ingredient": name},
+                        "actions": [], "limits": []}
         nav = navigation_item(message)
         if nav:
             return nav
@@ -465,6 +475,15 @@ def asked_ingredients(db, message: str) -> list[str]:
     return [found[1], found[2]] if found else []
 
 
+def clean_rendered_answer(text: str) -> str:
+    """답변 앞의 정형 인사·자기소개만 제거하고 사실·필수 안내는 검사에 맡겨요."""
+    text = re.sub(r"^\s*안녕하세요\s*[,!.。]?\s*", "", text)
+    text = re.sub(
+        r"^(?:뷰티\s*아카이브(?:의)?\s*)?(?:성분\s*안내\s*도우미\s*)?"
+        r"이브(?:예요|에요|입니다)[!.。]?\s*", "", text)
+    return text.strip()
+
+
 def live_render(item: dict, message: str, db, user_id, *, deadline: float | None = None) -> tuple[dict, str, str | None]:
     """Gemini 문장화 → output_guard. 통과하면 (Gemini 문장, live), 아니면 (템플릿, template)."""
     if item.get("answer_class") not in RENDER_CLASSES or item.get("intent") == "navigation":
@@ -477,12 +496,13 @@ def live_render(item: dict, message: str, db, user_id, *, deadline: float | None
         reply = gemini_client.render(item, message, deadline=deadline)
     except gemini_client.GeminiError:
         return item, "template", None
+    cleaned = clean_rendered_answer(reply.text)
     result = output_guard.validate_output(
-        reply.text, answer_class=item["answer_class"], facts=item.get("facts") or {},
+        cleaned, answer_class=item["answer_class"], facts=item.get("facts") or {},
         must_say=item.get("must_say") or [], limits=item.get("limits") or [],
         dictionary=search_my_vanity.load_ingredient_names(db).keys(), asked_ingredients=asked_ingredients(db, message))
     if result.ok:
-        return {**item, "answer": reply.text}, "live", reply.model
+        return {**item, "answer": cleaned}, "live", reply.model
     mock = load_mock()
     output_guard.save_violations(db, intent=item.get("intent"), answer_class=item["answer_class"], model=reply.model,
                                  variant=(item.get("facts") or {}).get("variant"), violations=result.violations,
@@ -503,8 +523,9 @@ def answer(message: str, conversation_id: str | None, db: Session | None = None,
     model = None
     if item is None and use_gemini:
         item, model = router_item(message, db, user_id, product_id, deadline=deadline)
-    if item is None:  # 키워드도 Gemini도 못 잡음 → 시연 고정 답 또는 추천 질문 안내
-        return _pack(_mock_item(message), "mock", conversation_id, started)
+    if item is None:  # 실제 조회가 실패했을 때 시연 데이터로 답하지 않아요.
+        fallback = {**OUT_OF_SCOPE, "answer": "조회할 대상과 내용을 확인하지 못했어요. 성분 이름과 '화장대에서 찾기' 또는 '제품의 성분 순서 확인'처럼 원하는 내용을 함께 적어 주세요."}
+        return _pack(fallback, "template", conversation_id, started)
     out_mode = "template"
     if use_gemini:
         item, out_mode, render_model = live_render(item, message, db, user_id, deadline=deadline)
