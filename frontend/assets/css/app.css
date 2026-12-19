@@ -5979,9 +5979,13 @@ input[type="search"]::-ms-reveal {
 }
 
 .recent-chip-text {
-  max-width: 160px;
+  max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  display: inline-block;
+  direction: ltr;
 }
 
 .btn-delete-recent {
@@ -6155,13 +6159,13 @@ input[type="search"]::-ms-reveal {
 
 .recent-chips-container {
   display: flex;
-  gap: 4px;
+  gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
   -ms-overflow-style: none;
   padding: 0 0 2px 0;
-  -webkit-mask-image: linear-gradient(to right, #000000 0%, #000000 68%, transparent 100%);
-  mask-image: linear-gradient(to right, #000000 0%, #000000 68%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000000 0%, #000000 88%, transparent 100%);
+  mask-image: linear-gradient(to right, #000000 0%, #000000 88%, transparent 100%);
 }
 
 .recent-chips-container::-webkit-scrollbar {
@@ -6175,7 +6179,7 @@ input[type="search"]::-ms-reveal {
   border: 1px solid #E2E8F0;
   display: inline-flex;
   align-items: center;
-  padding: 0 5px 0 11px;
+  padding: 0 6px 0 11px;
   gap: 6px;
   flex-shrink: 0;
   box-sizing: border-box;
@@ -6185,13 +6189,21 @@ input[type="search"]::-ms-reveal {
   background: none;
   border: none;
   padding: 0;
+  margin: 0;
   font-size: 12px;
   font-weight: 500;
   color: #18181B;
   cursor: pointer;
   font-family: inherit;
   white-space: nowrap;
-  line-height: 1;
+  line-height: 1.2;
+  text-align: left;
+  display: inline-block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  direction: ltr;
+  vertical-align: middle;
 }
 
 .btn-delete-recent {
