@@ -2,14 +2,14 @@
 {% extends "base.html" %}
 {% import "common/_macros.html" as ui %}
 {% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'explore' if purpose == 'explore' else ('compare' if purpose == 'compare' else 'vanity') %}
-{% set back_url = '/search?purpose=explore' if purpose == 'explore' else ('/replace?routine_type=' ~ (routine_type or 'main') if purpose == 'replace' else (('/analysis?tab=routine&routine=' ~ (request.query_params.get('routine') or 'main')) if request.query_params.get('from') == 'analysis' else '/vanity')) %}
+{% set back_url = ('/search?purpose=explore' if (q or category) else '/home') if purpose == 'explore' else ('/replace?routine_type=' ~ (routine_type or 'main') if purpose == 'replace' else (('/analysis?tab=routine&routine=' ~ (request.query_params.get('routine') or 'main')) if request.query_params.get('from') == 'analysis' else '/vanity')) %}
 {% set has_bottom_action = purpose == 'compare' %}
 {% set compare_builder = purpose == 'compare' and request.query_params.get('from') == 'compare-builder' %}
 {% if compare_builder %}{% set back_url = '/analysis?tab=compare' %}{% endif %}
-{% set is_root_page = (purpose == 'compare' and not compare_builder) or (purpose == 'explore' and not q and not category) %}{% if is_root_page %}{% set back_url = none %}{% endif %}
-{% block title %}{{ '탐색' if purpose == 'explore' else ('제품 비교' if purpose == 'compare' and not compare_builder else '제품 찾기') }} — Beauty Archive{% endblock %}
-{% block page_title %}{{ '탐색' if purpose == 'explore' else ('제품 비교' if purpose == 'compare' and not compare_builder else '제품 찾기') }}{% endblock %}
-{% block head %}{% if purpose == 'vanity' and not slot_routine and not q and not category and request.query_params.get('view') != 'all' %}<style>/* 제품 찾기(화장대)는 전체 목록 화면으로 바로 연다. 넘어가기 전 중간 화면(최근 검색어·인기)이 잠깐 보이지 않게 가린다 (J 요청 12-18) */ body { visibility: hidden; }</style><script>location.replace('/search?purpose=vanity&view=all');</script>{% endif %}{% if purpose == 'explore' %}<style>/* 탐색 검색 결과 카테고리 탭: 전체+5종이 한 줄에 들어가게 (08 개편안 2.2) */ .explore-category-tabs .routine-tab { flex: 1 1 auto; min-width: 0; padding: 0 4px; }</style>{% endif %}{% if purpose == 'replace' %}<link rel="stylesheet" href="{{ url_for('static', path='css/replace.css') }}?v=20261216-2">{% endif %}{% endblock %}
+{% set is_root_page = false %}
+{% block title %}{{ '검색' if purpose == 'explore' else ('제품 비교' if purpose == 'compare' and not compare_builder else '제품 찾기') }} — Beauty Archive{% endblock %}
+{% block page_title %}{{ '검색' if purpose == 'explore' else ('제품 비교' if purpose == 'compare' and not compare_builder else '제품 찾기') }}{% endblock %}
+{% block head %}{% if purpose == 'explore' %}<style>/* 탐색 검색 결과 카테고리 탭: 전체+5종이 한 줄에 들어가게 (08 개편안 2.2) */ .explore-category-tabs .routine-tab { flex: 1 1 auto; min-width: 0; padding: 0 4px; }</style>{% endif %}{% if purpose == 'replace' %}<link rel="stylesheet" href="{{ url_for('static', path='css/replace.css') }}?v=20261216-2">{% endif %}{% endblock %}
 {# 내 화장대 빈 루틴 칸의 [제품 추가]로 왔을 때(?routine=main|sub1|sub2): 고른 제품을 화장대에 넣으면서 그 루틴 칸에도 바로 넣는다. #}
 {% set slot_routine = request.query_params.get('routine') if purpose == 'vanity' and request.query_params.get('routine') in ['main', 'sub1', 'sub2'] else none %}
 {% set slot_name = {'main':'메인 루틴','sub1':'서브 루틴 1','sub2':'서브 루틴 2'}[slot_routine] if slot_routine else '' %}
@@ -24,15 +24,21 @@
   <a href="/replace?routine_type={{ routine_type }}">다시 고르기</a>
 </section>
 {% endif %}
-<form method="get" action="/search" class="search-form-v2 search-combobox" id="product-search-form" autocomplete="off">
+<form method="get" action="/search" class="search-form-v2 search-combobox" id="product-search-form" autocomplete="off" data-search-mode="product">
   {% if slot_routine %}<input type="hidden" name="routine" value="{{ slot_routine }}">{% endif %}
   {% if request.query_params.get('from') == 'analysis' %}<input type="hidden" name="from" value="analysis">{% endif %}
   {% if request.query_params.get('from') == 'compare-builder' %}<input type="hidden" name="from" value="compare-builder">{% endif %}
-  {% if purpose == 'vanity' and request.query_params.get('view') == 'all' %}<input type="hidden" name="view" value="all">{% endif %}
+  {% if purpose == 'vanity' and (view == 'all' or request.query_params.get('view') == 'all') %}<input type="hidden" name="view" value="all">{% endif %}
   <input type="hidden" name="purpose" id="search-purpose" value="{{ purpose }}">
   {% if base_product is defined and base_product %}<input type="hidden" name="base_product_id" value="{{ base_product.product_id }}">{% endif %}
   {% for p in compare_products|default([]) %}<input type="hidden" name="product_ids" value="{{ p.product_id }}">{% endfor %}
   {% if routine_type %}<input type="hidden" name="routine_type" value="{{ routine_type }}">{% endif %}
+  {% if purpose != 'replace' %}
+  <div class="search-mode-segmented-control" role="tablist" aria-label="검색 유형">
+    <button type="button" role="tab" id="tab-mode-product" class="search-mode-pill active" aria-selected="true" data-mode="product">제품·브랜드</button>
+    <button type="button" role="tab" id="tab-mode-ingredient" class="search-mode-pill" aria-selected="false" data-mode="ingredient">성분 사전</button>
+  </div>
+  {% endif %}
   <div class="search-box-container">
     <div class="integrated-search-field">
       <label for="product-category" class="sr-only">카테고리</label>
@@ -42,25 +48,13 @@
         <option value="{{ code }}" {% if category == code %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
-      <button 
-        type="submit" 
-        id="btn-search-submit" 
-        class="btn-search-action btn-search-leading btn-search-submit" 
-        aria-label="검색"
-        title="검색"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.2"/>
-          <path d="m16 16 5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-        </svg>
-      </button>
       <label for="product-query" class="sr-only">브랜드 또는 제품명</label>
       <input 
         id="product-query" 
         name="q" 
         type="search" 
         value="{{ q or '' }}" 
-        placeholder="브랜드·제품명 또는 성분 검색" 
+        placeholder="제품 또는 브랜드를 검색해 보세요" 
         autocomplete="off" 
         aria-label="브랜드 또는 제품명 검색" 
         aria-autocomplete="list" 
@@ -76,8 +70,21 @@
           aria-label="검색어 지우기"
           title="검색어 지우기"
         >
+          <svg viewBox="0 0 19 19" width="19" height="19" aria-hidden="true">
+            <circle cx="9.5" cy="9.5" r="9.5" fill="#E2E8F0"/>
+            <path d="M6.5 6.5L12.5 12.5M12.5 6.5L6.5 12.5" stroke="#475569" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button 
+          type="submit" 
+          id="btn-search-submit" 
+          class="btn-search-action btn-search-trailing btn-search-submit btn-search-leading" 
+          aria-label="검색"
+          title="검색"
+        >
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.2"/>
+            <path d="m16 16 5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
           </svg>
         </button>
       </span>
@@ -157,7 +164,7 @@
     </nav>
     {% endif %}
     <div id="search-results">
-      {% if q or (category and not compare_builder) or (purpose == 'vanity' and request.query_params.get('view') == 'all') %}
+      {% if q or (category and not compare_builder) or (purpose == 'vanity' and (view == 'all' or request.query_params.get('view') == 'all')) %}
         <div class="section-heading search-results-heading" style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; margin-bottom: 10px;">
           <div style="display: flex; align-items: baseline; gap: 6px;">
             <h3 style="font-size: 15px; font-weight: 700; color: #111827; margin: 0;">검색 결과</h3>
@@ -257,7 +264,7 @@
         {% endif %}
 
         <div class="product-list product-grid" id="product-grid">
-          {% for p in items if q or category or (purpose == 'vanity' and request.query_params.get('view') == 'all') %}
+          {% for p in items if q or category or (purpose == 'vanity' and (view == 'all' or request.query_params.get('view') == 'all')) %}
           <article class="card search-result">
             <div class="grid-card-img-wrap">
               <a href="/products/{{ p.product_id }}{% if current_url %}?back_url={{ current_url|urlencode }}{% endif %}" aria-label="{{ p.product_name }} 상세 보기" class="grid-card-img-link" data-detail-link>
@@ -334,198 +341,164 @@
           {% if page|default(1) > 1 %}<a class="btn btn-secondary" href="{{ request.url.include_query_params(page=page-1) }}">← 이전 제품 보기</a>{% endif %}
           {% if has_more %}<a class="btn btn-secondary next-page" href="{{ next_page_url }}{% if slot_routine %}&amp;routine={{ slot_routine }}{% endif %}{% if request.query_params.get('from') == 'analysis' %}&amp;from=analysis{% endif %}">다음 제품 보기 →</a>{% endif %}
         </div>
-      {% elif purpose == 'explore' %}
-        {# 탐색 탭 첫 화면 (화면설계서 8-6, 08 개편안 2.2): 검색창 아래에 성분 아카이브(짧은 가로 줄) + 제품 둘러보기만 #}
-        <div class="home-container explore-home" id="search-view-explore" style="margin-top: 14px;">
-          {# 1. 성분 아카이브: 홈과 같은 카드 모양 (아래 스크립트가 API 4-23 기능성 고시 성분 4개로 채움). 카드·전체 보기 연결은 홈과 같음 #}
-          <section class="home-archive-section" id="explore-archive" aria-label="성분 아카이브">
-            <div class="home-section-header">
-              <div class="home-section-title-wrap">
-                <h2 class="home-section-title">성분 아카이브</h2>
-                <p class="home-section-sub">화장품 속 성분을 더 자세히 알아보세요.</p>
-              </div>
-              <a href="/ingredients" class="home-more-link">전체 보기</a>
-            </div>
-            <div class="home-archive-scroll" id="explore-archive-scroll" role="region" aria-label="성분 가로 스크롤 목록"></div>
-            <div class="card home-intro-card" id="explore-archive-empty" hidden>
-              <div class="home-intro-content">
-                <img src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="" class="home-intro-symbol" width="40" height="32">
-                <h3>궁금한 화장품 성분을 찾아보세요</h3>
-                <p class="muted">식약처 기능성 고시 성분부터 전성분 사전까지, 성분 정보와 해당 성분이 들어간 제품을 검색해 보세요.</p>
-                <div class="home-intro-actions">
-                  <a href="/ingredients" class="btn btn-primary">성분 사전 둘러보기</a>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {# 2. 제품 둘러보기: 카테고리를 돌아가며, 브랜드당 최대 2개 (아래 스크립트가 API 4-1로 채움) #}
-          <section class="home-products-section explore-browse-section" aria-label="제품 둘러보기">
-            <div class="home-section-header">
-              <div class="home-section-title-wrap">
-                <h2 class="home-section-title">제품 둘러보기</h2>
-                <p class="home-section-sub">카테고리별로 골고루, 브랜드당 최대 2개씩 보여 드려요.</p>
-              </div>
-            </div>
-            <p class="muted explore-browse-status" id="explore-browse-status" role="status">제품을 불러오는 중이에요.</p>
-            <div class="product-list product-grid" id="explore-browse-grid"></div>
-          </section>
-        </div>
       {% elif purpose != 'compare' %}
-        {# 전용 검색 화면 초기 상태 (최근 검색어 + 인기 성분 / 인기 제품 실시간 랭킹) #}
-        <div class="search-view-container card" id="search-view-explore">
+        {# 전용 검색 화면 초기 상태: 인기 검색어 2열 그리드 (화면설계서 8-6, 08 개편안 2.2) #}
+        <div class="search-view-container" id="search-view-explore">
           <p class="search-initial-guide sr-only">검색어를 입력하거나 카테고리를 선택해 주세요.</p>
           <p class="search-initial-prompt sr-only">검색어를 입력하거나 카테고리를 선택해 주세요.</p>
-          {# 1. 최근 검색어 섹션 #}
-          <section class="search-section-block" id="recent-searches-section" aria-label="최근 검색어">
-            <div class="search-section-header">
-              <span class="search-section-title">최근 검색어</span>
-              <button type="button" class="btn-text-clear" id="btn-clear-all-recent">지우기</button>
+
+          {# 최근 검색어 섹션 (SVG 시안 일치: 가로 스크롤 칩, 지우기 버튼) #}
+          <section class="recent-searches-section" id="recent-searches-section" aria-label="최근 검색어">
+            <div class="recent-searches-header">
+              <h2 class="recent-searches-title">최근 검색어</h2>
+              <button type="button" class="btn-clear-recent" id="btn-clear-all-recent">지우기</button>
             </div>
-            <div class="recent-chips-wrap" id="recent-search-chips" role="list" aria-label="최근 검색어 목록">
-              <!-- JavaScript에서 로컬스토리지 기반으로 렌더링 -->
+            <div class="recent-chips-wrapper">
+              <div class="recent-chips-container" id="recent-search-chips" role="list"></div>
             </div>
-            <div class="recent-empty-hint" id="recent-empty-hint" hidden>
-              최근 검색한 내역이 없어요.
-            </div>
+            <p id="recent-empty-hint" class="muted sr-only" hidden>최근 검색어가 없어요.</p>
           </section>
 
-          {# 2. 인기 성분 및 인기 제품 랭킹 (2열 나란히 배치) #}
-          <div class="popular-columns-grid">
-            {# Column 1: 인기 성분 #}
-            <section class="popular-ranking-col" aria-label="인기 성분">
-              <h4 class="popular-col-heading">인기 성분</h4>
-              <ol class="popular-rank-list">
-                <li class="popular-rank-item">
-                  <button type="button" class="btn-popular-item" data-popular-ingredient="나이아신아마이드">
-                    <span class="rank-badge rank-top">1</span>
-                    <span class="rank-label">나이아신아마이드</span>
-                  </button>
-                </li>
-                <li class="popular-rank-item">
-                  <button type="button" class="btn-popular-item" data-popular-ingredient="판테놀">
-                    <span class="rank-badge rank-top">2</span>
-                    <span class="rank-label">판테놀</span>
-                  </button>
-                </li>
-                <li class="popular-rank-item">
-                  <button type="button" class="btn-popular-item" data-popular-ingredient="센텔라아시아티카">
-                    <span class="rank-badge rank-top">3</span>
-                    <span class="rank-label">센텔라아시아티카</span>
-                  </button>
-                </li>
-                <li class="popular-rank-item">
-                  <button type="button" class="btn-popular-item" data-popular-ingredient="스쿠알란">
-                    <span class="rank-badge">4</span>
-                    <span class="rank-label">스쿠알란</span>
-                  </button>
-                </li>
-                <li class="popular-rank-item">
-                  <button type="button" class="btn-popular-item" data-popular-ingredient="세라마이드NP">
-                    <span class="rank-badge">5</span>
-                    <span class="rank-label">세라마이드NP</span>
-                  </button>
-                </li>
-                <li class="popular-rank-item">
-                  <button type="button" class="btn-popular-item" data-popular-ingredient="아데노신">
-                    <span class="rank-badge">6</span>
-                    <span class="rank-label">아데노신</span>
-                  </button>
-                </li>
-                <li class="popular-rank-item">
-                  <button type="button" class="btn-popular-item" data-popular-ingredient="히알루론산">
-                    <span class="rank-badge">7</span>
-                    <span class="rank-label">히알루론산</span>
-                  </button>
-                </li>
-                <li class="popular-rank-item">
-                  <button type="button" class="btn-popular-item" data-popular-ingredient="자작나무수액">
-                    <span class="rank-badge">8</span>
-                    <span class="rank-label">자작나무수액</span>
-                  </button>
-                </li>
-                <li class="popular-rank-item">
-                  <button type="button" class="btn-popular-item" data-popular-ingredient="비타민C">
-                    <span class="rank-badge">9</span>
-                    <span class="rank-label">비타민C</span>
-                  </button>
-                </li>
-                <li class="popular-rank-item">
-                  <button type="button" class="btn-popular-item" data-popular-ingredient="베타글루칸">
-                    <span class="rank-badge">10</span>
-                    <span class="rank-label">베타글루칸</span>
-                  </button>
-                </li>
-              </ol>
-            </section>
+          {# 인기 검색 섹션 (2열 그리드) #}
+          <section class="popular-search-section" id="popular-search-section" aria-label="인기 검색어">
+            <h2 class="popular-search-title" id="popular-search-title">인기 제품</h2>
 
-            {# Column 2: 인기 제품 #}
-            <section class="popular-ranking-col" aria-label="인기 제품">
-              <h4 class="popular-col-heading">인기 제품</h4>
-              <ol class="popular-rank-list">
-                <li class="popular-rank-item">
-                  <button type="button" class="btn-popular-item" data-popular-product="구달 청귤 비타C 세럼">
-                    <span class="rank-badge rank-top">1</span>
-                    <span class="rank-label">구달 청귤 비타C 세럼</span>
+            {# 2열 그리드: 인기 제품 (기본) #}
+            <div class="popular-twocol-grid" id="popular-products-grid">
+              <ol class="popular-col-list" start="1">
+                <li class="popular-col-item">
+                  <button type="button" class="popular-item-btn btn-popular-item" data-popular-product="구달 청귤 비타C 세럼">
+                    <span class="popular-rank-num rank-badge rank-top">1</span>
+                    <span class="popular-item-text rank-label">구달 청귤 비타C 세럼</span>
                   </button>
                 </li>
-                <li class="popular-rank-item">
-                  <button type="button" class="btn-popular-item" data-popular-product="라운드랩 자작나무 선크림">
-                    <span class="rank-badge rank-top">2</span>
-                    <span class="rank-label">라운드랩 자작나무 선크림...</span>
+                <li class="popular-col-item">
+                  <button type="button" class="popular-item-btn btn-popular-item" data-popular-product="라운드랩 자작나무 선크림">
+                    <span class="popular-rank-num rank-badge rank-top">2</span>
+                    <span class="popular-item-text rank-label">라운드랩 자작나무 선크림...</span>
                   </button>
                 </li>
-                <li class="popular-rank-item">
-                  <button type="button" class="btn-popular-item" data-popular-product="에스네이처 스쿠알란 크림">
-                    <span class="rank-badge rank-top">3</span>
-                    <span class="rank-label">에스네이처 스쿠알란 크림...</span>
+                <li class="popular-col-item">
+                  <button type="button" class="popular-item-btn btn-popular-item" data-popular-product="에스네이처 스쿠알란 크림">
+                    <span class="popular-rank-num rank-badge rank-top">3</span>
+                    <span class="popular-item-text rank-label">에스네이처 스쿠알란 크림...</span>
                   </button>
                 </li>
-                <li class="popular-rank-item">
-                  <button type="button" class="btn-popular-item" data-popular-product="네오젠 나이아신 15 세럼">
-                    <span class="rank-badge">4</span>
-                    <span class="rank-label">네오젠 나이아신 15 세럼</span>
+                <li class="popular-col-item">
+                  <button type="button" class="popular-item-btn btn-popular-item" data-popular-product="네오젠 나이아신 15 세럼">
+                    <span class="popular-rank-num rank-badge">4</span>
+                    <span class="popular-item-text rank-label">네오젠 나이아신 15 세럼</span>
                   </button>
                 </li>
-                <li class="popular-rank-item">
-                  <button type="button" class="btn-popular-item" data-popular-product="아누아 피치 70 세럼">
-                    <span class="rank-badge">5</span>
-                    <span class="rank-label">아누아 피치 70 세럼</span>
-                  </button>
-                </li>
-                <li class="popular-rank-item">
-                  <button type="button" class="btn-popular-item" data-popular-product="달바 비타 캡슐 세럼">
-                    <span class="rank-badge">6</span>
-                    <span class="rank-label">달바 비타 캡슐 세럼</span>
-                  </button>
-                </li>
-                <li class="popular-rank-item">
-                  <button type="button" class="btn-popular-item" data-popular-product="토리든 다이브인 세럼">
-                    <span class="rank-badge">7</span>
-                    <span class="rank-label">토리든 다이브인 세럼</span>
-                  </button>
-                </li>
-                <li class="popular-rank-item">
-                  <button type="button" class="btn-popular-item" data-popular-product="스킨1004 센텔라 앰플">
-                    <span class="rank-badge">8</span>
-                    <span class="rank-label">스킨1004 센텔라 앰플</span>
-                  </button>
-                </li>
-                <li class="popular-rank-item">
-                  <button type="button" class="btn-popular-item" data-popular-product="이니스프리 비타C 세럼">
-                    <span class="rank-badge">9</span>
-                    <span class="rank-label">이니스프리 비타C 세럼</span>
-                  </button>
-                </li>
-                <li class="popular-rank-item">
-                  <button type="button" class="btn-popular-item" data-popular-product="메디힐 수분흔적 세럼">
-                    <span class="rank-badge">10</span>
-                    <span class="rank-label">메디힐 수분흔적 세럼</span>
+                <li class="popular-col-item">
+                  <button type="button" class="popular-item-btn btn-popular-item" data-popular-product="아누아 피치 70 세럼">
+                    <span class="popular-rank-num rank-badge">5</span>
+                    <span class="popular-item-text rank-label">아누아 피치 70 세럼</span>
                   </button>
                 </li>
               </ol>
-            </section>
-          </div>
+              <ol class="popular-col-list" start="6">
+                <li class="popular-col-item">
+                  <button type="button" class="popular-item-btn btn-popular-item" data-popular-product="달바 비타 캡슐 세럼">
+                    <span class="popular-rank-num rank-badge">6</span>
+                    <span class="popular-item-text rank-label">달바 비타 캡슐 세럼</span>
+                  </button>
+                </li>
+                <li class="popular-col-item">
+                  <button type="button" class="popular-item-btn btn-popular-item" data-popular-product="토리든 다이브인 세럼">
+                    <span class="popular-rank-num rank-badge">7</span>
+                    <span class="popular-item-text rank-label">토리든 다이브인 세럼</span>
+                  </button>
+                </li>
+                <li class="popular-col-item">
+                  <button type="button" class="popular-item-btn btn-popular-item" data-popular-product="스킨1004 센텔라 앰플">
+                    <span class="popular-rank-num rank-badge">8</span>
+                    <span class="popular-item-text rank-label">스킨1004 센텔라 앰플</span>
+                  </button>
+                </li>
+                <li class="popular-col-item">
+                  <button type="button" class="popular-item-btn btn-popular-item" data-popular-product="이니스프리 비타C 세럼">
+                    <span class="popular-rank-num rank-badge">9</span>
+                    <span class="popular-item-text rank-label">이니스프리 비타C 세럼</span>
+                  </button>
+                </li>
+                <li class="popular-col-item">
+                  <button type="button" class="popular-item-btn btn-popular-item" data-popular-product="메디힐 수분흔적 세럼">
+                    <span class="popular-rank-num rank-badge">10</span>
+                    <span class="popular-item-text rank-label">메디힐 수분흔적 세럼</span>
+                  </button>
+                </li>
+              </ol>
+            </div>
+
+            {# 2열 그리드: 인기 성분 (성분 검색 모드 시 활성화) #}
+            <div class="popular-twocol-grid" id="popular-ingredients-grid" hidden>
+              <ol class="popular-col-list" start="1">
+                <li class="popular-col-item">
+                  <button type="button" class="popular-item-btn btn-popular-item" data-popular-ingredient="나이아신아마이드">
+                    <span class="popular-rank-num rank-badge rank-top">1</span>
+                    <span class="popular-item-text rank-label">나이아신아마이드</span>
+                  </button>
+                </li>
+                <li class="popular-col-item">
+                  <button type="button" class="popular-item-btn btn-popular-item" data-popular-ingredient="판테놀">
+                    <span class="popular-rank-num rank-badge rank-top">2</span>
+                    <span class="popular-item-text rank-label">판테놀</span>
+                  </button>
+                </li>
+                <li class="popular-col-item">
+                  <button type="button" class="popular-item-btn btn-popular-item" data-popular-ingredient="센텔라아시아티카">
+                    <span class="popular-rank-num rank-badge rank-top">3</span>
+                    <span class="popular-item-text rank-label">센텔라아시아티카</span>
+                  </button>
+                </li>
+                <li class="popular-col-item">
+                  <button type="button" class="popular-item-btn btn-popular-item" data-popular-ingredient="스쿠알란">
+                    <span class="popular-rank-num rank-badge">4</span>
+                    <span class="popular-item-text rank-label">스쿠알란</span>
+                  </button>
+                </li>
+                <li class="popular-col-item">
+                  <button type="button" class="popular-item-btn btn-popular-item" data-popular-ingredient="세라마이드NP">
+                    <span class="popular-rank-num rank-badge">5</span>
+                    <span class="popular-item-text rank-label">세라마이드NP</span>
+                  </button>
+                </li>
+              </ol>
+              <ol class="popular-col-list" start="6">
+                <li class="popular-col-item">
+                  <button type="button" class="popular-item-btn btn-popular-item" data-popular-ingredient="아데노신">
+                    <span class="popular-rank-num rank-badge">6</span>
+                    <span class="popular-item-text rank-label">아데노신</span>
+                  </button>
+                </li>
+                <li class="popular-col-item">
+                  <button type="button" class="popular-item-btn btn-popular-item" data-popular-ingredient="히알루론산">
+                    <span class="popular-rank-num rank-badge">7</span>
+                    <span class="popular-item-text rank-label">히알루론산</span>
+                  </button>
+                </li>
+                <li class="popular-col-item">
+                  <button type="button" class="popular-item-btn btn-popular-item" data-popular-ingredient="자작나무수액">
+                    <span class="popular-rank-num rank-badge">8</span>
+                    <span class="popular-item-text rank-label">자작나무수액</span>
+                  </button>
+                </li>
+                <li class="popular-col-item">
+                  <button type="button" class="popular-item-btn btn-popular-item" data-popular-ingredient="비타민C">
+                    <span class="popular-rank-num rank-badge">9</span>
+                    <span class="popular-item-text rank-label">비타민C</span>
+                  </button>
+                </li>
+                <li class="popular-col-item">
+                  <button type="button" class="popular-item-btn btn-popular-item" data-popular-ingredient="베타글루칸">
+                    <span class="popular-rank-num rank-badge">10</span>
+                    <span class="popular-item-text rank-label">베타글루칸</span>
+                  </button>
+                </li>
+              </ol>
+            </div>
+          </section>
         </div>
       {% endif %}
     </div>
@@ -645,176 +618,6 @@
   })();
 </script>
 {% endif %}
-{% if purpose == 'explore' and not q and not category %}
-<script>
-  // 탐색 첫 화면 "제품 둘러보기"·"성분 아카이브" (08 개편안 2.2): 한 브랜드(AHC 등)가 앞에 몰리지 않게
-  // 둘러보기: 카테고리마다 앞 50개를 받아(API 4-1) 브랜드당 최대 2개만 남기고, 카테고리를 돌아가며 하나씩 24개를 고른다.
-  (function () {
-    const grid = document.getElementById('explore-browse-grid');
-    const status = document.getElementById('explore-browse-status');
-    if (!grid) return;
-    const CATEGORIES = {{ CATEGORY_LABELS|tojson }};
-    const CATEGORY_ORDER = {{ CATEGORY_LABELS.keys()|list|tojson }}; // tojson은 이름순으로 바꾸므로 순서는 따로 (클렌저→선케어)
-    const OWNED = new Set(({{ (vanity_product_ids|default([]))|list|tojson }}).map(String));
-    const PER_BRAND = 2;
-    const TOTAL = 24;
-    const FALLBACK_IMG = '/static/img/brand/symbol/beauty-archive_symbol.svg';
-    const BACK = encodeURIComponent('/search?purpose=explore');
-
-    function load(code) {
-      const params = new URLSearchParams({ category: code, size: '50' });
-      return fetch('/api/products?' + params.toString(), { headers: { 'Accept': 'application/json' } })
-        .then(function (res) { return res.ok ? res.json() : { items: [] }; })
-        .catch(function () { return { items: [] }; });
-    }
-
-    function pick(results) {
-      const queues = results.map(function (data) { return (data.items || []).slice(); });
-      const perBrand = {};
-      const picked = [];
-      let moved = true;
-      while (picked.length < TOTAL && moved) {
-        moved = false;
-        for (const queue of queues) {
-          while (queue.length) {
-            const p = queue.shift();
-            const brand = p.brand || '';
-            if ((perBrand[brand] || 0) < PER_BRAND) {
-              perBrand[brand] = (perBrand[brand] || 0) + 1;
-              picked.push(p);
-              moved = true;
-              break;
-            }
-          }
-          if (picked.length >= TOTAL) break;
-        }
-      }
-      return picked;
-    }
-
-    function el(tag, className, text) {
-      const node = document.createElement(tag);
-      if (className) node.className = className;
-      if (text !== undefined && text !== null) node.textContent = text;
-      return node;
-    }
-
-    function card(p) {
-      const detailUrl = '/products/' + p.product_id + '?back_url=' + BACK;
-      const article = el('article', 'card search-result');
-
-      const imgWrap = el('div', 'grid-card-img-wrap');
-      const imgLink = el('a', 'grid-card-img-link');
-      imgLink.href = detailUrl;
-      imgLink.setAttribute('aria-label', p.product_name + ' 상세 보기');
-      const img = el('img', 'grid-card-img');
-      img.src = p.image_url || FALLBACK_IMG;
-      img.alt = p.product_name;
-      img.loading = 'lazy';
-      img.onerror = function () { this.onerror = null; this.src = FALLBACK_IMG; };
-      imgLink.appendChild(img);
-      imgWrap.appendChild(imgLink);
-
-      const content = el('div', 'grid-card-content');
-      content.appendChild(el('div', 'grid-card-brand', p.brand));
-      const nameLink = el('a', 'grid-card-name-link');
-      nameLink.href = detailUrl;
-      nameLink.appendChild(el('h4', 'grid-card-name', p.product_name));
-      content.appendChild(nameLink);
-      const meta = el('div', 'grid-card-meta');
-      meta.appendChild(el('span', '', CATEGORIES[p.category] || ''));
-      if (p.volume) meta.appendChild(el('span', '', ' · ' + p.volume));
-      content.appendChild(meta);
-      if (p.price !== undefined && p.price !== null) content.appendChild(el('div', 'grid-card-price', Number(p.price).toLocaleString('ko-KR') + '원'));
-
-      const footer = el('div', 'card-footer grid-card-action');
-      if (OWNED.has(String(p.product_id))) {
-        footer.appendChild(el('span', 'pill pill-in-vanity', '화장대에 있어요'));
-      } else {
-        // 검색 결과 카드와 같은 버튼: 아래 공통 스크립트([data-add-to-vanity])가 제자리에서 저장하고 토스트를 띄운다
-        const add = el('button', 'btn btn-secondary btn-sm btn-compact-add', '+ 화장대에 추가');
-        add.type = 'button';
-        add.setAttribute('data-add-to-vanity', '');
-        add.setAttribute('data-product-id', String(p.product_id));
-        footer.appendChild(add);
-      }
-
-      article.appendChild(imgWrap);
-      article.appendChild(content);
-      article.appendChild(footer);
-      return article;
-    }
-
-    // 성분 아카이브: 제품 수가 많은 기능성 고시 성분을 모바일 4개·PC 5개 표시한다.
-    (function () {
-      const scroll = document.getElementById('explore-archive-scroll');
-      const empty = document.getElementById('explore-archive-empty');
-      if (!scroll) return;
-      function badge(ing) {
-        if (ing.is_functional_ingredient) return ['badge-dict', '기능성 고시', '식약처 기능성 고시 성분 정보를 확인해 보세요.'];
-        if (ing.allergen_name) return ['badge-label', '알레르기 고시', '식약처 고시 알레르기 유발 성분 표기 기준을 확인해 보세요.'];
-        if (ing.oil_type) return ['badge-dict', '오일류', '오일류 원료 정의 및 배합 제품을 확인해 보세요.'];
-        return ['badge-dict', '성분 사전', '성분 정보와 배합된 화장품 목록을 확인해 보세요.'];
-      }
-      function ingCard(ing) {
-        const b = badge(ing);
-        const url = '/ingredients/' + ing.ingredient_id;
-        const article = el('article', 'home-archive-card');
-        const top = el('div', 'home-archive-card-top');
-        top.appendChild(el('span', 'home-archive-badge ' + b[0], b[1]));
-        top.appendChild(el('span', 'home-status-tag', ing.product_count + '개 제품'));
-        const h3 = el('h3', 'home-archive-name');
-        const nameLink = el('a', '', ing.standard_name);
-        nameLink.href = url;
-        nameLink.style.color = 'inherit';
-        nameLink.style.textDecoration = 'none';
-        h3.appendChild(nameLink);
-        const desc = el('p', 'home-archive-desc', (ing.english_name ? ing.english_name + ' · ' : '') + b[2]);
-        const wrap = el('div', 'home-archive-action-wrap');
-        const link = el('a', 'home-archive-link');
-        link.href = url;
-        link.setAttribute('aria-label', ing.standard_name + ' 성분 상세 보기');
-        link.style.cssText = 'width: 100%; border-top: none; padding-top: 0;';
-        link.appendChild(el('span', '', '성분 정보 보기'));
-        link.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14"><path d="m9 18 6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>');
-        wrap.appendChild(link);
-        article.appendChild(top);
-        article.appendChild(h3);
-        article.appendChild(desc);
-        article.appendChild(wrap);
-        return article;
-      }
-      fetch('/api/ingredients?category=functional&size=5', { headers: { 'Accept': 'application/json' } })
-        .then(function (res) { return res.ok ? res.json() : { items: [] }; })
-        .catch(function () { return { items: [] }; })
-        .then(function (data) {
-          const items = (data.items || []).filter(function (ing) { return ing.product_count > 0; });
-          if (!items.length) { scroll.hidden = true; empty.hidden = false; return; }
-          items.forEach(function (ing) { scroll.appendChild(ingCard(ing)); });
-        });
-    })();
-
-    // 검색창을 누르면(입력 전) 카테고리별로 나눠 보는 화면으로: 클렌저 탭부터, 들어가면 바로 입력할 수 있게 (J 요청 12-17)
-    const queryInput = document.getElementById('product-query');
-    if (queryInput) {
-      queryInput.addEventListener('focus', function () {
-        location.assign('/search?purpose=explore&category=' + encodeURIComponent(CATEGORY_ORDER[0]) + '&focus=1');
-      }, { once: true });
-    }
-
-    Promise.all(CATEGORY_ORDER.map(load)).then(function (results) {
-      const items = pick(results);
-      if (!items.length) {
-        status.textContent = '제품을 불러오지 못했어요. 위 카테고리를 눌러 찾아보세요.';
-        return;
-      }
-      items.forEach(function (p) { grid.appendChild(card(p)); });
-      status.textContent = '';
-      status.hidden = true;
-    });
-  })();
-</script>
-{% endif %}
 {% if purpose == 'explore' and category and not q %}
 <script>
   // 탐색 첫 화면의 검색창을 눌러 들어왔으면(focus=1) 바로 입력할 수 있게 검색창에 커서를 둔다
@@ -929,8 +732,8 @@
       delBtn.className = 'btn-delete-recent';
       delBtn.setAttribute('aria-label', term + ' 삭제');
       delBtn.innerHTML = `
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <svg viewBox="0 0 14 14" aria-hidden="true" width="8" height="8">
+          <path d="M3 3l8 8M11 3l-8 8" stroke="#64748B" stroke-width="1.8" stroke-linecap="round"/>
         </svg>
       `;
       delBtn.addEventListener('click', function (e) {
@@ -971,11 +774,16 @@
   // 3) 검색 결과 제출 상태: 제출된 검색어와 동일 -> X (클리어) 아이콘 노출 (동일 트레일링 슬롯)
   function updateTrailingSlot() {
     const currentVal = query.value.trim();
+    const searchField = document.querySelector('.integrated-search-field');
     if (clearBtn) {
       if (currentVal.length > 0) {
         clearBtn.classList.remove('hidden');
+        if (submitBtn) submitBtn.classList.add('hidden');
+        if (searchField) searchField.classList.add('has-query');
       } else {
         clearBtn.classList.add('hidden');
+        if (submitBtn) submitBtn.classList.remove('hidden');
+        if (searchField) searchField.classList.remove('has-query');
       }
     }
   }
@@ -985,13 +793,18 @@
     panel.hidden = true;
     query.setAttribute('aria-expanded', 'false');
     activeIndex = -1;
+    const exploreView = document.getElementById('search-view-explore');
+    if (exploreView && !query.value.trim()) {
+      exploreView.hidden = false;
+    }
   }
 
-  function highlightMatch(text, q) {
+  function highlightMatch(text, q, mode) {
     if (!q) return escapeHTML(text);
     const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const regex = new RegExp(`(${escapedQ})`, 'gi');
-    return escapeHTML(text).replace(regex, '<strong class="suggestion-highlight">$1</strong>');
+    const highlightClass = mode === 'ingredient' ? 'suggestion-highlight-ingredient' : 'suggestion-highlight-product';
+    return escapeHTML(text).replace(regex, `<span class="suggestion-highlight ${highlightClass}">$1</span>`);
   }
 
   function escapeHTML(str) {
@@ -1018,114 +831,81 @@
     }
     currentController = new AbortController();
 
+    const searchMode = form.dataset.searchMode || 'product';
+    const exploreView = document.getElementById('search-view-explore');
+
     try {
       const cat = categorySelect ? categorySelect.value : '';
-      const prodParams = new URLSearchParams({ q: val, size: '5' });
-      if (cat) prodParams.set('category', cat);
-      const ingParams = new URLSearchParams({ q: val, size: '3' });
-
-      const [prodRes, ingRes] = await Promise.all([
-        fetch('/api/products?' + prodParams.toString(), {
+      let res;
+      if (searchMode === 'ingredient') {
+        const ingParams = new URLSearchParams({ q: val, size: '8' });
+        res = await fetch('/api/ingredients?' + ingParams.toString(), {
           signal: currentController.signal,
           headers: { 'Accept': 'application/json' }
-        }),
-        fetch('/api/ingredients?' + ingParams.toString(), {
+        });
+      } else {
+        const prodParams = new URLSearchParams({ q: val, size: '8' });
+        if (cat) prodParams.set('category', cat);
+        res = await fetch('/api/products?' + prodParams.toString(), {
           signal: currentController.signal,
           headers: { 'Accept': 'application/json' }
-        }).catch(() => null)
-      ]);
+        });
+      }
 
       if (thisSeq !== latestRequestSeq) return;
-      if (!prodRes.ok) throw new Error('fetch error');
-      const prodData = await prodRes.json();
-      const ingData = (ingRes && ingRes.ok) ? await ingRes.json() : { items: [] };
+      if (!res.ok) throw new Error('fetch error');
+      const data = await res.json();
       if (thisSeq !== latestRequestSeq) return;
 
-      const products = prodData.items || [];
-      const ingredients = ingData.items || [];
+      const items = data.items || [];
       list.innerHTML = '';
       activeIndex = -1;
 
-      if (products.length === 0 && ingredients.length === 0) {
-        empty.textContent = '일치하는 등록 제품 또는 성분이 없어요.';
+      if (items.length === 0) {
+        empty.textContent = searchMode === 'ingredient' ? '일치하는 등록 성분이 없어요.' : '일치하는 등록 제품이 없어요.';
         empty.hidden = false;
         panel.hidden = false;
         query.setAttribute('aria-expanded', 'true');
+        if (exploreView) exploreView.hidden = true;
         return;
       }
 
       empty.hidden = true;
-      let itemIdx = 0;
+      if (exploreView) exploreView.hidden = true;
 
-      // 1. 성분 추천 항목 렌더링
-      ingredients.forEach(function (ing) {
+      items.forEach(function (it, idx) {
         const li = document.createElement('li');
-        li.className = 'suggestion-item suggestion-item-ingredient';
+        li.className = 'suggestion-item' + (idx === 0 ? ' suggestion-item-top' : '');
         li.role = 'option';
-        li.id = 'suggestion-item-' + (itemIdx++);
+        li.id = 'suggestion-item-' + idx;
         li.tabIndex = -1;
 
-        const targetUrl = `/search?purpose=explore&q=${encodeURIComponent(ing.standard_name)}&ingredient_id=${ing.ingredient_id}` + (cat ? `&category=${encodeURIComponent(cat)}` : '');
-        const engText = ing.english_name ? `<span class="suggestion-subtext">${escapeHTML(ing.english_name)}</span>` : '';
-        const countText = ing.product_count ? `<span class="suggestion-count-pill">제품 ${ing.product_count}개</span>` : '';
+        const displayName = searchMode === 'ingredient' ? (it.standard_name || it.name) : (it.clean_name || it.product_name);
+        const highlightedHtml = highlightMatch(displayName, val, searchMode);
 
         li.innerHTML = `
-          <a href="${targetUrl}" class="suggestion-link" style="display:flex;align-items:center;width:100%;text-decoration:none;color:inherit;gap:8px;">
-            <span class="suggestion-type-badge suggestion-badge-ingredient">성분</span>
-            <div class="suggestion-main-info" style="flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;overflow:hidden;">
-              <span class="suggestion-name" style="font-weight:600;color:#1E293B;">${highlightMatch(ing.standard_name, val)}</span>
-              ${engText}
-              ${countText}
-            </div>
-            <svg class="suggestion-arrow" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M7 17L17 7M17 7H7M17 7V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </a>
+          <div class="suggestion-clean-row">
+            <span class="suggestion-clean-text">${highlightedHtml}</span>
+          </div>
         `;
+
         li.addEventListener('mousedown', function (e) {
           e.preventDefault();
         });
+
         li.addEventListener('click', function (e) {
           e.preventDefault();
-          query.value = ing.standard_name;
-          submittedQuery = ing.standard_name;
-          addRecentSearch(ing.standard_name);
+          query.value = displayName;
+          submittedQuery = displayName;
+          addRecentSearch(displayName);
           closeSuggestions();
-          window.location.href = targetUrl;
+          if (searchMode === 'ingredient') {
+            window.location.href = `/search?purpose=explore&q=${encodeURIComponent(displayName)}&ingredient_id=${it.ingredient_id || ''}`;
+          } else {
+            window.location.href = `/products/${it.product_id}?back_url=` + encodeURIComponent(window.location.pathname + window.location.search);
+          }
         });
-        list.appendChild(li);
-      });
 
-      // 2. 제품 추천 항목 렌더링
-      products.forEach(function (item) {
-        const li = document.createElement('li');
-        li.className = 'suggestion-item suggestion-item-product';
-        li.role = 'option';
-        li.id = 'suggestion-item-' + (itemIdx++);
-        li.tabIndex = -1;
-
-        const detailUrl = `/products/${item.product_id}?back_url=` + encodeURIComponent(window.location.pathname + window.location.search);
-        li.innerHTML = `
-          <a href="${detailUrl}" class="suggestion-link" style="display:flex;align-items:center;width:100%;text-decoration:none;color:inherit;gap:8px;">
-            <span class="suggestion-type-badge suggestion-badge-product">제품</span>
-            <div class="suggestion-main-info" style="flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;overflow:hidden;">
-              <span class="suggestion-brand" style="font-weight:500;color:#64748B;">[${highlightMatch(item.brand, val)}]</span>
-              <span class="suggestion-name" style="color:#111827;">${highlightMatch(item.product_name, val)}</span>
-            </div>
-            <svg class="suggestion-arrow" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M7 17L17 7M17 7H7M17 7V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </a>
-        `;
-        li.addEventListener('mousedown', function (e) {
-          e.preventDefault();
-        });
-        li.addEventListener('click', function (e) {
-          e.preventDefault();
-          addRecentSearch(item.product_name);
-          closeSuggestions();
-          window.location.href = detailUrl;
-        });
         list.appendChild(li);
       });
 
@@ -1134,7 +914,7 @@
     } catch (err) {
       if (err.name !== 'AbortError' && thisSeq === latestRequestSeq) {
         list.innerHTML = '';
-        empty.textContent = '일치하는 등록 제품 또는 성분이 없어요.';
+        empty.textContent = searchMode === 'ingredient' ? '일치하는 등록 성분이 없어요.' : '일치하는 등록 제품이 없어요.';
         empty.hidden = false;
         panel.hidden = false;
         query.setAttribute('aria-expanded', 'true');
@@ -1227,9 +1007,15 @@
       submittedQuery = '';
       updateTrailingSlot();
       closeSuggestions();
+      const exploreView = document.getElementById('search-view-explore');
+      if (exploreView) exploreView.hidden = false;
       query.focus();
-      // 검색 결과 또는 입력 상태 초기화: 검색어 없이 제출하여 초기 상태로 복원
-      form.submit();
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('q')) {
+        urlParams.delete('q');
+        urlParams.delete('page');
+        window.location.href = window.location.pathname + '?' + urlParams.toString();
+      }
     });
   }
 
@@ -1670,6 +1456,63 @@
   }
 
   updateTrailingSlot();
+
+  // 검색 모드 세그먼트 컨트롤 전환 (제품·브랜드 검색 ↔ 성분 검색)
+  (function () {
+    const modeProductBtn = document.getElementById('tab-mode-product');
+    const modeIngredientBtn = document.getElementById('tab-mode-ingredient');
+    const searchForm = document.getElementById('product-search-form');
+    const queryInput = document.getElementById('product-query');
+    const sectionTitle = document.getElementById('popular-search-title');
+    const productsGrid = document.getElementById('popular-products-grid');
+    const ingredientsGrid = document.getElementById('popular-ingredients-grid');
+    if (!modeProductBtn || !modeIngredientBtn || !queryInput) return;
+
+    const PRODUCT_PLACEHOLDER = '제품 또는 브랜드를 검색해 보세요';
+    const INGREDIENT_PLACEHOLDER = '성분명을 검색해 보세요';
+
+    function setProductMode() {
+      if (searchForm) searchForm.dataset.searchMode = 'product';
+      modeProductBtn.classList.add('active');
+      modeProductBtn.setAttribute('aria-selected', 'true');
+      modeIngredientBtn.classList.remove('active');
+      modeIngredientBtn.setAttribute('aria-selected', 'false');
+      queryInput.placeholder = PRODUCT_PLACEHOLDER;
+      queryInput.setAttribute('aria-label', '제품 또는 브랜드 검색');
+      if (sectionTitle) sectionTitle.textContent = '인기 제품';
+      if (productsGrid) productsGrid.hidden = false;
+      if (ingredientsGrid) ingredientsGrid.hidden = true;
+      if (queryInput.value.trim().length >= 1) {
+        fetchSuggestions(queryInput.value.trim());
+      }
+    }
+
+    function setIngredientMode() {
+      if (searchForm) searchForm.dataset.searchMode = 'ingredient';
+      modeIngredientBtn.classList.add('active');
+      modeIngredientBtn.setAttribute('aria-selected', 'true');
+      modeProductBtn.classList.remove('active');
+      modeProductBtn.setAttribute('aria-selected', 'false');
+      queryInput.placeholder = INGREDIENT_PLACEHOLDER;
+      queryInput.setAttribute('aria-label', '성분 사전 검색');
+      if (sectionTitle) sectionTitle.textContent = '인기 성분';
+      if (productsGrid) productsGrid.hidden = true;
+      if (ingredientsGrid) ingredientsGrid.hidden = false;
+      if (queryInput.value.trim().length >= 1) {
+        fetchSuggestions(queryInput.value.trim());
+      }
+    }
+
+    modeProductBtn.addEventListener('click', function () {
+      setProductMode();
+      queryInput.focus();
+    });
+
+    modeIngredientBtn.addEventListener('click', function () {
+      setIngredientMode();
+      queryInput.focus();
+    });
+  })();
 })();
 </script>
 {% endblock %}

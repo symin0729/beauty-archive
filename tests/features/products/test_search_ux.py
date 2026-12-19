@@ -5,24 +5,33 @@ def test_search_ux_elements(guest_client, db_session):
     from tests.features.analysis.test_flow import seed_products
     seed_products(db_session)
 
-    # 1. Test initial explore search page
+    # 1. Test initial search page (dedicated search, no explore feed)
     r_init = guest_client.get('/search?purpose=explore')
     assert r_init.status_code == 200
     html_init = r_init.text
 
-    # Check leading search icon / submit button and trailing clear button
+    # Check search submit button and trailing clear button
     assert 'id="btn-search-clear"' in html_init
     assert 'btn-search-clear hidden' in html_init
     assert 'id="btn-search-submit"' in html_init
-    assert 'btn-search-leading' in html_init
 
     # Category chips are removed from the product search screen
     assert 'class="search-category-bar"' not in html_init
     assert 'data-quick-category=' not in html_init
 
-    # Explore initial state (08 개편안 2.2: 성분 아카이브 + 제품 둘러보기)
-    assert '성분 아카이브' in html_init
-    assert '제품 둘러보기' in html_init
+    # Search page has popular search rankings and recent searches, NOT explore archive/feed
+    assert '최근 검색어' in html_init
+    assert 'id="recent-search-chips"' in html_init
+    assert 'id="btn-clear-all-recent"' in html_init
+    assert '인기 제품' in html_init
+    assert '성분 아카이브' not in html_init
+    assert '제품 둘러보기' not in html_init
+
+    # 1-1. Test explore page independently has archive and browse grid
+    r_explore = guest_client.get('/explore')
+    assert r_explore.status_code == 200
+    assert '성분 아카이브' in r_explore.text
+    assert '제품 둘러보기' in r_explore.text
 
     # 2. Test submitted search page with q
     r_q = guest_client.get('/search?purpose=explore&q=테스트')
@@ -65,15 +74,21 @@ def test_popular_products_and_ingredients_interactions(guest_client, db_session)
         session.execute(text("INSERT OR IGNORE INTO product_ingredient (product_id, ingredient_order, raw_ingredient_name, ingredient_id, mapping_status) VALUES (201, 1, '나이아신아마이드', 7, 'mapped')"))
         session.commit()
 
-    # 1. 초기 explore 페이지에 성분 아카이브 및 제품 둘러보기 노출 (08 개편안 2.2)
-    r_init = guest_client.get('/search?purpose=explore')
-    assert r_init.status_code == 200
-    assert 'explore-archive' in r_init.text
-    assert 'explore-browse-grid' in r_init.text
-    assert 'href="/ingredients"' in r_init.text
+    # 1. 초기 explore 페이지에 성분 아카이브 및 제품 둘러보기 노출 (독립된 /explore 라우트)
+    r_explore = guest_client.get('/explore')
+    assert r_explore.status_code == 200
+    assert 'explore-archive' in r_explore.text
+    assert 'explore-browse-grid' in r_explore.text
+    assert 'href="/ingredients"' in r_explore.text
+
+    # 전용 검색 화면 (/search?purpose=explore)에는 탐색 피드가 없고 인기 검색어 2열 그리드 노출
+    r_search = guest_client.get('/search?purpose=explore')
+    assert r_search.status_code == 200
+    assert 'explore-archive' not in r_search.text
+    assert 'popular-products-grid' in r_search.text
 
     # 과거 순위 변동 근거 없는 상승 트렌드 화살표가 제거되었는지 검증
-    assert 'rank-trend-up' not in r_init.text
+    assert 'rank-trend-up' not in r_search.text
 
     # 2. 인기 제품 클릭 시: 제품 상세로 직행하지 않고 해당 제품명을 쿼리로 검색 결과 페이지 이동
     r_prod = guest_client.get('/search?purpose=explore&q=구달 청귤 비타C 세럼')
@@ -189,5 +204,58 @@ def test_ingredient_synonym_search_and_collapse(guest_client, db_session):
     assert '성분 필터 적용 중' in html_1279
     assert '테스트 나이아신 크림' in html_1279
     assert '테스트 나이아신아마이드 세럼' not in html_1279
+
+
+def test_unified_search_page_layout(guest_client):
+    """통합 검색 페이지 모바일 레이아웃 및 5대 핵심 요구사항 검증.
+    1. 헤더: 좌측 뒤로 가기, 중앙 '검색' 타이틀, 우측 홈 아이콘
+    2. 검색 모드: 하나의 세그먼트 컨트롤 안에 '제품·브랜드 검색'과 '성분 검색'
+    3. 검색 입력창: 세그먼트 컨트롤 바로 아래, 컴팩트 높이, 둥근 테두리, 검색 아이콘
+    4. 본문 간격: 검색창과 후속 섹션 사이의 일관된 간격 유지
+    5. 하단 내비게이션: 기존 5개 탭 규격 보존
+    """
+    res = guest_client.get('/search?purpose=explore')
+    assert res.status_code == 200
+    html = res.text
+
+    # 1. 헤더 검증
+    assert 'class="header-back"' in html
+    assert 'class="header-home"' in html
+    assert 'href="/home"' in html
+    assert '<h1 class="header-title">검색</h1>' in html
+
+    # 2. 검색 모드 세그먼트 컨트롤 검증
+    assert 'class="search-mode-segmented-control"' in html
+    assert 'id="tab-mode-product"' in html
+    assert '제품·브랜드 검색' in html
+    assert 'id="tab-mode-ingredient"' in html
+    assert '성분 검색' in html
+
+    # 3. 컴팩트 검색 입력창 검증
+    assert 'class="integrated-search-field"' in html
+    assert 'id="btn-search-submit"' in html
+    assert 'id="product-query"' in html
+    assert 'placeholder="제품 또는 브랜드를 검색해 보세요"' in html
+
+    # 3-1. 최근 검색어 및 인기 검색 섹션 검증
+    assert 'class="recent-searches-section"' in html
+    assert 'id="recent-search-chips"' in html
+    assert 'id="btn-clear-all-recent"' in html
+    assert '최근 검색어' in html
+    assert '지우기' in html
+    assert 'id="popular-search-section"' in html
+    assert 'id="popular-products-grid"' in html
+
+    # 4. 불필요한 카드/과대 컨테이너 검증
+    assert 'class="search-view-container card"' not in html
+
+    # 5. 하단 내비게이션 5개 탭 유지 검증
+    assert 'class="bottom-tab' in html
+    assert 'href="/home"' in html
+    assert 'href="/explore"' in html
+    assert 'href="/vanity"' in html
+    assert 'href="/analysis"' in html
+    assert 'href="/me"' in html
+
 
 

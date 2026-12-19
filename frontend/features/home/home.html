@@ -1,4 +1,4 @@
-{# S-00-H 홈 화면: 기획안 08번에 맞춘 3개 핵심 카드 구조 (제품 비교 / 메인 루틴 or 등록 / 오늘의 다이어리) #}
+{# S-00-H 홈 화면: 기획안 08번에 맞춘 핵심 카드 구조 (제품 비교 / 메인 루틴 요약 또는 화장대 등록 유도) #}
 {% extends "base.html" %}
 {% import "common/_macros.html" as ui %}
 {% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'home' %}
@@ -38,7 +38,7 @@
       </div>
 
       {% if has_products %}
-        {# 제품이 등록되어 있을 때: 2분할 대시보드 (좌측 5축 밸런스, 우측 조합 체크 + 주의성분) #}
+        {# 제품이 등록되어 있을 때: 2분할 대시보드 (좌측 5축 밸런스, 우측 성분 겹침 + 알레르기 고시 성분) #}
         <div class="routine-dashboard-grid">
           {# 좌측 카드: 기능성 5축 밸런스 #}
           <div class="routine-dash-card balance-card">
@@ -58,32 +58,24 @@
 
           {# 우측 열: 2개 서브 카드 #}
           <div class="routine-dash-side-col">
-            {# 우측 상단: 조합 체크 #}
+            {# 우측 상단: 성분 겹침 #}
             <div class="routine-dash-card check-card">
-              <div class="dash-card-badge badge-check">조합 체크</div>
+              <div class="dash-card-badge badge-check">성분 겹침</div>
               <div class="check-status-main">
                 {% if overlap_count > 0 %}
-                  겹침 {{ overlap_count }}건
+                  성분 겹침 {{ overlap_count }}건
                 {% else %}
-                  겹침 없음
+                  성분 겹침 없음
                 {% endif %}
               </div>
               <div class="check-status-sub">{{ overlap_ingredients_str }}</div>
             </div>
 
-            {# 우측 하단: 향료/주의성분 #}
+            {# 우측 하단: 알레르기 유발 고시 성분 #}
             <div class="routine-dash-card allergen-card">
-              <div class="dash-card-badge badge-allergen">향료 · 알레르기 표기</div>
-              <div class="allergen-status-main">
-                {% if allergen_detected_count > 0 %}
-                  {{ allergen_detected_count }}개 제품에 표기
-                {% else %}
-                  표기 없음
-                {% endif %}
-              </div>
-              <div class="allergen-status-sub">
-                {{ allergen_names_sample|join(' · ') }}
-              </div>
+              <div class="dash-card-badge badge-allergen">알레르기 고시 성분</div>
+              <div class="allergen-status-main">{{ allergen_status_main or '표기된 고시 성분 없음' }}</div>
+              <div class="allergen-status-sub">{{ allergen_status_sub or '고시 알레르기 유발 성분 표기 없음' }}</div>
             </div>
           </div>
         </div>
@@ -114,67 +106,6 @@
           </div>
         </div>
       {% endif %}
-    </section>
-
-    {# 카드 3: 오늘의 다이어리 (미니 캘린더 위젯) #}
-    <section class="home-hub-card home-calendar-card" aria-label="오늘의 다이어리">
-      <div class="calendar-card-header">
-        <div class="calendar-title-wrap">
-          <span class="calendar-badge">오늘의 다이어리</span>
-          <h2 class="calendar-month-title">{{ calendar_data.year }}년 {{ calendar_data.month }}월</h2>
-        </div>
-        <a href="/me" class="btn-calendar-today-link">
-          <span>오늘 {{ calendar_data.month }}/{{ calendar_data.today }}</span>
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="9 18 15 12 9 6"></polyline>
-          </svg>
-        </a>
-      </div>
-
-      <div class="calendar-widget-body">
-        <div class="calendar-weekdays-row" aria-hidden="true">
-          <span class="col-sun">일</span>
-          <span>월</span>
-          <span>화</span>
-          <span>수</span>
-          <span>목</span>
-          <span>금</span>
-          <span class="col-sat">토</span>
-        </div>
-
-        <div class="calendar-days-grid" role="grid" aria-label="{{ calendar_data.month }}월 달력">
-          {% for week in calendar_data.weeks %}
-            <div class="calendar-week-row" role="row">
-              {% for d in week %}
-                {% if d == 0 %}
-                  <div class="calendar-day-cell is-empty" role="gridcell" aria-hidden="true"></div>
-                {% elif d == calendar_data.today %}
-                  <div class="calendar-day-cell is-today" role="gridcell" aria-label="{{ d }}일 오늘">
-                    <a href="/me" class="day-link">
-                      <span class="day-num">{{ d }}</span>
-                      <span class="today-dot" aria-hidden="true"></span>
-                    </a>
-                  </div>
-                {% else %}
-                  <div class="calendar-day-cell" role="gridcell" aria-label="{{ d }}일">
-                    <span class="day-num">{{ d }}</span>
-                  </div>
-                {% endif %}
-              {% endfor %}
-            </div>
-          {% endfor %}
-        </div>
-      </div>
-
-      <div class="calendar-card-footer">
-        <div class="calendar-hint-text">
-          <span class="hint-bullet">●</span>
-          <span>오늘의 루틴 사용감과 피부 상태를 기록해 보세요.</span>
-        </div>
-        <a href="/me" class="btn-calendar-record-action">
-          <span>기록하기</span>
-        </a>
-      </div>
     </section>
 
   </div>

@@ -100,7 +100,8 @@
 .eve-w .eve-orb--mini .eve-orb__ball{filter:drop-shadow(0 2px 4px rgba(31,33,32,.14))}
 .eve-w .eve-orb--mini .eve-orb__badge{display:none}
 .eve-w .eve-orb--header{--eve-size:82px; --eve-bob:4px; --eve-dur:3.4s}
-.eve-w .eve-orb--float{--eve-size:104px; --eve-bob:7px; --eve-dur:3.2s}
+.eve-w .eve-orb--float{--eve-size:64px; --eve-bob:5px; --eve-dur:3.2s}
+.eve-w .eve-orb--float .eve-orb__badge{font-size:10.5px; padding:3px 9px 3.5px; margin-top:-8px}
 
 /* 눈 (SVG) */
 .eve-w .eve-eye__open{transform-box:view-box; transition:opacity .14s ease, transform .22s ease}
@@ -140,7 +141,7 @@
 
 /* ===== 플로팅 구슬 (대화창 닫힘) ===== */
 .eve-w .eve-float{position:fixed; right:14px; bottom:84px; z-index:900; padding:0; border:0; background:none; display:flex; flex-direction:column; align-items:center}
-.eve-w .eve-float .eve-orb__shadow-f{position:absolute; left:50%; bottom:24px; width:74px; height:10px; margin-left:-37px; border-radius:50%; background:radial-gradient(ellipse at 50% 50%, rgba(31,33,32,.22), rgba(31,33,32,0) 70%); animation:eve-ground 3.2s ease-in-out infinite}
+.eve-w .eve-float .eve-orb__shadow-f{position:absolute; left:50%; bottom:16px; width:46px; height:8px; margin-left:-23px; border-radius:50%; background:radial-gradient(ellipse at 50% 50%, rgba(31,33,32,.22), rgba(31,33,32,0) 70%); animation:eve-ground 3.2s ease-in-out infinite}
 .eve-w[data-open="true"] .eve-float{display:none}
 @media (min-width:1024px){.eve-w .eve-float{right:26px; bottom:30px}}
 
@@ -260,7 +261,7 @@
     lead: '확인해 볼게요! 화장대 DB에서 찾아볼게요.',
     step: 'DB에서 확인하고 있어요...',
     done: '확인 완료',
-    timeout: '답변 준비가 조금 늦어지고 있어요. 잠시 후 다시 시도해 주세요. (기준: 뷰티 아카이브 v9 · 2026-12-11)',
+    timeout: '답변 준비가 조금 늦어지고 있어요. 잠시 후 다시 시도해 주세요.',
     network: '지금은 답변을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
     rate: '질문이 너무 많아요. 잠시 후 다시 시도해 주세요.',
     off: '이브가 지금은 쉬고 있어요. 잠시 후 다시 열게요.',

@@ -54,9 +54,9 @@
   .app-shell .brand-strip { display: flex; position: static; grid-column: 1; grid-row: 1; width: auto; height: 72px; min-height: 72px; padding: 0 32px; background: #FFFFFF; }
 
   .app-shell .bottom-tab { display: flex; position: static; grid-column: 2; grid-row: 1; transform: none; width: auto; height: 72px; padding: 0 32px 0 0; border: 0; background: #FFFFFF; flex-direction: row; justify-content: flex-end; align-items: stretch; gap: 20px; }
-  /* PC 상단 브랜드와 탭 아래의 연속 구분선 */
+  /* PC 상단 브랜드와 탭 아래의 구분선 제거 */
   .app-shell .brand-strip,
-  .app-shell .bottom-tab { box-shadow: inset 0 -1px 0 #ECEEF2; }
+  .app-shell .bottom-tab { box-shadow: none; border-bottom: none; }
   .app-shell .tab-item { flex: none; flex-direction: row; height: 72px; padding: 0 4px; gap: 8px; font-size: 14px; border-radius: 0; border-bottom: 2px solid transparent; align-self: stretch; justify-content: center; white-space: nowrap; }
   .app-shell .tab-item.active { background: transparent; border-bottom-color: var(--color-action); }
   .app-shell .tab-item:hover { background: transparent; color: var(--color-action); }
@@ -172,6 +172,20 @@
     transform: none;
     left: auto;
     top: auto;
+    gap: 9px;
+  }
+  .app-shell .brand-strip-home .brand-symbol {
+    width: 35px;
+    height: 23px;
+  }
+  .app-shell .brand-strip-home .brand-wordmark-image {
+    display: block !important;
+    width: 162px;
+    height: auto;
+  }
+  .app-shell .brand-strip-home .brand-wordmark-text {
+    font-size: 18px;
+    letter-spacing: -0.4px;
   }
   .brand-strip-actions {
     display: none !important;
@@ -188,7 +202,8 @@
 /* 모바일 최상위 화면 헤더 규격 통일 (64px, 좌우 패딩 20px, 브랜드 심볼, 제목 및 우측 액션) */
 @media (max-width: 899px) {
   .app-shell .brand-strip {
-    box-shadow: inset 0 -1px 0 #ECEEF2;
+    box-shadow: none;
+    border-bottom: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -215,11 +230,15 @@
   }
   .app-shell .brand-strip-home .brand-wordmark-image {
     display: block !important;
-    width: 130px;
+    width: 162px;
     height: auto;
   }
+  .app-shell .brand-strip-home .brand-wordmark-text {
+    font-size: 18px;
+    letter-spacing: -0.4px;
+  }
   .app-shell .brand-strip-home .brand-symbol {
-    width: 34px;
+    width: 35px;
     height: 23px;
   }
 }
@@ -243,15 +262,19 @@
     margin-right: -4px;
   }
   .app-shell .brand-strip-home .brand-symbol {
-    width: 30px;
-    height: 20px;
+    width: 32px;
+    height: 21px;
   }
   .app-shell .brand-strip-home .brand-wordmark-image {
     display: block !important;
-    width: 108px;
+    width: 142px;
+  }
+  .app-shell .brand-strip-home .brand-wordmark-text {
+    font-size: 16px;
+    letter-spacing: -0.3px;
   }
   .app-shell .brand-strip-home .brand-logo-link {
-    gap: 6px;
+    gap: 7px;
   }
   .app-shell .home-hamburger-btn {
     width: 38px;
@@ -483,15 +506,15 @@ body:has(.vanity-pick-tray:not([hidden])) .toast-container { bottom: calc(220px 
 .facts-ingredients-fold > summary { cursor: pointer; color: var(--color-action, #356AE6); font-size: 12px; font-weight: 600; min-height: 32px; }
 .product-detail-actions .btn-detail-compare { margin-bottom: 8px; }
 
-/* 모바일 상세 화면은 제목과 본문을 구분하고, 비교 검색 하단은 선을 겹치지 않는다. */
+/* 모바일 상세 화면과 최상위 화면 모두 상단 헤더 구분선을 제거한다. */
 @media (max-width: 899px) {
-  .app-shell-detail .page-header { border-bottom: 1px solid #E2E5EC; }
+  .app-shell-detail .page-header { border-bottom: none; box-shadow: none; }
   .app-shell .compare-search-actions { border-top: 0; background: #FFFFFF; padding-top: 12px; padding-bottom: 12px; }
 }
 
 /* 제품 찾기의 상단 구분선과 검색창 사이 간격을 통일한다. */
 @media (max-width: 899px) {
-  .app-shell-detail:has(#product-search-form) > .page { padding-top: 24px; }
+  .app-shell-detail:has(#product-search-form) > .page { padding-top: 16px; }
 }
 
 /* 분석의 두 탭은 같은 외곽 카드 안에 안내·선택·실행을 묶는다. */
