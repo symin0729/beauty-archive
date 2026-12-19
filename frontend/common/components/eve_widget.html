@@ -213,7 +213,10 @@
   mask-image:linear-gradient(to bottom, transparent 0px, black 56px)}
 .eve-w .chat__messages::-webkit-scrollbar{width:5px}
 .eve-w .chat__messages::-webkit-scrollbar-thumb{background:var(--line-2); border-radius:999px}
-.eve-w .day-chip{align-self:center; margin:2px 0 12px; padding:4px 12px; border-radius:999px; font-size:11px; font-weight:700; color:var(--ink-3); background:var(--surface); border:1px solid var(--line)}
+.eve-w .day-chip,
+.eve-w .eve-context-chip{align-self:center; margin:2px 0 12px; height:26px; padding:0 10px 0 8px; border-radius:999px; font-size:11px; font-weight:700; color:#57534F; background:#FFFFFF; border:1px solid rgba(31,33,32,0.08); display:inline-flex; align-items:center; gap:6px; max-width:240px; box-sizing:border-box; box-shadow:0 1px 3px rgba(31,33,32,0.02)}
+.eve-w .eve-context-chip__dot{width:6px; height:6px; border-radius:50%; flex:none}
+.eve-w .eve-context-chip__text{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 
 .eve-w .msg{display:flex; margin-bottom:12px; animation:eve-msg-in .32s cubic-bezier(.2,.8,.2,1) both}
 .eve-w .msg--eve{justify-content:flex-start}
@@ -226,11 +229,15 @@
 .eve-w .bubble--eve{background:#FFFFFF; color:var(--ink); border:1px solid rgba(31,33,32,.08); border-bottom-left-radius:6px; box-shadow:0 2px 8px rgba(31,33,32,.04)}
 .eve-w .bubble--user{background:linear-gradient(135deg, var(--bubble-user-1) 0%, var(--bubble-user-2) 100%); color:var(--bubble-user-ink); border-bottom-right-radius:6px; box-shadow:0 6px 16px rgba(240,138,174,.22)}
 .eve-w .bubble--answer{padding-bottom:11px}
-.eve-w .eve-bubble-tools{display:flex; justify-content:flex-end; align-items:center; gap:6px; margin-top:8px; padding-top:6px; border-top:1px solid rgba(31,33,32,0.06)}
+.eve-w .eve-bubble-tools{display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:8px; padding-top:6px; border-top:1px solid rgba(31,33,32,0.06)}
+.eve-w .eve-feedback-group{display:flex; align-items:center; gap:4px}
 .eve-w .eve-tool-btn{display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:8px; border:1px solid rgba(31,33,32,0.08); background:rgba(31,33,32,0.03); color:var(--ink-2); font-size:11px; font-weight:600; font-family:inherit; cursor:pointer; transition:background .15s, color .15s, transform .15s}
 .eve-w .eve-tool-btn:hover{background:rgba(31,33,32,0.07); color:var(--ink); transform:translateY(-0.5px)}
 .eve-w .eve-tool-btn:active{transform:scale(0.96)}
 .eve-w .eve-tool-btn.is-copied{background:var(--blue-soft); border-color:rgba(111,174,255,0.4); color:var(--blue-ink)}
+.eve-w .eve-feedback-btn.is-active{background:var(--pink-soft); border-color:rgba(240,138,174,0.4); color:var(--pink-ink)}
+.eve-w .eve-profile-tag{display:inline-flex; align-items:center; gap:5px; margin-bottom:8px; padding:3px 9px; border-radius:999px; background:var(--pink-soft); color:var(--pink-ink); font-size:11px; font-weight:700; border:1px solid rgba(240,138,174,0.3)}
+.eve-w .eve-profile-tag__dot{font-size:10px}
 .eve-w .eve-action-group{display:flex; flex-direction:column; gap:8px; margin-top:10px; width:100%}
 .eve-w .eve-action-btn{display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:48px; padding:10px 14px; border-radius:14px; background:#FFFFFF; border:1.5px solid var(--line-2); color:var(--ink); font-size:13px; font-weight:600; font-family:inherit; text-align:left; cursor:pointer; box-shadow:0 2px 6px rgba(31,33,32,0.04); transition:transform .15s ease, border-color .2s, background .2s, box-shadow .2s; width:100%; box-sizing:border-box}
 .eve-w .eve-action-btn:hover{border-color:rgba(240,138,174,0.65); background:#FFF9FA; transform:translateY(-1px); box-shadow:0 4px 12px rgba(240,138,174,0.12)}
@@ -646,13 +653,27 @@
     }).join('<br>');
     return formatted;
   }
+  function getUserSkinProfile() {
+    try {
+      var saved = localStorage.getItem('eve_skin_profile');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return { skinType: '복합성 · 민감성', concerns: ['트러블', '진정'] };
+  }
   function answerBubble(res, lastQ) {
     var rawText = typeof res === 'string' ? res : (res && res.answer ? res.answer : '');
     var formattedText = formatEveText(rawText);
     var picks = getPickActions(res);
     var nav = navOf(res);
     var cardsHtml = renderMiniCards(res, lastQ, rawText);
-    var html = '<div class="msg msg--eve"><div class="bubble bubble--eve bubble--answer"><p>' + formattedText + '</p>';
+    var profile = getUserSkinProfile();
+    var profileTagHtml = (profile && profile.skinType && (/맞춤|추천|안전|성분|주의|루틴/.test(rawText + ' ' + (lastQ || ''))))
+      ? '<div class="eve-profile-tag"><span class="eve-profile-tag__dot">✨</span><span>' + esc(profile.skinType) + ' 맞춤 분석</span></div>'
+      : '';
+
+    var html = '<div class="msg msg--eve"><div class="bubble bubble--eve bubble--answer">' +
+      profileTagHtml +
+      '<p>' + formattedText + '</p>';
     if (cardsHtml) {
       html += cardsHtml;
     }
@@ -675,6 +696,15 @@
     }
     if (rawText) {
       html += '<div class="eve-bubble-tools">' +
+        '<div class="eve-feedback-group">' +
+        '<button type="button" class="eve-tool-btn eve-feedback-btn" data-feedback="up" aria-label="답변이 도움됨">' +
+        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>' +
+        '<span class="eve-feedback-label">도움됨</span>' +
+        '</button>' +
+        '<button type="button" class="eve-tool-btn eve-feedback-btn" data-feedback="down" aria-label="답변이 아쉬움">' +
+        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"/></svg>' +
+        '</button>' +
+        '</div>' +
         '<button type="button" class="eve-tool-btn eve-copy-btn" data-copy-text="' + esc(rawText) + '" aria-label="답변 복사">' +
         '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
         '<span class="eve-copy-label">복사</span>' +
@@ -896,15 +926,99 @@
     { id: 'Q3', label: '지루성 피부염이나 임산부도 써도 돼?' }
   ];
 
+  function getContextInfo() {
+    var path = location.pathname;
+    if (/^\/vanity/.test(path)) {
+      var count = 2;
+      try {
+        var vanityItems = JSON.parse(localStorage.getItem('beauty_archive_vanity') || '[]');
+        if (Array.isArray(vanityItems) && vanityItems.length > 0) count = vanityItems.length;
+      } catch (e) {}
+      return {
+        dotColor: '#FFB9CE',
+        text: '내 화장대 · 보유 ' + count + '개 기준',
+        chips: [
+          { id: 'Q1', label: '내 제품 중에 나이아신아마이드 든 거 있어?' },
+          { id: 'Q2', label: '이거, 내가 쓰는 앰플이랑 겹쳐?' },
+          { id: 'Q3', label: '지루성 피부염이나 임산부도 써도 돼?' }
+        ]
+      };
+    }
+    if (/^\/products\/\d+/.test(path)) {
+      var titleEl = document.querySelector('.p-hero__title, h1, .product-detail__name');
+      var rawName = titleEl ? titleEl.textContent.trim() : '';
+      var cleanName = rawName ? rawName.replace(/^\[.*?\]\s*/, '') : '선택 제품';
+      return {
+        dotColor: '#6FAEFF',
+        text: '제품 상세 · ' + cleanName,
+        chips: [
+          { id: 'Q2', label: '이거, 내가 쓰는 앰플이랑 겹쳐?' },
+          { id: 'Q1', label: '내 제품 중에 나이아신아마이드 든 거 있어?' },
+          { id: 'Q3', label: '지루성 피부염이나 임산부도 써도 돼?' }
+        ]
+      };
+    }
+    if (/^\/analysis|^\/compare|^\/routine/.test(path)) {
+      var compCount = 2;
+      try {
+        var compItems = JSON.parse(localStorage.getItem('beauty_archive_compare') || '[]');
+        if (Array.isArray(compItems) && compItems.length > 0) compCount = compItems.length;
+      } catch (e) {}
+      return {
+        dotColor: '#A98BFF',
+        text: '분석 · 선택 제품 ' + compCount + '개 비교 중',
+        chips: [
+          { id: 'Q2', label: '이거, 내가 쓰는 앰플이랑 겹쳐?' },
+          { id: 'Q1', label: '내 제품 중에 나이아신아마이드 든 거 있어?' },
+          { id: 'Q3', label: '지루성 피부염이나 임산부도 써도 돼?' }
+        ]
+      };
+    }
+    if (/^\/products|^\/search/.test(path)) {
+      return {
+        dotColor: '#FFB9CE',
+        text: '탐색 · 전체 1,689개 DB 기준',
+        chips: [
+          { id: 'Q1', label: '내 제품 중에 나이아신아마이드 든 거 있어?' },
+          { id: 'Q2', label: '이거, 내가 쓰는 앰플이랑 겹쳐?' },
+          { id: 'Q3', label: '지루성 피부염이나 임산부도 써도 돼?' }
+        ]
+      };
+    }
+    return {
+      dotColor: '#FFB9CE',
+      text: '홈 · 전체 1,689개 DB 기준',
+      chips: [
+        { id: 'Q1', label: '내 제품 중에 나이아신아마이드 든 거 있어?' },
+        { id: 'Q2', label: '이거, 내가 쓰는 앰플이랑 겹쳐?' },
+        { id: 'Q3', label: '지루성 피부염이나 임산부도 써도 돼?' }
+      ]
+    };
+  }
+
+  function updateContextChip() {
+    var info = getContextInfo();
+    var chipEl = messagesEl.querySelector('.eve-context-chip, .day-chip');
+    if (!chipEl) {
+      chipEl = document.createElement('div');
+      chipEl.className = 'eve-context-chip';
+      messagesEl.insertBefore(chipEl, messagesEl.firstChild);
+    }
+    chipEl.className = 'eve-context-chip';
+    chipEl.innerHTML = '<span class="eve-context-chip__dot" style="background:' + info.dotColor + '"></span>' +
+      '<span class="eve-context-chip__text">' + esc(info.text) + '</span>';
+    return info;
+  }
+
   function boot() {
     runId++; busy = false; inputEl.disabled = false; $('eveBtnSend').disabled = false;
     messagesEl.innerHTML = ''; inputEl.value = '';
     setChatOrb('pink');
     quickMenu.hidden = true; btnPlus.setAttribute('aria-expanded', 'false');
-    renderFollowUpChips(DEFAULT_CHIPS);
+    var info = updateContextChip();
+    renderFollowUpChips(info.chips || DEFAULT_CHIPS);
     $('eveBtnSuggest').setAttribute('aria-pressed', 'true');
     convId = 'c_' + Date.now().toString(36);
-    var day = document.createElement('div'); day.className = 'day-chip'; day.textContent = TEXT.day; messagesEl.appendChild(day);
     addNode(fromHTML(eveBubble(TEXT.hello)));
     loadMock().catch(function () {});
   }
@@ -912,7 +1026,15 @@
     root.dataset.open = on ? 'true' : 'false'; chat.hidden = !on; floatBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
     if (on) {
       hideTooltip(true);
-      if (!booted) { boot(); booted = true; }
+      if (!booted) {
+        boot();
+        booted = true;
+      } else {
+        var info = updateContextChip();
+        if (!busy && chipsEl && !chipsEl.hidden) {
+          renderFollowUpChips(info.chips || DEFAULT_CHIPS);
+        }
+      }
       scrollToBottom();
     } else if (!busy) {
       setChatOrb('pink');   /* 닫으면 대기(핑크)로. 다시 열어도 핑크에서 시작 */
@@ -982,8 +1104,27 @@
     document.body.removeChild(ta);
   }
 
-  // 답변 복사 버튼 클릭 이벤트 (이벤트 위임)
+  // 답변 피드백 버튼 및 복사 버튼 클릭 이벤트 (이벤트 위임)
   messagesEl.addEventListener('click', function (e) {
+    var fbBtn = e.target.closest('.eve-feedback-btn');
+    if (fbBtn) {
+      var group = fbBtn.closest('.eve-feedback-group');
+      if (group) {
+        var allBtns = group.querySelectorAll('.eve-feedback-btn');
+        var isUp = fbBtn.dataset.feedback === 'up';
+        var wasActive = fbBtn.classList.contains('is-active');
+        allBtns.forEach(function (b) { b.classList.remove('is-active'); });
+        var labelEl = group.querySelector('.eve-feedback-label');
+        if (!wasActive) {
+          fbBtn.classList.add('is-active');
+          if (labelEl) labelEl.textContent = isUp ? '감사해요 ✓' : '도움됨';
+        } else {
+          if (labelEl) labelEl.textContent = '도움됨';
+        }
+      }
+      return;
+    }
+
     var btn = e.target.closest('.eve-copy-btn');
     if (!btn) return;
     var textToCopy = btn.dataset.copyText || '';
