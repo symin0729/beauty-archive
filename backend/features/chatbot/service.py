@@ -400,21 +400,26 @@ def live_render(item: dict, message: str, db, user_id) -> tuple[dict, str, str |
 
 def answer(message: str, conversation_id: str | None, db: Session | None = None, user_id: int | None = None,
            product_id: int | None = None, compare_product_id: int | None = None,
-           target_product_id: int | None = None) -> dict:
+           target_product_id: int | None = None, reply_to: dict | None = None) -> dict:
     started = time.perf_counter()
     mode = chatbot_mode()
+    effective_message = message
+    if reply_to and isinstance(reply_to, dict) and reply_to.get("text_preview"):
+        preview = reply_to["text_preview"][:50].replace("\n", " ")
+        effective_message = f"[참고: '{preview}'] {message}"
+
     if mode not in ("template", "live") or db is None:
-        return _pack(_mock_item(message), "mock", conversation_id, started)
-    item = keyword_item(message, db, user_id, product_id, compare_product_id, target_product_id)
+        return _pack(_mock_item(effective_message), "mock", conversation_id, started)
+    item = keyword_item(effective_message, db, user_id, product_id, compare_product_id, target_product_id)
     use_gemini = mode == "live" and gemini_client.api_key() is not None and usage.allow_question(db, user_id)
     model = None
     if item is None and use_gemini:
-        item, model = router_item(message, db, user_id, product_id)
+        item, model = router_item(effective_message, db, user_id, product_id)
     if item is None:  # 키워드도 Gemini도 못 잡음 → 시연 고정 답 또는 추천 질문 안내
-        return _pack(_mock_item(message), "mock", conversation_id, started)
+        return _pack(_mock_item(effective_message), "mock", conversation_id, started)
     out_mode = "template"
     if use_gemini:
-        item, out_mode, render_model = live_render(item, message, db, user_id)
+        item, out_mode, render_model = live_render(item, effective_message, db, user_id)
         model = render_model or model
     packed = _pack(item, out_mode, conversation_id, started)
     packed["model"] = model

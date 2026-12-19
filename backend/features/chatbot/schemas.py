@@ -8,6 +8,11 @@ class ChatClient(BaseModel):
     app_version: str | None = None
 
 
+class ReplyToContext(BaseModel):
+    role: str | None = None
+    text_preview: str | None = None
+
+
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=500)
     product_id: int | None = None
@@ -18,6 +23,7 @@ class ChatRequest(BaseModel):
     skin_type: str | None = None
     conversation_id: str | None = None
     client: ChatClient | None = None
+    reply_to: ReplyToContext | None = None
 
 
 class ChatResponse(BaseModel):
