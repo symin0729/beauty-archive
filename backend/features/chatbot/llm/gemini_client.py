@@ -35,6 +35,9 @@ class GeminiReply:
     model: str
     token_in: int | None = None
     token_out: int | None = None
+    token_thoughts: int | None = None
+    token_cached: int | None = None
+    token_total: int | None = None
 
 
 def api_key() -> str | None:
@@ -52,7 +55,8 @@ def prompt(name: str) -> str:
 
 
 def _call(system: str, user: str, *, json_output: bool, max_tokens: int, model: str | None = None,
-          client: httpx.Client | None = None, deadline: float | None = None) -> GeminiReply:
+          client: httpx.Client | None = None, deadline: float | None = None,
+          thinking_level: str | None = None) -> GeminiReply:
     key = api_key()
     if not key:
         raise GeminiError("no_api_key")
@@ -60,11 +64,26 @@ def _call(system: str, user: str, *, json_output: bool, max_tokens: int, model: 
         raise GeminiError("timeout")
     model = model or model_name()
     # 두 후보 모델이 지원하는 낮은 추론 수준을 명시해요(공식 모델 문서 기준).
-    thinking_level = {"gemini-3.5-flash-lite": "MINIMAL", "gemini-3.8-flash": "LOW"}.get(model)
+    supported = {"gemini-3.5-flash-lite": {"MINIMAL", "LOW", "MEDIUM", "HIGH"},
+                 "gemini-3.8-flash": {"LOW", "MEDIUM", "HIGH"}}
+    if thinking_level is None:
+        thinking_level = (os.getenv("GEMINI_THINKING_LEVEL") or "").strip() or None
+    if thinking_level is not None:
+        thinking_level = thinking_level.strip().upper()
+        if thinking_level not in supported.get(model, set()):
+            raise GeminiError("unsupported_thinking_level")
+    else:
+        thinking_level = {"gemini-3.5-flash-lite": "MINIMAL", "gemini-3.8-flash": "LOW"}.get(model)
+    try:
+        temperature = float((os.getenv("GEMINI_TEMPERATURE") or "").strip() or "0.1")
+    except ValueError as e:
+        raise GeminiError("invalid_temperature") from e
+    if not 0 <= temperature <= 2:
+        raise GeminiError("invalid_temperature")
     body = {
         "systemInstruction": {"parts": [{"text": system}]},
         "contents": [{"role": "user", "parts": [{"text": user}]}],
-        "generationConfig": {"temperature": 0.1, "topP": 0.8, "maxOutputTokens": max_tokens,
+        "generationConfig": {"temperature": temperature, "topP": 0.8, "maxOutputTokens": max_tokens,
                              **({"responseMimeType": "application/json"} if json_output else {}),
                              **({"thinkingConfig": {"thinkingLevel": thinking_level}} if thinking_level else {})},
         # 렌더링·라우팅 모두 외부 도구(검색 그라운딩·코드 실행) 없이 (공통규칙 1.2)
@@ -98,7 +117,9 @@ def _call(system: str, user: str, *, json_output: bool, max_tokens: int, model: 
         raise GeminiError("empty_reply")
     usage = data.get("usageMetadata") or {}
     return GeminiReply(text=text, model=data.get("modelVersion") or model,
-                       token_in=usage.get("promptTokenCount"), token_out=usage.get("candidatesTokenCount"))
+                       token_in=usage.get("promptTokenCount"), token_out=usage.get("candidatesTokenCount"),
+                       token_thoughts=usage.get("thoughtsTokenCount"), token_cached=usage.get("cachedContentTokenCount"),
+                       token_total=usage.get("totalTokenCount"))
 
 
 def _facts_block(facts: dict) -> str:
