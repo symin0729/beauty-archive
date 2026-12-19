@@ -4,8 +4,8 @@
 
 {% set show_header = true %}
 {% set show_bottom_tab = true %}
-{% set active_tab = 'home' %}
-{% set back_url = '/home' %}
+{% set active_tab = 'explore' %}
+{% set back_url = back_url|default('/explore', true) %}
 
 {% block title %}성분 아카이브 — Beauty Archive{% endblock %}
 {% block page_title %}성분 아카이브{% endblock %}

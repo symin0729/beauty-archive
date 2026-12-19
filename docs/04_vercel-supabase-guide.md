@@ -2,7 +2,7 @@
 
 > 관리: M · 작성·수정: 2026-12-18 · 대상: 배포를 처음 해 보는 J와 M
 > 역할: **J는 Supabase Free DB를 만들고, M은 본인 Vercel 앱과 J의 DB를 연결해요.**
-> 상태: 백엔드 준비 코드를 추가했어요. 실제 Supabase 접속·테이블 생성·적재·배포는 아직 하지 않았어요. Python 3.12 패키지 설치와 실제 PostgreSQL 통합 검증은 아래 상태표를 확인해요.
+> 상태: Supabase Free DB 연동 및 Vercel 배포가 완료되었어요. Python 3.12 패키지 및 PostgreSQL 환경에서 동작해요.
 > 기존 Cloud SQL 안내서를 Supabase 방식으로 교체했어요. GCP 가입·결제 계정·서비스 계정 키는 이번 구성에 필요하지 않아요.
 
 ## 1. 누가 무엇을 하는지 먼저 확인해요

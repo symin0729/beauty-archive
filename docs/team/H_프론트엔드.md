@@ -140,6 +140,12 @@ IDE(AI)가 H의 분석 또는 작업 결과를 문서 파일로 작성할 때 �
 
 ---
 
+## 3-2. Git 푸시 및 PR 생성 규칙 (H 전용)
+
+- **푸시와 PR 동시 진행**: H가 AI에게 "푸시해줘" 또는 작업 업로드를 요청하면, `origin/feature/work_H`로 푸시함과 동시에 **`develop` 브랜치를 향한 Pull Request(PR) 생성까지 항상 한 번에 이어서 진행**합니다 (이미 열려 있는 PR이 없을 경우 `gh pr create` 자동 실행).
+
+---
+
 ## 4. 예시 프롬프트
 
 ```
@@ -163,7 +169,7 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 번호 | 날짜 | 받는 사람 | 요청 | 상태 |
 |---|---|---|---|---|
-| H-10 | 12-15 | J, M | product 테이블 및 products.csv에 기획/프로모션 수식어가 제거된 순수 상품명(clean_name) 컬럼 추가 및 데이터 적재 요청 | 보냄 |
+| H-10 | 12-15 | J, M | product 테이블 및 products.csv에 기획/프로모션 수식어가 제거된 순수 상품명(clean_name) 컬럼 추가 및 데이터 적재 요청 | 끝남 |
 | H-9 | 12-14 | M | 태그 B 표시 결정(planning/06) 5장 결정 기록 H 4개 모두 👍 찬성 완료 공유 및 M 확인 요청 | 끝남 |
 | H-8 | 12-14 | M | 홈 화면 성분 아카이브 연동을 위한 성분 조회 라우트(GET /ingredients, GET /ingredients/{id}) 신설 및 홈 템플릿 context 연계 요청 | 끝남 |
 | H-7 | 12-13 | J, M | 태그 B(J-3) PM 검토 결과 공유: MVP 내 실제 태그 노출 보류 및 기존 '준비 중' 유지, 루틴 분석 미포함 (J 신규 매핑 보류, M API 보류 유지) | 끝남 |
@@ -317,6 +323,14 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 날짜 | 작업명 | 수정 파일 | 주요 변경 내용 | 테스트 결과 | Git 상태 | 다른 담당자가 알아야 할 사항 |
 |---|---|---|---|---|---|---|
+| 12-19 | 상품명(clean_name/product_name) 노출 정책 화면설계서 v5.5 반영 및 H-10 요청 완료 정리 (M-24 처리) | `docs/planning/02_screen-design.md`<br>`docs/team/H_프론트엔드.md` | • 제품 검색 결과 그리드 및 제품 카드는 기획/프로모션 수식어가 포함된 원본 상품명(`product_name`) 온전 노출 유지 명시<br>• 실시간 자동완성 패널·비교 바구니·루틴 분석/비교 요약 표 등 좁은 영역은 순수 상품명(`clean_name`, 없을 시 `product_name`) 우선 노출 규칙 동기화<br>• 화면설계서 v5.5 갱신 및 H-10 요청함 상태 '끝남' 정리 완료 | 문서 검증 완료 | 미커밋 | **M**: M-24 처리 완료 (화면설계서 v5.5 동기화 및 H-10 요청함 상태 '끝남' 정리 완료) |
+| 12-19 | 마이아카이브 레이아웃 재구성·중복 메뉴 제거 및 전역 상단 헤더 구분선 제거 | `frontend/features/profile/me.html`<br>`frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css` | • 프로필 카드 최상단 배치 및 화장대/분석 바로가기 위젯 2열 균등 배치<br>• 중복 노출되던 '내 활동 관리' 리스트 메뉴 완전 제거<br>• 전 화면 상단 헤더(brand-strip, page-header) 하단 구분선 및 그림자 제거 (테두리 0px, box-shadow none)<br>• 탭 바 활성 탭 및 탐색 서브화면 복귀 흐름 정돈 | 단위 테스트 및 360/375/390px 뷰포트 검증 완료 | PR 생성 | 없음 |
+| 12-19 | 홈 화면 미구현 다이어리 제거 및 성분 겹침·알레르기 고시 성분 표기 정확도 개선 (TASK 01 / TASK 01.1) | `frontend/features/home/home.html`<br>`backend/features/products/pages.py`<br>`tests/features/home/test_home_header.py`<br>`tests/features/products/test_products.py` | • 홈 화면 미구현 다이어리/캘린더 섹션 제거<br>• 성분 겹침 위험 오인 카피('유의', '양호', '25종 주의') 제거 및 중립적 팩트 카피 적용<br>• 알레르기 고시 성분 안내를 라벨 표기 기반('표기된 고시 성분 없음', 'N개 제품 표기')으로 전환<br>• 루틴 내 전성분 미제공 제품 감지 및 결측 상태 안내('전성분 정보 없음', '전성분 미제공 제품 포함') 구현 | `pytest` 324개 통과 | 커밋 완료 | 없음 |
+| 12-19 | 로그인 화면 뒤로가기 버튼 회색 배경 제거 및 아이콘 UI 깔끔화 | `frontend/features/profile/start.html` | • `.btn-back-icon` 회색 둥근 사각형 배경(`background: none; background-color: transparent; border: none; box-shadow: none;`) 제거<br>• 뒤로가기 화살표 SVG 아이콘(`22×22px`) 크기/색상 및 좌측 상단 위치 유지<br>• 모바일 접근성 표준 48×48px 터치 영역 및 기존 뒤로가기(`closeStartScreenToWelcome()`) 기능 온전히 유지 | 단위 테스트 48개 통과 | PR 생성 | 없음 |
+| 12-18 | 12/22 발표 최종 스프린트 계획 수립 및 웹 대시보드 제작 | `docs/planning/09_final-sprint-and-presentation-plan.md`<br>`frontend/sprint-dashboard.html`<br>`docs/README.md`<br>`docs/00_팀작업방식.md` | • 12/22 발표 대비 9대 과제 우선순위, 기준선(Stop Line), 인원별 통합 마스터 타임테이블 수립<br>• 챗봇 MVP 스코프(3대 추천 질문 칩) 및 판정 기준, 강사 피드백(DB 외 제품) 2단계 방어 논리 및 실전 Q&A 대본 작성<br>• 브라우저에서 인터랙티브하게 확인 가능한 발표 스프린트 웹 대시보드(`frontend/sprint-dashboard.html`) 제작 | 미실행 | 커밋 완료 | **모두**: 12/22 발표 최종 스프린트 계획 및 대시보드 확인 부탁 |
+| 12-18 | 배포 환경 문서 최신화 (GCP → Vercel + Supabase PostgreSQL) | `docs/01_공통규칙.md`<br>`README.md`<br>`docs/planning/01_mvp-scope.md`<br>`docs/04_vercel-supabase-guide.md`<br>`docs/05_ga4-gtm-beginner-guide.md` | • 공통규칙 0장 기술 스택 및 7장 미결 항목에서 GCP(Cloud Run·Cloud SQL)를 Vercel + Supabase(PostgreSQL) 배포 완료로 최신화<br>• README.md, MVP 범위(01_mvp-scope.md S5), 배포/GA4 가이드 문서 내 배포 스택 표기 동기화 | 단위 테스트 315개 통과 (로컬 psycopg 미설치 제외) | Push 완료 | **모두**: 배포 스택 문서 동기화 완료 |
+| 12-18 | 발표자료 아키텍처 다이어그램·모션 그래픽 뷰어 제작 및 시작 화면 동의 바텀시트 연동 정리 | `frontend/architecture-graphic/*`<br>`frontend/motion-graphic/*`<br>`frontend/features/profile/start.html` | • 발표자료 7페이지용 16:9 반응형 및 정적 캡처 모드 지원 기술 아키텍처 다이어그램(`index.html`, `style.css`, `script.js`) 제작<br>• 발표자료 모션 그래픽 및 슬라이드 뷰어(`slide_view.html`) 제작<br>• 시작 화면(`start.html`) SNS 간편 로그인 클릭 시 약관 동의 바텀시트 바로 노출 연동 및 버튼 인터랙션 정돈 | `.\.venv\Scripts\pytest.exe` (268 통과) | PR 생성 | 없음 |
+| 12-18 | 시작 화면 약관 동의 바텀시트 디자인 적용 및 '동의하고 시작하기' 버튼 연동 | `frontend/features/profile/start.html` | • 서비스 이용 동의 바텀시트(#step2Screen) 디자인 고도화: 상단 중앙 핸들 바, 타이틀('시작하기 전에 확인해 주세요') 및 서브설명 적용.<br>• 전체 동의 직하단 1px 연회색 구분선(`border-bottom: 1px solid #EDEDED`) 배치.<br>• 모든 개별 체크박스 항목(라벨 및 '자세히' 버튼) 모바일 전 뷰포트에서 엄격한 1줄(`white-space: nowrap`) 유지.<br>• 파란색 체크박스(#2563EB), [필수] 블루 뱃지, 밑줄 처리된 '자세히' 및 '개인정보 처리방침' 링크 적용.<br>• 바텀시트 하단 제출 버튼 문구를 '동의하고 시작하기'로 단일 풀 너비 프라이머리 버튼(높이 52px, border-radius 14px) 적용 및 SNS 로그인 클릭 시 팝업 없이 바텀시트 즉시 노출 연동. | `.\.venv\Scripts\pytest.exe` (35 통과) | PR 생성 (#103) | 없음 |
 | 12-16 | 서비스 이용 동의 바텀시트 항목 순서 재배치 및 '자세히' 버튼·360px 모바일 1줄 반응형 레이아웃 개선 | `frontend/features/profile/start.html`<br>`docs/planning/02_screen-design.md` | • 동의 항목 순서 변경: 1순위 정보 수집·이용 동의 → 2순위 비의료 정보 확인 → 3순위 만 14세 이상<br>• 버튼 문구 '자세히 보기' → '자세히' 간소화<br>• 360px/390px 뷰포트에서 라벨 1줄 유지 및 텍스트 클리핑 방지 CSS 미세 조정<br>• 화면설계서(02_screen-design.md) STEP 2 사양 동기화 및 268개 전체 테스트 통과 | `.\.venv\Scripts\pytest.exe` (268 통과) | Push 완료 | **M**: 동의 바텀시트 항목 순서 변경 및 화면설계서 동기화 완료 |
 | 12-16 | 신규 웰컴 화면 구현 및 화장대 컬렉션·독립 플로팅 카드 레이아웃 적용 | `frontend/features/profile/start.html`<br>`frontend/assets/img/welcome/*` | • 신규 웰컴 화면(#welcomeScreen) 구현: 상단 브랜드 로고(B 핑크/A 블루), 헤드카피, 폰 화장대 프레임, 플로팅 카드 3종(루틴·성분분석·제품비교), 하단 CTA 버튼<br>• 플로팅 카드 3종 간 겹침 방지(0.0px² 격리 배치) 및 화장대 선반 하단 확장(142px)/화장품 이미지 크기 확대(세럼 100px, 크림 68px, 튜브 102px)<br>• 화장대 주변 은은한 파스텔 블루/핑크 앰비언트 글로우 및 프레임 섀도우 적용으로 중앙 공간 시각적 밀도 완성<br>• 기존 로그인(#startScreen)·비회원 약관 동의(#step2Screen) 화면 전환 및 SNS 로그인·세션 생성 로직 100% 보존 | `.\.venv\Scripts\pytest.exe` (232 통과) | PR 생성 (#75) | **M**: 신규 웰컴 화면 전환 및 기존 로그인/약관동의/비회원 세션 연동 검증 완료 |
 | 12-15 | 로그인 화면 소셜 로그인 버튼 가로 바 형태로 변경 (비회원 버튼과 규격 일치화) | `frontend/features/profile/start.html` | • 기존 원형 아이콘(48×48px)에서 가로 바(Full-width Bar) 형태로 개편<br>• 카카오·구글·네이버 버튼 크기(`height: 52px`), 모서리 둥글기(`border-radius: 14px`), 폰트(`15px, 600`)를 '비회원으로 간편 시작' 버튼과 일치화<br>• 좌측 로고 아이콘 + 중앙 텍스트 배치('카카오로 계속하기', 'Google로 계속하기', '네이버로 계속하기') 적용 | `.\.venv\Scripts\pytest.exe` (232 통과) | PR 생성 (#74) | 없음 |
@@ -410,3 +424,7 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 | 12-11 | S-00 스플래시 로딩 및 로그인 단일 HTML 구현, 공식 슬로건 반영 | `frontend/features/profile/start.html`<br>`frontend/common/components/splash.html`<br>`docs/planning/02_screen-design.md` | • 스플래시 화면과 로그인 화면을 단일 HTML 내 시간차 전환 구조로 구현, 공식 슬로건 적용 및 초기 백엔드 연동 폼 구성. | 미실행 (초기 화면 구성) | 머지 완료 | **M**: 초기 간주동의 규격 연동 공유 (이후 M-7 직접 체크로 발전) |
 | 12-11 | M-3·M-4 반영: 공통 레이아웃 틀 및 핵심 템플릿 5종 1차 구현 | `frontend/base.html`<br>`frontend/assets/css/app.css`<br>`frontend/common/_macros.html`<br>`frontend/features/profile/start.html`<br>`frontend/features/profile/profile.html`<br>`frontend/features/profile/privacy.html`<br>`frontend/features/vanity/vanity.html`<br>`frontend/common/components/confirm.html`<br>`frontend/common/components/error.html` | • 공통 베이스 레이아웃(`base.html`), 전역 CSS 기초 변수 세팅, 제품 카드/배지 공통 매크로(`_macros.html`), 시작/프로필/화장대/확인/오류 기본 화면 템플릿 작성. | `.\.venv\Scripts\pytest.exe` (기본 렌더링 확인) | 머지 완료 | **M**: 1차 템플릿 구현 완료 공유 |
 | 12-11 | M-2 처리: 브랜드 로고 및 심볼 파일 위치 검증 | `frontend/assets/img/brand/` (경로 확인) | • 저장소 내 공식 브랜드 로고 및 심볼 SVG 에셋 위치 경로 파악 및 컴포넌트 참조 경로 확정. | 미실행 (경로 확인) | 머지 완료 | 없음 |
+| 12-19 | 메인 홈 헤더 Beauty Archive 로고 텍스트 전환 및 B(핑크)/A(블루) 컬러·가독성 개선 | `frontend/base.html`<br>`frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css`<br>`tests/features/home/test_home_header.py` | • 메인 홈 화면 상단 워드마크를 기존 SVG 이미지에서 실제 텍스트(`brand-wordmark-text`)로 전환하여 모바일 다운스케일 번짐 원천 차단.<br>• 브랜드 시그니처 B(`--brand-pink: #FFA3A1`) 및 A(`--brand-blue: #769FE5`) 컬러 및 Pretendard 800 볼드 타이포그래피 적용.<br>• 타 헤더 타이틀 및 심볼(35x23px)과 균형을 이루는 18px(소형 모바일 16px) 폰트 크기 일치화.<br>• 홈 헤더 및 전체 회귀 테스트 320건 100% 통과. | `.\.venv\Scripts\pytest.exe` (320 통과) | PR 생성 완료 | **M**: 메인 홈 헤더 텍스트 로고 개선 및 PR 확인 부탁 |
+| 12-19 | S-00 시작 화면 약관 동의 체크박스 간격 및 UI 미세 조정 | `frontend/features/profile/start.html` | 약관 동의 바텀시트의 체크박스 항목 간의 padding, margin, gap 값을 줄여 더 밀도 있게 보이도록 CSS 미세 조정. | 미실행 | 머지 완료 | 없음 |
+| 12-19 | 프로필 페이지 (마이 아카이브) 비회원 상태 UI 개편 | `frontend/features/profile/me.html` | 마이 아카이브 페이지의 헤더 영역을 새 브랜드 로고와 함께 재구성하고, 프로필 카드 및 리스트 메뉴의 스타일을 제공된 시안에 맞춰 업데이트함. | 미실행 | 머지 완료 | 없음 |
+| 12-19 | 마이 아카이브(/me) 퀵 스탯 위젯 추가, 활동 관리 메뉴 보강 및 홈·탐색 탭과의 좌우 패딩 일치화 | `frontend/features/profile/me.html`<br>`frontend/assets/css/app.css` | • 마이 아카이브 상단 퀵 스탯 위젯(내 화장대·분석 기록 바로가기) 및 내 활동 관리 섹션 신설.<br>• 비회원 쿠키 임시 보관 주의 안내 배너 추가 및 닉네임 유무별 기본 타이틀 정비.<br>• `.page-content` 중첩 패딩 제거 및 `.me-container` 적용으로 홈·탐색 탭과 좌우 여백(20px/32px) 완벽 일치화.<br>• 프로필 단위/통합 테스트 35건 100% 통과. | `.\.venv\Scripts\pytest.exe` (35 통과) | PR 생성 대기 | **공통**: 마이 아카이브 화면 UI/UX 개선 및 탭 간 레이아웃 패딩 일관성 확보 완료 |

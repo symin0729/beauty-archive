@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Beauty Archive 12/22 발표 최종 스프린트 대시보드</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; }
+    .tab-active { border-bottom: 2px solid #ec4899; color: #db2777; font-weight: 700; }
+    .badge-p0 { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+    .badge-p1 { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+    .badge-p2 { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+    .stop-line { background: #fff1f2; border-left: 4px solid #f43f5e; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 p-4 md:p-6 min-h-screen">
+
+  <div class="max-w-6xl mx-auto space-y-6">
+
+    <!-- Header Banner -->
+    <header class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-pink-100 text-pink-700">D-4 Final Sprint</span>
+          <span class="text-xs text-slate-500 font-medium">발표일: 2026. 12. 22 (화)</span>
+        </div>
+        <h1 class="text-2xl font-black text-slate-900 tracking-tight">✨ 뷰티 아카이브 발표 마일스톤 대시보드</h1>
+        <p class="text-sm text-slate-600 mt-1">심사위원 배점 극대화 · 점진적 Stop Line(기준선) · 인원별 통합 타임라인</p>
+      </div>
+
+      <!-- Quick Stats -->
+      <div class="flex items-center gap-3">
+        <div class="bg-pink-50 border border-pink-100 rounded-xl px-4 py-2 text-center">
+          <div class="text-xs text-pink-600 font-medium">준형 (발표·PM)</div>
+          <div class="text-sm font-bold text-slate-800">대본 / PPT / UT</div>
+        </div>
+        <div class="bg-indigo-50 border border-indigo-100 rounded-xl px-4 py-2 text-center">
+          <div class="text-xs text-indigo-600 font-medium">지현 (프론트)</div>
+          <div class="text-sm font-bold text-slate-800">UI/UX 개선 / QA</div>
+        </div>
+        <div class="bg-emerald-50 border border-emerald-100 rounded-xl px-4 py-2 text-center">
+          <div class="text-xs text-emerald-600 font-medium">서영 (백엔드)</div>
+          <div class="text-sm font-bold text-slate-800">성능 1.5s / 챗봇</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex border-b border-slate-200 bg-white rounded-xl px-4 shadow-sm gap-2 md:gap-6 overflow-x-auto text-sm">
+      <button onclick="switchTab('timeline')" id="tab-timeline" class="py-3.5 px-3 tab-active transition-colors">📅 통합 타임테이블</button>
+      <button onclick="switchTab('priority')" id="tab-priority" class="py-3.5 px-3 text-slate-500 hover:text-slate-800 transition-colors">🎯 우선순위 & Stop Line</button>
+      <button onclick="switchTab('chatbot')" id="tab-chatbot" class="py-3.5 px-3 text-slate-500 hover:text-slate-800 transition-colors">🤖 챗봇 MVP 스코프</button>
+      <button onclick="switchTab('defense')" id="tab-defense" class="py-3.5 px-3 text-slate-500 hover:text-slate-800 transition-colors">🛡️ 강사 피드백 방어 (DB외 제품)</button>
+    </nav>
+
+    <!-- TAB 1: INTEGRATED MASTER TIMELINE -->
+    <section id="content-timeline" class="space-y-6">
+      <!-- Filter Bar -->
+      <div class="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-200">
+        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">담당자 필터</div>
+        <div class="flex gap-1.5 text-xs font-medium">
+          <button onclick="filterMember('all')" class="filter-btn px-3 py-1 rounded-lg bg-slate-800 text-white" data-target="all">전체 보기</button>
+          <button onclick="filterMember('jh')" class="filter-btn px-3 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200" data-target="jh">준형</button>
+          <button onclick="filterMember('ji')" class="filter-btn px-3 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200" data-target="ji">지현</button>
+          <button onclick="filterMember('sy')" class="filter-btn px-3 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200" data-target="sy">서영</button>
+        </div>
+      </div>
+
+      <!-- DAY CARDS -->
+      <div class="space-y-4">
+
+        <!-- 12/18 (금) D-4 -->
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-slate-400"></span>
+              <h3 class="font-bold text-slate-900">12/18 (금) D-4: 배포 및 기반 세팅</h3>
+            </div>
+            <span class="text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded-md">기반 착수</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+            <div class="card-jh p-3.5 rounded-lg bg-pink-50/60 border border-pink-100">
+              <div class="text-xs font-bold text-pink-700 mb-1">준형 (토 10~23 / 일 17~ / 월 전일)</div>
+              <p class="text-xs text-slate-700 leading-relaxed">• PPT 템플릿 세팅 및 심사기준표 매핑<br>• 강사 피드백 답변 논리 초안 작성</p>
+            </div>
+            <div class="card-ji p-3.5 rounded-lg bg-indigo-50/60 border border-indigo-100">
+              <div class="text-xs font-bold text-indigo-700 mb-1">지현 (토 15~ / 일 15~ / 월 조율)</div>
+              <p class="text-xs text-slate-700 leading-relaxed">• 현 버전 Vercel 배포 완료<br>• 주말 1차 UT 대상자(3~5명) 섭외 및 링크 전달</p>
+            </div>
+            <div class="card-sy p-3.5 rounded-lg bg-emerald-50/60 border border-emerald-100">
+              <div class="text-xs font-bold text-emerald-700 mb-1">서영 (토 10~23 / 일 불가 / 월 가용)</div>
+              <p class="text-xs text-slate-700 leading-relaxed">• 로딩 속도 15s→1.5s 최적화 데이터/수치 메모 정리</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 12/19 (토) D-3 -->
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-pink-500"></span>
+              <h3 class="font-bold text-slate-900">12/19 (토) D-3: 1차 집중 스프린트 & 챗봇 판정</h3>
+            </div>
+            <span class="text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-1 rounded-md border border-rose-200">🚨 22:00 Stop Line 판정</span>
+          </div>
+
+          <!-- Timeline Blocks -->
+          <div class="space-y-3">
+            <!-- 10:00 - 15:00 -->
+            <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 flex flex-col md:flex-row gap-3">
+              <div class="w-28 text-xs font-bold text-slate-500 shrink-0">10:00 ~ 15:00<br><span class="text-slate-400 font-normal">오전 집중 작업</span></div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-2 w-full text-xs">
+                <div class="card-jh p-2 rounded bg-pink-50 text-slate-700"><b>준형:</b> PPT 전반부 초안 작성 (문제정의~차별점) + 챗봇 시나리오 질문 3개 확정</div>
+                <div class="card-ji p-2 rounded bg-slate-100 text-slate-400"><b>지현:</b> (가용 시간 외 / 개인 일정)</div>
+                <div class="card-sy p-2 rounded bg-emerald-50 text-slate-700"><b>서영:</b> 로딩 속도 15s→1.5s 기술 슬라이드 제작 + 챗봇 API 연동 테스트</div>
+              </div>
+            </div>
+
+            <!-- 15:00 - 16:00 -->
+            <div class="p-3 bg-indigo-50/40 rounded-lg border border-indigo-100 flex flex-col md:flex-row gap-3">
+              <div class="w-28 text-xs font-bold text-indigo-700 shrink-0">15:00 ~ 16:00<br><span class="text-indigo-500 font-normal">전원 합류 싱크</span></div>
+              <div class="w-full text-xs text-slate-700 flex items-center">
+                <b>팀 공통 싱크 미팅:</b> 지현 1차 UT 피드백 결과 공유 → 즉시 고칠 2~3가지 선정 & 시연용 핵심 제품(5~10개) 확정
+              </div>
+            </div>
+
+            <!-- 16:00 - 22:00 -->
+            <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 flex flex-col md:flex-row gap-3">
+              <div class="w-28 text-xs font-bold text-slate-500 shrink-0">16:00 ~ 22:00<br><span class="text-slate-400 font-normal">UI개선 & 연동</span></div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-2 w-full text-xs">
+                <div class="card-jh p-2 rounded bg-pink-50 text-slate-700"><b>준형:</b> 발표 대본 작성 + PPT에 '지현 1차 UT 개선 전/후' 슬라이드 삽입</div>
+                <div class="card-ji p-2 rounded bg-indigo-50 text-slate-700"><b>지현:</b> 필수 UI 수정 + 제품 5~10개 이미지 정제(올리브영 모델 컷 제외) + 캐릭터 챗봇 모달 UI 탑재</div>
+                <div class="card-sy p-2 rounded bg-emerald-50 text-slate-700"><b>서영:</b> 챗봇 API 안정화 및 프론트엔드 연동 디버깅 지원</div>
+              </div>
+            </div>
+
+            <!-- 22:00 Stop Line #1 -->
+            <div class="stop-line p-3 rounded-lg text-xs">
+              <div class="font-bold text-rose-800 flex items-center gap-1.5 mb-1">
+                <span>🚨 22:00 Stop Line #1 [챗봇 판정 회의]</span>
+              </div>
+              <p class="text-slate-700 leading-relaxed">
+                • <b>2~3초 내 정상 작동:</b> 라이브 시연 플로우 포함 확정<br>
+                • <b>지연/CORS/오류 발생:</b> 즉시 실시간 연동 중단 → <b>사전문답 Mock JSON(프론트 고정)</b>으로 전환하여 시연 무결점 보장
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 12/20 (일) D-2 -->
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+              <h3 class="font-bold text-slate-900">12/20 (일) D-2: 2차 스프린트 & 준형 2차 UT (서영 휴식)</h3>
+            </div>
+            <span class="text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded-md">서영 오프라인</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+            <div class="card-jh p-3.5 rounded-lg bg-pink-50/60 border border-pink-100">
+              <div class="text-xs font-bold text-pink-700 mb-1">준형 (17:00 ~ 23:00)</div>
+              <p class="text-xs text-slate-700 leading-relaxed">• 신규 배포본으로 2차 UT 진행 (3~5명)<br>• 발표 대본 2차 고도화 & PPT 후반부 채우기<br>• 22:00 월요일 긴급 수정 1~2건만 선별</p>
+            </div>
+            <div class="card-ji p-3.5 rounded-lg bg-indigo-50/60 border border-indigo-100">
+              <div class="text-xs font-bold text-indigo-700 mb-1">지현 (15:00 ~ 23:00)</div>
+              <p class="text-xs text-slate-700 leading-relaxed">• 프론트엔드 잔여 UI/UX 개선 마무리<br>• 일요일 2차 배포본 빌드 완료<br>• 시연 동선(홈→검색→상세→비교) 예외 케이스 점검</p>
+            </div>
+            <div class="card-sy p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-xs font-bold text-slate-400 mb-1">서영 (오프라인)</div>
+              <p class="text-xs text-slate-400 leading-relaxed">• 일요일 개인 일정 / 휴식 (작업 없음)</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 12/21 (월) D-1 -->
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+              <h3 class="font-bold text-slate-900">12/21 (월) D-1: 코드 프리즈, PPT 확정 및 팀 리허설</h3>
+            </div>
+            <span class="text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-1 rounded-md border border-rose-200">🚨 16:00 Code Freeze</span>
+          </div>
+
+          <div class="space-y-3 text-xs">
+            <div class="p-3 bg-slate-50 rounded-lg flex flex-col md:flex-row gap-2">
+              <div class="w-28 font-bold text-slate-600 shrink-0">10:00 ~ 16:00</div>
+              <div class="text-slate-700">준형 UT 긴급 피드백 1~2건 최종 반영 및 시연 동선 완주 테스트</div>
+            </div>
+            <div class="stop-line p-3 rounded-lg font-bold text-rose-800">
+              🚨 16:00 Stop Line #2: 코드 프리즈 (Code Freeze) — 이후 코드 수정 일체 금지 / 준형 시연 녹화본(mp4) 백업 제작
+            </div>
+            <div class="p-3 bg-slate-50 rounded-lg flex flex-col md:flex-row gap-2">
+              <div class="w-28 font-bold text-slate-600 shrink-0">16:00 ~ 20:00</div>
+              <div class="text-slate-700">PPT 최종 마감 (UT 비포/애프터 캡처, 15s→1.5s 성능 장표, 강사 피드백 장표 확정)</div>
+            </div>
+            <div class="p-3 bg-indigo-50 rounded-lg flex flex-col md:flex-row gap-2">
+              <div class="w-28 font-bold text-indigo-700 shrink-0">20:00 ~ 22:30</div>
+              <div class="text-indigo-900"><b>팀 통합 리허설 3회:</b> 준형 단독 스피치(타이머 체크) + 슬라이드/시연 싱크 + 질의응답 시뮬레이션</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 12/22 (화) D-Day -->
+        <div class="bg-gradient-to-r from-pink-50 to-indigo-50 rounded-xl p-5 border border-pink-200">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-black text-slate-900 text-base">🎉 12/22 (화) D-Day: 공식 발표 및 데모 부스</h3>
+            <span class="text-xs font-bold text-pink-700 bg-white px-2.5 py-1 rounded-full border border-pink-200">Final Day</span>
+          </div>
+          <p class="text-xs text-slate-700 leading-relaxed">
+            • <b>발표 (준형):</b> 메인 스피치 전담, 자신감 있는 전달. 시연 이상 시 즉시 녹화 영상으로 우회<br>
+            • <b>질의응답 분담:</b> 준형(기획/전체), 지현(UI/UX/디자인), 서영(기술/성능/DB)<br>
+            • <b>데모 부스:</b> 발표 후 현장에서 참관객 및 수강생 대상 데모 시연 및 실사용 피드백 수집
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- TAB 2: PRIORITY & STOP LINE -->
+    <section id="content-priority" class="hidden space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- P0 -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="badge-p0 text-xs font-bold px-2 py-0.5 rounded">P0: 절대 생존 (Pass/Fail)</span>
+            <span class="text-xs text-slate-500">월요일 22시 최종 확정</span>
+          </div>
+          <h4 class="font-bold text-slate-900 text-sm">1. PPT 제작 & 2. 발표 대본/리허설</h4>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            심사위원 평가표 항목(문제정의 - 성능최적화 - UT검증 - 비즈니스)을 100% 반영. 대본은 준형 고정이며 화요일 발표 전까지 3회 완독 리허설 필수.
+          </p>
+          <div class="text-xs bg-slate-50 p-2.5 rounded border border-slate-100 text-slate-700">
+            <b>Stop Line:</b> 월 16:00 이후 코드 수정 대신 시연 백업 녹화본(mp4) 1개 필수 제작.
+          </div>
+        </div>
+
+        <!-- P1 -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="badge-p1 text-xs font-bold px-2 py-0.5 rounded">P1: 핵심 차별화 (가산점)</span>
+            <span class="text-xs text-slate-500">지현 토/일, 준형 일/월</span>
+          </div>
+          <h4 class="font-bold text-slate-900 text-sm">3. 지현 UT & 4. 준형 UT & 5. 강사 피드백 대응</h4>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            UT 전/후 개선 내역을 PPT에 담는 것이 심사 최고점 요인. DB 외 제품은 크롤링 대신 '등록요청 모달 + 전성분 직접 분석' 논리로 방어.
+          </p>
+          <div class="text-xs bg-slate-50 p-2.5 rounded border border-slate-100 text-slate-700">
+            <b>Stop Line:</b> 코드 반영은 각 UT당 1~2건만. 시간 부족 시 무조건 "PPT 개선안"으로 장표화.
+          </div>
+        </div>
+
+        <!-- P2 -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="badge-p2 text-xs font-bold px-2 py-0.5 rounded">P2: 완성도 & 시연 안정성</span>
+            <span class="text-xs text-slate-500">토요일 22시까지</span>
+          </div>
+          <h4 class="font-bold text-slate-900 text-sm">6. 로딩 최적화 장표 & 7. 챗봇 MVP & 8. 시연 제품 정제</h4>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            1,600개 전체 수정 금지! 발표 시연용 핵심 제품 5~10개만 올리브영 모델 컷 제거 및 아이콘 정제. 서영 로딩 속도 15s→1.5s 수치화.
+          </p>
+          <div class="text-xs bg-slate-50 p-2.5 rounded border border-slate-100 text-slate-700">
+            <b>Stop Line:</b> 챗봇은 토 22:00 기준 미달 시 즉시 Mock 데이터로 전환.
+          </div>
+        </div>
+
+        <!-- P3 Removed -->
+        <div class="bg-slate-50 p-5 rounded-xl border border-dashed border-slate-300 space-y-2 opacity-75">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-600">P3: 전면 제외 (Scrapped)</span>
+            <span class="text-xs text-slate-400">일정 보호를 위해 컷</span>
+          </div>
+          <h4 class="font-bold text-slate-500 text-sm">외부 수강생 대규모 피드백</h4>
+          <p class="text-xs text-slate-500 leading-relaxed">
+            지금 대규모 피드백을 받아도 월요일까지 분석/반영 불가. 주말 동안 3~5명 소규모 심층 UT로 갈음하고, 수강생 피드백은 화요일 발표 후 부스에서 수집.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CHATBOT SCOPE -->
+    <section id="content-chatbot" class="hidden space-y-4">
+      <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b pb-3">
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">🤖 챗봇 MVP 스코프 & 시연 안전장치</h3>
+            <p class="text-xs text-slate-500 mt-0.5">자유 대화형 X → 3대 추천 질문 칩 기반 고속 응답 MVP</p>
+          </div>
+          <span class="text-xs font-bold text-pink-600 bg-pink-50 px-2.5 py-1 rounded-full border border-pink-200">토 22:00 Stop Line</span>
+        </div>
+
+        <!-- 3 Chips Preview -->
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-slate-700">시연용 3대 퀵 칩(Quick Prompt Chips) 디자인:</div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
+            <div class="p-3 rounded-lg border border-pink-200 bg-pink-50/50">
+              <span class="font-bold text-pink-700 block mb-1">칩 1: 성분 궁합/충돌</span>
+              "비타민C랑 레티놀 같이 써도 되나요?"
+            </div>
+            <div class="p-3 rounded-lg border border-indigo-200 bg-indigo-50/50">
+              <span class="font-bold text-indigo-700 block mb-1">칩 2: 피부 고민 맞춤 루틴</span>
+              "건성 피부에 좋은 보습 성분 조합 추천해줘"
+            </div>
+            <div class="p-3 rounded-lg border border-emerald-200 bg-emerald-50/50">
+              <span class="font-bold text-emerald-700 block mb-1">칩 3: 화장대 루틴 점검</span>
+              "내 루틴에서 중복되거나 과한 성분 알려줘"
+            </div>
+          </div>
+        </div>
+
+        <!-- R&R Matrix -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 text-xs">
+          <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+            <div class="font-bold text-slate-800 mb-1">준형 (기획/시나리오)</div>
+            <p class="text-slate-600">• 시연 질문 3개 확정<br>• 캐릭터 페르소나 및 말풍선 답변 톤 가이드 작성</p>
+          </div>
+          <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+            <div class="font-bold text-slate-800 mb-1">서영 (백엔드 API - 토 집중)</div>
+            <p class="text-slate-600">• Gemini Flash 등 경량 LLM API 연동<br>• 시스템 프롬프트 작성 및 2초 내 응답 보장</p>
+          </div>
+          <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+            <div class="font-bold text-slate-800 mb-1">지현 (프론트 UI - 토 15시~)</div>
+            <p class="text-slate-600">• 캐릭터 모달/플로팅 UI 화면 탑재<br>• 백엔드 API 연동 및 말풍선 렌더링</p>
+          </div>
+        </div>
+
+        <!-- Fallback Rule -->
+        <div class="stop-line p-3.5 rounded-lg text-xs">
+          <div class="font-bold text-rose-800 mb-1">🛡️ 시연 무결점 보장 안전장치 (Fallback Plan)</div>
+          <p class="text-slate-700">
+            토요일 22:00까지 API 연동 시 레이턴시가 5초 이상 걸리거나 통신 오류가 발생할 경우, <b>실시간 API 호출을 즉시 스톱하고 프론트 사전문답 JSON(Mock 데이터)</b>으로 전환합니다. 시연자가 질문 칩을 누르면 1.5초 타이핑 애니메이션 후 준비된 답변이 완벽하게 출력되도록 설계하여 방송 사고를 100% 방지합니다.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: DEFENSE (MISSING DB PRODUCTS) -->
+    <section id="content-defense" class="hidden space-y-4">
+      <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-5">
+        <div class="border-b pb-3">
+          <span class="text-xs font-bold text-indigo-600 uppercase tracking-wider">강사님 피드백 완벽 방어</span>
+          <h3 class="font-bold text-slate-900 text-base mt-0.5">"저희 DB에 없는 제품이 더 많을 텐데 그거는 어떻게 할 것인가?"</h3>
+        </div>
+
+        <!-- Two Step Architecture -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div class="p-4 rounded-xl border border-pink-200 bg-pink-50/40 space-y-2">
+            <div class="font-bold text-pink-800 text-sm flex items-center gap-1.5">
+              <span>1단계: 단기 UX 해결책 (현재 서비스)</span>
+            </div>
+            <p class="text-slate-700 leading-relaxed">
+              • <b>'1초 등록 요청' 칩 (Zero-Result UX):</b> 검색 결과 없을 때 이탈하지 않고 버튼 한 번으로 수요 데이터베이스에 적재.<br>
+              • <b>'전성분 직접 붙여넣기' 분석:</b> 완제품명이 없어도 타사에서 전성분만 복사해오면 우리 핵심 분석 엔진이 100% 작동하여 즉시 가치 제공.<br>
+              • <b>유사 성분 제품 추천:</b> 해당 성분(예: 비타민C 15%)을 포함한 DB 내 대체 화장품 추천.
+            </p>
+          </div>
+
+          <div class="p-4 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-2">
+            <div class="font-bold text-indigo-800 text-sm flex items-center gap-1.5">
+              <span>2단계: 중장기 데이터 파이프라인 (확장 로드맵)</span>
+            </div>
+            <p class="text-slate-700 leading-relaxed">
+              • <b>식약처 공공데이터 API 자동 연동:</b> 신규 인허가 화장품 품목 및 성분 데이터를 매월 Cron/배치로 자동 수집하는 아키텍처 제시.<br>
+              • <b>유저 크라우드소싱 & OCR 파이프라인:</b> 유저가 단상자 뒷면 성분표를 촬영해 제보하면 Vision OCR로 파싱 후 관리자 원클릭 승인 시스템 구축.
+            </p>
+          </div>
+        </div>
+
+        <!-- Script Box -->
+        <div class="bg-slate-900 text-slate-100 p-4 rounded-xl text-xs space-y-2">
+          <div class="flex items-center justify-between text-pink-400 font-bold">
+            <span>🎤 실전 발표 Q&A 대본 (준형님 암기용)</span>
+            <button onclick="copyScript()" class="bg-slate-800 hover:bg-slate-700 text-white px-2 py-1 rounded text-[11px] border border-slate-700">대본 복사</button>
+          </div>
+          <p id="script-text" class="leading-relaxed text-slate-300">
+            "매우 날카롭고 중요한 지적입니다. 국내 유통 화장품은 수만 종에 달하기 때문에, 초기 MVP의 1,600개로는 분명 한계가 있습니다. 그래서 저희는 두 가지 방향으로 해결했습니다.<br><br>
+            첫째, <b>사용자 경험 관점에서는 '전성분 직접 입력 분석'</b>을 지원합니다. 제품명이 DB에 없더라도 전성분만 붙여넣으면 저희 서비스의 핵심 가치인 루틴 중복·충돌 분석을 즉시 경험할 수 있어 이탈을 방지합니다.<br><br>
+            둘째, <b>시스템 관점에서는 '식약처 화장품 공공 API 자동 배치 파이프라인'과 '유저 제품 요청 큐'</b>를 연동하여, 수요가 높은 제품부터 DB가 스스로 성장(Self-growing)하도록 확장 가능한 아키텍처를 구축했습니다."
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    function switchTab(tab) {
+      const tabs = ['timeline', 'priority', 'chatbot', 'defense'];
+      tabs.forEach(t => {
+        document.getElementById(`content-${t}`).classList.add('hidden');
+        document.getElementById(`tab-${t}`).className = 'py-3.5 px-3 text-slate-500 hover:text-slate-800 transition-colors';
+      });
+      document.getElementById(`content-${tab}`).classList.remove('hidden');
+      document.getElementById(`tab-${tab}`).className = 'py-3.5 px-3 tab-active transition-colors';
+    }
+
+    function filterMember(member) {
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.className = 'filter-btn px-3 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200';
+        if (btn.dataset.target === member) {
+          btn.className = 'filter-btn px-3 py-1 rounded-lg bg-slate-800 text-white';
+        }
+      });
+
+      const cardsJh = document.querySelectorAll('.card-jh');
+      const cardsJi = document.querySelectorAll('.card-ji');
+      const cardsSy = document.querySelectorAll('.card-sy');
+
+      if (member === 'all') {
+        cardsJh.forEach(c => c.style.opacity = '1');
+        cardsJi.forEach(c => c.style.opacity = '1');
+        cardsSy.forEach(c => c.style.opacity = '1');
+      } else if (member === 'jh') {
+        cardsJh.forEach(c => c.style.opacity = '1');
+        cardsJi.forEach(c => c.style.opacity = '0.2');
+        cardsSy.forEach(c => c.style.opacity = '0.2');
+      } else if (member === 'ji') {
+        cardsJh.forEach(c => c.style.opacity = '0.2');
+        cardsJi.forEach(c => c.style.opacity = '1');
+        cardsSy.forEach(c => c.style.opacity = '0.2');
+      } else if (member === 'sy') {
+        cardsJh.forEach(c => c.style.opacity = '0.2');
+        cardsJi.forEach(c => c.style.opacity = '0.2');
+        cardsSy.forEach(c => c.style.opacity = '1');
+      }
+    }
+
+    function copyScript() {
+      const text = document.getElementById('script-text').innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        alert('발표 Q&A 대본이 클립보드에 복사되었습니다!');
+      });
+    }
+  </script>
+</body>
+</html>

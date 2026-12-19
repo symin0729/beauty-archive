@@ -4,7 +4,7 @@
 
 {% set show_header = true %}
 {% set show_bottom_tab = true %}
-{% set active_tab = 'home' %}
+{% set active_tab = 'explore' %}
 {% set back_url = back_url|default('/ingredients', true) %}
 
 {% set ing = ingredient %}
@@ -398,7 +398,7 @@
               else if (catName === 'mist') catName = '미스트';
 
               const volumeText = p.volume ? ` · ${escapeHTML(p.volume)}` : '';
-              const priceHtml = (p.price !== undefined && p.price !== null) ? `<div class="grid-card-price">${p.price}원</div>` : '';
+              const priceHtml = (p.price !== undefined && p.price !== null) ? `<div class="grid-card-price">${Number(p.price).toLocaleString('ko-KR')}원</div>` : '';
 
               article.innerHTML = `
                 <div class="grid-card-img-wrap">

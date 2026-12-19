@@ -25,11 +25,14 @@ def test_home_header_layout(guest_client):
     # 2. 좌측 햄버거 메뉴는 마이 아카이브 탭과 중복되어 홈 헤더에서 제거됨
     assert 'class="home-hamburger-btn"' not in html
 
-    # 3. 중앙 로고: 심볼 + 워드마크
+    # 3. 중앙 로고: 심볼 + 워드마크 (실제 텍스트 워드마크 또는 SVG 워드마크 지원)
     assert 'class="brand-logo-link"' in html
     assert 'href="/home"' in html
     assert '/static/img/brand/symbol/beauty-archive_symbol.svg' in html
-    assert '/static/img/brand/logo/beauty-archive_wordmark.svg' in html
+    assert ('class="brand-wordmark-text"' in html or '/static/img/brand/logo/beauty-archive_wordmark.svg' in html)
+    if 'class="brand-wordmark-text"' in html:
+        assert 'char-pink">B</span>' in html
+        assert 'char-blue">A</span>' in html
 
     # 4. 우측 균형용 스페이서 확인 (우측에 별도 검색/프로필 아이콘 없음)
     assert 'class="brand-strip-spacer"' in html
@@ -41,8 +44,8 @@ def test_home_header_layout(guest_client):
     from pathlib import Path
     app_css = Path("frontend/assets/css/app.css").read_text(encoding="utf-8")
     responsive_css = Path("frontend/assets/css/responsive.css").read_text(encoding="utf-8")
-    assert ".brand-strip {\n  display: flex;\n  align-items: center;\n  height: 64px;\n  min-height: 64px;\n  padding: 0 20px;\n  background: #FFFFFF;\n  border-bottom: none;" in app_css
-    assert ".brand-strip-home {\n  position: relative;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  height: 64px;\n  min-height: 64px;\n  padding: 0 20px;\n  background: #FFFFFF;\n  border-bottom: none;" in app_css
+    assert ".brand-strip {\n  display: flex;\n  align-items: center;\n  height: 64px;\n  min-height: 64px;\n  padding: 0 20px;\n  background: #FFFFFF;\n  border-bottom: none !important;" in app_css
+    assert ".brand-strip-home {\n  position: relative;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  height: 64px;\n  min-height: 64px;\n  padding: 0 20px;\n  background: #FFFFFF;\n  border-bottom: none !important;" in app_css
     assert ".home-hamburger-btn svg {\n  width: 20px;\n  height: 20px;\n  stroke-width: 1.7;\n  display: block;\n}" in app_css
     assert ".app-shell .brand-strip:not(.brand-strip-home) .brand-wordmark-image" in responsive_css
     assert ".app-shell .brand-strip-home .brand-wordmark-image" in responsive_css
@@ -174,6 +177,201 @@ def test_bottom_navigation_spec(guest_client):
     assert "min-height: 48px;" in css_content
     assert "color: #858B95;" in css_content
     assert "color: #356AE6;" in css_content
+    assert "width: 20%;" in css_content
+    assert "max-width: 20%;" in css_content
+    assert "width: 25%;" not in css_content
+    assert "max-width: 25%;" not in css_content
+
+
+def test_home_critical_fixes(guest_client, db_session):
+    """TASK 01 검증:
+    1. 미구현 다이어리/캘린더 섹션 완전 제거 확인
+    2. 위험/안전 오인 소지 카피('유의', '양호', '25종 주의') 제거 및 중립적 팩트 카피 확인
+    3. 하단 5개 네비게이션 탭 무결성 확인
+    """
+    from sqlalchemy import text
+
+    # 1. 빈 화장대 상태 (Empty State)
+    res = guest_client.get("/home")
+    assert res.status_code == 200
+    html = res.text
+
+    # 캘린더/다이어리 더미 요소 부재 확인
+    assert "오늘의 다이어리" not in html
+    assert "home-calendar-card" not in html
+    assert "btn-calendar-record-action" not in html
+    assert "btn-calendar-today-link" not in html
+
+    # 단정적/위험 오인 카피 부재 확인
+    assert "유의" not in html
+    assert "양호" not in html
+    assert "25종 주의" not in html
+
+    # 화장대 등록 안내 노출 및 5개 탭 확인
+    assert "내 화장대에 제품을 채워보세요" in html
+    assert '<span class="tab-label">홈</span>' in html
+    assert '<span class="tab-label">탐색</span>' in html
+    assert '<span class="tab-label">화장대</span>' in html
+    assert '<span class="tab-label">분석</span>' in html
+    assert '<span class="tab-label">마이 아카이브</span>' in html
+
+    # 2. 제품 등록 후 상태 (Populated State)
+    with db_session() as db:
+        db.execute(text(
+            "INSERT INTO product (product_id, goods_no, product_name, brand, category, functional_check_status) VALUES "
+            "(1, 'G1', '클렌저 P', 'A', 'cleanser', 'unconfirmed'), "
+            "(2, 'G2', '토너 X', 'A', 'toner', 'unconfirmed')"
+        ))
+        db.commit()
+
+    guest_client.post("/api/vanity", json={"product_id": 1, "routine_types": ["main"]})
+    guest_client.post("/api/vanity", json={"product_id": 2, "routine_types": ["main"]})
+
+    res2 = guest_client.get("/home")
+    assert res2.status_code == 200
+    html2 = res2.text
+
+    # 캘린더 부재 재확인
+    assert "오늘의 다이어리" not in html2
+    assert "home-calendar-card" not in html2
+
+    # 위험/안전 편향 카피 부재 및 객관적 팩트 카피 확인
+    assert "기능성 5축 밸런스" in html2
+    assert "성분 겹침" in html2
+    assert "알레르기 고시 성분" in html2
+    assert "전성분 정보 없음" in html2
+    assert "검출" not in html2
+    assert "유의" not in html2
+    assert "양호" not in html2
+    assert "25종 주의" not in html2
+
+
+def test_home_allergen_complete_with_allergens(guest_client, db_session):
+    """TASK 01.1 검증 1: 전성분이 제공되고 알레르기 유발 고시 성분이 표기된 경우."""
+    from sqlalchemy import text
+
+    with db_session() as db:
+        db.execute(text(
+            "INSERT INTO evidence_source (source_id, source_name, source_type) VALUES (3, '식약처 고시', 'mfds_notice')"
+        ))
+        db.execute(text(
+            "INSERT INTO allergen (allergen_id, allergen_name, match_names, source_id) VALUES "
+            "(1, '리모넨', '리모넨', 3), (2, '리날룰', '리날룰', 3)"
+        ))
+        db.execute(text(
+            "INSERT INTO product (product_id, goods_no, product_name, brand, category, ingredients_raw, functional_check_status) VALUES "
+            "(101, 'G101', '시트러스 세럼', '브랜드A', 'ampoule', '정제수, 글리세린, 리모넨, 리날룰', 'unconfirmed')"
+        ))
+        db.execute(text(
+            "INSERT INTO product_allergen (product_id, allergen_id, raw_ingredient_name) VALUES "
+            "(101, 1, '리모넨'), (101, 2, '리날룰')"
+        ))
+        db.commit()
+
+    guest_client.post("/api/vanity", json={"product_id": 101, "routine_types": ["main"]})
+    res = guest_client.get("/home")
+    assert res.status_code == 200
+    html = res.text
+
+    assert "1개 제품 표기" in html
+    assert "리모넨" in html
+    assert "리날룰" in html
+    assert "검출" not in html
+    assert "검출 성분 없음" not in html
+
+
+def test_home_allergen_complete_without_allergens(guest_client, db_session):
+    """TASK 01.1 검증 2: 전성분이 제공되고 고시 알레르기 성분이 표기되지 않은 경우."""
+    from sqlalchemy import text
+
+    with db_session() as db:
+        db.execute(text(
+            "INSERT INTO product (product_id, goods_no, product_name, brand, category, ingredients_raw, functional_check_status) VALUES "
+            "(102, 'G102', '마일드 토너', '브랜드B', 'toner', '정제수, 부틸렌글라이콜, 판테놀', 'unconfirmed')"
+        ))
+        db.commit()
+
+    guest_client.post("/api/vanity", json={"product_id": 102, "routine_types": ["main"]})
+    res = guest_client.get("/home")
+    assert res.status_code == 200
+    html = res.text
+
+    assert "표기된 고시 성분 없음" in html
+    assert "고시 알레르기 유발 성분 표기 없음" in html
+    assert "검출" not in html
+    assert "검출 성분 없음" not in html
+
+
+def test_home_allergen_missing_ingredients_all(guest_client, db_session):
+    """TASK 01.1 검증 3: 루틴의 모든 제품이 전성분 미제공 상태인 경우."""
+    from sqlalchemy import text
+
+    with db_session() as db:
+        db.execute(text(
+            "INSERT INTO product (product_id, goods_no, product_name, brand, category, ingredients_raw, functional_check_status) VALUES "
+            "(103, 'G103', '노인포 크림', '브랜드C', 'lotion/cream', NULL, 'unconfirmed')"
+        ))
+        db.commit()
+
+    guest_client.post("/api/vanity", json={"product_id": 103, "routine_types": ["main"]})
+    res = guest_client.get("/home")
+    assert res.status_code == 200
+    html = res.text
+
+    assert "전성분 정보 없음" in html
+    assert "전성분 미제공" in html
+    assert "표기된 고시 성분 없음" not in html
+    assert "검출" not in html
+
+
+def test_home_allergen_mixed_routine(guest_client, db_session):
+    """TASK 01.1 검증 4: 전성분 제공 제품과 미제공 제품이 혼합된 루틴."""
+    from sqlalchemy import text
+
+    with db_session() as db:
+        db.execute(text(
+            "INSERT INTO evidence_source (source_id, source_name, source_type) VALUES (3, '식약처 고시', 'mfds_notice')"
+        ))
+        db.execute(text(
+            "INSERT INTO allergen (allergen_id, allergen_name, match_names, source_id) VALUES "
+            "(1, '리모넨', '리모넨', 3)"
+        ))
+        db.execute(text(
+            "INSERT INTO product (product_id, goods_no, product_name, brand, category, ingredients_raw, functional_check_status) VALUES "
+            "(104, 'G104', '클린 클렌저', '브랜드D', 'cleanser', '정제수, 판테놀', 'unconfirmed'), "
+            "(105, 'G105', '미제공 토너', '브랜드E', 'toner', NULL, 'unconfirmed'), "
+            "(106, 'G106', '향료 로션', '브랜드F', 'lotion/cream', '정제수, 글리세린, 리모넨', 'unconfirmed')"
+        ))
+        db.execute(text(
+            "INSERT INTO product_allergen (product_id, allergen_id, raw_ingredient_name) VALUES "
+            "(106, 1, '리모넨')"
+        ))
+        db.commit()
+
+    # 4a. 고시 성분 없는 제공 제품(104) + 전성분 미제공 제품(105)
+    guest_client.post("/api/vanity", json={"product_id": 104, "routine_types": ["main"]})
+    guest_client.post("/api/vanity", json={"product_id": 105, "routine_types": ["main"]})
+
+    res = guest_client.get("/home")
+    assert res.status_code == 200
+    html = res.text
+
+    assert "전성분 미제공 제품 포함" in html
+    assert "일부 제품 전성분 미제공" in html
+    assert "표기된 고시 성분 없음" not in html
+    assert "검출" not in html
+
+    # 4b. 알레르기 표기 제품(106) 추가: 고시 성분 표기 + 미제공 안내
+    guest_client.post("/api/vanity", json={"product_id": 106, "routine_types": ["main"]})
+    res_with_allergen = guest_client.get("/home")
+    assert res_with_allergen.status_code == 200
+    html_with_allergen = res_with_allergen.text
+
+    assert "1개 제품 표기" in html_with_allergen
+    assert "리모넨" in html_with_allergen
+    assert "(전성분 미제공 제품 포함)" in html_with_allergen
+    assert "검출" not in html_with_allergen
+
 
 
 
