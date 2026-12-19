@@ -63,9 +63,9 @@
               <div class="dash-card-badge badge-check">조합 체크</div>
               <div class="check-status-main">
                 {% if overlap_count > 0 %}
-                  겹침 {{ overlap_count }}건 · 유의
+                  겹침 {{ overlap_count }}건
                 {% else %}
-                  겹침 없음 · 양호
+                  겹침 없음
                 {% endif %}
               </div>
               <div class="check-status-sub">{{ overlap_ingredients_str }}</div>
@@ -73,12 +73,12 @@
 
             {# 우측 하단: 향료/주의성분 #}
             <div class="routine-dash-card allergen-card">
-              <div class="dash-card-badge badge-allergen">향료 · 25종 주의</div>
+              <div class="dash-card-badge badge-allergen">향료 · 알레르기 표기</div>
               <div class="allergen-status-main">
                 {% if allergen_detected_count > 0 %}
-                  {{ allergen_detected_count }}개 제품 검출
+                  {{ allergen_detected_count }}개 제품에 표기
                 {% else %}
-                  검출 성분 없음
+                  표기 없음
                 {% endif %}
               </div>
               <div class="allergen-status-sub">
@@ -185,4 +185,5 @@
     <p class="home-footer-disclaimer">정보 제공 목적이며 의학적 진단·처방을 대신하지 않아요.</p>
   </footer>
 </div>
+{% include "common/components/coachmark.html" %}
 {% endblock %}
