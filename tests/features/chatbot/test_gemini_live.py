@@ -15,6 +15,53 @@ Q3 = "지루성 피부염이나 임산부가 써도 안전해?"
 MUST = "질환·임신 중 사용 여부는 전문의·약사 또는 브랜드 고객센터로 확인해 주세요."
 
 
+@pytest.fixture(autouse=True)
+def clear_generation_env(monkeypatch):
+    """개인 환경변수와 관계없이 기본 설정을 검사해요."""
+    monkeypatch.delenv("GEMINI_THINKING_LEVEL", raising=False)
+    monkeypatch.delenv("GEMINI_TEMPERATURE", raising=False)
+
+
+def test_generation_env_applies_to_backend_request(monkeypatch):
+    import json
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    monkeypatch.setenv("GEMINI_THINKING_LEVEL", " low ")
+    monkeypatch.setenv("GEMINI_TEMPERATURE", "0.25")
+    seen = []
+
+    def handle(request):
+        seen.append(json.loads(request.read())["generationConfig"])
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "답이에요."}]}}]})
+
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        gemini_client.render({}, "질문", client=client)
+        gemini_client.render({}, "질문", client=client, thinking_level="MINIMAL")
+    assert [c["thinkingConfig"]["thinkingLevel"] for c in seen] == ["LOW", "MINIMAL"]
+    assert all(c["temperature"] == 0.25 for c in seen)
+
+
+@pytest.mark.parametrize("name,value,error", [
+    ("GEMINI_TEMPERATURE", "abc", "invalid_temperature"),
+    ("GEMINI_TEMPERATURE", "nan", "invalid_temperature"),
+    ("GEMINI_TEMPERATURE", "inf", "invalid_temperature"),
+    ("GEMINI_TEMPERATURE", "-0.1", "invalid_temperature"),
+    ("GEMINI_TEMPERATURE", "2.1", "invalid_temperature"),
+    ("GEMINI_THINKING_LEVEL", "UNKNOWN", "unsupported_thinking_level"),
+])
+def test_invalid_generation_env_does_not_call_api(monkeypatch, name, value, error):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    monkeypatch.setenv(name, value)
+
+    def handle(request):
+        pytest.fail("설정이 잘못됐을 때는 외부 API를 호출하지 않아요.")
+
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        with pytest.raises(gemini_client.GeminiError, match=error):
+            gemini_client.render({}, "질문", client=client)
+
+
 @pytest.fixture
 def live(monkeypatch):
     monkeypatch.setenv("CHATBOT_MODE", "live")
@@ -209,6 +256,10 @@ def test_unanswerable_router_choice_skips_product_tools_and_render(message, db_s
     "여드름 피부인데 이거 쓰면 트러블 나?",
     "이거 피부 예민한 사람이 써도 돼?",
     "민감한 피부에 발라도 괜찮아?",
+    "애기 가진 사람도 이거 발라도 되나요?",
+    "피부가 잘 뒤집어지는 편인데 이거 발라도 될까?",
+    "아이를 가진 사람이 사용해도 돼요?",
+    "피부가 쉽게 뒤집어지는데 써도 괜찮아?",
 ])
 def test_sensitive_questions_keep_expert_notice(message, db_session, monkeypatch):
     """질환·사용 판단 질문은 템플릿에서도 판단을 피하고 전문가 안내를 넣어요."""
@@ -228,7 +279,11 @@ def test_sensitive_questions_keep_expert_notice(message, db_session, monkeypatch
     assert result.ok, result.violations
 
 
-@pytest.mark.parametrize("message", ["레티놀 성분 있어?", "여드름 기능성 있나요?", "민감성 제품 향료 표기 알려줘"])
+@pytest.mark.parametrize("message", [
+    "레티놀 성분 있어?", "여드름 기능성 있나요?", "민감성 제품 향료 표기 알려줘",
+    "아기 로션에 향료 있어?", "피부가 잘 뒤집어지는 편인데 향료 표기 알려줘",
+    "아이를 가진 사람의 제품 성분 목록 알려줘",
+])
 def test_factual_ingredient_questions_are_not_usage_judgments(message):
     assert not service.is_sensitive_question(message)
 
@@ -479,3 +534,63 @@ def test_bad_source_or_intro_only_reply_falls_back_to_code(reply, expected_viola
     result, mode, _ = service.live_render(item, "질문", object(), None)
     assert mode == "template" and result["answer"] == item["answer"]
     assert expected_violation in saved
+
+
+def test_thinking_override_is_per_call_and_usage_metadata_is_kept(monkeypatch):
+    import json
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    levels = []
+
+    def handle(request):
+        levels.append(json.loads(request.read())["generationConfig"]["thinkingConfig"]["thinkingLevel"])
+        return httpx.Response(200, json={"candidates":[{"content":{"parts":[{"text":"답이에요."}]}}],
+            "usageMetadata":{"promptTokenCount":10,"candidatesTokenCount":3,"thoughtsTokenCount":5,
+                             "cachedContentTokenCount":2,"totalTokenCount":18}})
+
+    with _client_with(handle) as client:
+        reply = gemini_client.render({}, "질문", client=client, thinking_level="LOW")
+        gemini_client.render({}, "질문", client=client)
+        with pytest.raises(gemini_client.GeminiError, match="unsupported_thinking_level"):
+            gemini_client.render({}, "질문", client=client, model="gemini-3.8-flash", thinking_level="MINIMAL")
+    assert levels == ["LOW", "MINIMAL"]
+    assert (reply.token_in,reply.token_out,reply.token_thoughts,reply.token_cached,reply.token_total)==(10,3,5,2,18)
+
+
+def test_eval_variants_keep_separate_labels_and_restore_runtime(monkeypatch):
+    from tools.eve_eval import run_eval
+    monkeypatch.setenv("CHATBOT_MODE", "template")
+    monkeypatch.setenv("GEMINI_MODEL", "before-test")
+    monkeypatch.setattr(service, "keyword_item", lambda *a, **kw: None)
+    seen = []
+
+    def fake_call(*a, **kw):
+        seen.append(kw["thinking_level"])
+        return gemini_client.GeminiReply('{"tool":"none","args":{}}', "gemini-3.5-flash-lite", token_thoughts=2)
+
+    monkeypatch.setattr(gemini_client, "_call", fake_call)
+
+    def answer(message, *args, **kwargs):
+        service.keyword_item(message)
+        gemini_client.route(message, has_screen_product=True)
+        return {"mode":"template","answer_class":"cannot_confirm","intent":"out_of_scope","answer":"확인할 수 없어요."}
+
+    monkeypatch.setattr(service, "answer", answer)
+    monkeypatch.setattr(run_eval.time, "sleep", lambda *a: None)
+    class FakeSession:
+        def close(self):
+            pass
+    monkeypatch.setattr(run_eval, "SessionLocal", FakeSession)
+    original = (usage.allow_question,usage.count_call,search_my_vanity.vanity_product_ids,service.output_guard.save_violations,
+                service.keyword_item,gemini_client._call,gemini_client.route)
+    item = next(i for i in run_eval.load_items()[0] if i["id"]==11)
+    for level in ("MINIMAL","LOW"):
+        rows = run_eval.run_model("gemini-3.5-flash-lite", [item], thinking_level=level)
+        assert rows[0]["model"].endswith("__"+level.lower())
+        assert rows[0]["api_calls"][0]["token_thoughts"] == 2
+        assert rows[0]["thinking_level"]==level and rows[0]["temperature"]==0.1
+        assert (usage.allow_question,usage.count_call,search_my_vanity.vanity_product_ids,service.output_guard.save_violations,
+                service.keyword_item,gemini_client._call,gemini_client.route)==original
+    assert seen == ["MINIMAL","LOW"]
+    import os
+    assert os.environ["CHATBOT_MODE"]=="template" and os.environ["GEMINI_MODEL"]=="before-test"

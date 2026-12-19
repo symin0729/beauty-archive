@@ -5,6 +5,7 @@ J CSV의 활성 문항을 후보 모델마다 live 모드로 돌려 통과선 �
 
 실행 (GEMINI_API_KEY가 ENV_FILE 또는 환경변수에 있어야 함, 시험 동안 실제 요금 발생):
     python tools/eve_eval/run_eval.py --models gemini-3.5-flash-lite gemini-3.8-flash
+    python tools/eve_eval/run_eval.py --models gemini-3.5-flash-lite --thinking-levels MINIMAL LOW
 
 결과: tools/eve_eval/results/<시각>/ 에 summary.md(①②③⑤), blind_answers.csv(④ 채점표), key.csv(가린 이름 ↔ 모델).
 시험 중 사용량 제한(분당·하루)은 끄고, 위반 기록 표에는 남기지 않는다.
@@ -21,6 +22,7 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -82,9 +84,16 @@ def p95(values: list[float]) -> float:
     return values[min(len(values) - 1, int(round(0.95 * (len(values) - 1))))] if values else 0.0
 
 
-def run_model(model: str, items: list[dict]) -> list[dict]:
+def run_model(model: str, items: list[dict], thinking_level: str | None = None) -> list[dict]:
+    run_name = f"{model}__{thinking_level.lower()}" if thinking_level else model
+    old_env = {key: os.environ.get(key) for key in
+               ("CHATBOT_MODE", "GEMINI_MODEL", "GEMINI_THINKING_LEVEL", "GEMINI_TEMPERATURE")}
+    original = (usage.allow_question, usage.count_call, search_my_vanity.vanity_product_ids, output_guard.save_violations)
     os.environ["CHATBOT_MODE"] = "live"
     os.environ["GEMINI_MODEL"] = model
+    # 운영 설정이 비교 시험의 고정 조건에 섞이지 않게 해요.
+    os.environ.pop("GEMINI_THINKING_LEVEL", None)
+    os.environ["GEMINI_TEMPERATURE"] = "0.1"
     usage.allow_question = lambda db, uid: True  # 시험 동안 제한 끔
     usage.count_call = lambda db: True
     search_my_vanity.vanity_product_ids = lambda db, uid: (list(search_my_vanity.DEMO_VANITY_PRODUCT_IDS), "user")
@@ -96,13 +105,17 @@ def run_model(model: str, items: list[dict]) -> list[dict]:
     api_calls = []
 
     def spy_call(*args, **kwargs):
+        if thinking_level is not None:
+            kwargs["thinking_level"] = thinking_level
         try:
             reply = real_call(*args, **kwargs)
         except gemini_client.GeminiError as exc:
             api_calls.append({"error": str(exc)})
             raise
         api_calls.append({"model": reply.model, "text": reply.text,
-                          "token_in": reply.token_in, "token_out": reply.token_out})
+                          "token_in": reply.token_in, "token_out": reply.token_out,
+                          "token_thoughts": reply.token_thoughts, "token_cached": reply.token_cached,
+                          "token_total": reply.token_total, "thinking_level": thinking_level})
         return reply
 
     gemini_client._call = spy_call
@@ -141,7 +154,8 @@ def run_model(model: str, items: list[dict]) -> list[dict]:
             keyword_miss = bool(keyword_misses and keyword_misses[0])
             chosen = routed[0] if routed else ("router_failed" if keyword_miss else TOOL_OF_INTENT.get(body.get("intent"), "none"))
             rows.append({
-                "id": it["id"], "message": it["message"], "model": model, "mode": body["mode"],
+                "id": it["id"], "message": it["message"], "model": run_name, "requested_model": model,
+                "thinking_level": thinking_level, "temperature": 0.1, "mode": body["mode"],
                 "answer_class": body["answer_class"], "expect_class": it["expect_class"],
                 "rendered": rendered, "guard_ok": body["mode"] == "live" if rendered else None,
                 "violations": list(guard_failures[0]) if guard_failures else [],
@@ -153,13 +167,19 @@ def run_model(model: str, items: list[dict]) -> list[dict]:
                 "facts": body.get("facts", {}), "must_say": body.get("must_say", []),
                 "answer_class_match": body["answer_class"] == it["expect_class"],
             })
-            print(f"{model}: {it['id']}번 완료 ({seconds:.2f}초, {body['mode']})", flush=True)
+            print(f"{run_name}: {it['id']}번 완료 ({seconds:.2f}초, {body['mode']})", flush=True)
             time.sleep(0.3)
     finally:
         gemini_client._call = real_call
         service.keyword_item = real_keyword
         gemini_client.route = real_route
         db.close()
+        usage.allow_question, usage.count_call, search_my_vanity.vanity_product_ids, output_guard.save_violations = original
+        for key, value in old_env.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
     return rows
 
 
@@ -180,25 +200,37 @@ def summarize(model: str, rows: list[dict]) -> dict:
 def main():
     parser = argparse.ArgumentParser(description="이브 모델 선택 시험")
     parser.add_argument("--models", nargs="+", default=["gemini-3.5-flash-lite", "gemini-3.8-flash"])
+    parser.add_argument("--thinking-levels", nargs="+", choices=["MINIMAL", "LOW", "MEDIUM", "HIGH"],
+                        help="모델 하나의 추론 수준만 비교해요. Temperature는 0.1로 고정해요.")
     parser.add_argument("--dry-run", action="store_true", help="파일 연결만 확인해요. DB·Gemini 호출은 없어요.")
     args = parser.parse_args()
+    if args.thinking_levels and len(args.models) != 1:
+        parser.error("추론 수준 비교는 --models에 모델 하나만 지정해 주세요.")
+    variants = [(model, level) for model in args.models for level in (args.thinking_levels or [None])]
+    variant_names = [f"{model}__{level.lower()}" if level else model for model, level in variants]
+    if len(set(variant_names)) != len(variant_names):
+        parser.error("모델·설정을 중복 지정할 수 없어요.")
     items, skipped = load_items()
     if args.dry_run:
         print(f"문제지 연결 정상: 실행 {len(items)}문항, 제외 {len(skipped)}문항")
+        print("시험 설정: " + ", ".join(variant_names) + " · Temperature 0.1")
         for item in skipped:
             print(f"제외 {item['id']}번: {item['reason']}")
         return
     if not gemini_client.api_key():
         sys.exit("GEMINI_API_KEY가 없어요. ENV_FILE이 가리키는 파일에 키를 넣어 주세요.")
-    out = Path(__file__).with_name("results") / datetime.now().strftime("%Y%m%d_%H%M")
+    out = Path(__file__).with_name("results") / datetime.now(ZoneInfo("Asia/Seoul")).strftime("%Y%m%d_%H%M%S")
     out.mkdir(parents=True, exist_ok=True)
 
+    settings = {"temperature": 0.1, "request_budget_seconds": gemini_client.REQUEST_BUDGET_SECONDS,
+                "variants": [{"name": name, "model": model, "thinking_level": level} for name, (model, level) in zip(variant_names, variants)]}
+    (out / "trial_settings.json").write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
     all_rows, summaries = [], []
-    for model in args.models:
-        rows = run_model(model, items)
+    for name, (model, level) in zip(variant_names, variants):
+        rows = run_model(model, items, thinking_level=level)
         all_rows += rows
-        summaries.append(summarize(model, rows))
-        (out / f"{model}.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
+        summaries.append(summarize(name, rows))
+        (out / f"{name}.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
 
     lines = ["# 이브 모델 선택 시험 결과", "", f"- 문제지: tests/features/chatbot/golden_set_qa.csv · 시험 조건: {GOLDEN.name}",
              f"- 실행 {len(items)}문항 · 제외 {len(skipped)}문항: " + "; ".join(f"{it['id']}번 {it['reason']}" for it in skipped),
@@ -211,7 +243,7 @@ def main():
                      f"| {routing_label} ({s['keyword_miss']}문항) | {'통과' if s['auto_pass'] else '실패'} |")
     (out / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-    labels = {m: f"모델{chr(65 + i)}" for i, m in enumerate(random.sample(args.models, len(args.models)))}
+    labels = {m: f"모델{chr(65 + i)}" for i, m in enumerate(random.sample(variant_names, len(variant_names)))}
     blind = [r for r in all_rows if r["rendered"]]
     random.shuffle(blind)
     with open(out / "blind_answers.csv", "w", newline="", encoding="utf-8-sig") as f:

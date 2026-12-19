@@ -220,10 +220,12 @@ def is_sensitive_question(message: str) -> bool:
     if SENSITIVE_RE.search(message):
         return True
     compact = re.sub(r"\s+", "", message)
-    concern = re.search(r"모낭염|여드름|트러블|예민|민감", compact)
+    # 임신·민감 피부를 일상 표현으로 묻는 경우도 사용 판단 맥락에서 처리해요.
+    pregnancy = re.search(r"(?:아기|애기|아이)(?:를)?(?:가진|가졌|갖고있|밴|배었)", compact)
+    concern = re.search(r"모낭염|여드름|트러블|예민|민감|피부(?:가|는)?(?:잘|자주|쉽게)?뒤집어", compact)
     use_question = re.search(r"써도|쓰면|사용|발라도|바르면|괜찮|트러블나", compact)
     combination = re.search(r"같이(?:써|쓰|사용|발라|바르)|함께(?:써|쓰|사용|발라|바르)", compact)
-    return bool((concern and use_question) or combination)
+    return bool(((concern or pregnancy) and use_question) or combination)
 
 
 def product_facts_item(r: dict, message: str, source: str = "name") -> dict:
