@@ -128,14 +128,18 @@
 .eve-w .eve-eye--l .eve-eye__open{transform-origin:175px 241px}
 .eve-w .eve-eye--r .eve-eye__open{transform-origin:349px 241px}
 .eve-w .eve-eye__smile{fill:none; stroke:#0d0d11; stroke-width:15; stroke-linecap:round; opacity:0; stroke-dasharray:130; stroke-dashoffset:130; transition:stroke-dashoffset .34s cubic-bezier(.2,.8,.2,1), opacity .12s ease}
+
+/* 깜빡임 애니메이션 (150ms 비대칭 타이밍) */
+.eve-w .eve-orb.is-blinking .eve-eye__open{animation:eve-blink 150ms cubic-bezier(0.4, 0, 0.2, 1) both !important}
+
 /* 핑크 — 대기·입력 */
 .eve-w .eve-orb[data-state="pink"]{--eve-dur:3.6s}
-.eve-w .eve-orb[data-state="pink"] .eve-eye__open{animation:eve-blink 5.4s ease-in-out infinite}
-/* 퍼플 — 분석·조회 중 */
+
+/* 퍼플 — 분석·조회 중 (생각 중 ±1.5px 시선 이동) */
 .eve-w .eve-orb[data-state="purple"]{--eve-dur:2.1s; --eve-bob:5px}
 .eve-w .eve-orb[data-state="purple"] .eve-orb__ball{animation:eve-bob-spin var(--eve-dur) ease-in-out infinite}
 .eve-w .eve-orb[data-state="purple"] .eve-orb__glow{opacity:1; animation:eve-pulse 1.6s ease-in-out infinite}
-.eve-w .eve-orb[data-state="purple"] .eve-eye__open{animation:eve-scan 1.9s ease-in-out infinite}
+.eve-w .eve-orb[data-state="purple"] .eve-eye__open{animation:eve-think 2.4s ease-in-out infinite}
 .eve-w .eve-orb[data-state="purple"] .eve-eye__shine{opacity:.55}
 /* 블루 — 결과·답변 */
 .eve-w .eve-orb[data-state="blue"]{--eve-dur:4.4s}
@@ -150,8 +154,17 @@
 @keyframes eve-bob{0%,100%{transform:translateY(1.5px)}50%{transform:translateY(calc(var(--eve-bob) * -1))}}
 @keyframes eve-bob-spin{0%,100%{transform:translateY(1.5px) rotate(-3.5deg)}50%{transform:translateY(calc(var(--eve-bob) * -1)) rotate(3.5deg)}}
 @keyframes eve-hop{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-9px) scale(1.04)}70%{transform:translateY(2px) scale(.985)}100%{transform:translateY(0) scale(1)}}
-@keyframes eve-blink{0%,88%,100%{transform:scaleY(1)}91%,93%{transform:scaleY(.09)}96%{transform:scaleY(1)}}
-@keyframes eve-scan{0%,100%{transform:translate(0,0) scaleY(.60)}20%{transform:translate(-14px,2px) scaleY(.74)}40%{transform:translate(-14px,2px) scaleY(.56)}55%{transform:translate(0,6px) scaleY(.52)}75%{transform:translate(14px,2px) scaleY(.72)}90%{transform:translate(14px,2px) scaleY(.58)}}
+@keyframes eve-blink{
+  0%{transform:scaleY(1)}
+  38%{transform:scaleY(0.08)}
+  52%{transform:scaleY(0.08)}
+  100%{transform:scaleY(1)}
+}
+@keyframes eve-think{
+  0%,100%{transform:translateX(0)}
+  25%{transform:translateX(-1.5px)}
+  75%{transform:translateX(1.5px)}
+}
 @keyframes eve-pulse{0%,100%{transform:scale(.92); opacity:.55}50%{transform:scale(1.09); opacity:1}}
 @keyframes eve-ground{0%,100%{transform:scaleX(1); opacity:.95}50%{transform:scaleX(.8); opacity:.55}}
 @keyframes eve-msg-in{from{opacity:0; transform:translateY(8px) scale(.98)}to{opacity:1; transform:none}}
@@ -326,7 +339,8 @@
 @media (prefers-reduced-motion: reduce){
   .eve-w *, .eve-w *::before, .eve-w *::after{animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; scroll-behavior:auto !important}
   .eve-w .eve-orb__ball, .eve-w .eve-orb__glow, .eve-w .eve-eye__open, .eve-w .eve-eye__smile{animation:none !important}
-  .eve-w .eve-orb[data-state="purple"] .eve-eye__open{transform:scaleY(.62)}
+  .eve-w .eve-orb.is-blinking .eve-eye__open{animation:none !important}
+  .eve-w .eve-orb[data-state="purple"] .eve-eye__open{transform:none !important; animation:none !important}
   .eve-w .eve-orb[data-state="purple"] .eve-orb__glow{opacity:.85}
 }
 </style>
@@ -488,13 +502,47 @@
   }
   function setOrbState(el, state) { if (!el) return; el.dataset.state = state; el.dataset.face = ''; clearTimeout(el._eveSmileTimer); }
   function smile(el, ms) {
-    if (!el) return; el.dataset.face = 'smile'; clearTimeout(el._eveSmileTimer);
+    if (!el) return; el.dataset.face = 'smile'; el.classList.remove('is-blinking'); clearTimeout(el._eveSmileTimer);
     el._eveSmileTimer = setTimeout(function () { if (el.dataset.face === 'smile') el.dataset.face = ''; }, ms || 1500);
   }
   function setChatOrb(state) {
     setOrbState(headerOrb, state); setOrbState(floatOrb, state);
     statusEl.textContent = state === 'purple' ? TEXT.step : (state === 'blue' ? '답변했어요' : '무엇을 찾아볼까요?');
     messagesEl.setAttribute('aria-busy', state === 'purple' ? 'true' : 'false');
+  }
+
+  /* ---- 자연스러운 JS 랜덤 눈 깜빡임 루프 ---- */
+  var blinkTimer = null;
+  function triggerBlink(callback) {
+    var orbs = root.querySelectorAll('.eve-orb');
+    orbs.forEach(function (orb) {
+      if (orb.dataset.face !== 'smile') {
+        orb.classList.add('is-blinking');
+      }
+    });
+    setTimeout(function () {
+      orbs.forEach(function (orb) {
+        orb.classList.remove('is-blinking');
+      });
+      if (callback) callback();
+    }, 150);
+  }
+  function scheduleNextBlink() {
+    clearTimeout(blinkTimer);
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var delay = Math.floor(Math.random() * (5800 - 2400 + 1)) + 2400;
+    blinkTimer = setTimeout(function () {
+      var isDouble = Math.random() < 0.18;
+      triggerBlink(function () {
+        if (isDouble) {
+          setTimeout(function () {
+            triggerBlink(scheduleNextBlink);
+          }, 140);
+        } else {
+          scheduleNextBlink();
+        }
+      });
+    }, delay);
   }
 
   /* ---- 말풍선 (데모 그대로) ---- */
@@ -625,7 +673,7 @@
       if (my !== runId) return;
       addNode(fromHTML(answerBubble(res.answer, navOf(res))));
       setChatOrb('blue');
-      smile(headerOrb, 1700); smile(floatOrb, 1700);
+      smile(headerOrb, 450); smile(floatOrb, 450);
       if (chat.hidden) setOrbState(floatOrb, 'pink');   /* 대화창이 닫혀 있으면 플로팅 구슬은 대기(핑크) */
       busy = false; inputEl.disabled = false; $('eveBtnSend').disabled = false;
       scrollToBottom();
@@ -657,6 +705,7 @@
 
   /* ---- 이벤트 ---- */
   mountEveFaces(root);
+  scheduleNextBlink();
   syncTipMuteBtnUI();
 
   // 말풍선 본체 클릭 -> 챗봇 대화창 열고 해당 질문 실행
