@@ -5839,8 +5839,8 @@ button:disabled {
 
 /* ── 최근 검색어 섹션 (SVG 시안 가로 스크롤 칩) ── */
 .recent-searches-section {
-  margin-top: 16px;
-  margin-bottom: 22px;
+  margin-top: 18px;
+  margin-bottom: 34px;
   width: 100%;
 }
 
@@ -5852,7 +5852,7 @@ button:disabled {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .recent-searches-title {
@@ -5958,7 +5958,7 @@ button:disabled {
   font-size: 14px;
   font-weight: 800;
   color: #18181B;
-  margin: 0 0 24px 0;
+  margin: 0 0 28px 0;
   letter-spacing: -0.01em;
 }
 
