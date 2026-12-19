@@ -381,12 +381,13 @@ def test_home_page(guest_client, db_session, products, seen):
 
 
 def test_home_page_renders(guest_client, products):
-    # 홈 화면은 기획 08번에 따라 3개 핵심 카드(제품 비교, 루틴/등록, 다이어리) 허브로 변경됨
+    # 홈 화면은 제품 비교 및 루틴 허브로 구성되며, 미구현 다이어리는 노출하지 않음
     html = guest_client.get("/home").text
     assert "사기 전에" in html
     assert "내 제품과 비교해 보세요" in html
     assert 'href="/analysis#compare"' in html
-    assert "오늘의 다이어리" in html
+    assert "오늘의 다이어리" not in html
+    assert "메인 루틴" in html
 
     # 기존 제품 둘러보기 및 성분 아카이브는 탐색 탭(/explore 또는 /search?purpose=explore)으로 분리 이관됨
     explore_html = guest_client.get("/explore").text

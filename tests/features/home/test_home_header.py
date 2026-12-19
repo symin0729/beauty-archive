@@ -235,9 +235,138 @@ def test_home_critical_fixes(guest_client, db_session):
     assert "기능성 5축 밸런스" in html2
     assert "성분 겹침" in html2
     assert "알레르기 고시 성분" in html2
+    assert "전성분 정보 없음" in html2
+    assert "검출" not in html2
     assert "유의" not in html2
     assert "양호" not in html2
     assert "25종 주의" not in html2
+
+
+def test_home_allergen_complete_with_allergens(guest_client, db_session):
+    """TASK 01.1 검증 1: 전성분이 제공되고 알레르기 유발 고시 성분이 표기된 경우."""
+    from sqlalchemy import text
+
+    with db_session() as db:
+        db.execute(text(
+            "INSERT INTO evidence_source (source_id, source_name, source_type) VALUES (3, '식약처 고시', 'mfds_notice')"
+        ))
+        db.execute(text(
+            "INSERT INTO allergen (allergen_id, allergen_name, match_names, source_id) VALUES "
+            "(1, '리모넨', '리모넨', 3), (2, '리날룰', '리날룰', 3)"
+        ))
+        db.execute(text(
+            "INSERT INTO product (product_id, goods_no, product_name, brand, category, ingredients_raw, functional_check_status) VALUES "
+            "(101, 'G101', '시트러스 세럼', '브랜드A', 'ampoule', '정제수, 글리세린, 리모넨, 리날룰', 'unconfirmed')"
+        ))
+        db.execute(text(
+            "INSERT INTO product_allergen (product_id, allergen_id, raw_ingredient_name) VALUES "
+            "(101, 1, '리모넨'), (101, 2, '리날룰')"
+        ))
+        db.commit()
+
+    guest_client.post("/api/vanity", json={"product_id": 101, "routine_types": ["main"]})
+    res = guest_client.get("/home")
+    assert res.status_code == 200
+    html = res.text
+
+    assert "1개 제품 표기" in html
+    assert "리모넨" in html
+    assert "리날룰" in html
+    assert "검출" not in html
+    assert "검출 성분 없음" not in html
+
+
+def test_home_allergen_complete_without_allergens(guest_client, db_session):
+    """TASK 01.1 검증 2: 전성분이 제공되고 고시 알레르기 성분이 표기되지 않은 경우."""
+    from sqlalchemy import text
+
+    with db_session() as db:
+        db.execute(text(
+            "INSERT INTO product (product_id, goods_no, product_name, brand, category, ingredients_raw, functional_check_status) VALUES "
+            "(102, 'G102', '마일드 토너', '브랜드B', 'toner', '정제수, 부틸렌글라이콜, 판테놀', 'unconfirmed')"
+        ))
+        db.commit()
+
+    guest_client.post("/api/vanity", json={"product_id": 102, "routine_types": ["main"]})
+    res = guest_client.get("/home")
+    assert res.status_code == 200
+    html = res.text
+
+    assert "표기된 고시 성분 없음" in html
+    assert "고시 알레르기 유발 성분 표기 없음" in html
+    assert "검출" not in html
+    assert "검출 성분 없음" not in html
+
+
+def test_home_allergen_missing_ingredients_all(guest_client, db_session):
+    """TASK 01.1 검증 3: 루틴의 모든 제품이 전성분 미제공 상태인 경우."""
+    from sqlalchemy import text
+
+    with db_session() as db:
+        db.execute(text(
+            "INSERT INTO product (product_id, goods_no, product_name, brand, category, ingredients_raw, functional_check_status) VALUES "
+            "(103, 'G103', '노인포 크림', '브랜드C', 'lotion/cream', NULL, 'unconfirmed')"
+        ))
+        db.commit()
+
+    guest_client.post("/api/vanity", json={"product_id": 103, "routine_types": ["main"]})
+    res = guest_client.get("/home")
+    assert res.status_code == 200
+    html = res.text
+
+    assert "전성분 정보 없음" in html
+    assert "전성분 미제공" in html
+    assert "표기된 고시 성분 없음" not in html
+    assert "검출" not in html
+
+
+def test_home_allergen_mixed_routine(guest_client, db_session):
+    """TASK 01.1 검증 4: 전성분 제공 제품과 미제공 제품이 혼합된 루틴."""
+    from sqlalchemy import text
+
+    with db_session() as db:
+        db.execute(text(
+            "INSERT INTO evidence_source (source_id, source_name, source_type) VALUES (3, '식약처 고시', 'mfds_notice')"
+        ))
+        db.execute(text(
+            "INSERT INTO allergen (allergen_id, allergen_name, match_names, source_id) VALUES "
+            "(1, '리모넨', '리모넨', 3)"
+        ))
+        db.execute(text(
+            "INSERT INTO product (product_id, goods_no, product_name, brand, category, ingredients_raw, functional_check_status) VALUES "
+            "(104, 'G104', '클린 클렌저', '브랜드D', 'cleanser', '정제수, 판테놀', 'unconfirmed'), "
+            "(105, 'G105', '미제공 토너', '브랜드E', 'toner', NULL, 'unconfirmed'), "
+            "(106, 'G106', '향료 로션', '브랜드F', 'lotion/cream', '정제수, 글리세린, 리모넨', 'unconfirmed')"
+        ))
+        db.execute(text(
+            "INSERT INTO product_allergen (product_id, allergen_id, raw_ingredient_name) VALUES "
+            "(106, 1, '리모넨')"
+        ))
+        db.commit()
+
+    # 4a. 고시 성분 없는 제공 제품(104) + 전성분 미제공 제품(105)
+    guest_client.post("/api/vanity", json={"product_id": 104, "routine_types": ["main"]})
+    guest_client.post("/api/vanity", json={"product_id": 105, "routine_types": ["main"]})
+
+    res = guest_client.get("/home")
+    assert res.status_code == 200
+    html = res.text
+
+    assert "전성분 미제공 제품 포함" in html
+    assert "일부 제품 전성분 미제공" in html
+    assert "표기된 고시 성분 없음" not in html
+    assert "검출" not in html
+
+    # 4b. 알레르기 표기 제품(106) 추가: 고시 성분 표기 + 미제공 안내
+    guest_client.post("/api/vanity", json={"product_id": 106, "routine_types": ["main"]})
+    res_with_allergen = guest_client.get("/home")
+    assert res_with_allergen.status_code == 200
+    html_with_allergen = res_with_allergen.text
+
+    assert "1개 제품 표기" in html_with_allergen
+    assert "리모넨" in html_with_allergen
+    assert "(전성분 미제공 제품 포함)" in html_with_allergen
+    assert "검출" not in html_with_allergen
 
 
 

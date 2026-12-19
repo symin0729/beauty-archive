@@ -83,9 +83,11 @@ def home_page(
         "barrier": {"label": "장벽", "count": 0, "pct": 0},
     }
     overlap_count = 0
-    overlap_ingredients_str = "나이아신아마이드, 판테놀"
+    overlap_ingredients_str = "중복 성분·기능성 없음"
     allergen_detected_count = 0
     allergen_names_sample = []
+    allergen_status_main = "표기된 고시 성분 없음"
+    allergen_status_sub = "고시 알레르기 유발 성분 표기 없음"
 
     if main_routine:
         from backend.features.products import service as prod_svc
@@ -160,23 +162,43 @@ def home_page(
             overlap_count = 0
             overlap_ingredients_str = "제품 2개 이상 시 분석"
 
-        # 실제 알레르기 유발 주의 성분 검출 연동
+        # 실제 알레르기 유발 고시 성분 표기 연동 및 전성분 제공 상태 구분
+        products_with_ingredients = 0
+        products_missing_ingredients = 0
         if step_pids:
-            from backend.features.products import repository as prod_repo
             found_allergens = set()
             for fact in facts:
-                # 상세 정보를 만들 때 읽은 알레르기 목록을 다시 사용해요.
-                if fact.get("ingredients_raw"):
+                raw_ing = fact.get("ingredients_raw")
+                if raw_ing and raw_ing.strip():
+                    products_with_ingredients += 1
                     p_allergens = fact.get("allergens") or []
+                    if p_allergens:
+                        allergen_detected_count += 1
+                        for a in p_allergens:
+                            if a.get("allergen_name"):
+                                found_allergens.add(a.get("allergen_name"))
                 else:
-                    p_allergens = prod_repo.select_allergens(db, fact["product"]["product_id"])
-                if p_allergens:
-                    allergen_detected_count += 1
-                    for a in p_allergens:
-                        found_allergens.add(a.get("allergen_name"))
-            allergen_names_sample = list(found_allergens)[:3]
-            if not allergen_names_sample:
-                allergen_names_sample = ["검출된 주의 성분 없음"]
+                    products_missing_ingredients += 1
+
+            allergen_names_sample = sorted(found_allergens)
+
+            if allergen_detected_count > 0:
+                allergen_status_main = f"{allergen_detected_count}개 제품 표기"
+                sample_str = " · ".join(allergen_names_sample[:3])
+                if products_missing_ingredients > 0:
+                    allergen_status_sub = f"{sample_str} (전성분 미제공 제품 포함)"
+                else:
+                    allergen_status_sub = sample_str
+            else:
+                if len(facts) > 0 and products_with_ingredients == 0:
+                    allergen_status_main = "전성분 정보 없음"
+                    allergen_status_sub = "전성분 미제공"
+                elif products_missing_ingredients > 0:
+                    allergen_status_main = "전성분 미제공 제품 포함"
+                    allergen_status_sub = "일부 제품 전성분 미제공"
+                else:
+                    allergen_status_main = "표기된 고시 성분 없음"
+                    allergen_status_sub = "고시 알레르기 유발 성분 표기 없음"
 
     import calendar
     now_dt = datetime.fromisoformat(now_iso())
@@ -212,6 +234,8 @@ def home_page(
         "overlap_ingredients_str": overlap_ingredients_str,
         "allergen_detected_count": allergen_detected_count,
         "allergen_names_sample": allergen_names_sample,
+        "allergen_status_main": allergen_status_main,
+        "allergen_status_sub": allergen_status_sub,
         "today_diary": today_diary,
         "calendar_data": calendar_data,
     })
