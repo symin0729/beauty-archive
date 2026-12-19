@@ -172,6 +172,20 @@
     transform: none;
     left: auto;
     top: auto;
+    gap: 9px;
+  }
+  .app-shell .brand-strip-home .brand-symbol {
+    width: 35px;
+    height: 23px;
+  }
+  .app-shell .brand-strip-home .brand-wordmark-image {
+    display: block !important;
+    width: 162px;
+    height: auto;
+  }
+  .app-shell .brand-strip-home .brand-wordmark-text {
+    font-size: 18px;
+    letter-spacing: -0.4px;
   }
   .brand-strip-actions {
     display: none !important;
@@ -215,11 +229,15 @@
   }
   .app-shell .brand-strip-home .brand-wordmark-image {
     display: block !important;
-    width: 130px;
+    width: 162px;
     height: auto;
   }
+  .app-shell .brand-strip-home .brand-wordmark-text {
+    font-size: 18px;
+    letter-spacing: -0.4px;
+  }
   .app-shell .brand-strip-home .brand-symbol {
-    width: 34px;
+    width: 35px;
     height: 23px;
   }
 }
@@ -243,15 +261,19 @@
     margin-right: -4px;
   }
   .app-shell .brand-strip-home .brand-symbol {
-    width: 30px;
-    height: 20px;
+    width: 32px;
+    height: 21px;
   }
   .app-shell .brand-strip-home .brand-wordmark-image {
     display: block !important;
-    width: 108px;
+    width: 142px;
+  }
+  .app-shell .brand-strip-home .brand-wordmark-text {
+    font-size: 16px;
+    letter-spacing: -0.3px;
   }
   .app-shell .brand-strip-home .brand-logo-link {
-    gap: 6px;
+    gap: 7px;
   }
   .app-shell .home-hamburger-btn {
     width: 38px;

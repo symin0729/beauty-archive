@@ -549,9 +549,11 @@ a, button, input, summary {
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   min-height: 44px;
   text-decoration: none;
   z-index: 1;
@@ -560,17 +562,41 @@ a, button, input, summary {
 }
 
 .brand-strip-home .brand-symbol {
-  width: 34px;
+  width: 35px;
   height: 23px;
   object-fit: contain;
   display: block;
+  image-rendering: -webkit-optimize-contrast;
+  shape-rendering: geometricPrecision;
 }
 
 .app-shell .brand-strip-home .brand-wordmark-image,
 .brand-strip-home .brand-wordmark-image {
-  width: 140px;
+  width: 162px;
   height: auto;
   display: block !important;
+  image-rendering: -webkit-optimize-contrast;
+  shape-rendering: geometricPrecision;
+}
+
+.brand-wordmark-text {
+  font-family: var(--font-family);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  color: #1F2120;
+  line-height: 1;
+  display: inline-flex;
+  align-items: baseline;
+  user-select: none;
+}
+
+.brand-wordmark-text .char-pink {
+  color: var(--brand-pink, #FFA3A1);
+}
+
+.brand-wordmark-text .char-blue {
+  color: var(--brand-blue, #769FE5);
 }
 
 .brand-strip-spacer {
