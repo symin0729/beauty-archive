@@ -126,7 +126,7 @@
   --purple:#A98BFF; --purple-soft:#F0EAFF; --purple-ink:#5B45A8;
   --blue:#6FAEFF; --blue-soft:#E5F1FF; --blue-ink:#2C5E9E;
   --bubble-eve:#FFFFFF; --bubble-user-1:#FFE9F1; --bubble-user-2:#FFD6E5; --bubble-user-ink:#1F2120;
-  --header-bg:linear-gradient(to bottom, #F8F6F9 0%, rgba(248,246,249,.92) 55%, rgba(248,246,249,0) 100%); --composer-bg:rgba(255,255,255,.86);
+  --header-bg:linear-gradient(to bottom, #F8F6F9 0%, rgba(248,246,249,.92) 55%, rgba(248,246,249,0) 100%); --composer-bg:#FFFFFF;
   --shadow-lg:0 34px 80px rgba(31,33,32,.16), 0 8px 22px rgba(31,33,32,.07);
   --shadow-md:0 14px 34px rgba(31,33,32,.10), 0 3px 8px rgba(31,33,32,.05);
   --shadow-sm:0 2px 8px rgba(31,33,32,.06);
@@ -427,9 +427,9 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 /* 추천 질문 칩 + 하단 캡슐 입력바 (오버레이) */
 .eve-w .chat__bottom, .eve-w .eve-footer{
   position:absolute; left:0; right:0; bottom:0; z-index:15;
-  background:#F8F6F9; /* Q1~입력창 뒤 완전 불투명 */
+  background:#F8F6F9; /* Q1~입력창 및 주변 전체 완전 불투명 배경 */
   padding-top:8px;
-  padding-bottom:max(12px, env(safe-area-inset-bottom, 12px));
+  padding-bottom:max(14px, env(safe-area-inset-bottom, 14px));
   border-top:none !important; border-bottom:none !important; box-shadow:none !important;
   pointer-events:none;
 }
@@ -508,11 +508,11 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 .eve-w .chip[data-id="Q3"] .chip__k, .eve-w .chip:nth-child(3) .chip__k{background:#E5F1FF; color:#2C5E9E}
 .eve-w .composer, .eve-w .composer-bar, .eve-w .eve-composer-wrap, .eve-w .eve-composer-bar{
   margin:0 14px;
-  display:flex; align-items:flex-end; gap:8px; padding:6px; border-radius:25px; border:1px solid var(--line-2); background:var(--composer-bg);
-  -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4); box-shadow:0 14px 34px rgba(31,33,32,.14), 0 3px 8px rgba(31,33,32,.06);
+  display:flex; align-items:flex-end; gap:8px; padding:6px; border-radius:25px; border:1px solid var(--line-2); background:#FFFFFF;
+  box-shadow:0 14px 34px rgba(31,33,32,.14), 0 3px 8px rgba(31,33,32,.06);
   pointer-events:auto;
 }
-.eve-w .composer__plus{flex:0 0 38px; width:38px; height:38px; min-width:38px; min-height:38px; max-width:38px; max-height:38px; aspect-ratio:1/1; border-radius:50%; background:var(--surface-2); color:var(--ink); display:grid; place-items:center; padding:0; border:1px solid var(--line); transition:transform .2s ease, background .2s; box-sizing:border-box}
+.eve-w .composer__plus{flex:0 0 38px; width:38px; height:38px; min-width:38px; min-height:38px; max-width:38px; max-height:38px; aspect-ratio:1/1; border-radius:50%; background:#F4F1F5; color:var(--ink); display:grid; place-items:center; padding:0; border:1px solid var(--line); transition:transform .2s ease, background .2s; box-sizing:border-box}
 .eve-w .composer__plus svg{display:block; flex:none; pointer-events:none}
 .eve-w .composer__plus:hover{background:var(--pink-soft)}
 .eve-w .composer__plus[aria-expanded="true"]{transform:rotate(45deg); background:var(--pink-soft)}
