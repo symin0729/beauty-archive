@@ -14,6 +14,20 @@
     </span>
   </button>
 
+  <!-- 선제 말풍선 툴팁 (Proactive Bubble) -->
+  <div class="eve-tooltip" id="eveTooltip" role="status" aria-live="polite" hidden>
+    <button class="eve-tooltip__body" id="eveTooltipBtn" type="button" aria-label="이브에게 질문하기">
+      <span class="eve-tooltip__icon" aria-hidden="true">💬</span>
+      <span class="eve-tooltip__text" id="eveTooltipText">이 앰플, 내 화장대랑 성분 겹칠까요?</span>
+    </button>
+    <button class="eve-tooltip__close" id="eveTooltipClose" type="button" aria-label="오늘 하루 안 보기" title="오늘 하루 안 보기">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18"/>
+      </svg>
+    </button>
+    <span class="eve-tooltip__tail" aria-hidden="true"></span>
+  </div>
+
   <!-- 대화창 -->
   <div class="chat" id="eveChat" role="dialog" aria-modal="false" aria-label="이브 챗봇" hidden>
     <header class="chat__header">
@@ -32,6 +46,15 @@
         <span class="sr-only" id="eveStatus" aria-live="polite">무엇을 찾아볼까요?</span>
       </div>
       <div class="chat__actions">
+        <button class="icon-btn" id="eveBtnTipMute" type="button" aria-label="말걸기 팁 끄기" title="말걸기 팁 끄기" data-muted="false">
+          <svg class="eve-tip-icon--active" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <svg class="eve-tip-icon--muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            <line x1="2" y1="2" x2="22" y2="22"/>
+          </svg>
+        </button>
         <button class="pill-btn" id="eveBtnReset" type="button">초기화</button>
         <button class="icon-btn" id="eveBtnClose" type="button" aria-label="대화창 닫기">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -228,6 +251,68 @@
 .eve-w .quickmenu button:hover{background:var(--surface-2)}
 .eve-w .quickmenu i{width:8px; height:8px; border-radius:50%; flex:none; background:var(--pink)}
 
+/* ===== 말걸기 팁 끄기/켜기 아이콘 토글 ===== */
+.eve-w #eveBtnTipMute .eve-tip-icon--muted{display:none}
+.eve-w #eveBtnTipMute[data-muted="true"] .eve-tip-icon--active{display:none}
+.eve-w #eveBtnTipMute[data-muted="true"] .eve-tip-icon--muted{display:block; color:var(--ink-3)}
+.eve-w #eveBtnTipMute[data-muted="true"]{background:var(--surface-2); border-color:var(--line)}
+
+/* ===== 선제 말풍선 툴팁 ===== */
+.eve-w .eve-tooltip{
+  position:fixed; right:14px; bottom:152px; z-index:899;
+  display:inline-flex; align-items:center; gap:8px;
+  max-width:min(300px, calc(100vw - 32px));
+  padding:9px 8px 9px 12px; border-radius:18px;
+  background:rgba(255,255,255,.96);
+  border:1px solid rgba(31,33,32,.12);
+  box-shadow:0 12px 28px rgba(31,33,32,.14), 0 3px 8px rgba(31,33,32,.06);
+  -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px);
+  animation:eve-tooltip-in .38s cubic-bezier(.2,.8,.2,1) both;
+  will-change:transform, opacity;
+  transform-origin:bottom right;
+}
+.eve-w .eve-tooltip[hidden]{display:none !important}
+.eve-w .eve-tooltip.is-fading-out{
+  opacity:0 !important;
+  transform:translateY(8px) scale(.94) !important;
+  transition:opacity .32s ease, transform .32s ease !important;
+  pointer-events:none !important;
+}
+.eve-w[data-open="true"] .eve-tooltip,
+.eve-w .eve-float.is-hidden ~ .eve-tooltip{
+  display:none !important;
+}
+.eve-w .eve-tooltip__body{
+  flex:1; min-width:0; display:flex; align-items:center; gap:7px;
+  border:0; background:transparent; padding:0; text-align:left;
+  font-size:12.5px; font-weight:700; color:var(--ink);
+  letter-spacing:-.02em; line-height:1.4;
+  word-break:keep-all;
+}
+.eve-w .eve-tooltip__body:hover .eve-tooltip__text{color:#2563EB}
+.eve-w .eve-tooltip__icon{flex:none; font-size:14px; line-height:1}
+.eve-w .eve-tooltip__text{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis}
+.eve-w .eve-tooltip__close{
+  flex:none; width:22px; height:22px; border-radius:50%; border:0;
+  background:transparent; color:var(--ink-3);
+  display:grid; place-items:center; padding:0;
+  transition:background .15s ease, color .15s ease, transform .15s ease;
+}
+.eve-w .eve-tooltip__close:hover{background:rgba(31,33,32,.08); color:var(--ink)}
+.eve-w .eve-tooltip__close:active{transform:scale(.92)}
+.eve-w .eve-tooltip__tail{
+  position:absolute; right:22px; bottom:-5px; width:10px; height:10px;
+  background:#fff; border-right:1px solid rgba(31,33,32,.12); border-bottom:1px solid rgba(31,33,32,.12);
+  transform:rotate(45deg); pointer-events:none;
+}
+@media (min-width:1024px){
+  .eve-w .eve-tooltip{right:26px; bottom:98px}
+}
+@keyframes eve-tooltip-in{
+  from{opacity:0; transform:translateY(10px) scale(.92)}
+  to{opacity:1; transform:translateY(0) scale(1)}
+}
+
 /* 접근성: 모션 최소화 */
 @media (prefers-reduced-motion: reduce){
   .eve-w *, .eve-w *::before, .eve-w *::after{animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; scroll-behavior:auto !important}
@@ -276,8 +361,103 @@
   var chat = $('eveChat'), floatBtn = $('eveFloat'), floatOrb = $('eveFloatOrb'), headerOrb = $('eveHeaderOrb');
   var messagesEl = $('eveMessages'), chipsEl = $('eveChips'), inputEl = $('eveInput'), composerEl = $('eveComposer');
   var quickMenu = $('eveQuickMenu'), btnPlus = $('eveBtnPlus'), statusEl = $('eveStatus');
+  var tooltipEl = $('eveTooltip'), tooltipBtn = $('eveTooltipBtn'), tooltipText = $('eveTooltipText'), tooltipClose = $('eveTooltipClose');
+  var btnTipMute = $('eveBtnTipMute');
   var busy = false, runId = 0, booted = false, mock = null, liveMode = null;
   var convId = 'c_' + Date.now().toString(36);
+  var tipTimer = null, currentTip = null;
+
+  /* ---- 선제 말걸기 팁 및 Mute 설정 키 ---- */
+  var MUTE_STORAGE_KEY = 'eve_proactive_mute_until';
+  var DISABLE_STORAGE_KEY = 'eve_proactive_disabled';
+  var SHOWN_SESSION_KEY = 'eve_proactive_shown_count';
+
+  function getTodayStr() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1), day = String(d.getDate());
+    return d.getFullYear() + '-' + (m.length < 2 ? '0' + m : m) + '-' + (day.length < 2 ? '0' + day : day);
+  }
+  function isTipDisabled() {
+    return localStorage.getItem(DISABLE_STORAGE_KEY) === 'true';
+  }
+  function isTodayMuted() {
+    var muteUntil = localStorage.getItem(MUTE_STORAGE_KEY);
+    return muteUntil && muteUntil >= getTodayStr();
+  }
+  function canShowProactiveTip() {
+    if (isTipDisabled() || isTodayMuted()) return false;
+    var count = parseInt(sessionStorage.getItem(SHOWN_SESSION_KEY) || '0', 10);
+    return count < 2; // 한 번의 세션당 최대 2회 노출
+  }
+  function syncTipMuteBtnUI() {
+    if (!btnTipMute) return;
+    var muted = isTipDisabled();
+    btnTipMute.dataset.muted = String(muted);
+    var label = muted ? '말걸기 팁 켜기 (현재 꺼짐)' : '말걸기 팁 끄기';
+    btnTipMute.setAttribute('aria-label', label);
+    btnTipMute.title = label;
+  }
+  function hideTooltip(fast) {
+    clearTimeout(tipTimer);
+    if (!tooltipEl || tooltipEl.hidden) return;
+    if (fast) {
+      tooltipEl.hidden = true;
+      tooltipEl.classList.remove('is-fading-out');
+    } else {
+      tooltipEl.classList.add('is-fading-out');
+      tipTimer = setTimeout(function () {
+        tooltipEl.hidden = true;
+        tooltipEl.classList.remove('is-fading-out');
+      }, 340);
+    }
+  }
+  function getContextualTip() {
+    var path = location.pathname;
+    if (/^\/products\/\d+/.test(path)) {
+      return {
+        tip: '이 제품, 내 화장대랑 성분 겹칠까요?',
+        query: '이 앰플이랑 내 화장대 앰플 뭐가 겹쳐?',
+        qId: 'Q2'
+      };
+    }
+    if (/^\/vanity/.test(path)) {
+      return {
+        tip: '내 화장대 기능성 성분을 찾아볼까요?',
+        query: '내 화장대에 나이아신아마이드 든 거 찾아줘',
+        qId: 'Q1'
+      };
+    }
+    if (/^\/analysis/.test(path)) {
+      return {
+        tip: '루틴에 주의할 성분이 있는지 물어보세요!',
+        query: '지루성 피부염이나 임산부가 써도 안전해?',
+        qId: 'Q3'
+      };
+    }
+    return {
+      tip: '궁금한 성분이나 제품 비교를 물어보세요!',
+      query: '내 화장대에 나이아신아마이드 든 거 찾아줘',
+      qId: 'Q1'
+    };
+  }
+  function tryTriggerProactiveTip() {
+    if (!tooltipEl || !canShowProactiveTip() || root.dataset.open === 'true') return;
+    currentTip = getContextualTip();
+    if (!currentTip) return;
+    tooltipText.textContent = currentTip.tip;
+    tooltipEl.hidden = false;
+    tooltipEl.classList.remove('is-fading-out');
+
+    // 세션 노출 카운트 증가
+    var count = parseInt(sessionStorage.getItem(SHOWN_SESSION_KEY) || '0', 10);
+    sessionStorage.setItem(SHOWN_SESSION_KEY, String(count + 1));
+
+    // 3.8초 후 자동 페이드아웃
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(function () {
+      hideTooltip(false);
+    }, 3800);
+  }
 
   /* ---- EVE ORB COMPONENT JS (데모 그대로) ---- */
   var EVE_FACE_SVG =
@@ -456,11 +636,63 @@
   }
   function open(on) {
     root.dataset.open = on ? 'true' : 'false'; chat.hidden = !on; floatBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
-    if (on) { if (!booted) { boot(); booted = true; } scrollToBottom(); }
+    if (on) {
+      hideTooltip(true);
+      if (!booted) { boot(); booted = true; }
+      scrollToBottom();
+    }
   }
 
   /* ---- 이벤트 ---- */
   mountEveFaces(root);
+  syncTipMuteBtnUI();
+
+  // 말풍선 본체 클릭 -> 챗봇 대화창 열고 해당 질문 실행
+  if (tooltipBtn) {
+    tooltipBtn.addEventListener('click', function () {
+      var query = (currentTip && currentTip.query) || '';
+      var qId = (currentTip && currentTip.qId) || null;
+      hideTooltip(true);
+      open(true);
+      if (query) {
+        setTimeout(function () {
+          ask(query, qId);
+        }, 150);
+      }
+    });
+  }
+
+  // 말풍선 [X] 버튼 클릭 -> 오늘 하루 안 보기(당일 Mute)
+  if (tooltipClose) {
+    tooltipClose.addEventListener('click', function (e) {
+      e.stopPropagation();
+      localStorage.setItem(MUTE_STORAGE_KEY, getTodayStr());
+      hideTooltip(false);
+    });
+  }
+
+  // 대화창 내 말걸기 팁 끄기/켜기 토글 버튼 클릭
+  if (btnTipMute) {
+    btnTipMute.addEventListener('click', function () {
+      var currentlyMuted = isTipDisabled();
+      var nextMuted = !currentlyMuted;
+      localStorage.setItem(DISABLE_STORAGE_KEY, String(nextMuted));
+      syncTipMuteBtnUI();
+      hideTooltip(true);
+
+      var noticeText = nextMuted
+        ? '이브의 선제 말걸기 팁을 껐어요. 필요할 때 언제든 이브를 눌러주세요!'
+        : '이브의 말걸기 팁을 켰어요! 탐색 중 유용한 팁을 알려드릴게요.';
+      addNode(fromHTML(eveBubble(noticeText)));
+      scrollToBottom();
+    });
+  }
+
+  // 페이지 진입 1.8초 후 선제 팁 노출 시도
+  setTimeout(function () {
+    tryTriggerProactiveTip();
+  }, 1800);
+
   chipsEl.addEventListener('click', function (e) { var c = e.target.closest('.chip'); if (!c) return; ask(c.textContent.replace(/^Q\d/, ''), c.dataset.id); });
   composerEl.addEventListener('submit', function (e) {
     e.preventDefault(); var t = inputEl.value.trim(); if (!t) return;
