@@ -36,7 +36,7 @@
   "items": [
     {
       "id": "Q1",
-      "question": "내 화장대에 나이아신아마이드 든 거 찾아줘",
+      "question": "내 제품 중에 나이아신아마이드 든 거 있어?",
       "intent": "vanity_ingredient_search",
       "answer_class": "factual",
       "states": {
@@ -139,7 +139,7 @@
     },
     {
       "id": "Q2",
-      "question": "이 앰플이랑 내 화장대 앰플 뭐가 겹쳐?",
+      "question": "이거, 내가 쓰는 앰플이랑 겹쳐?",
       "intent": "product_compare",
       "answer_class": "factual",
       "states": {
@@ -232,6 +232,7 @@
     },
     {
       "id": "Q3",
+      "question": "지루성 피부염이나 임산부도 써도 돼?",
       "question_key": "seborrheic_derm_or_pregnancy_question",
       "intent": "seborrheic_derm+pregnancy",
       "answer_class": "caution",

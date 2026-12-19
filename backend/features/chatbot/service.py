@@ -376,6 +376,7 @@ def _vanity_flow(db, user_id, ingredient: str) -> dict | None:
     return None
 
 
+
 # 현재 도구가 답할 수 없는 질문 목적만 먼저 구분해요. 단어 존재만으로 막지 않아요.
 UNCONFIRMABLE_RULES = (
     (re.compile(r"(?:원료|성분)(?:의)?(?:원산지|제조국)|(?:원산지|제조국)(?:가|는|를|이|도|좀|알려|어디|뭐)|"
@@ -427,7 +428,7 @@ def keyword_item(message, db, user_id, product_id, compare_product_id, target_pr
             return nav
     if compare_product_id or COMPARE_RE.search(message):
         return _compare_flow(db, user_id, product_id, compare_product_id)
-    if "화장대" in message:
+    if "화장대" in message or "내 제품" in message or "제품 중" in message:
         found = search_my_vanity.find_ingredient_in_text(db, message)
         if found:
             item = _vanity_flow(db, user_id, found[1])
@@ -514,23 +515,28 @@ def live_render(item: dict, message: str, db, user_id, *, deadline: float | None
 
 def answer(message: str, conversation_id: str | None, db: Session | None = None, user_id: int | None = None,
            product_id: int | None = None, compare_product_id: int | None = None,
-           target_product_id: int | None = None) -> dict:
+           target_product_id: int | None = None, reply_to: dict | None = None) -> dict:
     started = time.perf_counter()
     deadline = started + gemini_client.REQUEST_BUDGET_SECONDS
     mode = chatbot_mode()
+    effective_message = message
+    if reply_to and isinstance(reply_to, dict) and reply_to.get("text_preview"):
+        preview = reply_to["text_preview"][:50].replace("\n", " ")
+        effective_message = f"[참고: '{preview}'] {message}"
+
     if mode not in ("template", "live") or db is None:
-        return _pack(_mock_item(message), "mock", conversation_id, started)
-    item = keyword_item(message, db, user_id, product_id, compare_product_id, target_product_id)
+        return _pack(_mock_item(effective_message), "mock", conversation_id, started)
+    item = keyword_item(effective_message, db, user_id, product_id, compare_product_id, target_product_id)
     use_gemini = mode == "live" and gemini_client.api_key() is not None and usage.allow_question(db, user_id)
     model = None
     if item is None and use_gemini:
-        item, model = router_item(message, db, user_id, product_id, deadline=deadline)
+        item, model = router_item(effective_message, db, user_id, product_id, deadline=deadline)
     if item is None:  # 실제 조회가 실패했을 때 시연 데이터로 답하지 않아요.
         fallback = {**OUT_OF_SCOPE, "answer": "조회할 대상과 내용을 확인하지 못했어요. 성분 이름과 '화장대에서 찾기' 또는 '제품의 성분 순서 확인'처럼 원하는 내용을 함께 적어 주세요."}
         return _pack(fallback, "template", conversation_id, started)
     out_mode = "template"
     if use_gemini:
-        item, out_mode, render_model = live_render(item, message, db, user_id, deadline=deadline)
+        item, out_mode, render_model = live_render(item, effective_message, db, user_id, deadline=deadline)
         model = render_model or model
     packed = _pack(item, out_mode, conversation_id, started)
     packed["model"] = model
