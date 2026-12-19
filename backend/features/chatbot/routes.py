@@ -25,6 +25,7 @@ def health():
 def eve_chat(req: ChatRequest, db: Session = Depends(get_db), user_id: int | None = Depends(get_current_user_id)):
     if service.chatbot_mode() == "off":
         return JSONResponse(status_code=503, content=OFF_BODY)
+    reply_to_dict = req.reply_to.model_dump() if req.reply_to else None
     return service.answer(req.message, req.conversation_id, db=db, user_id=user_id,
                           product_id=req.product_id, compare_product_id=req.compare_product_id,
-                          target_product_id=req.target_product_id)
+                          target_product_id=req.target_product_id, reply_to=reply_to_dict)
