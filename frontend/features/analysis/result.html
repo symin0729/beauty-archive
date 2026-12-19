@@ -85,6 +85,11 @@
 
   {# 1. 맨 위 요약 카드 #}
   <section class="rpt-conclusion-card" aria-label="루틴 점검 요약">
+    <div class="rpt-verdict-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+      <span class="rpt-verdict-tag" style="font-size: 12px; font-weight: 600; color: var(--rpt-purple-text);">{{ ROUTINE_LABELS[result.routine_type] }} 점검</span>
+      {{ ui.verdict_badge(report.result_status) }}
+    </div>
+
     {# 제품 사진 줄 #}
     <div class="rpt-thumbs-row">
       {% for p in products %}
@@ -117,6 +122,30 @@
     {% else %}
       <h2 class="rpt-conclusion-title">식약처 기능성으로 등록이 확인된 제품이 아직 없어요</h2>
       <p class="rpt-conclusion-desc">성분 표기를 기준으로 확인했어요.{% if excluded_cats %} 정보가 부족한 {{ excluded_cats|join(', ') }} 제품은 빼고 확인했어요.{% endif %}</p>
+    {% endif %}
+
+    {% if result.summary %}
+    <div class="rpt-summary-box" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(89, 77, 142, 0.12);">
+      <div style="font-size: 12px; font-weight: 700; color: var(--rpt-purple-text); margin-bottom: 6px;">핵심 요약</div>
+      <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: var(--rpt-text); line-height: 1.6;">
+        <li>{{ result.summary.overlap }}</li>
+        <li>{{ result.summary.features }}</li>
+        {% for unv in result.summary.unverified %}
+        <li style="color: var(--rpt-subtext);">{{ unv }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if report.missing %}
+    <div class="rpt-missing-box" style="margin-top: 10px; padding: 10px 12px; background: rgba(255, 255, 255, 0.7); border-radius: 8px; font-size: 12px; color: var(--rpt-subtext); line-height: 1.5;">
+      <strong style="color: var(--rpt-text);">데이터 확인 안내:</strong>
+      <ul style="margin: 4px 0 0 0; padding-left: 16px;">
+        {% for m in report.missing %}
+        <li>{{ m.detail }}</li>
+        {% endfor %}
+      </ul>
+    </div>
     {% endif %}
   </section>
 
@@ -304,7 +333,10 @@
 
   {# 1. 맨 위 요약 #}
   <section class="rpt-conclusion-card" aria-label="바꿔서 분석 요약">
-    <div style="font-size: 12px; color: var(--rpt-subtext); margin-bottom: 8px;">{{ ROUTINE_LABELS.get(result.routine_type, '루틴') }} · {{ rep_cat }} 자리</div>
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+      <div style="font-size: 12px; color: var(--rpt-subtext);">{{ ROUTINE_LABELS.get(result.routine_type, '루틴') }} · {{ rep_cat }} 자리</div>
+      {{ ui.verdict_badge(after_r.result_status) }}
+    </div>
     
     {# 지금 -> 바꾸면 카드 #}
     <div style="display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 12px; padding: 10px 12px; border: 1px solid var(--rpt-border); margin-bottom: 12px;">
@@ -347,6 +379,31 @@
     {% else %}
       <h2 class="rpt-conclusion-title">루틴의 기능성은 그대로이고, {{ rep_cat }}의 성분 표기가 달라져요</h2>
       <p class="rpt-conclusion-desc">달라지는 성분은 아래 "{{ rep_cat }}만 놓고 보면"에서 볼 수 있어요.</p>
+    {% endif %}
+
+    {% if result.summary %}
+    <div class="rpt-summary-box" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(89, 77, 142, 0.12);">
+      <div style="font-size: 12px; font-weight: 700; color: var(--rpt-purple-text); margin-bottom: 6px;">교체 요약</div>
+      <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: var(--rpt-text); line-height: 1.6;">
+        <li>{{ result.summary.added }}</li>
+        <li>{{ result.summary.removed }}</li>
+        <li>{{ result.summary.overlap_change }}</li>
+        {% for unv in result.summary.unverified %}
+        <li style="color: var(--rpt-subtext);">{{ unv }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if after_r.missing %}
+    <div class="rpt-missing-box" style="margin-top: 10px; padding: 10px 12px; background: rgba(255, 255, 255, 0.7); border-radius: 8px; font-size: 12px; color: var(--rpt-subtext); line-height: 1.5;">
+      <strong style="color: var(--rpt-text);">데이터 확인 안내:</strong>
+      <ul style="margin: 4px 0 0 0; padding-left: 16px;">
+        {% for m in after_r.missing %}
+        <li>{{ m.detail }}</li>
+        {% endfor %}
+      </ul>
+    </div>
     {% endif %}
   </section>
 
@@ -510,7 +567,11 @@
 <ul class="shared-dots" style="list-style: none; padding: 0; margin: 0;">
   {% for item in items %}
   <li style="display: flex; align-items: center; justify-content: space-between; padding: 10px 4px; border-bottom: 1px solid var(--rpt-border-light);">
+    {% if item.ingredient_id %}
+    <a href="/ingredients/{{ item.ingredient_id }}" class="shared-name {% if item.ingredient_id in functional_ids %}ing-functional{% endif %}" style="font-size: 13px; font-weight: 500; color: var(--rpt-text); text-decoration: none;">{{ item.standard_name }} <span style="font-size: 10px; color: var(--rpt-muted);">↗</span></a>
+    {% else %}
     <span class="shared-name {% if item.ingredient_id in functional_ids %}ing-functional{% endif %}" style="font-size: 13px; font-weight: 500;">{{ item.standard_name }}</span>
+    {% endif %}
     <span style="display: flex; gap: 8px; font-size: 13px; color: var(--rpt-primary); letter-spacing: 2px;">
       {% for record in records if record.included %}
         <span>{% if record.product.product_id in item.product_ids %}<span style="color: var(--rpt-primary);">●</span>{% else %}<span style="color: #E5E7EB;">○</span>{% endif %}</span>
@@ -546,7 +607,7 @@
           </button>
         {% endfor %}
         <button type="button" class="rpt-sheet-product-chip rpt-seg-btn rpt-chip-common" data-product-idx="common">
-          공통 성분
+          공통 성분 ({{ common_items|length }})
         </button>
       </div>
 
@@ -625,14 +686,18 @@
         {% set common_all = [] %}
         {% set included_cnt = rep_data.products|selectattr('included')|list|length %}
         {% for it in common_items if it.product_ids|length == included_cnt and included_cnt >= 2 %}
-          {% set _ = common_all.append(it.standard_name) %}
+          {% set _ = common_all.append(it) %}
         {% endfor %}
         <div style="margin-bottom: 20px;">
-          <h4 style="font-size: 13px; font-weight: 700; color: var(--rpt-text); margin: 0 0 8px 0;">모든 제품에 든 성분</h4>
+          <h4 style="font-size: 13px; font-weight: 700; color: var(--rpt-text); margin: 0 0 8px 0;">모든 제품에 든 성분 ({{ common_all|length }}개)</h4>
           {% if common_all %}
             <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-              {% for name in common_all %}
-                <span style="background-color: var(--rpt-bg-notice); color: var(--rpt-subtext); border-radius: 6px; padding: 4px 9px; font-size: 12px;">{{ name }}</span>
+              {% for itm in common_all %}
+                {% if itm.ingredient_id %}
+                <a href="/ingredients/{{ itm.ingredient_id }}" style="background-color: var(--rpt-bg-notice); color: var(--rpt-primary); border-radius: 6px; padding: 4px 9px; font-size: 12px; text-decoration: none; font-weight: 500; display: inline-flex; align-items: center; gap: 3px;">{{ itm.standard_name }} <span style="font-size: 10px; color: var(--rpt-muted);">↗</span></a>
+                {% else %}
+                <span style="background-color: var(--rpt-bg-notice); color: var(--rpt-subtext); border-radius: 6px; padding: 4px 9px; font-size: 12px;">{{ itm.standard_name }}</span>
+                {% endif %}
               {% endfor %}
             </div>
           {% else %}

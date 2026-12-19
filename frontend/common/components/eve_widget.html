@@ -95,13 +95,13 @@
 .eve-w .eve-orb[data-state="purple"] .eve-orb__img{background-image:var(--eve-img-purple)}
 .eve-w .eve-orb[data-state="blue"]   .eve-orb__img{background-image:var(--eve-img-blue)}
 .eve-w .eve-orb__face{position:absolute; inset:0; z-index:2; width:100%; height:100%; overflow:visible; pointer-events:none}
-.eve-w .eve-orb__badge{position:relative; z-index:3; margin-top:-9px; padding:3.5px 11px 4px; border-radius:999px; background:#1F2120; color:#fff; font-size:11.5px; font-weight:700; letter-spacing:.02em; line-height:1.15; box-shadow:0 5px 12px rgba(31,33,32,.22), inset 0 1px 0 rgba(255,255,255,.12); white-space:nowrap}
+.eve-w .eve-orb__badge{position:relative; z-index:3; margin-top:-9px; display:inline-flex; align-items:center; justify-content:center; text-align:center; padding:3px 10px 3.5px; border-radius:999px; background:#111213; color:#fff; font-size:11.5px; font-weight:800; letter-spacing:-.03em; line-height:1; border:1px solid rgba(255,255,255,.14); box-shadow:0 4px 10px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.16); white-space:nowrap}
 .eve-w .eve-orb--mini{--eve-size:26px}
 .eve-w .eve-orb--mini .eve-orb__ball{filter:drop-shadow(0 2px 4px rgba(31,33,32,.14))}
 .eve-w .eve-orb--mini .eve-orb__badge{display:none}
 .eve-w .eve-orb--header{--eve-size:82px; --eve-bob:4px; --eve-dur:3.4s}
-.eve-w .eve-orb--float{--eve-size:64px; --eve-bob:5px; --eve-dur:3.2s}
-.eve-w .eve-orb--float .eve-orb__badge{font-size:10.5px; padding:3px 9px 3.5px; margin-top:-8px}
+.eve-w .eve-orb--float{--eve-size:56px; --eve-bob:4px; --eve-dur:3.2s}
+.eve-w .eve-orb--float .eve-orb__badge{font-size:11px; padding:3px 8px 3.5px; margin-top:-8px}
 
 /* 눈 (SVG) */
 .eve-w .eve-eye__open{transform-box:view-box; transition:opacity .14s ease, transform .22s ease}
@@ -140,8 +140,9 @@
 @keyframes eve-nudge{0%,100%{transform:translateX(0)}30%{transform:translateX(-4px)}60%{transform:translateX(4px)}}
 
 /* ===== 플로팅 구슬 (대화창 닫힘) ===== */
-.eve-w .eve-float{position:fixed; right:14px; bottom:84px; z-index:900; padding:0; border:0; background:none; display:flex; flex-direction:column; align-items:center}
-.eve-w .eve-float .eve-orb__shadow-f{position:absolute; left:50%; bottom:16px; width:46px; height:8px; margin-left:-23px; border-radius:50%; background:radial-gradient(ellipse at 50% 50%, rgba(31,33,32,.22), rgba(31,33,32,0) 70%); animation:eve-ground 3.2s ease-in-out infinite}
+.eve-w .eve-float{position:fixed; right:14px; bottom:84px; z-index:900; padding:0; border:0; background:none; display:flex; flex-direction:column; align-items:center; transform:translateY(0); opacity:1; transition:opacity .45s cubic-bezier(.25,1,.35,1), transform .48s cubic-bezier(.25,1,.35,1), visibility .45s ease; will-change:transform, opacity}
+.eve-w .eve-float.is-hidden{opacity:0 !important; visibility:hidden !important; transform:translateY(42px) !important; pointer-events:none !important}
+.eve-w .eve-float .eve-orb__shadow-f{position:absolute; left:50%; bottom:14px; width:40px; height:7px; margin-left:-20px; border-radius:50%; background:radial-gradient(ellipse at 50% 50%, rgba(31,33,32,.22), rgba(31,33,32,0) 70%); animation:eve-ground 3.2s ease-in-out infinite}
 .eve-w[data-open="true"] .eve-float{display:none}
 @media (min-width:1024px){.eve-w .eve-float{right:26px; bottom:30px}}
 
@@ -437,6 +438,7 @@
       addNode(fromHTML(answerBubble(res.answer, navOf(res))));
       setChatOrb('blue');
       smile(headerOrb, 1700); smile(floatOrb, 1700);
+      if (chat.hidden) setOrbState(floatOrb, 'pink');   /* 대화창이 닫혀 있으면 플로팅 구슬은 대기(핑크) */
       busy = false; inputEl.disabled = false; $('eveBtnSend').disabled = false;
       scrollToBottom();
     })();
@@ -456,6 +458,7 @@
   function open(on) {
     root.dataset.open = on ? 'true' : 'false'; chat.hidden = !on; floatBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
     if (on) { if (!booted) { boot(); booted = true; } scrollToBottom(); }
+    else if (!busy) { setChatOrb('pink'); }   /* 닫으면 대기(핑크)로. 다시 열어도 핑크에서 시작 */
   }
 
   /* ---- 이벤트 ---- */

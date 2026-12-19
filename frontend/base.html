@@ -124,15 +124,24 @@
   </script>
   {% endif %}
   <script>
-    // 스크롤 위치에 따라 최상단 이동 버튼을 표시한다. 하단 탭은 항상 고정한다.
+    // 스크롤 위치 및 방향에 따라 최상단 이동 버튼(좌측)과 이브 플로팅(우측) 스마트 토글 제어
     (function () {
-      const btnScrollTop = document.getElementById('btn-scroll-top');
+      let btnScrollTop = null;
+      let eveFloat = null;
+      let lastScrollY = window.scrollY || document.documentElement.scrollTop || 0;
       let ticking = false;
 
-      function onScroll() {
-        const scrollY = window.scrollY || document.documentElement.scrollTop || 0;
+      function getElements() {
+        if (!btnScrollTop) btnScrollTop = document.getElementById('btn-scroll-top');
+        if (!eveFloat) eveFloat = document.getElementById('eveFloat');
+      }
 
-        // 1. 최상단 이동 플로팅 버튼 제어
+      function onScroll() {
+        getElements();
+        const scrollY = window.scrollY || document.documentElement.scrollTop || 0;
+        const delta = scrollY - lastScrollY;
+
+        // 1. 최상단 이동 플로팅 버튼 제어 (200px 이상 스크롤 시 좌측 하단 노출)
         if (btnScrollTop) {
           if (scrollY > 200) {
             btnScrollTop.classList.add('is-visible');
@@ -141,6 +150,20 @@
           }
         }
 
+        // 2. 이브 플로팅 스마트 토글 (아래로 스크롤 시 콘텐츠 몰입 위해 숨김, 위로 올리거나 상단일 때 표시)
+        if (eveFloat) {
+          if (scrollY <= 60) {
+            eveFloat.classList.remove('is-hidden');
+          } else if (delta > 12 && scrollY > 100) {
+            // 아래로 스크롤 중 -> 그 자리에서 천천히 밑으로 사라짐
+            eveFloat.classList.add('is-hidden');
+          } else if (delta < -10) {
+            // 위로 스크롤 중 -> 그 자리에서 천천히 위로 올라옴
+            eveFloat.classList.remove('is-hidden');
+          }
+        }
+
+        lastScrollY = scrollY;
         ticking = false;
       }
 
@@ -151,17 +174,20 @@
         }
       }, { passive: true });
 
+      document.addEventListener('DOMContentLoaded', onScroll);
+      window.addEventListener('load', onScroll);
       onScroll();
 
-      if (btnScrollTop) {
-        btnScrollTop.addEventListener('click', function () {
-          btnScrollTop.blur();
+      document.addEventListener('click', function (e) {
+        const target = e.target.closest('#btn-scroll-top');
+        if (target) {
+          target.blur();
           window.scrollTo({
             top: 0,
             behavior: 'smooth'
           });
-        });
-      }
+        }
+      });
     })();
   </script>
   <script>
