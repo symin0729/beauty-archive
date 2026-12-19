@@ -23,6 +23,8 @@
 | 12 | [J의 Supabase 무료 DB + M의 Vercel 연결 안내서](04_vercel-supabase-guide.md) | J: Supabase Free DB 생성·정보 전달 / M: 코드 준비·Vercel 연결·검증 | 시연용 배포를 준비할 때 | M |
 | 13 | [처음 따라 하는 GA4·GTM 안내서](05_ga4-gtm-beginner-guide.md) | 계정 생성, 공통 HTML 설치 위치, GA4 연결, 미리보기·게시, 화장대 추가 성공 측정 | 사용자 테스트의 방문·행동 측정을 준비할 때 | 작성 요청자(이니셜 확인 후 기입) |
 | 14 | [12/22 발표 최종 스프린트 계획](planning/09_final-sprint-and-presentation-plan.md) | 9대 과제 우선순위, 기준선(Stop Line), 역할 분담(준형·지현·서영), 일자별 마일스톤 | 발표 준비 및 최종 스프린트를 진행할 때 | 준형 |
+| 15 | [이브(EVE) 챗봇 통합 구현 명세서](planning/11_eve-chatbot-spec.md) | 3색 상태(핑크→퍼플→블루)·채팅창 UI, 시연 질문 Q1~Q4·Mock JSON, `/api/eve/chat` 계약·도구 4개, 룰엔진, 금지어·시스템 프롬프트·`output_guard` | 이브 챗봇 화면·API·답변 문구를 만들거나 고칠 때 | M |
+| 16 | [이브(EVE) 챗봇 1차 개발 결정·구현 보고서](reports/EVE_CHATBOT_STEP1_DECISIONS_REPORT.md) | 1~6단계 진행 상황, 결정 기록(고른 것·다른 선택지·이유), 시연 질문 검증 결과, 남은 일 | 이브 챗봇에서 무엇을 왜 그렇게 정했는지 볼 때, 발표·보고 자료를 만들 때 | M |
 
 ## 폴더 구성
 
@@ -60,6 +62,7 @@ docs/
 
 | 날짜 | 내용 | 작성 |
 |---|---|---|
+| 2026-12-19 | 새 문서 [이브(EVE) 챗봇 통합 구현 명세서](planning/11_eve-chatbot-spec.md) 줄 추가 | M |
 | 2026-12-14 | 새 문서 [흔한 이름 묶음 기준 결정](planning/07_common-name-grouping.md) 줄 추가 | M |
 | 2026-12-13 | 새 문서 [태그 B(원료적 효능) 표시 결정](planning/06_tag-b-display.md) 줄 추가 | M |
 | 2026-12-13 | 새 문서 [통합 분석 중복 판정 기준 결정](planning/05_analysis-rule-comparison.md) 줄 추가 | M |

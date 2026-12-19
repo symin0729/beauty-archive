@@ -1,0 +1,103 @@
+"""도구 ① search_my_vanity — 내 화장대에서 성분이 든 제품 찾기 (명세서 §4.3.1).
+
+- 성분은 표준 이름 또는 다른 표기(aliases)와 **정확히** 같을 때만 맞춘다 (공백·하이픈 차이만 무시).
+- 화장대는 지금 사용자(회원·비회원 쿠키) 본인 것만 읽는다. 사용자가 없거나 비어 있으면
+  VANITY_EMPTY를 돌려준다 (명세서 §3.0·§4.3.1 v1.4 결정). 시연은 데모 계정으로 로그인해서 한다.
+"""
+
+from sqlalchemy import bindparam, text
+from sqlalchemy.orm import Session
+
+# 명세서 §3.0 시연 데모 계정 화장대 (참고·테스트용, 코드가 대신 쓰지 않음)
+DEMO_VANITY_PRODUCT_IDS = [391, 780, 1775, 124, 551, 15, 945, 1095]
+
+SPEC = {
+    "name": "search_my_vanity",
+    "description": "사용자의 화장대(보유 제품)에서 성분명으로 제품을 찾는다. '내 화장대에 ~든 거' 질문에만 쓴다.",
+    "parameters": {
+        "type": "object",
+        "properties": {"ingredient": {"type": "string", "description": "성분명 원문 (예: 나이아신아마이드)"}},
+        "required": ["ingredient"],
+    },
+}
+
+
+def _key(name: str) -> str:
+    return "".join(name.split()).replace("-", "").lower()
+
+
+def load_ingredient_names(db: Session) -> dict[str, tuple[int, str]]:
+    """비교용 키 → (ingredient_id, 표준 이름). 표준 이름과 다른 표기를 모두 넣는다."""
+    names: dict[str, tuple[int, str]] = {}
+    for iid, standard, aliases in db.execute(text("SELECT ingredient_id, standard_name, aliases FROM ingredient")):
+        for name in [standard, *(aliases or "").split("|")]:
+            if name and name.strip():
+                names.setdefault(_key(name), (iid, standard))
+    return names
+
+
+def find_ingredient_in_text(db: Session, message: str) -> tuple[int, str, str] | None:
+    """질문 안에 들어 있는 가장 긴 성분 이름을 찾는다. (ingredient_id, 표준 이름, 질문 속 표기)"""
+    compact = _key(message)
+    best = None
+    for key, (iid, standard) in load_ingredient_names(db).items():
+        if len(key) >= 3 and key in compact and (best is None or len(key) > len(best[0])):
+            best = (key, iid, standard)
+    return (best[1], best[2], best[0]) if best else None
+
+
+def vanity_product_ids(db: Session, user_id: int | None) -> tuple[list[int], str]:
+    if user_id is not None:
+        rows = db.execute(
+            text("SELECT product_id FROM user_vanity_product WHERE user_id = :uid ORDER BY added_at"), {"uid": user_id}
+        ).scalars().all()
+        return list(rows), "user"
+    return [], "none"
+
+
+def product_names(db: Session, ids: list[int]) -> dict[int, str]:
+    """되묻기 버튼용 '브랜드 제품명'."""
+    if not ids:
+        return {}
+    rows = db.execute(
+        text("SELECT product_id, brand, COALESCE(clean_name, product_name) AS name FROM product WHERE product_id IN :ids")
+        .bindparams(bindparam("ids", expanding=True)), {"ids": ids}).mappings().all()
+    return {r["product_id"]: f"{r['brand']} {r['name']}" for r in rows}
+
+
+def run(db: Session, user_id: int | None, ingredient: str) -> dict:
+    names = load_ingredient_names(db)
+    hit = names.get(_key(ingredient or ""))
+    if hit is None:
+        return {"ok": False, "error_code": "INGREDIENT_UNRESOLVED", "query": ingredient}
+    ingredient_id, standard = hit
+
+    product_ids, source = vanity_product_ids(db, user_id)
+    if not product_ids:
+        return {"ok": False, "error_code": "VANITY_EMPTY", "message": "화장대에 담긴 제품이 없어요."}
+    rows = db.execute(
+        text(
+            "SELECT p.product_id, p.brand, COALESCE(p.clean_name, p.product_name) AS name, p.category,"
+            " MIN(pi.ingredient_order) AS ingredient_order"
+            " FROM product p JOIN product_ingredient pi ON pi.product_id = p.product_id"
+            " WHERE p.product_id IN :ids AND pi.ingredient_id = :iid"
+            " GROUP BY p.product_id, p.brand, COALESCE(p.clean_name, p.product_name), p.category"
+            " ORDER BY ingredient_order, p.product_id"
+        ).bindparams(bindparam("ids", expanding=True)),
+        {"ids": product_ids, "iid": ingredient_id},
+    ).mappings().all()
+    results = [
+        {"product_id": r["product_id"], "brand": r["brand"], "product_name": r["name"],
+         "category": r["category"], "order": r["ingredient_order"]}
+        for r in rows
+    ]
+    matched = {r["product_id"] for r in results}
+    return {
+        "ok": True,
+        "vanity_source": source,
+        "vanity_count": len(product_ids),
+        "ingredient": {"query": ingredient, "ingredient_id": ingredient_id, "standard_name": standard},
+        "matched_products": len(results),
+        "results": results,
+        "not_matched": [pid for pid in product_ids if pid not in matched],
+    }

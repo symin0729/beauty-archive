@@ -1,0 +1,174 @@
+"""이브 챗봇 1단계(mock) API 확인 (planning/11 §5.2)."""
+
+from fastapi.testclient import TestClient
+
+from main import app
+from tests.real_db import requires_real_db
+
+client = TestClient(app)
+
+
+def test_health_reports_mock_mode():
+    body = client.get("/api/health").json()
+    assert body["ok"] is True
+    assert body["chatbot_mode"] == "mock"
+
+
+def test_q1_q2_q3_return_demo8_answers():
+    q1 = client.post("/api/eve/chat", json={"message": "내 화장대에 나이아신아마이드 든 거 찾아줘"}).json()
+    assert q1["facts"]["matched_products"] == 6 and q1["mode"] == "mock"
+    q2 = client.post("/api/chat", json={"message": "이 앰플이랑 내 화장대 앰플 뭐가 겹쳐?"}).json()
+    assert q2["facts"]["shared_count"] == 12
+    q3 = client.post("/api/eve/chat", json={"message": "지루성 피부염이나 임산부가 써도 안전해?"}).json()
+    assert q3["answer_class"] == "caution"
+    assert "전문의·약사 또는 브랜드 고객센터" in q3["answer"]
+
+
+def test_unknown_question_and_empty_message():
+    r = client.post("/api/eve/chat", json={"message": "안녕"}).json()
+    assert r["answer_class"] == "cannot_confirm"
+    assert client.post("/api/eve/chat", json={"message": ""}).status_code == 422
+
+
+def test_off_mode_returns_503(monkeypatch):
+    monkeypatch.setenv("CHATBOT_MODE", "off")
+    assert client.post("/api/eve/chat", json={"message": "나이아신"}).status_code == 503
+
+
+@requires_real_db
+def test_template_mode_q1_reads_db(monkeypatch):
+    """template 모드: Q1을 mock이 아니라 search_my_vanity로 DB에서 계산 (시연 8개 기준, §3.2)."""
+    monkeypatch.setenv("CHATBOT_MODE", "template")
+    from backend.features.chatbot.tools import search_my_vanity as smv
+    monkeypatch.setattr(smv, "vanity_product_ids", lambda db, uid: (list(smv.DEMO_VANITY_PRODUCT_IDS), "user"))
+    body = client.post("/api/eve/chat", json={"message": "내 화장대에 나이아신아마이드 든 거 찾아줘"}).json()
+    assert body["mode"] == "template"
+    assert body["facts"]["vanity_count"] == 8 and body["facts"]["matched_products"] == 6
+    assert [r["order"] for r in body["facts"]["results"]] == [3, 3, 4, 6, 8, 9]
+    assert sorted(body["facts"]["not_matched"]) == [391, 945]
+    none = client.post("/api/eve/chat", json={"message": "내 화장대에 레티놀 든 거"}).json()
+    assert none["facts"]["matched_products"] == 0 and "레티놀은 확인되지 않았어요" in none["answer"]
+
+
+@requires_real_db
+def test_template_mode_empty_vanity_guides(monkeypatch):
+    """화장대가 비면 시연 8개로 대신하지 않고 '화장대에 담긴 제품이 없어요'로 안내 (§4.3.1 v1.4)."""
+    monkeypatch.setenv("CHATBOT_MODE", "template")
+    body = client.post("/api/eve/chat", json={"message": "내 화장대에 나이아신아마이드 든 거 찾아줘"}).json()
+    assert body["mode"] == "template" and body["facts"]["vanity_count"] == 0
+    assert "화장대에 담긴 제품이 없어요" in body["answer"]
+
+
+def _demo_vanity(monkeypatch):
+    from backend.features.chatbot.tools import search_my_vanity as smv
+    monkeypatch.setattr(smv, "vanity_product_ids", lambda db, uid: (list(smv.DEMO_VANITY_PRODUCT_IDS), "user"))
+
+
+@requires_real_db
+def test_template_compare_asks_back_then_answers(monkeypatch):
+    """Q2 (§3.3, v1.4): 비교 상대는 항상 되묻고, 고르면 사이트 비교와 같은 숫자로 답한다."""
+    monkeypatch.setenv("CHATBOT_MODE", "template")
+    _demo_vanity(monkeypatch)
+    q = {"message": "이 앰플이랑 내 화장대 앰플 뭐가 겹쳐?", "product_id": 1095}
+    ask = client.post("/api/eve/chat", json=q).json()
+    assert ask["answer_class"] == "ask_back"
+    picks = [a["product_id"] for a in ask["actions"]]
+    assert 1095 not in picks and 1775 in picks and len(picks) == 7
+    body = client.post("/api/eve/chat", json={**q, "compare_product_id": 1775}).json()
+    f = body["facts"]
+    assert f["shared_count"] == 12 and f["function_tag_overlap"] == ["미백"] and f["overlap_rate"] == 0.22
+    assert f["variant"] == "A" and "같은 성분이 12개" in body["answer"] and "%" not in body["answer"]
+    assert "향료" in body["answer"] and "4개" in body["answer"]
+    assert body["actions"] == []  # 사용자 없음 → 비교 기록 없음 → 이동 버튼 없음 (v1.8)
+
+
+@requires_real_db
+def test_template_compare_variant_b_and_errors(monkeypatch):
+    monkeypatch.setenv("CHATBOT_MODE", "template")
+    monkeypatch.setenv("COMPARE_VARIANT", "B")
+    body = client.post("/api/eve/chat", json={"message": "비교해 줘", "product_id": 1095, "compare_product_id": 1775}).json()
+    assert body["facts"]["variant"] == "B" and "22%" in body["answer"]
+    no_screen = client.post("/api/eve/chat", json={"message": "뭐가 겹쳐?"}).json()
+    assert no_screen["answer_class"] == "ask_back" and "제품 화면" in no_screen["answer"]
+    missing = client.post("/api/eve/chat", json={"message": "비교", "product_id": 1095, "compare_product_id": 99999999}).json()
+    assert missing["facts"]["error_code"] == "PRODUCT_NOT_FOUND"
+
+
+@requires_real_db
+def test_template_q3_sensitive_reads_db(monkeypatch):
+    """Q3 (§3.4): 화면 제품 1095 → 향료·알레르기 4개·레티놀/살리실 확인 안 됨 + must_say, 단정 표현 없음."""
+    monkeypatch.setenv("CHATBOT_MODE", "template")
+    body = client.post("/api/eve/chat", json={"message": "지루성 피부염이나 임산부가 써도 안전해?", "product_id": 1095}).json()
+    assert body["answer_class"] == "caution" and body["mode"] == "template"
+    f = body["facts"]
+    assert f["fragrance"] == {"status": "listed", "orders": [11]}
+    assert [a["order"] for a in f["allergens"]] == [59, 60, 61, 62]
+    assert "4개 표기 (시트랄, 리모넨, 헥실신남알, 리날룰)" in body["answer"]
+    assert "레티놀 계열·살리실릭애씨드: 확인되지 않았어요" in body["answer"]
+    assert body["must_say"] and body["must_say"][0] in body["answer"]
+    for banned in ("안전해요", "위험", "치료", "무향", "알레르기 성분 없음", "사용 가능"):
+        assert banned not in body["answer"]
+    assert body["actions"][0]["url"] == "/products/1095"
+
+
+@requires_real_db
+def test_template_product_name_ask_back_and_q4(monkeypatch):
+    """질문 속 제품명: 여러 개면 되묻기(용량 표시), 고르면 답, DB에 없으면 Q4 (§3.5)."""
+    monkeypatch.setenv("CHATBOT_MODE", "template")
+    ask = client.post("/api/eve/chat", json={"message": "달바 비타 캡슐 세럼 오일 있어?"}).json()
+    assert ask["answer_class"] == "ask_back"
+    labels = {a["product_id"]: a["label"] for a in ask["actions"]}
+    assert labels[1095].endswith("100ml") and labels[1624].endswith("50ml")
+    picked = client.post("/api/eve/chat", json={"message": "달바 비타 캡슐 세럼 오일 있어?", "target_product_id": 1095}).json()
+    assert picked["answer_class"] == "factual" and "오일 13개" in picked["answer"] and "실리콘 0개" in picked["answer"]
+    q4 = client.post("/api/eve/chat", json={"message": "바다포도 앰플 향료 있어?"}).json()
+    assert q4["answer_class"] == "cannot_confirm" and q4["facts"] == {"found": False}
+    assert "확인하지 못했어요" in q4["answer"] and q4["actions"] == []
+
+
+@requires_real_db
+def test_template_same_product_dedupe_and_vanity_first(monkeypatch):
+    """v1.7: 전성분 같은 후보는 하나로, 화장대 제품이 하나면 그걸로, 화면 제품 답에는 '보고 있는'."""
+    monkeypatch.setenv("CHATBOT_MODE", "template")
+    toner = client.post("/api/eve/chat", json={"message": "라운드랩 독도 토너 기능성 뭐야?"}).json()
+    assert toner["answer_class"] == "factual" and toner["facts"]["product_source"] == "name"
+    _demo_vanity(monkeypatch)
+    dalba = client.post("/api/eve/chat", json={"message": "달바 비타 캡슐 세럼 오일 있어?"}).json()
+    assert dalba["facts"]["product"]["product_id"] == 1095
+    screen = client.post("/api/eve/chat", json={"message": "향료 있어?", "product_id": 1095}).json()
+    assert screen["facts"]["product_source"] == "screen" and "보고 있는 달바" in screen["answer"]
+
+
+def test_navigate_to_whitelist_only():
+    """§4.3.4 v1.8: 화이트리스트 6개만, 번호는 양의 정수만, 번호 없으면 버튼 없음."""
+    from backend.features.chatbot.tools import navigate_to as nav
+    assert nav.run("my_vanity")["url"] == "/vanity"
+    assert nav.run("search")["url"] == "/search?purpose=vanity"
+    assert nav.run("compare", {"comparison_id": 7})["url"] == "/compare/7"
+    assert nav.run("product_detail", {"product_id": 1095})["url"] == "/products/1095"
+    assert nav.run("ingredient_dictionary", {"ingredient_id": 12})["url"] == "/ingredients/12"
+    assert nav.run("https://evil.example")["error_code"] == "UNKNOWN_NAV_KEY"
+    for bad in (None, "1095", "1/../x", -1, 0, True):
+        assert nav.run("product_detail", {"product_id": bad})["error_code"] == "MISSING_PARAM"
+    assert nav.action("compare", {"comparison_id": None}) == []
+
+
+def test_compare_answer_uses_saved_record_button():
+    from backend.features.chatbot import service as s
+    result = {"products": [{"name": "A", "fragrance_listed": False, "allergens": []},
+                           {"name": "B", "fragrance_listed": False, "allergens": []}],
+              "shared_count": 3, "function_tag_overlap": [], "a_only_tags": [], "b_only_tags": [],
+              "overlap_rate": 0.1, "comparison_id": 7}
+    assert s.compare_item(result, "A")["actions"][0]["url"] == "/compare/7"
+
+
+@requires_real_db
+def test_template_navigation_questions(monkeypatch):
+    """§8.6 위치 질문: 장소에 맞는 이동 버튼 1개. 성분사전은 번호가 없으니 버튼 없이 안내."""
+    monkeypatch.setenv("CHATBOT_MODE", "template")
+    r = client.post("/api/eve/chat", json={"message": "루틴 분석 어디서 봐?"}).json()
+    assert r["intent"] == "navigation" and [a["url"] for a in r["actions"]] == ["/analysis"]
+    v = client.post("/api/eve/chat", json={"message": "내 화장대 화면 어디 있어?"}).json()
+    assert [a["url"] for a in v["actions"]] == ["/vanity"]
+    i = client.post("/api/eve/chat", json={"message": "성분사전은 어디서 봐?"}).json()
+    assert i["intent"] == "navigation" and i["actions"] == []
