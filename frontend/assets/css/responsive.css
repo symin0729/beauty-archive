@@ -37,6 +37,10 @@
 .profile-form > .notice-box { margin-top: 0; }
 .app-shell .table-scroll { max-width: 100%; }
 .app-shell .facts-table .row-label { min-width: 88px; }
+/* 비교 분석 화면 모바일 수평 오버플로우 방지 및 스크롤 영역 격리 */
+.app-shell.screen-compare > .page { overflow-x: clip; }
+.app-shell.screen-compare .table-scroll,
+.app-shell.screen-compare .cc-functional-table-wrap { contain: paint; }
 .app-shell .confirm-card, .app-shell .error-card { max-width: 520px; margin-inline: auto; }
 .app-shell .confirm-container, .app-shell .error-container { padding-block: 12px; }
 
