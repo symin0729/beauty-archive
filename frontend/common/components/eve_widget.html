@@ -218,10 +218,13 @@
 .eve-w .eve-context-chip__dot{width:6px; height:6px; border-radius:50%; flex:none}
 .eve-w .eve-context-chip__text{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 
-.eve-w .msg{display:flex; flex-direction:column; margin-bottom:12px; animation:eve-msg-in .32s cubic-bezier(.2,.8,.2,1) both}
+.eve-w .msg{display:flex; flex-direction:column; margin-bottom:12px; animation:eve-msg-in .32s cubic-bezier(.2,.8,.2,1) both; cursor:pointer}
 .eve-w .msg--eve{align-items:flex-start}
 .eve-w .msg--user{align-items:flex-end}
-.eve-w .msg__meta{font-size:10px; font-weight:500; color:var(--ink-3); margin-top:4px; padding:0 4px; opacity:0.85; user-select:none}
+.eve-w .msg__meta{font-size:10px; font-weight:500; color:#97928D; margin-top:0; padding:0 4px; opacity:0; max-height:0; overflow:hidden; transition:opacity .2s ease, max-height .2s ease, margin-top .2s ease; user-select:none; pointer-events:none}
+.eve-w .msg:hover .msg__meta,
+.eve-w .msg.is-time-open .msg__meta{opacity:1; max-height:20px; margin-top:4px}
+.eve-w .time-divider-chip{align-self:center; margin:10px 0 14px; padding:3px 10px; border-radius:999px; font-size:10px; font-weight:600; color:#97928D; background:rgba(31,33,32,0.04); border:1px solid rgba(31,33,32,0.05); user-select:none; animation:eve-msg-in .25s ease both}
 .eve-w .eve-retry-btn{display:inline-flex; align-items:center; gap:5px; margin-top:8px; padding:6px 12px; border-radius:10px; border:1px solid rgba(240,138,174,0.4); background:var(--pink-soft); color:var(--pink-ink); font-size:11.5px; font-weight:700; font-family:inherit; cursor:pointer; transition:background .15s, transform .15s}
 .eve-w .eve-retry-btn:hover{background:#FFE2EB; transform:translateY(-0.5px)}
 .eve-w .eve-retry-btn:active{transform:scale(0.96)}
@@ -617,9 +620,30 @@
   }
   function fromHTML(html) { var t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
   function scrollToBottom() { requestAnimationFrame(function () { messagesEl.scrollTop = messagesEl.scrollHeight; }); }
-  function addNode(node) { messagesEl.appendChild(node); mountEveFaces(node); scrollToBottom(); return node; }
-  function getMsgTime() {
-    var d = new Date();
+  var lastMsgTimeMs = null;
+  function checkTimeDivider(nowMs) {
+    var now = nowMs || Date.now();
+    if (lastMsgTimeMs != null) {
+      var diffMs = now - lastMsgTimeMs;
+      var isDayDiff = new Date(now).toDateString() !== new Date(lastMsgTimeMs).toDateString();
+      if (diffMs >= 30 * 60 * 1000 || isDayDiff) {
+        var divider = fromHTML('<div class="time-divider-chip">' + getMsgTime(now) + '</div>');
+        messagesEl.appendChild(divider);
+      }
+    }
+    lastMsgTimeMs = now;
+  }
+  function addNode(node) {
+    if (node && node.classList && node.classList.contains('msg')) {
+      checkTimeDivider();
+    }
+    messagesEl.appendChild(node);
+    mountEveFaces(node);
+    scrollToBottom();
+    return node;
+  }
+  function getMsgTime(ts) {
+    var d = ts ? new Date(ts) : new Date();
     var h = d.getHours();
     var m = d.getMinutes();
     var ampm = h >= 12 ? '오후' : '오전';
@@ -1321,6 +1345,17 @@
     var q = btn.dataset.retryQ;
     if (q) {
       ask(q);
+    }
+  });
+
+  // 말풍선 클릭/탭 시 타임스탬프 토글 (모바일 탭 대응)
+  messagesEl.addEventListener('click', function (e) {
+    if (e.target.closest('button, a, .eve-tool-btn, .eve-feedback-btn, .eve-copy-btn, .eve-card-btn, .eve-action-btn, .eve-retry-btn')) {
+      return;
+    }
+    var msg = e.target.closest('.msg');
+    if (msg) {
+      msg.classList.toggle('is-time-open');
     }
   });
 
