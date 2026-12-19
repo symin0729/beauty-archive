@@ -8,13 +8,15 @@ from tests.real_db import requires_real_db
 client = TestClient(app)
 
 
-def test_health_reports_mock_mode():
+def test_health_reports_mock_mode(monkeypatch):
+    monkeypatch.setenv("CHATBOT_MODE", "mock")
     body = client.get("/api/health").json()
     assert body["ok"] is True
     assert body["chatbot_mode"] == "mock"
 
 
-def test_q1_q2_q3_return_demo8_answers():
+def test_q1_q2_q3_return_demo8_answers(monkeypatch):
+    monkeypatch.setenv("CHATBOT_MODE", "mock")
     q1 = client.post("/api/eve/chat", json={"message": "내 화장대에 나이아신아마이드 든 거 찾아줘"}).json()
     assert q1["facts"]["matched_products"] == 6 and q1["mode"] == "mock"
     q2 = client.post("/api/chat", json={"message": "이 앰플이랑 내 화장대 앰플 뭐가 겹쳐?"}).json()
@@ -24,7 +26,8 @@ def test_q1_q2_q3_return_demo8_answers():
     assert "전문의·약사 또는 브랜드 고객센터" in q3["answer"]
 
 
-def test_unknown_question_and_empty_message():
+def test_unknown_question_and_empty_message(monkeypatch):
+    monkeypatch.setenv("CHATBOT_MODE", "mock")
     r = client.post("/api/eve/chat", json={"message": "안녕"}).json()
     assert r["answer_class"] == "cannot_confirm"
     assert client.post("/api/eve/chat", json={"message": ""}).status_code == 422

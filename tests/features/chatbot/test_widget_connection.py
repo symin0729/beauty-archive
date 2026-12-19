@@ -1,0 +1,60 @@
+"""위젯이 실제 API·사용자가 고른 제품·저장된 비교 주소를 이어 주는지 확인해요."""
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from backend.features.chatbot import service
+
+
+def test_default_mode_uses_actual_data(monkeypatch):
+    monkeypatch.delenv('CHATBOT_MODE', raising=False)
+    assert service.chatbot_mode() == 'live'
+    monkeypatch.setenv('CHATBOT_MODE', 'invalid')
+    assert service.chatbot_mode() == 'live'
+
+
+def test_widget_api_selection_and_navigation():
+    node = shutil.which('node')
+    if not node:
+        pytest.skip('위젯 JavaScript 확인에는 Node가 필요해요.')
+    source = (Path(__file__).resolve().parents[3] / 'frontend/common/components/eve_widget.html').read_text()
+    # 실제 함수들을 실행해 요청 본문과 실패 시 처리, 이동 주소를 확인해요.
+    parts = [
+        source[source.index('  var NAV_PATHS'):source.index('  var TEXT')],
+        source[source.index('  function navOf'):source.index('  function formatEveText')],
+        source[source.index('  function currentProductId'):source.index('  function loadMock')],
+        source[source.index('  function resolveMode'):source.index('  /* ---- 한 번의 질문')],
+    ]
+    script = '''
+const assert = require('node:assert/strict');
+var EVE_CONFIG = {mode:'auto', apiUrl:'/api/eve/chat', timeoutMs:1000};
+var TEXT = {network:'연결 실패', timeout:'시간 초과', rate:'요청 제한', off:'중지'};
+var convId = 'test-conversation';
+var location = {pathname:'/products/634'};
+var loadMock = () => {throw new Error('예시로 돌아가면 안 돼요.');};
+''' + '\n'.join(parts) + '''
+(async () => {
+  let sent;
+  global.fetch = async (url, options) => {
+    sent = {url, body:JSON.parse(options.body)};
+    return {ok:true, json:async()=>({answer:'실제 비교 답변', conversation_id:'actual'})};
+  };
+  const answer = await getAnswer('원래 비교 질문', null, {compare_product_id:567});
+  assert.equal(answer.answer, '실제 비교 답변');
+  assert.equal(sent.url, '/api/eve/chat');
+  assert.equal(sent.body.message, '원래 비교 질문');
+  assert.equal(sent.body.product_id, 634);
+  assert.equal(sent.body.compare_product_id, 567);
+  await getAnswer('제품 성분 질문', null, {target_product_id:780});
+  assert.equal(sent.body.target_product_id, 780);
+  global.fetch = async()=>{throw new Error('연결 실패');};
+  assert.equal((await getAnswer('질문')).answer, TEXT.network);
+  assert.equal(navOf({actions:[{type:'navigate',key:'compare',url:'/compare/42',label:'비교'}]}).href,'/compare/42');
+  assert.equal(navOf({actions:[{type:'navigate',key:'compare',url:'/analysis#compare'}]}),null);
+  assert.equal(navOf({actions:[{type:'navigate',key:'compare',url:'https://example.com/compare/42'}]}),null);
+})().catch(e=>{console.error(e);process.exitCode=1;});
+'''
+    result = subprocess.run([node, '-e', script], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr

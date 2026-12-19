@@ -85,7 +85,7 @@ def fake_render(monkeypatch, text):
 @requires_real_db
 def test_live_render_passes_guard_uses_gemini_text(live, monkeypatch):
     db, saved = live
-    text = ("달바 비타 캡슐 세럼 나이아신아마이드 5퍼센트에는 향료가 표기돼 있고, 알레르기 유발 성분은 "
+    text = (service.caution_intro(Q3) + "\n\n보고 있는 달바 비타 캡슐 세럼 나이아신아마이드 5퍼센트의 전성분 기준이에요. 향료가 표기돼 있고, 알레르기 유발 성분은 "
             f"시트랄, 리모넨, 헥실신남알, 리날룰 4개가 적혀 있어요. 레티놀 계열·살리실릭애씨드는 확인되지 않았어요. "
             f"{service.ALLERGEN_LIMIT} 이 부분은 이브가 판단할 수 없어요. {MUST}")
     fake_render(monkeypatch, text)
@@ -497,7 +497,8 @@ def test_functional_status_and_allergen_notice_are_required(status):
         "functional_checked_at": "2026-12-19", "unconfirmed": 0}
     functional = service.product_facts_item(facts, "기능성 있나요?")
     assert "확인 상태" in functional["answer"] and "2026-12-19" in functional["answer"]
-    assert len(functional["must_say"]) == 2
+    assert len(functional["must_say"]) == 4
+    assert "가짜 제품의 전성분 기준이에요." in functional["must_say"]
     missing = service.output_guard.validate_output("등록 정보를 확인해 주세요.", answer_class="factual", facts={}, must_say=functional["must_say"])
     assert any(v.startswith("missing_must_say:") for v in missing.violations)
     allergens = service.product_facts_item(facts, "향료 표기와 알레르기 확인해줘")

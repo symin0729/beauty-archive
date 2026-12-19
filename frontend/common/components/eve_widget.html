@@ -623,20 +623,22 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 (function () {
   /* ===== 설정: 여기만 바꾸면 돼요 ===== */
   var EVE_CONFIG = {
-    mode: 'auto',                      // 'mock': Mock 파일만 / 'auto': /api/health를 보고 live·mock 결정
+    mode: 'auto',                      // 'mock'을 명시한 시연에서만 예시 파일을 사용해요
     apiUrl: '/api/eve/chat',           // 서영님 API (명세서 §5.2.2)
-    healthUrl: '/api/health',          // {"chatbot_mode":"live|mock|template|off"}
     mockUrl: "{{ url_for('static', path='data/eve_demo_mock_v1.json') }}",
     timeoutMs: 5000,                   // §3.7: 5초
     pinkMs: 480,                       // 데모: 질문 접수 후 핑크 유지
     stepMs: 620                        // 데모: 퍼플(조회 중) 최소 시간 (§2.3 최소 400ms 이상)
   };
   /* 이동 버튼: 이 목록에 있는 key만 보여 줘요 (§2.6) */
-  var NAV = {
-    my_vanity: function () { return '/vanity'; },
-    compare: function () { return '/analysis#compare'; },
-    routine_analysis: function () { return '/analysis'; },
-    product_detail: function (a) { var m = a && a.url && String(a.url).match(/^\/products\/(\d+)$/); var id = m ? m[1] : (a && a.params && a.params.product_id); return id ? '/products/' + id : null; }
+  // 이동 주소는 서버의 화이트리스트와 같은 내부 경로만 허용해요.
+  var NAV_PATHS = {
+    my_vanity: /^\/vanity$/,
+    compare: /^\/compare\/[1-9]\d*$/,
+    routine_analysis: /^\/analysis$/,
+    product_detail: /^\/products\/[1-9]\d*$/,
+    ingredient_dictionary: /^\/ingredients\/[1-9]\d*$/,
+    search: /^\/search\?purpose=vanity$/
   };
   var TEXT = {
     hello: '안녕하세요, 뷰티 아카이브의 이브예요.\n화장대 제품·전성분·비교를 물어보세요.',
@@ -661,7 +663,7 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
   var quickMenu = $('eveQuickMenu'), btnPlus = $('eveBtnPlus'), statusEl = $('eveStatus');
   var tooltipEl = $('eveTooltip'), tooltipBtn = $('eveTooltipBtn'), tooltipText = $('eveTooltipText'), tooltipClose = $('eveTooltipClose');
   var quickTipMuteBtn = $('eveQuickTipMute'), quickTipLabel = $('eveQuickTipLabel'), quickResetBtn = $('eveQuickReset'), quickSearchBtn = $('eveQuickSearch');
-  var busy = false, runId = 0, booted = false, mock = null, liveMode = null;
+  var busy = false, runId = 0, booted = false, mock = null;
   var convId = 'c_' + Date.now().toString(36);
   var tipTimer = null, currentTip = null;
 
@@ -942,12 +944,8 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
       if (a.type === 'pick_compare' || a.type === 'pick_product' || a.key === 'compare_pick' || a.key === 'product_pick') {
         continue;
       }
-      if (a.url) {
+      if (a.type === 'navigate' && NAV_PATHS[a.key] && NAV_PATHS[a.key].test(a.url || '')) {
         return { href: a.url, label: a.label || '자세히 보기' };
-      }
-      if (NAV[a.key]) {
-        var href = NAV[a.key](a);
-        if (href) return { href: href, label: a.label || '자세히 보기' };
       }
     }
     return null;
@@ -999,13 +997,6 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
     if (/성분|화장대|추천|루틴|비교|함유|주의|EWG|알레르기|효능/.test(rawText)) return true;
     return false;
   }
-  function getUserSkinProfile() {
-    try {
-      var saved = localStorage.getItem('eve_skin_profile');
-      if (saved) return JSON.parse(saved);
-    } catch (e) {}
-    return { skinType: '복합성 · 민감성', concerns: ['트러블', '진정'] };
-  }
   function answerBubble(res, lastQ, time) {
     var tm = time || getMsgTime();
     var rawText = typeof res === 'string' ? res : (res && res.answer ? res.answer : '');
@@ -1015,15 +1006,10 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
     var picks = getPickActions(res);
     var nav = navOf(res);
     var cardsHtml = isAnalysis ? renderMiniCards(res, lastQ, rawText) : '';
-    var profile = getUserSkinProfile();
-    var profileTagHtml = (isAnalysis && profile && profile.skinType && (/맞춤|추천|안전|성분|주의|루틴/.test(rawText + ' ' + (lastQ || ''))))
-      ? '<div class="eve-profile-tag"><span class="eve-profile-tag__dot">✨</span><span>' + esc(profile.skinType) + ' 맞춤 분석</span></div>'
-      : '';
 
     var html = '<div class="msg msg-row assistant msg--eve" data-role="assistant" data-text="' + esc(rawText) + '"' + (isAnalysis ? ' data-is-analysis="true"' : '') + '>' +
       '<div class="msg-bubble-wrap msg__bubble-wrap">' +
       '<div class="bubble bubble--eve bubble--answer">' +
-      profileTagHtml +
       formattedText;
     if (cardsHtml) {
       html += cardsHtml;
@@ -1074,35 +1060,6 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
           ]
         };
       });
-    } else {
-      var txt = (answerText || '') + ' ' + (q || '');
-      var currPId = currentProductId();
-      if (/나이아신/.test(txt)) {
-        cards.push({
-          type: 'ingredient',
-          id: 7,
-          brand: '핵심 성분',
-          name: '나이아신아마이드 (Niacinamide)',
-          badge: 'EWG 1등급 · 미백 기능성',
-          badgeType: 'blue',
-          actions: [
-            { type: 'ingredient', label: '📚 성분 사전', url: '/ingredients/7' }
-          ]
-        });
-      } else if (/겹|루틴|중복/.test(txt)) {
-        cards.push({
-          type: 'product',
-          id: currPId || 1,
-          brand: '루틴 분석 추천',
-          name: '성분 중복 및 기능성 비교',
-          badge: '미백/주름 겹침 점검',
-          badgeType: 'purple',
-          actions: [
-            { type: 'compare', label: '📊 비교 표 보기', url: currPId ? ('/analysis?tab=compare&product_a=' + currPId) : '/analysis?tab=compare' },
-            { type: 'vanity', label: '🪞 화장대 담기', productId: currPId || 1 }
-          ]
-        });
-      }
     }
 
     if (!cards || cards.length === 0) return '';
@@ -1184,13 +1141,8 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
     return null;
   }
   function resolveMode() {
-    if (EVE_CONFIG.mode === 'mock') return Promise.resolve('mock');
-    if (liveMode) return Promise.resolve(liveMode);
-    var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 2000);
-    return fetch(EVE_CONFIG.healthUrl, { signal: c.signal }).then(function (r) { return r.ok ? r.json() : {}; })
-      .then(function (j) { var m = j && j.chatbot_mode; liveMode = (m === 'live' || m === 'template') ? 'live' : (m === 'off' ? 'off' : 'mock'); return liveMode; })
-      .catch(function () { liveMode = 'mock'; return liveMode; })
-      .finally(function () { clearTimeout(t); });
+    // 상태 조회나 API 실패를 시연 답변으로 바꾸지 않아요.
+    return Promise.resolve(EVE_CONFIG.mode === 'mock' ? 'mock' : 'live');
   }
   function callApi(q, extraParams, replyTo) {
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, EVE_CONFIG.timeoutMs);
@@ -1276,7 +1228,7 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 
   var DEFAULT_CHIPS = [
     { id: 'Q1', label: '내 제품 중에 나이아신아마이드 든 거 있어?' },
-    { id: 'Q2', label: '이거, 내가 쓰는 앰플이랑 겹쳐?' },
+    { id: 'Q2', label: '이 제품이랑 내 화장대 제품 뭐가 겹쳐?' },
     { id: 'Q3', label: '지루성 피부염이나 임산부도 써도 돼?' }
   ];
 
@@ -1293,20 +1245,20 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
         text: '내 화장대 · 보유 ' + count + '개 기준',
         chips: [
           { id: 'Q1', label: '내 제품 중에 나이아신아마이드 든 거 있어?' },
-          { id: 'Q2', label: '이거, 내가 쓰는 앰플이랑 겹쳐?' },
+          { id: 'Q2', label: '이 제품이랑 내 화장대 제품 뭐가 겹쳐?' },
           { id: 'Q3', label: '지루성 피부염이나 임산부도 써도 돼?' }
         ]
       };
     }
     if (/^\/products\/\d+/.test(path)) {
-      var titleEl = document.querySelector('.product-detail-name, .product-detail__name, .p-hero__title, h1');
+      var titleEl = document.querySelector('.product-detail-name, .product-detail__name, .p-hero__title, main h2');
       var rawName = titleEl ? titleEl.textContent.replace(/\s+/g, ' ').trim() : '';
       var cleanName = rawName ? rawName.replace(/^\[.*?\]\s*/, '') : '선택 제품';
       return {
         dotColor: '#6FAEFF',
         text: '제품 상세 · ' + cleanName,
         chips: [
-          { id: 'Q2', label: '이거, 내가 쓰는 앰플이랑 겹쳐?' },
+          { id: 'Q2', label: '이 제품이랑 내 화장대 제품 뭐가 겹쳐?' },
           { id: 'Q1', label: '내 제품 중에 나이아신아마이드 든 거 있어?' },
           { id: 'Q3', label: '지루성 피부염이나 임산부도 써도 돼?' }
         ]
@@ -1322,7 +1274,7 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
         dotColor: '#A98BFF',
         text: '분석 · 선택 제품 ' + compCount + '개 비교 중',
         chips: [
-          { id: 'Q2', label: '이거, 내가 쓰는 앰플이랑 겹쳐?' },
+          { id: 'Q2', label: '이 제품이랑 내 화장대 제품 뭐가 겹쳐?' },
           { id: 'Q1', label: '내 제품 중에 나이아신아마이드 든 거 있어?' },
           { id: 'Q3', label: '지루성 피부염이나 임산부도 써도 돼?' }
         ]
@@ -1334,7 +1286,7 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
         text: '탐색 · 전체 1,689개 DB 기준',
         chips: [
           { id: 'Q1', label: '내 제품 중에 나이아신아마이드 든 거 있어?' },
-          { id: 'Q2', label: '이거, 내가 쓰는 앰플이랑 겹쳐?' },
+          { id: 'Q2', label: '이 제품이랑 내 화장대 제품 뭐가 겹쳐?' },
           { id: 'Q3', label: '지루성 피부염이나 임산부도 써도 돼?' }
         ]
       };
@@ -1344,14 +1296,14 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
       text: '홈 · 전체 1,689개 DB 기준',
       chips: [
         { id: 'Q1', label: '내 제품 중에 나이아신아마이드 든 거 있어?' },
-        { id: 'Q2', label: '이거, 내가 쓰는 앰플이랑 겹쳐?' },
+        { id: 'Q2', label: '이 제품이랑 내 화장대 제품 뭐가 겹쳐?' },
         { id: 'Q3', label: '지루성 피부염이나 임산부도 써도 돼?' }
       ]
     };
   }
 
   /* ---- 세션 대화 내역 영속화 & 플레이스홀더 ---- */
-  var EVE_HISTORY_KEY = 'beauty_archive_eve_history_v1';
+  var EVE_HISTORY_KEY = 'beauty_archive_eve_history_v2';
   function saveChatHistory() {
     try {
       var clone = messagesEl.cloneNode(true);
@@ -1428,7 +1380,7 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
         addNode(fromHTML(eveBubble(TEXT.hello)));
       }
     }
-    loadMock().catch(function () {});
+    if (EVE_CONFIG.mode === 'mock') loadMock().catch(function () {});
   }
   function open(on) {
     root.dataset.open = on ? 'true' : 'false'; chat.hidden = !on; floatBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
@@ -1456,33 +1408,11 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
   syncTipMuteBtnUI();
 
   /* ---- 지능형 동적 후속 질문 생성 ---- */
-  function getFollowUpChips(q, answerText) {
-    var combined = ((q || '') + ' ' + (answerText || '')).toLowerCase();
-    if (/나이아신|겹|중복|성분 겹/.test(combined)) {
-      return [
-        { id: 'F1', label: '함께 바르면 좋은 조합은?' },
-        { id: 'F2', label: '아침/저녁 어떻게 나눠 바를까?' },
-        { id: 'F3', label: '순한 대체 제품 추천해줘' }
-      ];
-    }
-    if (/임산부|임신|지루성|피부염|민감|안전|부작용|자극/.test(combined)) {
-      return [
-        { id: 'F1', label: '피해야 할 주의 성분은?' },
-        { id: 'F2', label: '화장대에서 안전한 제품만 골라줘' },
-        { id: 'F3', label: '자극 완화 루틴 순서' }
-      ];
-    }
-    if (/비교|차이|세럼|앰플|크림|토너|클렌징/.test(combined)) {
-      return [
-        { id: 'F1', label: '두 제품 차이점 한눈에 보기' },
-        { id: 'F2', label: '건성 피부에 더 맞는 것은?' },
-        { id: 'F3', label: '내 화장대 다른 제품과 비교' }
-      ];
-    }
+  function getFollowUpChips() {
     return [
-      { id: 'F1', label: '내 화장대 루틴 진단해줘' },
-      { id: 'F2', label: '이 제품 주의할 성분은?' },
-      { id: 'F3', label: '비슷한 효능 다른 제품' }
+      { id: 'F1', label: '내 화장대에 나이아신아마이드 든 거 찾아줘' },
+      { id: 'F2', label: '이 제품 전성분 알려줘' },
+      { id: 'F3', label: '이 제품이랑 내 화장대 제품 뭐가 겹쳐?' }
     ];
   }
 
