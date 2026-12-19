@@ -1098,8 +1098,8 @@
       };
     }
     if (/^\/products\/\d+/.test(path)) {
-      var titleEl = document.querySelector('.p-hero__title, h1, .product-detail__name');
-      var rawName = titleEl ? titleEl.textContent.trim() : '';
+      var titleEl = document.querySelector('.product-detail-name, .product-detail__name, .p-hero__title, h1');
+      var rawName = titleEl ? titleEl.textContent.replace(/\s+/g, ' ').trim() : '';
       var cleanName = rawName ? rawName.replace(/^\[.*?\]\s*/, '') : '선택 제품';
       return {
         dotColor: '#6FAEFF',
