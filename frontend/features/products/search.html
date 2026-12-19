@@ -9,7 +9,7 @@
 {% set is_root_page = (purpose == 'compare' and not compare_builder) or (purpose == 'explore' and not q and not category) %}{% if is_root_page %}{% set back_url = none %}{% endif %}
 {% block title %}{{ '탐색' if purpose == 'explore' else ('제품 비교' if purpose == 'compare' and not compare_builder else '제품 찾기') }} — Beauty Archive{% endblock %}
 {% block page_title %}{{ '탐색' if purpose == 'explore' else ('제품 비교' if purpose == 'compare' and not compare_builder else '제품 찾기') }}{% endblock %}
-{% block head %}{% if purpose == 'vanity' and not slot_routine and not q and not category and request.query_params.get('view') != 'all' %}<style>/* 제품 찾기(화장대)는 전체 목록 화면으로 바로 연다. 넘어가기 전 중간 화면(최근 검색어·인기)이 잠깐 보이지 않게 가린다 (J 요청 12-18) */ body { visibility: hidden; }</style><script>location.replace('/search?purpose=vanity&view=all');</script>{% endif %}{% if purpose == 'explore' %}<style>/* 탐색 검색 결과 카테고리 탭: 전체+5종이 한 줄에 들어가게 (08 개편안 2.2) */ .explore-category-tabs .routine-tab { flex: 1 1 auto; min-width: 0; padding: 0 4px; }</style>{% endif %}{% if purpose == 'replace' %}<link rel="stylesheet" href="{{ url_for('static', path='css/replace.css') }}?v=20261216-2">{% endif %}{% endblock %}
+{% block head %}{% if purpose == 'explore' %}<style>/* 탐색 검색 결과 카테고리 탭: 전체+5종이 한 줄에 들어가게 (08 개편안 2.2) */ .explore-category-tabs .routine-tab { flex: 1 1 auto; min-width: 0; padding: 0 4px; }</style>{% endif %}{% if purpose == 'replace' %}<link rel="stylesheet" href="{{ url_for('static', path='css/replace.css') }}?v=20261216-2">{% endif %}{% endblock %}
 {# 내 화장대 빈 루틴 칸의 [제품 추가]로 왔을 때(?routine=main|sub1|sub2): 고른 제품을 화장대에 넣으면서 그 루틴 칸에도 바로 넣는다. #}
 {% set slot_routine = request.query_params.get('routine') if purpose == 'vanity' and request.query_params.get('routine') in ['main', 'sub1', 'sub2'] else none %}
 {% set slot_name = {'main':'메인 루틴','sub1':'서브 루틴 1','sub2':'서브 루틴 2'}[slot_routine] if slot_routine else '' %}
@@ -28,7 +28,7 @@
   {% if slot_routine %}<input type="hidden" name="routine" value="{{ slot_routine }}">{% endif %}
   {% if request.query_params.get('from') == 'analysis' %}<input type="hidden" name="from" value="analysis">{% endif %}
   {% if request.query_params.get('from') == 'compare-builder' %}<input type="hidden" name="from" value="compare-builder">{% endif %}
-  {% if purpose == 'vanity' and request.query_params.get('view') == 'all' %}<input type="hidden" name="view" value="all">{% endif %}
+  {% if purpose == 'vanity' and (view == 'all' or request.query_params.get('view') == 'all') %}<input type="hidden" name="view" value="all">{% endif %}
   <input type="hidden" name="purpose" id="search-purpose" value="{{ purpose }}">
   {% if base_product is defined and base_product %}<input type="hidden" name="base_product_id" value="{{ base_product.product_id }}">{% endif %}
   {% for p in compare_products|default([]) %}<input type="hidden" name="product_ids" value="{{ p.product_id }}">{% endfor %}
@@ -157,7 +157,7 @@
     </nav>
     {% endif %}
     <div id="search-results">
-      {% if q or (category and not compare_builder) or (purpose == 'vanity' and request.query_params.get('view') == 'all') %}
+      {% if q or (category and not compare_builder) or (purpose == 'vanity' and (view == 'all' or request.query_params.get('view') == 'all')) %}
         <div class="section-heading search-results-heading" style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; margin-bottom: 10px;">
           <div style="display: flex; align-items: baseline; gap: 6px;">
             <h3 style="font-size: 15px; font-weight: 700; color: #111827; margin: 0;">검색 결과</h3>
@@ -257,7 +257,7 @@
         {% endif %}
 
         <div class="product-list product-grid" id="product-grid">
-          {% for p in items if q or category or (purpose == 'vanity' and request.query_params.get('view') == 'all') %}
+          {% for p in items if q or category or (purpose == 'vanity' and (view == 'all' or request.query_params.get('view') == 'all')) %}
           <article class="card search-result">
             <div class="grid-card-img-wrap">
               <a href="/products/{{ p.product_id }}{% if current_url %}?back_url={{ current_url|urlencode }}{% endif %}" aria-label="{{ p.product_name }} 상세 보기" class="grid-card-img-link" data-detail-link>

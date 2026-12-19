@@ -44,8 +44,8 @@ def test_home_header_layout(guest_client):
     from pathlib import Path
     app_css = Path("frontend/assets/css/app.css").read_text(encoding="utf-8")
     responsive_css = Path("frontend/assets/css/responsive.css").read_text(encoding="utf-8")
-    assert ".brand-strip {\n  display: flex;\n  align-items: center;\n  height: 64px;\n  min-height: 64px;\n  padding: 0 20px;\n  background: #FFFFFF;\n  border-bottom: none;" in app_css
-    assert ".brand-strip-home {\n  position: relative;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  height: 64px;\n  min-height: 64px;\n  padding: 0 20px;\n  background: #FFFFFF;\n  border-bottom: none;" in app_css
+    assert ".brand-strip {\n  display: flex;\n  align-items: center;\n  height: 64px;\n  min-height: 64px;\n  padding: 0 20px;\n  background: #FFFFFF;\n  border-bottom: none !important;" in app_css
+    assert ".brand-strip-home {\n  position: relative;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  height: 64px;\n  min-height: 64px;\n  padding: 0 20px;\n  background: #FFFFFF;\n  border-bottom: none !important;" in app_css
     assert ".home-hamburger-btn svg {\n  width: 20px;\n  height: 20px;\n  stroke-width: 1.7;\n  display: block;\n}" in app_css
     assert ".app-shell .brand-strip:not(.brand-strip-home) .brand-wordmark-image" in responsive_css
     assert ".app-shell .brand-strip-home .brand-wordmark-image" in responsive_css
@@ -177,6 +177,10 @@ def test_bottom_navigation_spec(guest_client):
     assert "min-height: 48px;" in css_content
     assert "color: #858B95;" in css_content
     assert "color: #356AE6;" in css_content
+    assert "width: 20%;" in css_content
+    assert "max-width: 20%;" in css_content
+    assert "width: 25%;" not in css_content
+    assert "max-width: 25%;" not in css_content
 
 
 def test_home_critical_fixes(guest_client, db_session):

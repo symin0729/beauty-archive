@@ -283,10 +283,20 @@ def product_detail_page(
         category = params.get("category", [None])[0]
         if routine in ("main", "sub1", "sub2") and category in CATEGORY_LABELS:
             replacement_context = {"routine_type": routine, "category": category}
+
+    active_tab = "explore"
+    if back_url.startswith("/vanity"):
+        active_tab = "vanity"
+    elif back_url.startswith("/home"):
+        active_tab = "home"
+    elif back_url.startswith("/me"):
+        active_tab = "profile"
+
     return render(request, DETAIL_TEMPLATE, {
         "product": facts,  # 4-2 응답 그대로. 템플릿은 product.product(카드)·product.ingredients 등을 읽음
         "in_vanity": product_id in vanity_service.product_ids(db, user_id),
         "back_url": back_url,
+        "active_tab": active_tab,
         "compare_url": compare_url,
         "replacement_context": replacement_context,
     })
@@ -317,6 +327,9 @@ def search_page(
             if pid != base_product_id and pid not in picked and len(picked) < COMPARE_MAX - 1:
                 picked.append(pid)
 
+    # 화장대 제품 검색 view 파라미터 확인 (view=all 시 전체 목록 표시)
+    view = request.query_params.get("view")
+
     # 검색 전에는 전체 카탈로그를 나열하지 않는다. 화장대 목록과 검색 결과를 구분한다.
     # 홈 검색(explore)은 검색어로 찾은 성분이 든 제품도 함께 (S9): "히알루론산" → 소듐하이알루로네이트 든 제품
     # 특정 성분(ingredient_id)이 선택된 경우 해당 정규(canonical) 성분이 포함된 제품을 필터링/탐색
@@ -325,7 +338,7 @@ def search_page(
     elif purpose == "explore" and q:
         ingredient_ids = ingredients_service.matching_ingredient_ids(db, q, HOME_PRODUCT_INGREDIENT_LIMIT)
         result = service.explore_products(db, q, ingredient_ids, category=category, page=page)
-    elif q or category or (purpose == "vanity" and request.query_params.get("view") == "all"):
+    elif q or category or (purpose == "vanity" and view == "all"):
         result = service.search_products(db, q=q or None, category=category, page=page, size=service.DEFAULT_SIZE)
     else:
         result = {"items": [], "total": 0, "page": page, "size": service.DEFAULT_SIZE}
@@ -335,7 +348,7 @@ def search_page(
         keep["from"] = "compare-builder"
     if ingredient_id:
         keep["ingredient_id"] = ingredient_id
-    if purpose == "vanity" and request.query_params.get("view") == "all":
+    if purpose == "vanity" and view == "all":
         keep["view"] = "all"
     compare_keep = {"base_product_id": base_product_id, "product_ids": picked} if purpose == "compare" else {}
 
@@ -345,6 +358,7 @@ def search_page(
         **result,  # 4-1 응답 펼침: items, total, page, size
         "q": q,
         "purpose": purpose,
+        "view": view,
         "current_url": current_search_url,
         "has_more": page * result["size"] < result["total"],
         "next_page_url": _url({**keep, **compare_keep, "page": page + 1}),

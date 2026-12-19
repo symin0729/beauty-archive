@@ -1,7 +1,7 @@
 {# S-01-2 제품 상세 화면: 제품 기본 정보, 기능성 정보, 알레르기 유발 성분, 전성분 목록 #}
 {% extends "base.html" %}
 {% import "common/_macros.html" as ui %}
-{% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'home' %}
+{% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = active_tab|default('explore', true) %}
 {% set back_url = back_url|default('/search?purpose=explore', true) %}
 {% set p = product.product if (product is defined and product.product is defined) else (product if (product is defined and product.product_name is defined) else (p if p is defined else none)) %}
 {% set in_vanity = in_vanity if in_vanity is defined else (product.in_vanity if (product is defined and product.in_vanity is defined) else false) %}
