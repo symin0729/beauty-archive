@@ -91,7 +91,7 @@
           <span class="routine-item-brand">{{ step.product.brand }}</span>
           <strong class="routine-item-name">{{ step.product.product_name }}</strong>
           {% if step.product.price is defined and step.product.price is not none %}
-          <span class="routine-item-price">{{ step.product.price }}원</span>
+          <span class="routine-item-price">{{ '{:,}'.format(step.product.price|int) }}원</span>
           {% endif %}
         </div>
       </a>

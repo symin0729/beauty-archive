@@ -1,0 +1,126 @@
+{# 홈 첫 방문 안내(코치마크). KRDS 코치마크 가이드 기준: 그만보기(다시 보지 않기)·이전·다음/마치기, 단계 표시 n/전체 #}
+<div id="coach" class="coach" hidden>
+  <div class="coach-spot" id="coachSpot"></div>
+  <div class="coach-arrow" id="coachArrow"></div>
+  <section class="coach-pop" id="coachPop" role="dialog" aria-modal="true" aria-labelledby="coachTitle">
+    <button type="button" class="coach-x" id="coachX" aria-label="안내 닫기">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <h2 class="coach-title" id="coachTitle"></h2>
+    <div class="coach-body" id="coachBody"></div>
+    <div class="coach-row">
+      <button type="button" class="coach-stop" id="coachStop">다시 보지 않기</button>
+      <span class="coach-count" id="coachCount"></span>
+      <button type="button" class="coach-prev" id="coachPrev">이전</button>
+      <button type="button" class="coach-next" id="coachNext">다음</button>
+    </div>
+  </section>
+</div>
+
+<style>
+.coach{position:fixed;inset:0;z-index:1000}
+.coach[hidden]{display:none}
+.coach-spot{position:fixed;box-shadow:0 0 0 9999px rgba(17,24,39,.62);border:2px solid #A78BFA;pointer-events:none}
+.coach-pop{position:fixed;left:20px;right:20px;max-width:390px;margin:0 auto;background:#fff;border-radius:16px;padding:18px 18px 14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.coach-arrow{position:fixed;width:14px;height:14px;background:#fff;transform:rotate(45deg)}
+.coach-x{position:absolute;right:10px;top:10px;width:32px;height:32px;border:0;background:transparent;color:#6B7280;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.coach-title{font-size:16px;font-weight:700;color:#1F2937;padding-right:32px;margin:0}
+.coach-title i{font-style:normal;color:#8B5CF6;margin-right:6px}
+.coach-body{font-size:14px;line-height:1.55;color:#374151;margin-top:8px}
+.coach-row{display:flex;align-items:center;margin-top:14px}
+.coach-stop{font-size:13px;color:#6B7280;text-decoration:underline;background:none;border:0;padding:6px 0;cursor:pointer}
+.coach-count{margin-left:auto;font-size:13px;color:#6B7280;margin-right:10px}
+.coach-prev{font-size:14px;color:#374151;background:none;border:0;padding:8px 6px;margin-right:6px;cursor:pointer}
+.coach-prev[hidden]{display:none}
+.coach-next{font-size:14px;font-weight:600;color:#356AE6;background:#fff;border:1px solid #356AE6;border-radius:10px;padding:8px 14px;cursor:pointer}
+.coach-menu{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid #F1F3F5}
+.coach-menu li{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #F1F3F5}
+.coach-menu li:last-child{border-bottom:0}
+.coach-menu .ic{width:32px;height:32px;border-radius:10px;background:#F5F3FF;color:#7C3AED;display:flex;align-items:center;justify-content:center;flex:none}
+.coach-menu svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.coach-menu b{font-size:14px;width:80px;flex:none;color:#1F2937}
+.coach-menu em{font-style:normal;font-size:13px;color:#6B7280}
+</style>
+
+<script>
+(function () {
+  var DONE_KEY = 'ba_coach_home_v1';        // 다시 보지 않기·마치기 → 다시 안 뜸
+  var CLOSED_KEY = 'ba_coach_home_closed';  // X → 이번 방문(탭)에서만 닫힘
+  try {
+    if (localStorage.getItem(DONE_KEY) === 'done') return;
+    if (sessionStorage.getItem(CLOSED_KEY) === '1') return;
+  } catch (e) { return; }
+
+  var ICON = {
+    home: '<path d="m3 10 9-7.5 9 7.5V20a1.8 1.8 0 0 1-1.8 1.8H15v-5a3 3 0 0 0-6 0v5H4.8A1.8 1.8 0 0 1 3 20z"/>',
+    explore: '<circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/>',
+    vanity: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><line x1="3.5" y1="13" x2="20.5" y2="13"/><line x1="12" y1="3.5" x2="12" y2="13"/><line x1="9.5" y1="17.5" x2="14.5" y2="17.5"/>',
+    analysis: '<line x1="3.5" y1="20.5" x2="20.5" y2="20.5"/><line x1="7.5" y1="20.5" x2="7.5" y2="14.5"/><line x1="12" y1="20.5" x2="12" y2="7.5"/><line x1="16.5" y1="20.5" x2="16.5" y2="11.5"/>',
+    me: '<circle cx="12" cy="7.6" r="3.25"/><path d="M5.2 20.1c.55-3.55 3.25-5.65 6.8-5.65s6.25 2.1 6.8 5.65"/>'
+  };
+  function row(k, name, desc) { return '<li><span class="ic"><svg viewBox="0 0 24 24">' + ICON[k] + '</svg></span><b>' + name + '</b><em>' + desc + '</em></li>'; }
+
+  var ALL = [
+    { sel: '.btn-hero-compare', title: '제품 비교하기',
+      body: '사려는 제품과 내가 가진 제품을 최대 3개까지 나란히 비교해요. 같은 성분, 기능성(미백·주름 개선 등), 향료 표기를 한눈에 볼 수 있어요.' },
+    { sel: '.btn-hub-primary', title: '제품 등록하기',
+      body: '지금 쓰는 제품을 화장대에 넣어 보세요. 루틴을 만들면 제품끼리 겹치는 성분과 기능성을 알려 드려요.' },
+    { sel: '.bottom-tab', title: '아래 메뉴', pad: 0, radius: 0,
+      body: '<ul class="coach-menu">' + row('home', '홈', '비교·등록을 바로 시작해요') + row('explore', '탐색', '제품과 성분을 찾아봐요') +
+            row('vanity', '화장대', '내 제품과 루틴을 관리해요') + row('analysis', '분석', '루틴 점검과 비교 결과를 봐요') +
+            row('me', '마이 아카이브', '기록과 내 정보를 모아 봐요') + '</ul>' }
+  ];
+  // 화면에 없는 대상(예: 화장대에 제품이 있어 [제품 등록하기]가 없을 때)은 건너뛴다
+  var STEPS = ALL.filter(function (s) { var el = document.querySelector(s.sel); return el && el.offsetParent !== null; });
+  if (!STEPS.length) return;
+
+  var root = document.getElementById('coach'), spot = document.getElementById('coachSpot'), arrow = document.getElementById('coachArrow');
+  var pop = document.getElementById('coachPop'), titleEl = document.getElementById('coachTitle'), bodyEl = document.getElementById('coachBody');
+  var countEl = document.getElementById('coachCount'), prev = document.getElementById('coachPrev'), next = document.getElementById('coachNext');
+  var i = 0;
+
+  function place() {
+    var s = STEPS[i], el = document.querySelector(s.sel);
+    if (!el) return;
+    var r = el.getBoundingClientRect(), p = s.pad != null ? s.pad : 2;
+    var rad = s.radius != null ? s.radius : (parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) + p;
+    spot.style.cssText = 'left:' + (r.left - p) + 'px;top:' + (r.top - p) + 'px;width:' + (r.width + 2 * p) + 'px;height:' + (r.height + 2 * p) + 'px;border-radius:' + rad + 'px';
+    pop.style.top = pop.style.bottom = '';
+    var ph = pop.offsetHeight, below = window.innerHeight - r.bottom, gap = p + 16;
+    var ax = Math.max(28, Math.min(r.left + r.width / 2, window.innerWidth - 28)) - 7;
+    if (below > ph + gap + 8 || below > r.top) {         // 아래 공간이 넉넉하면 아래에
+      pop.style.top = (r.bottom + gap) + 'px';
+      arrow.style.cssText = 'left:' + ax + 'px;top:' + (r.bottom + gap - 7) + 'px';
+    } else {                                              // 아니면 위에 (하단 탭 등)
+      pop.style.bottom = (window.innerHeight - r.top + gap) + 'px';
+      arrow.style.cssText = 'left:' + ax + 'px;top:' + (r.top - gap - 7) + 'px';
+    }
+  }
+  function show() {
+    var s = STEPS[i], el = document.querySelector(s.sel);
+    titleEl.innerHTML = '<i>' + (i + 1) + '.</i>' + s.title;
+    bodyEl.innerHTML = s.body;
+    countEl.textContent = (i + 1) + '/' + STEPS.length;
+    prev.hidden = i === 0;
+    next.textContent = i === STEPS.length - 1 ? '마치기' : '다음';
+    if (el && s.sel !== '.bottom-tab') el.scrollIntoView({ block: 'center' });
+    requestAnimationFrame(place);
+    next.focus();
+  }
+  function end(forever) {
+    try { if (forever) localStorage.setItem(DONE_KEY, 'done'); else sessionStorage.setItem(CLOSED_KEY, '1'); } catch (e) {}
+    root.hidden = true;
+    window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true);
+  }
+
+  next.addEventListener('click', function () { if (i < STEPS.length - 1) { i++; show(); } else end(true); });
+  prev.addEventListener('click', function () { if (i > 0) { i--; show(); } });
+  document.getElementById('coachStop').addEventListener('click', function () { end(true); });
+  document.getElementById('coachX').addEventListener('click', function () { end(false); });
+  document.addEventListener('keydown', function (e) { if (!root.hidden && e.key === 'Escape') end(false); });
+
+  function start() { root.hidden = false; show(); window.addEventListener('resize', place); window.addEventListener('scroll', place, true); }
+  // 글꼴을 다 불러온 뒤 위치를 재야 강조 칸이 버튼에 딱 맞는다
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () { setTimeout(start, 300); });
+})();
+</script>

@@ -251,7 +251,10 @@
       }
     })();
   </script>
+  {% if show_bottom_tab %}{% include "common/components/eve_widget.html" %}{% endif %}
   <script src="{{ url_for('static', path='js/analytics.js') }}?v=20261218"></script>
+  <script src="{{ url_for('static', path='js/demo_images.js') }}?v=20261219"></script>
+  <script src="{{ url_for('static', path='js/explore_images.js') }}?v=20261219"></script>
   {% block scripts %}{% endblock %}
 </body>
 
