@@ -140,6 +140,12 @@ IDE(AI)가 H의 분석 또는 작업 결과를 문서 파일로 작성할 때 �
 
 ---
 
+## 3-2. Git 푸시 및 PR 생성 규칙 (H 전용)
+
+- **푸시와 PR 동시 진행**: H가 AI에게 "푸시해줘" 또는 작업 업로드를 요청하면, `origin/feature/work_H`로 푸시함과 동시에 **`develop` 브랜치를 향한 Pull Request(PR) 생성까지 항상 한 번에 이어서 진행**합니다 (이미 열려 있는 PR이 없을 경우 `gh pr create` 자동 실행).
+
+---
+
 ## 4. 예시 프롬프트
 
 ```
@@ -163,7 +169,7 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 번호 | 날짜 | 받는 사람 | 요청 | 상태 |
 |---|---|---|---|---|
-| H-10 | 12-15 | J, M | product 테이블 및 products.csv에 기획/프로모션 수식어가 제거된 순수 상품명(clean_name) 컬럼 추가 및 데이터 적재 요청 | 보냄 |
+| H-10 | 12-15 | J, M | product 테이블 및 products.csv에 기획/프로모션 수식어가 제거된 순수 상품명(clean_name) 컬럼 추가 및 데이터 적재 요청 | 끝남 |
 | H-9 | 12-14 | M | 태그 B 표시 결정(planning/06) 5장 결정 기록 H 4개 모두 👍 찬성 완료 공유 및 M 확인 요청 | 끝남 |
 | H-8 | 12-14 | M | 홈 화면 성분 아카이브 연동을 위한 성분 조회 라우트(GET /ingredients, GET /ingredients/{id}) 신설 및 홈 템플릿 context 연계 요청 | 끝남 |
 | H-7 | 12-13 | J, M | 태그 B(J-3) PM 검토 결과 공유: MVP 내 실제 태그 노출 보류 및 기존 '준비 중' 유지, 루틴 분석 미포함 (J 신규 매핑 보류, M API 보류 유지) | 끝남 |
@@ -317,6 +323,7 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 날짜 | 작업명 | 수정 파일 | 주요 변경 내용 | 테스트 결과 | Git 상태 | 다른 담당자가 알아야 할 사항 |
 |---|---|---|---|---|---|---|
+| 12-19 | 상품명(clean_name/product_name) 노출 정책 화면설계서 v5.5 반영 및 H-10 요청 완료 정리 (M-24 처리) | `docs/planning/02_screen-design.md`<br>`docs/team/H_프론트엔드.md` | • 제품 검색 결과 그리드 및 제품 카드는 기획/프로모션 수식어가 포함된 원본 상품명(`product_name`) 온전 노출 유지 명시<br>• 실시간 자동완성 패널·비교 바구니·루틴 분석/비교 요약 표 등 좁은 영역은 순수 상품명(`clean_name`, 없을 시 `product_name`) 우선 노출 규칙 동기화<br>• 화면설계서 v5.5 갱신 및 H-10 요청함 상태 '끝남' 정리 완료 | 문서 검증 완료 | 미커밋 | **M**: M-24 처리 완료 (화면설계서 v5.5 동기화 및 H-10 요청함 상태 '끝남' 정리 완료) |
 | 12-19 | 마이아카이브 레이아웃 재구성·중복 메뉴 제거 및 전역 상단 헤더 구분선 제거 | `frontend/features/profile/me.html`<br>`frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css` | • 프로필 카드 최상단 배치 및 화장대/분석 바로가기 위젯 2열 균등 배치<br>• 중복 노출되던 '내 활동 관리' 리스트 메뉴 완전 제거<br>• 전 화면 상단 헤더(brand-strip, page-header) 하단 구분선 및 그림자 제거 (테두리 0px, box-shadow none)<br>• 탭 바 활성 탭 및 탐색 서브화면 복귀 흐름 정돈 | 단위 테스트 및 360/375/390px 뷰포트 검증 완료 | PR 생성 | 없음 |
 | 12-19 | 홈 화면 미구현 다이어리 제거 및 성분 겹침·알레르기 고시 성분 표기 정확도 개선 (TASK 01 / TASK 01.1) | `frontend/features/home/home.html`<br>`backend/features/products/pages.py`<br>`tests/features/home/test_home_header.py`<br>`tests/features/products/test_products.py` | • 홈 화면 미구현 다이어리/캘린더 섹션 제거<br>• 성분 겹침 위험 오인 카피('유의', '양호', '25종 주의') 제거 및 중립적 팩트 카피 적용<br>• 알레르기 고시 성분 안내를 라벨 표기 기반('표기된 고시 성분 없음', 'N개 제품 표기')으로 전환<br>• 루틴 내 전성분 미제공 제품 감지 및 결측 상태 안내('전성분 정보 없음', '전성분 미제공 제품 포함') 구현 | `pytest` 324개 통과 | 커밋 완료 | 없음 |
 | 12-19 | 로그인 화면 뒤로가기 버튼 회색 배경 제거 및 아이콘 UI 깔끔화 | `frontend/features/profile/start.html` | • `.btn-back-icon` 회색 둥근 사각형 배경(`background: none; background-color: transparent; border: none; box-shadow: none;`) 제거<br>• 뒤로가기 화살표 SVG 아이콘(`22×22px`) 크기/색상 및 좌측 상단 위치 유지<br>• 모바일 접근성 표준 48×48px 터치 영역 및 기존 뒤로가기(`closeStartScreenToWelcome()`) 기능 온전히 유지 | 단위 테스트 48개 통과 | PR 생성 | 없음 |
