@@ -34,7 +34,7 @@
       {% if extra_badge %} {{ extra_badge }}{% endif %}
     </div>
     {% if p.price is defined and p.price is not none %}
-    <div class="grid-card-price" style="margin-top: 2px;">{{ p.price }}원</div>
+    <div class="grid-card-price" style="margin-top: 2px;">{{ '{:,}'.format(p.price|int) }}원</div>
     {% endif %}
   </div>
   {% if action_html %}
@@ -84,7 +84,7 @@
       {% if extra_badge %} <span>{{ extra_badge }}</span>{% endif %}
     </div>
     {% if p.price is defined and p.price is not none %}
-    <div class="grid-card-price">{{ p.price }}원</div>
+    <div class="grid-card-price">{{ '{:,}'.format(p.price|int) }}원</div>
     {% endif %}
   </div>
   {% if action_html %}

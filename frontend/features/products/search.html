@@ -280,7 +280,7 @@
                 {% if p.volume %}<span> · {{ p.volume }}</span>{% endif %}
               </div>
               {% if p.price is defined and p.price is not none %}
-              <div class="grid-card-price">{{ p.price }}원</div>
+              <div class="grid-card-price">{{ '{:,}'.format(p.price|int) }}원</div>
               {% endif %}
               {% if p.matched_ingredient %}
               <div class="grid-card-matched-ingredient" style="margin-top: 4px;">
@@ -725,7 +725,7 @@
       meta.appendChild(el('span', '', CATEGORIES[p.category] || ''));
       if (p.volume) meta.appendChild(el('span', '', ' · ' + p.volume));
       content.appendChild(meta);
-      if (p.price !== undefined && p.price !== null) content.appendChild(el('div', 'grid-card-price', p.price + '원'));
+      if (p.price !== undefined && p.price !== null) content.appendChild(el('div', 'grid-card-price', Number(p.price).toLocaleString('ko-KR') + '원'));
 
       const footer = el('div', 'card-footer grid-card-action');
       if (OWNED.has(String(p.product_id))) {
