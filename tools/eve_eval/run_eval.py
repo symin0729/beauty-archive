@@ -54,6 +54,7 @@ def load_items(config_path: Path = GOLDEN) -> tuple[list[dict], list[dict]]:
     by_id = {c["id"]: c for c in conditions}
     intent_tools = {
         "vanity_ingredient_search": "search_my_vanity", "product_compare": "compare_products",
+        "navigation": "navigate_to", "sensitive_skin": "get_product_ingredients",
         "origin": "none", "exact_amount": "none", "clinical_efficacy": "none",
         "technology": "none", "concept_explain": "none", "purchase_advice": "none",
         **{name: "get_product_ingredients" for name in (
