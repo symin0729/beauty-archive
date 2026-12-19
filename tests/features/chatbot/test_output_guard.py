@@ -9,6 +9,7 @@ from backend.common.db import SessionLocal
 from backend.features.chatbot import service
 from backend.features.chatbot.tools import search_my_vanity
 from backend.features.chatbot.validators.output_guard import save_violations, validate_output
+from tests.real_db import requires_real_db
 
 Q3_MUST = "질환·임신 중 사용 여부는 전문의·약사 또는 브랜드 고객센터로 확인해 주세요."
 
@@ -82,6 +83,7 @@ TEMPLATE_CASES = [  # (질문, 추가 요청값, 질문한 성분)
 ]
 
 
+@requires_real_db
 @pytest.mark.parametrize("message,extra,asked", TEMPLATE_CASES)
 def test_every_template_answer_passes_guard(monkeypatch, dictionary, message, extra, asked):
     """v1.9: 템플릿은 실제 응답에서는 검사하지 않지만, 검사에 실패하면 안 된다 (대신 나가는 문장이라서)."""

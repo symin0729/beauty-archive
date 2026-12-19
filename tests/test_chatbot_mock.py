@@ -3,6 +3,7 @@
 from fastapi.testclient import TestClient
 
 from main import app
+from tests.real_db import requires_real_db
 
 client = TestClient(app)
 
@@ -34,6 +35,7 @@ def test_off_mode_returns_503(monkeypatch):
     assert client.post("/api/eve/chat", json={"message": "나이아신"}).status_code == 503
 
 
+@requires_real_db
 def test_template_mode_q1_reads_db(monkeypatch):
     """template 모드: Q1을 mock이 아니라 search_my_vanity로 DB에서 계산 (시연 8개 기준, §3.2)."""
     monkeypatch.setenv("CHATBOT_MODE", "template")
@@ -48,6 +50,7 @@ def test_template_mode_q1_reads_db(monkeypatch):
     assert none["facts"]["matched_products"] == 0 and "레티놀은 확인되지 않았어요" in none["answer"]
 
 
+@requires_real_db
 def test_template_mode_empty_vanity_guides(monkeypatch):
     """화장대가 비면 시연 8개로 대신하지 않고 '화장대에 담긴 제품이 없어요'로 안내 (§4.3.1 v1.4)."""
     monkeypatch.setenv("CHATBOT_MODE", "template")
@@ -61,6 +64,7 @@ def _demo_vanity(monkeypatch):
     monkeypatch.setattr(smv, "vanity_product_ids", lambda db, uid: (list(smv.DEMO_VANITY_PRODUCT_IDS), "user"))
 
 
+@requires_real_db
 def test_template_compare_asks_back_then_answers(monkeypatch):
     """Q2 (§3.3, v1.4): 비교 상대는 항상 되묻고, 고르면 사이트 비교와 같은 숫자로 답한다."""
     monkeypatch.setenv("CHATBOT_MODE", "template")
@@ -78,6 +82,7 @@ def test_template_compare_asks_back_then_answers(monkeypatch):
     assert body["actions"] == []  # 사용자 없음 → 비교 기록 없음 → 이동 버튼 없음 (v1.8)
 
 
+@requires_real_db
 def test_template_compare_variant_b_and_errors(monkeypatch):
     monkeypatch.setenv("CHATBOT_MODE", "template")
     monkeypatch.setenv("COMPARE_VARIANT", "B")
@@ -89,6 +94,7 @@ def test_template_compare_variant_b_and_errors(monkeypatch):
     assert missing["facts"]["error_code"] == "PRODUCT_NOT_FOUND"
 
 
+@requires_real_db
 def test_template_q3_sensitive_reads_db(monkeypatch):
     """Q3 (§3.4): 화면 제품 1095 → 향료·알레르기 4개·레티놀/살리실 확인 안 됨 + must_say, 단정 표현 없음."""
     monkeypatch.setenv("CHATBOT_MODE", "template")
@@ -105,6 +111,7 @@ def test_template_q3_sensitive_reads_db(monkeypatch):
     assert body["actions"][0]["url"] == "/products/1095"
 
 
+@requires_real_db
 def test_template_product_name_ask_back_and_q4(monkeypatch):
     """질문 속 제품명: 여러 개면 되묻기(용량 표시), 고르면 답, DB에 없으면 Q4 (§3.5)."""
     monkeypatch.setenv("CHATBOT_MODE", "template")
@@ -119,6 +126,7 @@ def test_template_product_name_ask_back_and_q4(monkeypatch):
     assert "확인하지 못했어요" in q4["answer"] and q4["actions"] == []
 
 
+@requires_real_db
 def test_template_same_product_dedupe_and_vanity_first(monkeypatch):
     """v1.7: 전성분 같은 후보는 하나로, 화장대 제품이 하나면 그걸로, 화면 제품 답에는 '보고 있는'."""
     monkeypatch.setenv("CHATBOT_MODE", "template")
@@ -154,6 +162,7 @@ def test_compare_answer_uses_saved_record_button():
     assert s.compare_item(result, "A")["actions"][0]["url"] == "/compare/7"
 
 
+@requires_real_db
 def test_template_navigation_questions(monkeypatch):
     """§8.6 위치 질문: 장소에 맞는 이동 버튼 1개. 성분사전은 번호가 없으니 버튼 없이 안내."""
     monkeypatch.setenv("CHATBOT_MODE", "template")

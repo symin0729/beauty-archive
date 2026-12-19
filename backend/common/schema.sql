@@ -281,7 +281,7 @@ CREATE INDEX idx_chat_guard_log_created ON chat_guard_log(created_at);
 
 -- 이브 Gemini 사용량 세기 (planning/11 §5.4 v2.0, M). 사용자 칸은 되돌릴 수 없는 해시, 오래된 줄은 자동 삭제.
 CREATE TABLE chat_usage_counter (
-    bucket      TEXT PRIMARY KEY,  -- d:YYYY-MM-DD (하루 전체) · u:<해시>:YYYYMMDDHHMM (1인 1분)
+    bucket      TEXT PRIMARY KEY,  -- 하루 전체는 d 뒤에 날짜, 1인 1분은 u 뒤에 해시와 분 (형식은 llm/usage.py)
     calls       INTEGER NOT NULL,
     expires_at  TEXT NOT NULL
 );

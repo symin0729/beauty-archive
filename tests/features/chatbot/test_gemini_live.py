@@ -9,6 +9,7 @@ from backend.common.db import SessionLocal
 from backend.features.chatbot import service
 from backend.features.chatbot.llm import gemini_client, usage
 from backend.features.chatbot.tools import search_my_vanity
+from tests.real_db import requires_real_db
 
 Q3 = "지루성 피부염이나 임산부가 써도 안전해?"
 MUST = "질환·임신 중 사용 여부는 전문의·약사 또는 브랜드 고객센터로 확인해 주세요."
@@ -34,6 +35,7 @@ def fake_render(monkeypatch, text):
                         lambda item, message, **kw: gemini_client.GeminiReply(text=text, model="gemini-test"))
 
 
+@requires_real_db
 def test_live_render_passes_guard_uses_gemini_text(live, monkeypatch):
     db, saved = live
     text = ("달바 비타 캡슐 세럼 나이아신아마이드 5퍼센트에는 향료가 표기돼 있고, 알레르기 유발 성분은 "
@@ -44,6 +46,7 @@ def test_live_render_passes_guard_uses_gemini_text(live, monkeypatch):
     assert body["mode"] == "live" and body["answer"] == text and body["model"] == "gemini-test" and saved == []
 
 
+@requires_real_db
 def test_live_render_failing_guard_falls_back_to_template_and_logs(live, monkeypatch):
     db, saved = live
     fake_render(monkeypatch, f"레티놀이 7개 들어 있어서 위험해요. {MUST}")
@@ -54,6 +57,7 @@ def test_live_render_failing_guard_falls_back_to_template_and_logs(live, monkeyp
     assert saved[0]["intent"] == "sensitive_check" and "user_id" not in saved[0]
 
 
+@requires_real_db
 def test_live_without_key_or_over_limit_is_template(live, monkeypatch):
     db, _ = live
     monkeypatch.delenv("GEMINI_API_KEY")
@@ -63,6 +67,7 @@ def test_live_without_key_or_over_limit_is_template(live, monkeypatch):
     assert service.answer(Q3, None, db=db, product_id=1095)["mode"] == "template"
 
 
+@requires_real_db
 def test_live_gemini_error_is_template(live, monkeypatch):
     db, _ = live
 
@@ -72,6 +77,7 @@ def test_live_gemini_error_is_template(live, monkeypatch):
     assert service.answer(Q3, None, db=db, product_id=1095)["mode"] == "template"
 
 
+@requires_real_db
 def test_live_router_handles_question_keywords_missed(live, monkeypatch):
     """라우팅 A: 키워드가 못 잡은 질문은 Gemini가 도구를 고르고, 계산은 우리 도구가 한다."""
     db, _ = live
@@ -87,6 +93,7 @@ def test_live_router_handles_question_keywords_missed(live, monkeypatch):
     assert calls and body["facts"]["matched_products"] == 6 and body["mode"] == "template"
 
 
+@requires_real_db
 def test_live_router_out_of_scope_and_keyword_questions_skip_router(live, monkeypatch):
     db, _ = live
     monkeypatch.setattr(gemini_client, "route", lambda m, **kw: (
