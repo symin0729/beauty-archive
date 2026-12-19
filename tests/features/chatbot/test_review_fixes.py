@@ -112,3 +112,56 @@ def test_product_search_location_has_a_navigation_button(message):
     assert item["intent"] == "navigation"
     assert item["facts"]["nav_key"] == "search"
     assert len(item["actions"]) == 1 and item["actions"][0]["url"] == "/search?purpose=vanity"
+
+
+@pytest.mark.parametrize("message", [
+    "너 할 줄 아는 게 뭐야",
+    "너 할줄 아는게 뭐야",
+    "뭐 할 수 있어",
+    "도움말 알려줘",
+    "이브가 뭐야",
+])
+def test_help_capabilities_intent(message):
+    with SessionLocal() as db:
+        res = service.answer(message, None, db=db)
+        assert res["intent"] == "capabilities"
+        assert res["answer_class"] == "factual"
+        assert "내 화장대 성분 찾기" in res["answer"]
+        assert "제품 성분·안전성 확인" in res["answer"]
+        assert "제품 비교" in res["answer"]
+        assert "추천하지 않으며" in res["answer"]
+        assert len(res["actions"]) == 3
+        assert all(a["type"] == "pick_product" for a in res["actions"])
+
+
+@pytest.mark.parametrize("message", [
+    "살리실산 들어간 클렌징폼 추천해줘",
+    "클렌징폼 추천해줘",
+    "살리실산 세럼 추천해줘",
+])
+def test_recommendation_guardrail_option_a(message):
+    with SessionLocal() as db:
+        res = service.answer(message, None, db=db)
+        assert res["answer_class"] == "cannot_confirm"
+        assert res["intent"] == "out_of_scope"
+        assert "특정 제품 구매 추천은 어렵지만 검색 화면에서 성분 조건으로 찾아보실 수 있어요" in res["answer"]
+        assert len(res["actions"]) == 1
+        assert res["actions"][0]["key"] == "search"
+        assert res["actions"][0]["url"] == "/search?purpose=vanity"
+
+
+@pytest.mark.parametrize("message", [
+    "살리실릭애씨드가 뭐야",
+    "살리실릭애씨드가뭐야",
+    "살리실릭애씨드 무슨 역할이야",
+])
+def test_ingredient_definition_routing(message):
+    with SessionLocal() as db:
+        res = service.answer(message, None, db=db)
+        assert res["answer_class"] == "cannot_confirm"
+        assert "배합 목적" in res["answer"]
+        assert "확인하지 못했어요" not in res["answer"]  # 제품 미발견 오류가 아님
+        assert len(res["actions"]) == 1
+        assert res["actions"][0]["key"] == "ingredient_dictionary"
+        assert res["actions"][0]["url"] == "/ingredients/87"
+

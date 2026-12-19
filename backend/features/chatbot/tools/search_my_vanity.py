@@ -51,7 +51,7 @@ def find_ingredient_in_text(db: Session, message: str) -> tuple[int, str, str] |
             # 긴 미등록 이름·오탈자 안의 짧은 별개 성분을 확정하지 않아요.
             left_ok = not before or not before[-1].isalnum() or bool(re.search(r"(?:화장대에|중에|에|내|의|중)$", before))
             right_ok = not after or not after[0].isalnum() or bool(re.match(
-                r"(?:들어|들은|든|있는|있어|있나|이랑|으로|성분|제품|함유|찾|몇|순서|역할|배합|가|은|는|을|를|와|과|랑|도|이(?:$|[?？]))", after))
+                r"(?:들어|들은|든|있는|있어|있나|이랑|으로|성분|제품|함유|찾|몇|순서|역할|배합|이란|란|가|은|는|을|를|와|과|랑|도|무슨|어떤|뭐|무엇|이(?:$|[?？]|뭐|무엇))", after))
             if left_ok and right_ok and (best is None or len(key) > len(best[0])):
                 best = (key, iid, standard)
     return (best[1], best[2], best[0]) if best else None
