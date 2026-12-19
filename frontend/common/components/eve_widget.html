@@ -438,6 +438,7 @@
       addNode(fromHTML(answerBubble(res.answer, navOf(res))));
       setChatOrb('blue');
       smile(headerOrb, 1700); smile(floatOrb, 1700);
+      if (chat.hidden) setOrbState(floatOrb, 'pink');   /* 대화창이 닫혀 있으면 플로팅 구슬은 대기(핑크) */
       busy = false; inputEl.disabled = false; $('eveBtnSend').disabled = false;
       scrollToBottom();
     })();
@@ -457,6 +458,7 @@
   function open(on) {
     root.dataset.open = on ? 'true' : 'false'; chat.hidden = !on; floatBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
     if (on) { if (!booted) { boot(); booted = true; } scrollToBottom(); }
+    else if (!busy) { setChatOrb('pink'); }   /* 닫으면 대기(핑크)로. 다시 열어도 핑크에서 시작 */
   }
 
   /* ---- 이벤트 ---- */
