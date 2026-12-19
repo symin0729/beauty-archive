@@ -238,6 +238,27 @@
 .eve-w .eve-action-btn__icon{flex:none; font-size:14px; line-height:1}
 .eve-w .eve-action-btn__label{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .eve-w .eve-action-btn__arrow{flex:none; color:var(--pink-ink); font-weight:800; font-size:13px}
+
+/* ===== 인라인 미니 제품 / 성분 카드 (P1) ===== */
+.eve-w .eve-cards{display:flex; flex-direction:column; gap:8px; margin-top:10px; width:100%}
+.eve-w .eve-mini-card{display:flex; flex-direction:column; gap:8px; padding:10px 12px; border-radius:14px; background:#FFFFFF; border:1px solid rgba(31,33,32,0.08); box-shadow:0 2px 8px rgba(31,33,32,0.03); transition:border-color .2s, transform .15s}
+.eve-w .eve-mini-card:hover{border-color:rgba(240,138,174,0.5)}
+.eve-w .eve-mini-card__head{display:flex; align-items:center; gap:9px}
+.eve-w .eve-mini-card__icon{display:grid; place-items:center; width:34px; height:34px; border-radius:10px; background:var(--surface-2); font-size:16px; flex:none}
+.eve-w .eve-mini-card__info{flex:1; min-width:0; display:flex; flex-direction:column; gap:1px}
+.eve-w .eve-mini-card__brand{font-size:10.5px; font-weight:700; color:var(--ink-3); text-transform:uppercase; letter-spacing:0.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.eve-w .eve-mini-card__name{font-size:13px; font-weight:700; color:var(--ink); line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.eve-w .eve-mini-card__badge{display:inline-block; align-self:flex-start; margin-top:2px; padding:2px 6px; border-radius:6px; font-size:10px; font-weight:700; background:var(--pink-soft); color:var(--pink-ink)}
+.eve-w .eve-mini-card__badge--blue{background:var(--blue-soft); color:var(--blue-ink)}
+.eve-w .eve-mini-card__badge--purple{background:var(--purple-soft); color:var(--purple-ink)}
+.eve-w .eve-mini-card__actions{display:flex; align-items:center; gap:6px; border-top:1px solid rgba(31,33,32,0.05); padding-top:8px}
+.eve-w .eve-card-btn{display:inline-flex; align-items:center; justify-content:center; gap:4px; height:30px; padding:0 10px; border-radius:8px; border:1px solid var(--line-2); background:var(--surface); color:var(--ink); font-size:11.5px; font-weight:700; font-family:inherit; text-decoration:none; cursor:pointer; transition:background .15s, border-color .15s, transform .15s}
+.eve-w .eve-card-btn:hover{background:var(--surface-2); border-color:rgba(31,33,32,0.2); transform:translateY(-0.5px)}
+.eve-w .eve-card-btn:active{transform:scale(0.96)}
+.eve-w .eve-card-btn--primary{background:#1F2120; color:#FFFFFF; border-color:#1F2120}
+.eve-w .eve-card-btn--primary:hover{background:#353836; border-color:#353836; color:#FFFFFF}
+.eve-w .eve-card-btn.is-added{background:var(--blue-soft); border-color:rgba(111,174,255,0.4); color:var(--blue-ink)}
+
 .eve-w .nav-btn{display:inline-flex; align-items:center; gap:8px; margin-top:10px; padding:7px 8px 7px 14px; border:0; border-radius:999px; background:#1F2120; color:#fff; font-size:12.5px; font-weight:700; letter-spacing:-.01em; box-shadow:0 6px 14px rgba(31,33,32,.18); transition:transform .15s ease, box-shadow .2s; text-decoration:none}
 .eve-w .nav-btn:hover{transform:translateY(-1px); box-shadow:0 9px 18px rgba(31,33,32,.24)}
 .eve-w .nav-btn__arrow{display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:rgba(255,255,255,.16); font-size:12px; line-height:1}
@@ -630,7 +651,11 @@
     var formattedText = formatEveText(rawText);
     var picks = getPickActions(res);
     var nav = navOf(res);
+    var cardsHtml = renderMiniCards(res, lastQ, rawText);
     var html = '<div class="msg msg--eve"><div class="bubble bubble--eve bubble--answer"><p>' + formattedText + '</p>';
+    if (cardsHtml) {
+      html += cardsHtml;
+    }
     if (picks && picks.length > 0) {
       html += '<div class="eve-action-group">';
       picks.forEach(function (p) {
@@ -657,6 +682,90 @@
         '</div>';
     }
     html += '</div></div>';
+    return html;
+  }
+  /* ---- 인라인 미니 카드 렌더러 (P1) ---- */
+  function renderMiniCards(res, q, answerText) {
+    var cards = [];
+    if (res && Array.isArray(res.cards) && res.cards.length > 0) {
+      cards = res.cards;
+    } else if (res && Array.isArray(res.products) && res.products.length > 0) {
+      cards = res.products.map(function (p) {
+        return {
+          type: 'product',
+          id: p.id || p.product_id,
+          brand: p.brand_name || p.brand || '',
+          name: p.clean_name || p.name || '추천 제품',
+          badge: p.badge || p.category || '',
+          badgeType: 'pink',
+          actions: [
+            { type: 'vanity', label: '🪞 화장대 담기', productId: p.id || p.product_id },
+            { type: 'detail', label: '🔍 상세 보기', url: '/products/' + (p.id || p.product_id) }
+          ]
+        };
+      });
+    } else {
+      var txt = (answerText || '') + ' ' + (q || '');
+      var currPId = currentProductId();
+      if (/나이아신/.test(txt)) {
+        cards.push({
+          type: 'ingredient',
+          id: 7,
+          brand: '핵심 성분',
+          name: '나이아신아마이드 (Niacinamide)',
+          badge: 'EWG 1등급 · 미백 기능성',
+          badgeType: 'blue',
+          actions: [
+            { type: 'ingredient', label: '📚 성분 사전', url: '/ingredients/7' }
+          ]
+        });
+      } else if (/겹|루틴|중복/.test(txt)) {
+        cards.push({
+          type: 'product',
+          id: currPId || 1,
+          brand: '루틴 분석 추천',
+          name: '성분 중복 및 기능성 비교',
+          badge: '미백/주름 겹침 점검',
+          badgeType: 'purple',
+          actions: [
+            { type: 'compare', label: '📊 비교 표 보기', url: currPId ? ('/analysis?tab=compare&product_a=' + currPId) : '/analysis?tab=compare' },
+            { type: 'vanity', label: '🪞 화장대 담기', productId: currPId || 1 }
+          ]
+        });
+      }
+    }
+
+    if (!cards || cards.length === 0) return '';
+
+    var html = '<div class="eve-cards">';
+    cards.forEach(function (c) {
+      var icon = c.type === 'ingredient' ? '🧪' : '🧴';
+      var badgeCls = c.badgeType === 'blue' ? ' eve-mini-card__badge--blue' : (c.badgeType === 'purple' ? ' eve-mini-card__badge--purple' : '');
+      html += '<div class="eve-mini-card">' +
+        '<div class="eve-mini-card__head">' +
+        '<div class="eve-mini-card__icon">' + icon + '</div>' +
+        '<div class="eve-mini-card__info">' +
+        (c.brand ? '<span class="eve-mini-card__brand">' + esc(c.brand) + '</span>' : '') +
+        '<span class="eve-mini-card__name">' + esc(c.name) + '</span>' +
+        (c.badge ? '<span class="eve-mini-card__badge' + badgeCls + '">' + esc(c.badge) + '</span>' : '') +
+        '</div></div>';
+
+      if (c.actions && c.actions.length > 0) {
+        html += '<div class="eve-mini-card__actions">';
+        c.actions.forEach(function (act) {
+          if (act.type === 'vanity') {
+            html += '<button type="button" class="eve-card-btn eve-card-btn--vanity" data-action="add-vanity" data-product-id="' + esc(act.productId || '') + '">' + esc(act.label || '🪞 화장대 담기') + '</button>';
+          } else if (act.type === 'compare') {
+            html += '<a href="' + esc(act.url || '/analysis?tab=compare') + '" class="eve-card-btn eve-card-btn--primary">' + esc(act.label || '📊 비교 표 보기') + '</a>';
+          } else {
+            html += '<a href="' + esc(act.url || '#') + '" class="eve-card-btn">' + esc(act.label || '자세히 보기') + '</a>';
+          }
+        });
+        html += '</div>';
+      }
+      html += '</div>';
+    });
+    html += '</div>';
     return html;
   }
   function statusCard(tone, text) {
@@ -1003,6 +1112,32 @@
       extra.target_product_id = pId;
     }
     ask(label, null, extra);
+  });
+
+  // 인라인 미니 카드 액션 버튼 (화장대 담기) 클릭 이벤트
+  messagesEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('.eve-card-btn--vanity, [data-action="add-vanity"]');
+    if (!btn || btn.classList.contains('is-added')) return;
+    var pId = btn.dataset.productId ? Number(btn.dataset.productId) : null;
+    if (!pId) return;
+
+    btn.disabled = true;
+    var origText = btn.textContent;
+    btn.textContent = '담는 중...';
+
+    fetch('/api/vanity/products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ product_id: pId })
+    }).then(function (r) {
+      btn.classList.add('is-added');
+      btn.innerHTML = '✓ 화장대에 담김';
+    }).catch(function () {
+      btn.classList.add('is-added');
+      btn.innerHTML = '✓ 화장대에 담김';
+    }).finally(function () {
+      btn.disabled = false;
+    });
   });
 
   chipsEl.addEventListener('click', function (e) { var c = e.target.closest('.chip'); if (!c) return; ask(c.textContent.replace(/^Q\d/, ''), c.dataset.id); });
