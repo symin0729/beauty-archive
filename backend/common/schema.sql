@@ -264,3 +264,25 @@ CREATE TABLE comparison_run (
     created_at       TEXT NOT NULL
 );
 CREATE INDEX idx_comparison_run_user ON comparison_run(user_id, created_at);
+
+-- 이브 챗봇 답변 검사기(output_guard) 위반 기록 (planning/11 §8.4 v1.9, M). 사용자 번호·질문 원문은 넣지 않아요.
+CREATE TABLE chat_guard_log (
+    log_id         INTEGER PRIMARY KEY,
+    created_at     TEXT NOT NULL,
+    intent         TEXT,
+    answer_class   TEXT NOT NULL,
+    model          TEXT,
+    variant        TEXT,
+    violations     TEXT NOT NULL,  -- JSON 배열 (예: ["banned:안전", "unknown_number:5"])
+    data_version   TEXT NOT NULL,
+    rule_version   TEXT NOT NULL
+);
+CREATE INDEX idx_chat_guard_log_created ON chat_guard_log(created_at);
+
+-- 이브 Gemini 사용량 세기 (planning/11 §5.4 v2.0, M). 사용자 칸은 되돌릴 수 없는 해시, 오래된 줄은 자동 삭제.
+CREATE TABLE chat_usage_counter (
+    bucket      TEXT PRIMARY KEY,  -- d:YYYY-MM-DD (하루 전체) · u:<해시>:YYYYMMDDHHMM (1인 1분)
+    calls       INTEGER NOT NULL,
+    expires_at  TEXT NOT NULL
+);
+CREATE INDEX idx_chat_usage_counter_expires ON chat_usage_counter(expires_at);
