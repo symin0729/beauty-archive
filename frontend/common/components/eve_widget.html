@@ -30,6 +30,7 @@
 
   <!-- 대화창 -->
   <div class="chat eve-chat-window eve-body" id="eveChat" role="dialog" aria-modal="false" aria-label="이브 챗봇" hidden>
+    <div class="eve-top-fade" aria-hidden="true"></div>
     <header class="chat__header">
       <div class="chat__header-left">
         <button class="icon-btn" id="eveBtnSuggest" type="button" aria-label="추천 질문 보기" aria-pressed="true">
@@ -60,6 +61,7 @@
 
     <div class="chat__messages messages" id="eveMessages" role="log" aria-live="polite" aria-relevant="additions"></div>
 
+    <div class="eve-bottom-fade" aria-hidden="true"></div>
     <div class="chat__bottom eve-footer" id="eveBottom">
       <div class="quickmenu" id="eveQuickMenu" hidden>
         <button type="button" data-quick="제품명: "><i></i>제품명으로 찾기</button>
@@ -126,7 +128,7 @@
   --purple:#A98BFF; --purple-soft:#F0EAFF; --purple-ink:#5B45A8;
   --blue:#6FAEFF; --blue-soft:#E5F1FF; --blue-ink:#2C5E9E;
   --bubble-eve:#FFFFFF; --bubble-user-1:#FFE9F1; --bubble-user-2:#FFD6E5; --bubble-user-ink:#1F2120;
-  --header-bg:linear-gradient(to bottom, #F8F6F9 0%, rgba(248,246,249,.92) 55%, rgba(248,246,249,0) 100%); --composer-bg:#FFFFFF;
+  --header-bg:var(--eve-bg); --composer-bg:#FFFFFF;
   --shadow-lg:0 34px 80px rgba(31,33,32,.16), 0 8px 22px rgba(31,33,32,.07);
   --shadow-md:0 14px 34px rgba(31,33,32,.10), 0 3px 8px rgba(31,33,32,.05);
   --shadow-sm:0 2px 8px rgba(31,33,32,.06);
@@ -220,17 +222,38 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 
 /* ===== 대화창 (데모 폰 화면 그대로) ===== */
 .eve-w .chat, .eve-w .eve-chat-window, .eve-w .eve-body{position:fixed; z-index:900; right:24px; bottom:24px; width:424px; height:min(860px, calc(100vh - 48px));
-  border-radius:46px; background:#F8F6F9; border:1px solid var(--line-2); box-shadow:0 0 0 10px rgba(31,33,32,.035), var(--shadow-lg);
+  border-radius:46px; background:var(--eve-bg); border:1px solid var(--line-2); box-shadow:0 0 0 10px rgba(31,33,32,.035), var(--shadow-lg);
   overflow:hidden}
 .eve-w .chat[hidden], .eve-w .eve-chat-window[hidden]{display:none}
 @media (max-width:560px){
   .eve-w .chat, .eve-w .eve-chat-window, .eve-w .eve-body{inset:0; width:auto; height:100dvh; max-height:100dvh; border-radius:0; border:0; box-shadow:none}
 }
 
-.eve-w .chat__header{position:absolute; z-index:30; top:0; left:0; right:0;
+/* 상단 반투명 블러 페이드 오버레이 (버튼·구슬·칩 아래 z-index: 10) */
+.eve-w .eve-top-fade {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 160px; /* 구슬·배지·칩 아래까지 넉넉하게 */
+  z-index: 10;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(248, 246, 249, 0.85) 0%,
+    rgba(248, 246, 249, 0.45) 50%,
+    rgba(248, 246, 249, 0) 100%
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  /* 45% 고정 보류 없이 처음부터 자연스럽게 페이드아웃 */
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+}
+
+.eve-w header, .eve-w .chat__header{position:absolute; z-index:20; top:0; left:0; right:0;
   display:grid; grid-template-columns:1fr auto 1fr; align-items:flex-start; padding:max(16px, env(safe-area-inset-top, 16px)) 14px 14px;
-  background:linear-gradient(to bottom, #F8F6F9 0%, #F8F6F9 78%, rgba(248,246,249,0) 100%); border-bottom:none !important; box-shadow:none !important; pointer-events:none}
-.eve-w .chat__header::before, .eve-w .chat__header::after{display:none !important; border:none !important; box-shadow:none !important}
+  background:transparent !important; border-bottom:none !important; box-shadow:none !important; pointer-events:none}
+.eve-w header::before, .eve-w .chat__header::before,
+.eve-w header::after, .eve-w .chat__header::after{display:none !important; border:none !important; box-shadow:none !important}
 .eve-w .chat__header-left,
 .eve-w .chat__center,
 .eve-w .chat__actions{pointer-events:auto}
@@ -247,22 +270,8 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 
 .eve-w .chat__messages, .eve-w .messages{position:absolute; inset:0; overflow-y:auto; overflow-x:hidden !important; overscroll-behavior:contain; padding:calc(max(16px, env(safe-area-inset-top, 16px)) + 144px) 18px 120px; display:flex; flex-direction:column;
   scrollbar-width:thin; scrollbar-color:var(--line-2) transparent;
-  background:#F8F6F9; scroll-behavior:smooth;
-  border-top:none !important; border-bottom:none !important; box-shadow:none !important;
-  -webkit-mask-image:linear-gradient(
-    to bottom,
-    transparent 0px,
-    #000 120px,
-    #000 calc(100% - 110px),
-    transparent 100%
-  );
-  mask-image:linear-gradient(
-    to bottom,
-    transparent 0px,
-    #000 120px,
-    #000 calc(100% - 110px),
-    transparent 100%
-  )}
+  background:var(--eve-bg); scroll-behavior:smooth;
+  border-top:none !important; border-bottom:none !important; box-shadow:none !important}
 .eve-w .chat__messages::-webkit-scrollbar, .eve-w .messages::-webkit-scrollbar{width:5px}
 .eve-w .chat__messages::-webkit-scrollbar-thumb, .eve-w .messages::-webkit-scrollbar-thumb{background:var(--line-2); border-radius:999px}
 .eve-w .chat__messages::before, .eve-w .chat__messages::after,
@@ -424,33 +433,37 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 .eve-w .status-card[data-tone="blue"] .dots{display:none}
 .eve-w .status-card.is-nudge{animation:eve-nudge .35s ease}
 
+/* 하단 반투명 블러 페이드 오버레이 (Q1~Q3 칩·입력창 아래 z-index: 10) */
+.eve-w .eve-bottom-fade {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 145px; /* Q1~Q3 위쪽까지 넉넉하게 */
+  z-index: 10;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(248, 246, 249, 0.88) 0%,
+    rgba(248, 246, 249, 0.48) 50%,
+    rgba(248, 246, 249, 0) 100%
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  /* 45% 고정 보류 없이 처음부터 자연스럽게 페이드아웃 */
+  mask-image: linear-gradient(to top, #000 0%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 100%);
+}
+
 /* 추천 질문 칩 + 하단 캡슐 입력바 (오버레이) */
 .eve-w .chat__bottom, .eve-w .eve-footer{
-  position:absolute; left:0; right:0; bottom:0; z-index:15;
-  background:#F8F6F9; /* Q1~입력창 및 주변 전체 완전 불투명 배경 */
+  position:absolute; left:0; right:0; bottom:0; z-index:20;
+  background:transparent !important;
   padding-top:8px;
   padding-bottom:max(14px, env(safe-area-inset-bottom, 14px));
   border-top:none !important; border-bottom:none !important; box-shadow:none !important;
   pointer-events:none;
 }
-.eve-w .chat__bottom::before, .eve-w .eve-footer::before{
-  content:"";
-  position:absolute;
-  left:0; right:0;
-  bottom:100%;
-  height:44px;
-  background:linear-gradient(
-    to top,
-    #F8F6F9 0%,
-    rgba(248, 246, 249, 0.85) 45%,
-    rgba(248, 246, 249, 0) 100%
-  );
-  pointer-events:none;
-  display:block !important;
-  border:none !important;
-  box-shadow:none !important;
-}
-.eve-w .chat__bottom::after, .eve-w .eve-footer::after{display:none !important}
+.eve-w .chat__bottom::before, .eve-w .eve-footer::before,
+.eve-w .chat__bottom::after, .eve-w .eve-footer::after{display:none !important; border:none !important; box-shadow:none !important}
 
 .eve-w .eve-chips-wrap{
   position:relative;
@@ -1299,12 +1312,18 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
       };
     }
     if (/^\/products\/\d+/.test(path)) {
-      var titleEl = document.querySelector('.product-detail-name, .product-detail__name, .p-hero__title, h1');
+      var titleEl = document.querySelector('.product-detail-name, .product-detail__name, .p-hero__title');
+      if (!titleEl) titleEl = document.querySelector('h1:not(.mobile-header-title), h1');
       var rawName = titleEl ? titleEl.textContent.replace(/\s+/g, ' ').trim() : '';
-      var cleanName = rawName ? rawName.replace(/^\[.*?\]\s*/, '') : '선택 제품';
+      var cleanName = rawName ? rawName.replace(/^\[.*?\]\s*/, '').trim() : '';
+      var label = '제품 상세';
+      var text = label;
+      if (cleanName && cleanName !== label) {
+        text = label + ' · ' + cleanName;
+      }
       return {
         dotColor: '#6FAEFF',
-        text: '제품 상세 · ' + cleanName,
+        text: text,
         chips: [
           { id: 'Q2', label: '이거, 내가 쓰는 앰플이랑 겹쳐?' },
           { id: 'Q1', label: '내 제품 중에 나이아신아마이드 든 거 있어?' },
