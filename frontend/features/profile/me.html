@@ -22,42 +22,7 @@
     </p>
   </div>
 
-  {# 2. 아카이브 퀵 스탯 위젯 (화장대 / 분석 이력 바로가기) #}
-  <div class="me-quick-stats">
-    <a href="/vanity" class="me-stat-card">
-      <div class="me-stat-icon-wrap" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20 7h-4V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v3H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
-          <path d="M8 21V11"/>
-          <path d="M16 21V11"/>
-        </svg>
-      </div>
-      <div class="me-stat-info">
-        <span class="me-stat-title">내 화장대</span>
-        <span class="me-stat-action">보관 제품 보기 ›</span>
-      </div>
-    </a>
-    <a href="/history" class="me-stat-card">
-      <div class="me-stat-icon-wrap is-history" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"/>
-          <polyline points="12 6 12 12 16 14"/>
-        </svg>
-      </div>
-      <div class="me-stat-info">
-        <span class="me-stat-title">분석·비교</span>
-        <span class="me-stat-action">
-          {% if recent_records and recent_records|length > 0 %}
-            {{ recent_records|length }}건 기록 ›
-          {% else %}
-            기록 보기 ›
-          {% endif %}
-        </span>
-      </div>
-    </a>
-  </div>
-
-  {# 3. 내 프로필 카드 (3가지 상태) #}
+  {# 2. 내 프로필 카드 (3가지 상태) #}
   {% if user_type != 'member' %}
     {# ① 비회원 상태 #}
     <div class="me-card-new">
@@ -123,33 +88,42 @@
     </div>
   {% endif %}
 
-  {# 4. 활동 및 개인정보 관리 #}
-  <div class="me-section-title">내 활동 관리</div>
-  <div class="me-list-group">
-    <a class="me-list-item" href="/history">
-      <span class="me-list-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-      </span>
-      <span class="me-list-content">
-        <span class="me-list-label">내 분석·비교 기록</span>
-        <span class="me-list-desc">최근 확인한 성분 분석 및 비교 리포트</span>
-      </span>
-      <span class="me-list-arrow">›</span>
+  {# 3. 아카이브 바로가기 카드 (화장대 / 분석·비교 기록) #}
+  <div class="me-quick-stats">
+    <a href="/vanity" class="me-stat-card" aria-label="내 화장대 관리">
+      <div class="me-stat-icon-wrap" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 7h-4V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v3H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
+          <path d="M8 21V11"/>
+          <path d="M16 21V11"/>
+        </svg>
+      </div>
+      <div class="me-stat-info">
+        <span class="me-stat-title">내 화장대</span>
+        <span class="me-stat-action">보관 제품 보기 ›</span>
+      </div>
     </a>
-
-    <a class="me-list-item" href="/vanity">
-      <span class="me-list-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-4V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v3H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M8 21V11"/><path d="M16 21V11"/></svg>
-      </span>
-      <span class="me-list-content">
-        <span class="me-list-label">내 화장대 관리</span>
-        <span class="me-list-desc">보유 제품 목록 및 루틴 구성 관리</span>
-      </span>
-      <span class="me-list-arrow">›</span>
+    <a href="/history" class="me-stat-card" aria-label="내 분석·비교 기록">
+      <div class="me-stat-icon-wrap is-history" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+      </div>
+      <div class="me-stat-info">
+        <span class="me-stat-title">내 분석·비교 기록</span>
+        <span class="me-stat-action">
+          {% if recent_records and recent_records|length > 0 %}
+            {{ recent_records|length }}건 기록 ›
+          {% else %}
+            기록 보기 ›
+          {% endif %}
+        </span>
+      </div>
     </a>
   </div>
 
-  <div class="me-section-title">개인정보 및 계정</div>
+  {# 4. 개인정보 및 계정 #}
   
   <div class="me-list-group">
     <a class="me-list-item" href="/privacy">

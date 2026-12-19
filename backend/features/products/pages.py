@@ -30,6 +30,7 @@ from backend.features.vanity import service as vanity_service
 router = APIRouter(include_in_schema=False)
 
 SEARCH_TEMPLATE = "features/products/search.html"
+EXPLORE_TEMPLATE = "features/products/explore.html"
 HOME_TEMPLATE = "features/home/home.html"
 DETAIL_TEMPLATE = "features/products/detail.html"
 PURPOSES = ("vanity", "replace", "compare", "explore")
@@ -83,9 +84,11 @@ def home_page(
         "barrier": {"label": "장벽", "count": 0, "pct": 0},
     }
     overlap_count = 0
-    overlap_ingredients_str = "나이아신아마이드, 판테놀"
+    overlap_ingredients_str = "중복 성분·기능성 없음"
     allergen_detected_count = 0
     allergen_names_sample = []
+    allergen_status_main = "표기된 고시 성분 없음"
+    allergen_status_sub = "고시 알레르기 유발 성분 표기 없음"
 
     if main_routine:
         from backend.features.products import service as prod_svc
@@ -160,23 +163,43 @@ def home_page(
             overlap_count = 0
             overlap_ingredients_str = "제품 2개 이상 시 분석"
 
-        # 실제 알레르기 유발 주의 성분 검출 연동
+        # 실제 알레르기 유발 고시 성분 표기 연동 및 전성분 제공 상태 구분
+        products_with_ingredients = 0
+        products_missing_ingredients = 0
         if step_pids:
-            from backend.features.products import repository as prod_repo
             found_allergens = set()
             for fact in facts:
-                # 상세 정보를 만들 때 읽은 알레르기 목록을 다시 사용해요.
-                if fact.get("ingredients_raw"):
+                raw_ing = fact.get("ingredients_raw")
+                if raw_ing and raw_ing.strip():
+                    products_with_ingredients += 1
                     p_allergens = fact.get("allergens") or []
+                    if p_allergens:
+                        allergen_detected_count += 1
+                        for a in p_allergens:
+                            if a.get("allergen_name"):
+                                found_allergens.add(a.get("allergen_name"))
                 else:
-                    p_allergens = prod_repo.select_allergens(db, fact["product"]["product_id"])
-                if p_allergens:
-                    allergen_detected_count += 1
-                    for a in p_allergens:
-                        found_allergens.add(a.get("allergen_name"))
-            allergen_names_sample = list(found_allergens)[:3]
-            if not allergen_names_sample:
-                allergen_names_sample = ["검출된 주의 성분 없음"]
+                    products_missing_ingredients += 1
+
+            allergen_names_sample = sorted(found_allergens)
+
+            if allergen_detected_count > 0:
+                allergen_status_main = f"{allergen_detected_count}개 제품 표기"
+                sample_str = " · ".join(allergen_names_sample[:3])
+                if products_missing_ingredients > 0:
+                    allergen_status_sub = f"{sample_str} (전성분 미제공 제품 포함)"
+                else:
+                    allergen_status_sub = sample_str
+            else:
+                if len(facts) > 0 and products_with_ingredients == 0:
+                    allergen_status_main = "전성분 정보 없음"
+                    allergen_status_sub = "전성분 미제공"
+                elif products_missing_ingredients > 0:
+                    allergen_status_main = "전성분 미제공 제품 포함"
+                    allergen_status_sub = "일부 제품 전성분 미제공"
+                else:
+                    allergen_status_main = "표기된 고시 성분 없음"
+                    allergen_status_sub = "고시 알레르기 유발 성분 표기 없음"
 
     import calendar
     now_dt = datetime.fromisoformat(now_iso())
@@ -212,6 +235,8 @@ def home_page(
         "overlap_ingredients_str": overlap_ingredients_str,
         "allergen_detected_count": allergen_detected_count,
         "allergen_names_sample": allergen_names_sample,
+        "allergen_status_main": allergen_status_main,
+        "allergen_status_sub": allergen_status_sub,
         "today_diary": today_diary,
         "calendar_data": calendar_data,
     })
@@ -223,9 +248,11 @@ def explore_page(
     user_id: int = Depends(require_user_id),
     db: Session = Depends(get_db),
 ) -> Response:
-    """2.2 탐색 탭 메인 화면: /search?purpose=explore 와 동일한 탐색 첫 화면 제공."""
-    return search_page(request=request, q=None, purpose="explore", page=1, category=None, routine_type=None,
-                       base_product_id=None, product_ids=[], ingredient_id=None, user_id=user_id, db=db)
+    """2.2 탐색 탭 메인 화면: 성분 아카이브 + 제품 둘러보기 및 전용 검색 페이지 이동 트리거."""
+    return render(request, EXPLORE_TEMPLATE, {
+        "vanity_product_ids": vanity_service.product_ids(db, user_id),
+        "CATEGORY_LABELS": CATEGORY_LABELS,
+    })
 
 
 @router.get("/products/{product_id}")
@@ -259,10 +286,20 @@ def product_detail_page(
         category = params.get("category", [None])[0]
         if routine in ("main", "sub1", "sub2") and category in CATEGORY_LABELS:
             replacement_context = {"routine_type": routine, "category": category}
+
+    active_tab = "explore"
+    if back_url.startswith("/vanity"):
+        active_tab = "vanity"
+    elif back_url.startswith("/home"):
+        active_tab = "home"
+    elif back_url.startswith("/me"):
+        active_tab = "profile"
+
     return render(request, DETAIL_TEMPLATE, {
         "product": facts,  # 4-2 응답 그대로. 템플릿은 product.product(카드)·product.ingredients 등을 읽음
         "in_vanity": product_id in vanity_service.product_ids(db, user_id),
         "back_url": back_url,
+        "active_tab": active_tab,
         "compare_url": compare_url,
         "replacement_context": replacement_context,
     })
@@ -293,6 +330,9 @@ def search_page(
             if pid != base_product_id and pid not in picked and len(picked) < COMPARE_MAX - 1:
                 picked.append(pid)
 
+    # 화장대 제품 검색 view 파라미터 확인 (view=all 시 전체 목록 표시)
+    view = request.query_params.get("view")
+
     # 검색 전에는 전체 카탈로그를 나열하지 않는다. 화장대 목록과 검색 결과를 구분한다.
     # 홈 검색(explore)은 검색어로 찾은 성분이 든 제품도 함께 (S9): "히알루론산" → 소듐하이알루로네이트 든 제품
     # 특정 성분(ingredient_id)이 선택된 경우 해당 정규(canonical) 성분이 포함된 제품을 필터링/탐색
@@ -301,7 +341,7 @@ def search_page(
     elif purpose == "explore" and q:
         ingredient_ids = ingredients_service.matching_ingredient_ids(db, q, HOME_PRODUCT_INGREDIENT_LIMIT)
         result = service.explore_products(db, q, ingredient_ids, category=category, page=page)
-    elif q or category or (purpose == "vanity" and request.query_params.get("view") == "all"):
+    elif q or category or (purpose == "vanity" and view == "all"):
         result = service.search_products(db, q=q or None, category=category, page=page, size=service.DEFAULT_SIZE)
     else:
         result = {"items": [], "total": 0, "page": page, "size": service.DEFAULT_SIZE}
@@ -311,7 +351,7 @@ def search_page(
         keep["from"] = "compare-builder"
     if ingredient_id:
         keep["ingredient_id"] = ingredient_id
-    if purpose == "vanity" and request.query_params.get("view") == "all":
+    if purpose == "vanity" and view == "all":
         keep["view"] = "all"
     compare_keep = {"base_product_id": base_product_id, "product_ids": picked} if purpose == "compare" else {}
 
@@ -321,6 +361,7 @@ def search_page(
         **result,  # 4-1 응답 펼침: items, total, page, size
         "q": q,
         "purpose": purpose,
+        "view": view,
         "current_url": current_search_url,
         "has_more": page * result["size"] < result["total"],
         "next_page_url": _url({**keep, **compare_keep, "page": page + 1}),

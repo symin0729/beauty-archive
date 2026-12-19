@@ -1,0 +1,283 @@
+{# 탐색 메인 화면 (화면설계서 8-6, 08 개편안 2.2). 관리: H #}
+{% extends "base.html" %}
+{% import "common/_macros.html" as ui %}
+{% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'explore' %}
+{% set is_root_page = true %}{% set back_url = none %}
+{% block title %}탐색 — Beauty Archive{% endblock %}
+{% block page_title %}탐색{% endblock %}
+
+{% block content %}
+<div class="explore-page-wrap">
+  {# 1. 상단 검색창: 탭/클릭 시 전용 검색 화면(/search?purpose=explore)으로 바로 이동 #}
+  <div class="search-box-container u-mt-14">
+    <a href="/search?purpose=explore" class="integrated-search-field explore-search-field-link" id="explore-search-trigger" aria-label="제품 및 성분 검색 페이지로 이동" style="text-decoration: none; cursor: pointer;">
+      <span class="search-input-field" style="display: flex; align-items: center; color: #94A3B8; font-size: 14.5px;">제품 또는 브랜드를 검색해 보세요</span>
+      <span class="btn-search-trailing" aria-hidden="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="10.5" cy="10.5" r="6.5"/>
+          <path d="m16 16 5 5"/>
+        </svg>
+      </span>
+    </a>
+  </div>
+
+  <div class="home-container explore-home" id="search-view-explore">
+    {# 2. 성분 아카이브 #}
+    <section class="home-archive-section" id="explore-archive" aria-label="성분 아카이브">
+      <div class="home-section-header">
+        <div class="home-section-title-wrap">
+          <h2 class="home-section-title">성분 아카이브</h2>
+          <p class="home-section-sub">화장품 속 성분을 더 자세히 알아보세요.</p>
+        </div>
+        <a href="/ingredients" class="home-more-link">전체 보기</a>
+      </div>
+      <div class="home-archive-scroll" id="explore-archive-scroll" role="region" aria-label="성분 가로 스크롤 목록"></div>
+      <div class="card home-intro-card" id="explore-archive-empty" hidden>
+        <div class="home-intro-content">
+          <img src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="" class="home-intro-symbol" width="40" height="32">
+          <h3>궁금한 화장품 성분을 찾아보세요</h3>
+          <p class="muted">식약처 기능성 고시 성분부터 전성분 사전까지, 성분 정보와 해당 성분이 들어간 제품을 검색해 보세요.</p>
+          <div class="home-intro-actions">
+            <a href="/ingredients" class="btn btn-primary">성분 사전 둘러보기</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {# 3. 제품 둘러보기 #}
+    <section class="home-products-section explore-browse-section" aria-label="제품 둘러보기">
+      <div class="home-section-header">
+        <div class="home-section-title-wrap">
+          <h2 class="home-section-title">제품 둘러보기</h2>
+          <p class="home-section-sub">카테고리별로 골고루, 브랜드당 최대 2개씩 보여 드려요.</p>
+        </div>
+      </div>
+      <p class="muted explore-browse-status" id="explore-browse-status" role="status">제품을 불러오는 중이에요.</p>
+      <div class="product-list product-grid" id="explore-browse-grid"></div>
+    </section>
+  </div>
+</div>
+
+{# 토스트 알림 컨테이너 #}
+<div id="toast-container" class="toast-container" aria-live="polite"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  // 검색창 클릭 시 전용 검색 화면으로 이동
+  const trigger = document.getElementById('explore-search-trigger');
+  if (trigger) {
+    trigger.addEventListener('click', function (e) {
+      e.preventDefault();
+      window.location.href = '/search?purpose=explore';
+    });
+  }
+
+  function showToast(msg, isErr) {
+    const box = document.getElementById('toast-container');
+    if (!box) return;
+    const t = document.createElement('div');
+    t.className = 'toast' + (isErr ? ' toast-error' : '');
+    t.textContent = msg;
+    box.appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 250); }, 2200);
+  }
+
+  const grid = document.getElementById('explore-browse-grid');
+  const status = document.getElementById('explore-browse-status');
+  if (!grid) return;
+
+  const CATEGORIES = {{ CATEGORY_LABELS|tojson }};
+  const CATEGORY_ORDER = {{ CATEGORY_LABELS.keys()|list|tojson }};
+  const OWNED = new Set(({{ (vanity_product_ids|default([]))|list|tojson }}).map(String));
+  const PER_BRAND = 2;
+  const TOTAL = 24;
+  const FALLBACK_IMG = '/static/img/brand/symbol/beauty-archive_symbol.svg';
+  const BACK = encodeURIComponent('/explore');
+
+  function load(code) {
+    const params = new URLSearchParams({ category: code, size: '50' });
+    return fetch('/api/products?' + params.toString(), { headers: { 'Accept': 'application/json' } })
+      .then(function (res) { return res.ok ? res.json() : { items: [] }; })
+      .catch(function () { return { items: [] }; });
+  }
+
+  function pick(results) {
+    const queues = results.map(function (data) { return (data.items || []).slice(); });
+    const perBrand = {};
+    const picked = [];
+    let moved = true;
+    while (picked.length < TOTAL && moved) {
+      moved = false;
+      for (const queue of queues) {
+        while (queue.length) {
+          const p = queue.shift();
+          const brand = p.brand || '';
+          if ((perBrand[brand] || 0) < PER_BRAND) {
+            perBrand[brand] = (perBrand[brand] || 0) + 1;
+            picked.push(p);
+            moved = true;
+            break;
+          }
+        }
+        if (picked.length >= TOTAL) break;
+      }
+    }
+    return picked;
+  }
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  }
+
+  function card(p) {
+    const detailUrl = '/products/' + p.product_id + '?back_url=' + BACK;
+    const article = el('article', 'card search-result');
+
+    const imgWrap = el('div', 'grid-card-img-wrap');
+    const imgLink = el('a', 'grid-card-img-link');
+    imgLink.href = detailUrl;
+    imgLink.setAttribute('aria-label', p.product_name + ' 상세 보기');
+    const img = el('img', 'grid-card-img');
+    img.src = p.image_url || FALLBACK_IMG;
+    img.alt = p.product_name;
+    img.loading = 'lazy';
+    img.onerror = function () { this.onerror = null; this.src = FALLBACK_IMG; };
+    imgLink.appendChild(img);
+    imgWrap.appendChild(imgLink);
+
+    const content = el('div', 'grid-card-content');
+    content.appendChild(el('div', 'grid-card-brand', p.brand));
+    const nameLink = el('a', 'grid-card-name-link');
+    nameLink.href = detailUrl;
+    nameLink.appendChild(el('h4', 'grid-card-name', p.product_name));
+    content.appendChild(nameLink);
+    const meta = el('div', 'grid-card-meta');
+    meta.appendChild(el('span', '', CATEGORIES[p.category] || ''));
+    if (p.volume) meta.appendChild(el('span', '', ' · ' + p.volume));
+    content.appendChild(meta);
+    if (p.price !== undefined && p.price !== null) content.appendChild(el('div', 'grid-card-price', Number(p.price).toLocaleString('ko-KR') + '원'));
+
+    const footer = el('div', 'card-footer grid-card-action');
+    if (OWNED.has(String(p.product_id))) {
+      footer.appendChild(el('span', 'pill pill-in-vanity', '화장대에 있어요'));
+    } else {
+      const add = el('button', 'btn btn-secondary btn-sm btn-compact-add', '+ 화장대에 추가');
+      add.type = 'button';
+      add.setAttribute('data-add-to-vanity', '');
+      add.setAttribute('data-product-id', String(p.product_id));
+      footer.appendChild(add);
+    }
+
+    article.appendChild(imgWrap);
+    article.appendChild(content);
+    article.appendChild(footer);
+    return article;
+  }
+
+  // 성분 아카이브
+  (function () {
+    const scroll = document.getElementById('explore-archive-scroll');
+    const empty = document.getElementById('explore-archive-empty');
+    if (!scroll) return;
+    function badge(ing) {
+      if (ing.is_functional_ingredient) return ['badge-dict', '기능성 고시', '식약처 기능성 고시 성분 정보를 확인해 보세요.'];
+      if (ing.allergen_name) return ['badge-label', '알레르기 고시', '식약처 고시 알레르기 유발 성분 표기 기준을 확인해 보세요.'];
+      if (ing.oil_type) return ['badge-dict', '오일류', '오일류 원료 정의 및 배합 제품을 확인해 보세요.'];
+      return ['badge-dict', '성분 사전', '성분 정보와 배합된 화장품 목록을 확인해 보세요.'];
+    }
+    function ingCard(ing) {
+      const b = badge(ing);
+      const url = '/ingredients/' + ing.ingredient_id;
+      const article = el('article', 'home-archive-card');
+      const top = el('div', 'home-archive-card-top');
+      top.appendChild(el('span', 'home-archive-badge ' + b[0], b[1]));
+      top.appendChild(el('span', 'home-status-tag', ing.product_count + '개 제품'));
+      const h3 = el('h3', 'home-archive-name');
+      const nameLink = el('a', '', ing.standard_name);
+      nameLink.href = url;
+      nameLink.style.color = 'inherit';
+      nameLink.style.textDecoration = 'none';
+      h3.appendChild(nameLink);
+      const desc = el('p', 'home-archive-desc', (ing.english_name ? ing.english_name + ' · ' : '') + b[2]);
+      const wrap = el('div', 'home-archive-action-wrap');
+      const link = el('a', 'home-archive-link');
+      link.href = url;
+      link.setAttribute('aria-label', ing.standard_name + ' 성분 상세 보기');
+      link.style.cssText = 'width: 100%; border-top: none; padding-top: 0;';
+      link.appendChild(el('span', '', '성분 정보 보기'));
+      link.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14"><path d="m9 18 6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>');
+      wrap.appendChild(link);
+      article.appendChild(top);
+      article.appendChild(h3);
+      article.appendChild(desc);
+      article.appendChild(wrap);
+      return article;
+    }
+    fetch('/api/ingredients?category=functional&size=5', { headers: { 'Accept': 'application/json' } })
+      .then(function (res) { return res.ok ? res.json() : { items: [] }; })
+      .catch(function () { return { items: [] }; })
+      .then(function (data) {
+        const items = (data.items || []).filter(function (ing) { return ing.product_count > 0; });
+        if (!items.length) { scroll.hidden = true; empty.hidden = false; return; }
+        items.forEach(function (ing) { scroll.appendChild(ingCard(ing)); });
+      });
+  })();
+
+  Promise.all(CATEGORY_ORDER.map(load)).then(function (results) {
+    const items = pick(results);
+    if (!items.length) {
+      status.textContent = '제품을 불러오지 못했어요.';
+      return;
+    }
+    items.forEach(function (p) { grid.appendChild(card(p)); });
+    status.textContent = '';
+    status.hidden = true;
+  });
+
+  // 화장대에 추가 이벤트
+  document.addEventListener('click', async function (e) {
+    const btn = e.target.closest('[data-add-to-vanity]');
+    if (!btn) return;
+    e.preventDefault();
+
+    const productId = btn.getAttribute('data-product-id') || btn.value;
+    if (!productId || btn.disabled) return;
+
+    btn.disabled = true;
+    const prevText = btn.textContent;
+    btn.textContent = '추가 중...';
+
+    try {
+      const res = await fetch('/api/vanity', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({ product_id: parseInt(productId, 10) })
+      });
+
+      if (res.ok) window.beautyTrack('vanity_add_success');
+      if (res.ok || res.status === 409) {
+        const pill = document.createElement('span');
+        pill.className = 'pill pill-in-vanity';
+        pill.textContent = '화장대에 있어요';
+        btn.replaceWith(pill);
+        showToast('화장대에 추가했어요.');
+      } else {
+        throw new Error('add failed');
+      }
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = prevText;
+      showToast('화장대에 추가하지 못했어요. 다시 시도해 주세요.', true);
+    }
+  });
+})();
+</script>
+{% endblock %}
