@@ -108,6 +108,25 @@
   {% include 'features/analysis/_general_ingredients.html' %}
 
   <section class="cc-section" aria-labelledby="cc-full-title"><h2 id="cc-full-title"><span class="cc-step-number">4</span> 전체 비교표</h2><details class="cc-full-table"><summary>전체 비교표 보기·다운로드</summary><div class="cc-download-tools"><a class="btn btn-secondary" href="/compare/{{ result.comparison_id }}/download" download>전체 비교표 다운로드 (HTML)</a><p class="cc-note">전체 성분과 연구 요약이 포함된 비교표를 저장해요.</p></div><p class="cc-note cc-mobile-scroll-hint">표를 좌우로 밀어 제품별 내용을 확인해요.</p>{% set columns = cols %}{% set equal_product_labels = true %}{% set show_general_details = true %}{% include 'common/components/comparison_table.html' %}</details></section>
+  <section class="cc-section" aria-labelledby="cc-next-title">
+    <h2 id="cc-next-title">다음에 해 볼 수 있어요</h2>
+    <ul class="cc-note" style="margin:8px 0 0;padding-left:18px;line-height:1.7">
+      <li>성분 이름을 누르면 뜻을 볼 수 있어요</li>
+      <li>화장대에 담으면 내 루틴과 겹치는지 점검해요</li>
+      <li><b>다른 제품 담기</b>로 3개까지 비교해요</li>
+    </ul>
+    <details style="margin-top:12px">
+      <summary style="cursor:pointer;font-weight:600">용어 한 줄 풀이</summary>
+      <dl class="cc-note" style="margin:8px 0 0;line-height:1.6">
+        <dt style="font-weight:600">기능성 인정</dt><dd style="margin:0 0 6px">식약처에 기능성 화장품으로 보고된 제품이에요.</dd>
+        <dt style="font-weight:600">고시 성분</dt><dd style="margin:0 0 6px">식약처가 정한 기능성 원료예요. 들어 있어도 제품 인정과는 달라요.</dd>
+        <dt style="font-weight:600">알레르기 유발 성분</dt><dd style="margin:0 0 6px">표시하도록 정해진 성분이에요. 적은 양은 안 적힐 수 있어요.</dd>
+        <dt style="font-weight:600">가용화제</dt><dd style="margin:0 0 6px">물과 기름이 잘 섞이게 돕는 성분이에요.</dd>
+        <dt style="font-weight:600">원료적 효능</dt><dd style="margin:0 0 6px">성분에 관한 연구예요. 제품 효과를 뜻하지 않아요.</dd>
+        <dt style="font-weight:600">전성분</dt><dd style="margin:0">들어간 모든 성분을 많은 순서로 적은 목록이에요.</dd>
+      </dl>
+    </details>
+  </section>
   <div class="cc-actions"><a class="btn btn-secondary" href="/vanity">내 화장대로</a><a class="btn btn-primary" href="{{ comparison_search_url }}">다른 제품 담기</a></div>
 </div>
 {% endblock %}

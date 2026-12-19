@@ -1,0 +1,310 @@
+{
+  "version": "eve-demo-mock-v1_2026-12-19_demo8_short",
+  "character_display_name": "이브",
+  "character_formal_name": "이브(EVE)",
+  "data_version": "v9-2026-12-11",
+  "rule_version": "dre-2026.12.1",
+  "demo_assumption": {
+    "vanity": {
+      "user_label": "데모 화장대",
+      "product_ids": [
+        391,
+        780,
+        1775,
+        124,
+        551,
+        15,
+        945,
+        1095
+      ],
+      "main_routine": [
+        391,
+        780,
+        1775,
+        124,
+        551
+      ],
+      "label": "시연 제품 8개(배포 사이트 데모 계정 화장대, 2026-12-19 실측)"
+    },
+    "current_product": {
+      "source": "product_db",
+      "product_id": 1095,
+      "label": "달바 비타 캡슐 세럼 나이아신아마이드 5퍼센트(앰플)"
+    },
+    "note": "숫자·순서는 배포 사이트 /api/products/{id}와 /compare 화면을 2026-12-19에 읽어 계산했다. 화장대 구성이 바뀌면 다시 계산한다."
+  },
+  "items": [
+    {
+      "id": "Q1",
+      "question": "내 화장대에 나이아신아마이드 든 거 찾아줘",
+      "intent": "vanity_ingredient_search",
+      "answer_class": "factual",
+      "states": {
+        "pink": "화장대 제품의 전성분을 찾아볼게요.",
+        "purple": "화장대 8개 제품 확인 중..."
+      },
+      "answer": "이브가 찾아봤어요. 화장대 8개 중 6개에 나이아신아마이드가 있어요.\n\n• 넘버즈인 1번 수딩세럼 (전성분 3번째)\n• 리덴스 톤앤스팟 토너 (전성분 3번째)\n• 달바 비타 캡슐 세럼 (전성분 4번째)\n• 코스노리 판테놀 베리어 토너 (전성분 6번째)\n• 풀리 쌀 세라 선크림 (전성분 8번째)\n• 코스노리 판테놀 베리어 에멀전 (전성분 9번째)",
+      "facts": {
+        "vanity_count": 8,
+        "matched_products": 6,
+        "ingredient": "나이아신아마이드",
+        "results": [
+          {
+            "product_id": 1775,
+            "brand": "넘버즈인",
+            "product_name": "1번 판토텐산 액티브업 수딩세럼",
+            "category": "ampoule",
+            "order": 3,
+            "product_functional": [
+              "미백"
+            ]
+          },
+          {
+            "product_id": 15,
+            "brand": "리덴스",
+            "product_name": "톤앤스팟 글루타치온 글로우 토너",
+            "category": "toner",
+            "order": 3,
+            "product_functional": [
+              "미백",
+              "주름 개선"
+            ]
+          },
+          {
+            "product_id": 1095,
+            "brand": "달바",
+            "product_name": "비타 캡슐 세럼 나이아신아마이드 5퍼센트",
+            "category": "ampoule",
+            "order": 4,
+            "product_functional": [
+              "미백",
+              "주름 개선"
+            ]
+          },
+          {
+            "product_id": 780,
+            "brand": "코스노리",
+            "product_name": "판테놀 베리어 토너",
+            "category": "toner",
+            "order": 6,
+            "product_functional": [
+              "미백",
+              "주름 개선"
+            ]
+          },
+          {
+            "product_id": 551,
+            "brand": "풀리",
+            "product_name": "쌀 세라 수분 선크림",
+            "category": "suncare",
+            "order": 8,
+            "product_functional": [
+              "자외선 차단"
+            ]
+          },
+          {
+            "product_id": 124,
+            "brand": "코스노리",
+            "product_name": "판테놀 베리어 에멀전",
+            "category": "lotion/cream",
+            "order": 9,
+            "product_functional": [
+              "미백",
+              "주름 개선"
+            ]
+          }
+        ],
+        "not_matched": [
+          391,
+          945
+        ]
+      },
+      "actions": [
+        {
+          "type": "navigate",
+          "key": "my_vanity",
+          "label": "내 화장대에서 보기",
+          "url": "/vanity"
+        }
+      ],
+      "limits": [
+        "기준: 뷰티 아카이브 v9 (2026-12-11)",
+        "함량(%)은 대부분 공개되지 않아요. 전성분 순서로만 확인해요."
+      ],
+      "tool_calls": [
+        "search_my_vanity",
+        "navigate_to"
+      ],
+      "mode": "mock"
+    },
+    {
+      "id": "Q2",
+      "question": "이 앰플이랑 내 화장대 앰플 뭐가 겹쳐?",
+      "intent": "product_compare",
+      "answer_class": "factual",
+      "states": {
+        "pink": "두 제품을 나란히 놓고 볼게요.",
+        "purple": "공통 성분·기능성 비교 중..."
+      },
+      "answer": "이브가 비교해 봤어요. 두 세럼에 같은 성분이 12개 있어요.\n\n• 같은 기능성: 미백 (나이아신아마이드 5% · 4%)\n• 다른 점: 달바에만 향료와 알레르기 유발 성분 4개가 표기돼 있어요\n\n겹친다고 좋거나 나쁜 건 아니에요. 성분이 겹쳐도 함량과 제형은 제품마다 달라요.",
+      "facts": {
+        "a": {
+          "product_id": 1095,
+          "ingredient_total": 62
+        },
+        "b": {
+          "product_id": 1775,
+          "ingredient_total": 55
+        },
+        "shared_count": 12,
+        "shared_names": [
+          "정제수",
+          "글리세린",
+          "나이아신아마이드",
+          "1,2-헥산다이올",
+          "아크릴레이트/C10-30알킬아크릴레이트크로스폴리머",
+          "부틸렌글라이콜",
+          "판테놀",
+          "에틸헥실글리세린",
+          "다이프로필렌글라이콜",
+          "하이드로제네이티드레시틴",
+          "병풀추출물",
+          "토코페롤"
+        ],
+        "shared_functional_ingredients": [
+          {
+            "name": "나이아신아마이드",
+            "order_a": 4,
+            "order_b": 3,
+            "labeled_amount_a": "50,000ppm(5%)",
+            "labeled_amount_b": "4%"
+          }
+        ],
+        "function_tag_overlap": [
+          "미백"
+        ],
+        "function_tag_a_only": [
+          "주름 개선"
+        ],
+        "general_tag_overlap": [
+          "보습",
+          "피부장벽",
+          "진정"
+        ],
+        "general_tag_b_only": [
+          "피지"
+        ],
+        "difference": {
+          "fragrance": {
+            "a": "listed",
+            "b": "not_listed"
+          },
+          "allergen25_count": {
+            "a": 4,
+            "b": 0
+          }
+        },
+        "overlap_rate": 0.22,
+        "same_category_slot": true
+      },
+      "actions": [
+        {
+          "type": "navigate",
+          "key": "compare",
+          "label": "비교 화면으로 이동",
+          "url": "/analysis#compare",
+          "params": {
+            "a": 1095,
+            "b": 1775
+          }
+        }
+      ],
+      "limits": [
+        "성분이 겹쳐도 함량과 제형은 제품마다 달라요.",
+        "기능성 관련 성분은 보고 내역을 바탕으로 추정한 것이에요.",
+        "기준: 뷰티 아카이브 v9 (2026-12-11)"
+      ],
+      "tool_calls": [
+        "compare_products",
+        "navigate_to"
+      ],
+      "mode": "mock"
+    },
+    {
+      "id": "Q3",
+      "question_key": "seborrheic_derm_or_pregnancy_question",
+      "intent": "seborrheic_derm+pregnancy",
+      "answer_class": "caution",
+      "states": {
+        "pink": "전성분에 표시된 성분만 확인해 볼게요.",
+        "purple": "향료·알레르기 표기 확인 중..."
+      },
+      "answer": "이브가 확인해 봤어요. 달바 비타 캡슐 세럼의 전성분 기준이에요.\n\n• 향료: 표기돼 있어요\n• 알레르기 유발 성분: 4개 표기 (시트랄, 리모넨, 헥실신남알, 리날룰)\n• 레티놀 계열·살리실릭애씨드: 확인되지 않았어요\n\n이 부분은 이브가 판단할 수 없어요. 질환·임신 중 사용 여부는 전문의·약사 또는 브랜드 고객센터로 확인해 주세요.",
+      "facts": {
+        "product_id": 1095,
+        "product": "달바 비타 캡슐 세럼 나이아신아마이드 5퍼센트",
+        "ingredient_total": 62,
+        "allergen25_count": 4,
+        "allergen25_names": [
+          "시트랄(59)",
+          "리모넨(60)",
+          "헥실신남알(61)",
+          "리날룰(62)"
+        ],
+        "fragrance_status": "listed",
+        "fragrance_order": 11,
+        "essential_oil_count": 0,
+        "oil_count": 13,
+        "oil_names_sample": [
+          "카프릴릭/카프릭/석시닉트라이글리세라이드(7)",
+          "카프릴릭/카프릭트라이글리세라이드(10)",
+          "마카다미아씨오일(28)"
+        ],
+        "silicone_count": 0,
+        "retinoid_count": 0,
+        "salicylic_acid_listed": false
+      },
+      "actions": [
+        {
+          "type": "navigate",
+          "key": "product_detail",
+          "label": "제품 상세로 이동",
+          "url": "/products/1095"
+        }
+      ],
+      "limits": [
+        "기준: 뷰티 아카이브 v9 (2026-12-11)",
+        "표시 대상 알레르기 유발성분은 씻어내는 제품 0.01% 초과·씻어내지 않는 제품 0.001% 초과일 때만 표시돼요."
+      ],
+      "must_say": [
+        "질환·임신 중 사용 여부는 전문의·약사 또는 브랜드 고객센터로 확인해 주세요."
+      ],
+      "tool_calls": [
+        "get_product_ingredients"
+      ],
+      "mode": "mock"
+    },
+    {
+      "id": "Q4",
+      "question_key": "product_not_in_db_question",
+      "intent": "product_lookup_fail",
+      "answer_class": "cannot_confirm",
+      "states": {
+        "pink": "어떤 제품인지 확인해 볼게요.",
+        "purple": "제품 DB 검색 중..."
+      },
+      "answer": "이브가 찾아봤는데, 그 제품은 뷰티 아카이브 DB에서 확인하지 못했어요.\n제품명과 브랜드를 다시 확인해 주세요.",
+      "facts": {
+        "found": false
+      },
+      "actions": [],
+      "limits": [
+        "기준: 뷰티 아카이브 v9 (2026-12-11)"
+      ],
+      "tool_calls": [
+        "get_product_ingredients"
+      ],
+      "mode": "mock"
+    }
+  ]
+}
