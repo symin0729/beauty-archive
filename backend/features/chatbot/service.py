@@ -316,6 +316,9 @@ def _vanity_flow(db, user_id, ingredient: str) -> dict | None:
     return None
 
 
+VANITY_Q_RE = re.compile(r"화장대|내 제품|내 화장품|내 거|내꺼|보유")
+
+
 def keyword_item(message, db, user_id, product_id, compare_product_id, target_product_id) -> dict | None:
     """키워드 라우팅 (§5.4 v2.0 라우팅 A의 1단계). 못 잡으면 None."""
     if not compare_product_id and not target_product_id:
@@ -324,7 +327,7 @@ def keyword_item(message, db, user_id, product_id, compare_product_id, target_pr
             return nav
     if compare_product_id or COMPARE_RE.search(message):
         return _compare_flow(db, user_id, product_id, compare_product_id)
-    if "화장대" in message:
+    if VANITY_Q_RE.search(message):
         found = search_my_vanity.find_ingredient_in_text(db, message)
         if found:
             item = _vanity_flow(db, user_id, found[1])

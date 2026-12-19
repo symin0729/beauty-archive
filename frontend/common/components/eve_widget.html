@@ -65,9 +65,9 @@
         <button type="button" id="eveQuickReset"><i class="quickmenu__icon-reset"></i>대화 초기화</button>
       </div>
       <div class="chips" id="eveChips" aria-label="추천 질문">
-        <button class="chip" type="button" data-id="Q1"><span class="chip__k">Q1</span>내 화장대에 나이아신아마이드 든 거 찾아줘</button>
-        <button class="chip" type="button" data-id="Q2"><span class="chip__k">Q2</span>이 앰플이랑 내 화장대 앰플 뭐가 겹쳐?</button>
-        <button class="chip" type="button" data-id="Q3"><span class="chip__k">Q3</span>지루성 피부염이나 임산부가 써도 안전해?</button>
+        <button class="chip" type="button" data-id="Q1"><span class="chip__k">Q1</span>내 제품 중에 나이아신아마이드 든 거 있어?</button>
+        <button class="chip" type="button" data-id="Q2"><span class="chip__k">Q2</span>이거, 내가 쓰는 앰플이랑 겹쳐?</button>
+        <button class="chip" type="button" data-id="Q3"><span class="chip__k">Q3</span>지루성 피부염이나 임산부도 써도 돼?</button>
       </div>
       <form class="composer" id="eveComposer" autocomplete="off">
         <button class="composer__plus" id="eveBtnPlus" type="button" aria-label="빠른 입력 메뉴" aria-expanded="false">
@@ -487,27 +487,27 @@
     if (/^\/products\/\d+/.test(path)) {
       return {
         tip: '이 제품, 내 화장대랑 성분 겹칠까요?',
-        query: '이 앰플이랑 내 화장대 앰플 뭐가 겹쳐?',
+        query: '이거, 내가 쓰는 앰플이랑 겹쳐?',
         qId: 'Q2'
       };
     }
     if (/^\/vanity/.test(path)) {
       return {
         tip: '내 화장대 기능성 성분을 찾아볼까요?',
-        query: '내 화장대에 나이아신아마이드 든 거 찾아줘',
+        query: '내 제품 중에 나이아신아마이드 든 거 있어?',
         qId: 'Q1'
       };
     }
     if (/^\/analysis/.test(path)) {
       return {
         tip: '루틴에 주의할 성분이 있는지 물어보세요!',
-        query: '지루성 피부염이나 임산부가 써도 안전해?',
+        query: '지루성 피부염이나 임산부도 써도 돼?',
         qId: 'Q3'
       };
     }
     return {
       tip: '궁금한 성분이나 제품 비교를 물어보세요!',
-      query: '내 화장대에 나이아신아마이드 든 거 찾아줘',
+      query: '내 제품 중에 나이아신아마이드 든 거 있어?',
       qId: 'Q1'
     };
   }
@@ -891,9 +891,9 @@
   }
 
   var DEFAULT_CHIPS = [
-    { id: 'Q1', label: '내 화장대에 나이아신아마이드 든 거 찾아줘' },
-    { id: 'Q2', label: '이 앰플이랑 내 화장대 앰플 뭐가 겹쳐?' },
-    { id: 'Q3', label: '지루성 피부염이나 임산부가 써도 안전해?' }
+    { id: 'Q1', label: '내 제품 중에 나이아신아마이드 든 거 있어?' },
+    { id: 'Q2', label: '이거, 내가 쓰는 앰플이랑 겹쳐?' },
+    { id: 'Q3', label: '지루성 피부염이나 임산부도 써도 돼?' }
   ];
 
   function boot() {

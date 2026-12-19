@@ -15,11 +15,11 @@ def test_health_reports_mock_mode():
 
 
 def test_q1_q2_q3_return_demo8_answers():
-    q1 = client.post("/api/eve/chat", json={"message": "내 화장대에 나이아신아마이드 든 거 찾아줘"}).json()
+    q1 = client.post("/api/eve/chat", json={"message": "내 제품 중에 나이아신아마이드 든 거 있어?"}).json()
     assert q1["facts"]["matched_products"] == 6 and q1["mode"] == "mock"
-    q2 = client.post("/api/chat", json={"message": "이 앰플이랑 내 화장대 앰플 뭐가 겹쳐?"}).json()
+    q2 = client.post("/api/chat", json={"message": "이거, 내가 쓰는 앰플이랑 겹쳐?"}).json()
     assert q2["facts"]["shared_count"] == 12
-    q3 = client.post("/api/eve/chat", json={"message": "지루성 피부염이나 임산부가 써도 안전해?"}).json()
+    q3 = client.post("/api/eve/chat", json={"message": "지루성 피부염이나 임산부도 써도 돼?"}).json()
     assert q3["answer_class"] == "caution"
     assert "전문의·약사 또는 브랜드 고객센터" in q3["answer"]
 
@@ -41,7 +41,7 @@ def test_template_mode_q1_reads_db(monkeypatch):
     monkeypatch.setenv("CHATBOT_MODE", "template")
     from backend.features.chatbot.tools import search_my_vanity as smv
     monkeypatch.setattr(smv, "vanity_product_ids", lambda db, uid: (list(smv.DEMO_VANITY_PRODUCT_IDS), "user"))
-    body = client.post("/api/eve/chat", json={"message": "내 화장대에 나이아신아마이드 든 거 찾아줘"}).json()
+    body = client.post("/api/eve/chat", json={"message": "내 제품 중에 나이아신아마이드 든 거 있어?"}).json()
     assert body["mode"] == "template"
     assert body["facts"]["vanity_count"] == 8 and body["facts"]["matched_products"] == 6
     assert [r["order"] for r in body["facts"]["results"]] == [3, 3, 4, 6, 8, 9]
@@ -54,7 +54,7 @@ def test_template_mode_q1_reads_db(monkeypatch):
 def test_template_mode_empty_vanity_guides(monkeypatch):
     """화장대가 비면 시연 8개로 대신하지 않고 '화장대에 담긴 제품이 없어요'로 안내 (§4.3.1 v1.4)."""
     monkeypatch.setenv("CHATBOT_MODE", "template")
-    body = client.post("/api/eve/chat", json={"message": "내 화장대에 나이아신아마이드 든 거 찾아줘"}).json()
+    body = client.post("/api/eve/chat", json={"message": "내 제품 중에 나이아신아마이드 든 거 있어?"}).json()
     assert body["mode"] == "template" and body["facts"]["vanity_count"] == 0
     assert "화장대에 담긴 제품이 없어요" in body["answer"]
 
@@ -69,7 +69,7 @@ def test_template_compare_asks_back_then_answers(monkeypatch):
     """Q2 (§3.3, v1.4): 비교 상대는 항상 되묻고, 고르면 사이트 비교와 같은 숫자로 답한다."""
     monkeypatch.setenv("CHATBOT_MODE", "template")
     _demo_vanity(monkeypatch)
-    q = {"message": "이 앰플이랑 내 화장대 앰플 뭐가 겹쳐?", "product_id": 1095}
+    q = {"message": "이거, 내가 쓰는 앰플이랑 겹쳐?", "product_id": 1095}
     ask = client.post("/api/eve/chat", json=q).json()
     assert ask["answer_class"] == "ask_back"
     picks = [a["product_id"] for a in ask["actions"]]
@@ -98,7 +98,7 @@ def test_template_compare_variant_b_and_errors(monkeypatch):
 def test_template_q3_sensitive_reads_db(monkeypatch):
     """Q3 (§3.4): 화면 제품 1095 → 향료·알레르기 4개·레티놀/살리실 확인 안 됨 + must_say, 단정 표현 없음."""
     monkeypatch.setenv("CHATBOT_MODE", "template")
-    body = client.post("/api/eve/chat", json={"message": "지루성 피부염이나 임산부가 써도 안전해?", "product_id": 1095}).json()
+    body = client.post("/api/eve/chat", json={"message": "지루성 피부염이나 임산부도 써도 돼?", "product_id": 1095}).json()
     assert body["answer_class"] == "caution" and body["mode"] == "template"
     f = body["facts"]
     assert f["fragrance"] == {"status": "listed", "orders": [11]}
