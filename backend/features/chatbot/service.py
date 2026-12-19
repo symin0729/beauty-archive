@@ -29,8 +29,8 @@ ONLY_CHIPS = "지금은 추천 질문으로만 답할 수 있어요. 아래 질�
 
 
 def chatbot_mode() -> str:
-    mode = os.getenv("CHATBOT_MODE", "mock").strip().lower()
-    return mode if mode in VALID_MODES else "mock"
+    mode = os.getenv("CHATBOT_MODE", "live").strip().lower()
+    return mode if mode in VALID_MODES else "live"
 
 
 @lru_cache(maxsize=1)
@@ -162,6 +162,7 @@ def compare_ask_item(db: Session, user_id: int | None, product_id: int) -> dict:
 def compare_item(result: dict, variant: str) -> dict:
     """compare_products 결과 → 블루 답변 (명세서 §3.3 문구 모양, 구매 지시 없음)."""
     pa, pb = result["products"]
+    target_line = f"{pa['name']}와 {pb['name']}을 비교했어요."
     lines = []
     if result["function_tag_overlap"]:
         lines.append(f"• 같은 기능성: {', '.join(result['function_tag_overlap'])}")
@@ -173,7 +174,7 @@ def compare_item(result: dict, variant: str) -> dict:
         lines.append(f"• 향료: {who['name']}에만 표기돼 있어요")
     if len(pa["allergens"]) != len(pb["allergens"]):
         lines.append(f"• 알레르기 유발 성분: {pa['name']} {len(pa['allergens'])}개 · {pb['name']} {len(pb['allergens'])}개")
-    head = f"이브가 비교해 봤어요. 두 제품에 같은 성분이 {result['shared_count']}개 있어요."
+    head = target_line + f" 두 제품에 같은 성분이 {result['shared_count']}개 있어요."
     if variant == "B":
         head += f" 성분이 적은 쪽 제품 기준으로 {round(result['overlap_rate'] * 100)}%가 겹쳐요."
     body = head + ("\n\n" + "\n".join(lines) if lines else "")
@@ -186,6 +187,7 @@ def compare_item(result: dict, variant: str) -> dict:
         "facts": {**{k: v for k, v in result.items() if k != "ok"}, "variant": variant},
         "actions": navigate_to.action("compare", {"comparison_id": result.get("comparison_id")}),  # v1.8: 기록 없으면 버튼 없음
         "limits": [LIMIT_BASE, COMPARE_LIMIT],
+        "must_say": [target_line],
     }
 
 
@@ -199,7 +201,8 @@ def compare_error_item(code: str) -> dict:
 CHECK_CATEGORIES = ["레티놀 계열", "살리실릭애씨드", "에센셜오일", "오일", "실리콘", "향료"]
 SENSITIVE_RE = re.compile(r"임산부|임신|수유|지루|아토피|질환|피부염|안전|부작용")
 PRODUCT_Q_RE = re.compile(r"향료|향|알레르기|오일|실리콘|기능성|성분|레티놀|살리실|역할|배합\s*목적|몇\s*번째")
-MUST_SAY = "질환·임신 중 사용 여부는 전문의·약사 또는 브랜드 고객센터로 확인해 주세요."
+MUST_SAY = "사용 여부는 전문의·약사 또는 브랜드 고객센터로 확인해 주세요."
+COMBINATION_RE = re.compile(r"같이(?:써|쓰|사용|발라|바르)|함께(?:써|쓰|사용|발라|바르)")
 ALLERGEN_LIMIT = "알레르기 유발 성분은 씻어내는 제품 0.01% 초과, 씻어내지 않는 제품 0.001% 초과일 때 표시돼요."
 NOT_FOUND_ANSWER = "이브가 찾아봤는데, 그 제품은 뷰티 아카이브 DB에서 확인하지 못했어요. 제품명과 브랜드를 다시 확인해 주세요."
 
@@ -224,16 +227,42 @@ def is_sensitive_question(message: str) -> bool:
     pregnancy = re.search(r"(?:아기|애기|아이)(?:를)?(?:가진|가졌|갖고있|밴|배었)", compact)
     concern = re.search(r"모낭염|여드름|트러블|예민|민감|피부(?:가|는)?(?:잘|자주|쉽게)?뒤집어", compact)
     use_question = re.search(r"써도|쓰면|사용|발라도|바르면|괜찮|트러블나", compact)
-    combination = re.search(r"같이(?:써|쓰|사용|발라|바르)|함께(?:써|쓰|사용|발라|바르)", compact)
+    combination = COMBINATION_RE.search(compact)
     return bool(((concern or pregnancy) and use_question) or combination)
+
+
+def caution_intro(message: str) -> str:
+    """성분 나열에 앞서 질문에 대한 판단 한계를 명확하게 안내해요."""
+    compact = re.sub(r"\s+", "", message)
+    if COMBINATION_RE.search(compact):
+        return "다른 제품과 함께 써도 되는지는 이브가 판단할 수 없어요."
+    pregnancy = re.search(r"임산부|임신|수유|(?:아기|애기|아이)(?:를)?(?:가진|가졌|갖고있|밴|배었)", compact)
+    condition = re.search(r"지루|아토피|질환|피부염|모낭염", compact)
+    if pregnancy and condition:
+        return "질환이 있거나 임신·수유 중에 이 제품을 써도 되는지는 이브가 판단할 수 없어요."
+    if pregnancy:
+        return "임신·수유 중에 이 제품을 써도 되는지는 이브가 판단할 수 없어요."
+    if condition:
+        return "질환이 있는 피부에 이 제품을 써도 되는지는 이브가 판단할 수 없어요."
+    return "이 제품을 써도 되는지와 사용 후 피부 반응은 이브가 판단할 수 없어요."
 
 
 def product_facts_item(r: dict, message: str, source: str = "name") -> dict:
     """get_product_ingredients 결과 → 블루 답변 (명세서 §3.4 Q3 · 일반 성분 질문)."""
     name = r["product"]["name"]
     sensitive = is_sensitive_question(message)
+    where = f"보고 있는 {name}" if source == "screen" else name
+    anchor = f"{where}의 전성분 기준이에요."
+    if COMBINATION_RE.search(re.sub(r"\s+", "", message)):
+        intro = caution_intro(message)
+        # 병용 판단을 단일 제품의 레티놀 함유 여부로 대신 답하지 않아요.
+        return {"answer": intro + "\n\n" + anchor + " 전성분만으로 제품을 함께 사용했을 때의 반응을 확인할 수는 없어요.\n\n" + MUST_SAY,
+                "answer_class": "caution", "intent": "sensitive_check",
+                "facts": {"product": r["product"], "product_source": source},
+                "actions": navigate_to.action("product_detail", {"product_id": r["product"]["product_id"]}),
+                "limits": [LIMIT_BASE], "must_say": [intro, anchor, MUST_SAY]}
     lines = []
-    required = [MUST_SAY] if sensitive else []
+    required = [caution_intro(message), MUST_SAY, anchor] if sensitive else [anchor]
     if sensitive or re.search(r"향", message):
         lines.append(_fragrance_line(r))
     if sensitive or "알레르기" in message:
@@ -252,7 +281,9 @@ def product_facts_item(r: dict, message: str, source: str = "name") -> dict:
         date_line = f"기능성 확인 기준일: {r.get('functional_checked_at') or '등록되지 않았어요'}"
         lines.extend([f"• {status_line}", f"• {date_line}"])
         required.extend([status_line, date_line])
-        lines.append(f"• 기능성: {', '.join(r['functional_tags'])}" if r["functional_tags"] else "• 기능성: 등록된 기능성이 확인되지 않았어요")
+        functional_line = f"기능성: {', '.join(r['functional_tags'])}" if r["functional_tags"] else "기능성: 등록된 기능성이 확인되지 않았어요"
+        lines.append("• " + functional_line)
+        required.append(functional_line)
     if not lines:  # "성분 알려줘"처럼 넓은 질문
         lines = [f"• 전성분 {r['ingredient_total']}개", _fragrance_line(r), _allergen_line(r),
                  f"• 오일 {r['oil_count']}개 · 실리콘 {r['silicone_count']}개",
@@ -260,12 +291,11 @@ def product_facts_item(r: dict, message: str, source: str = "name") -> dict:
     if any("알레르기" in line for line in lines) and ALLERGEN_LIMIT not in required:
         required.append(ALLERGEN_LIMIT)
     # v1.7: 화면 제품으로 답할 때는 '보고 있는'을 붙여, 다른 제품을 물은 거라면 바로 알아차리게 한다
-    where = f"보고 있는 {name}" if source == "screen" else name
-    body = f"이브가 확인해 봤어요. {where}의 전성분 기준이에요.\n\n" + "\n".join(lines)
+    body = (caution_intro(message) + "\n\n" if sensitive else "") + anchor + "\n\n" + "\n".join(lines)
     if ALLERGEN_LIMIT in required:
         body += "\n\n" + ALLERGEN_LIMIT
     if sensitive:
-        body += "\n\n이 부분은 이브가 판단할 수 없어요. " + MUST_SAY
+        body += "\n\n" + MUST_SAY
     limits = [LIMIT_BASE] + ([ALLERGEN_LIMIT] if any("알레르기" in l for l in lines) else [])
     if r["unconfirmed"]:
         limits.append(f"사전과 연결되지 않은 성분이 {r['unconfirmed']}개 있어요.")
@@ -290,7 +320,9 @@ def ingredient_ask_item(db: Session, message: str) -> dict:
     keys = get_close_matches(token, names, n=3, cutoff=0.8) if len(token) >= 4 else []
     candidates = list(dict.fromkeys(names[k][1] for k in keys))
     text_ = "성분 이름을 정확히 확인해 주세요. 화장대에서 찾으려면 '내 화장대에 [정확한 성분명] 든 제품 찾아줘'처럼 조회할 내용도 함께 적어 주세요."
-    if candidates:
+    if len(candidates) == 1:
+        text_ = f"혹시 {_josa(candidates[0], '을', '를')} 말씀하셨나요? " + text_
+    elif candidates:
         text_ = f"혹시 {', '.join(candidates)} 중 하나를 말씀하셨나요? " + text_
     return {"answer": text_, "answer_class": "ask_back", "intent": "vanity_ingredient_search",
             "facts": {"candidates": candidates}, "actions": [], "limits": []}
@@ -338,7 +370,7 @@ def product_question_item(db: Session, message: str, product_id: int | None, tar
 NAV_Q_RE = re.compile(r"어디서|어디에서|어디로|어디 ?있|어떻게 가|화면|이동|보러|가려면|메뉴")
 # 위치 질문 → (이동 key, 안내 문장). 위에서부터 먼저 맞는 것.
 NAV_PLACES = [
-    (re.compile(r"담|추가|등록"), "search", "제품 담기는 검색 화면에서 할 수 있어요."),
+    (re.compile(r"담|추가|등록|제품\s*검색|검색\s*화면"), "search", "제품 검색과 담기는 검색 화면에서 할 수 있어요."),
     (re.compile(r"루틴|분석|비교|교체"), "routine_analysis", "루틴 분석과 제품 비교는 통합 분석 화면에서 할 수 있어요."),
     (re.compile(r"화장대"), "my_vanity", "내 화장대 화면에서 담은 제품을 볼 수 있어요."),
     (re.compile(r"성분"), None, "성분은 아래 메뉴의 성분 검색에서 찾아볼 수 있어요."),  # v1.8: 성분 번호 없으면 버튼 없음
@@ -500,6 +532,20 @@ def live_render(item: dict, message: str, db, user_id, *, deadline: float | None
     except gemini_client.GeminiError:
         return item, "template", None
     cleaned = clean_rendered_answer(reply.text)
+    if item.get("answer_class") == "caution":
+        # 필수 안내가 실제 생성된 경우에만 위치·중복을 정리해요. 누락은 검사기로 보내요.
+        intro = caution_intro(message)
+        if intro in cleaned and not cleaned.startswith(intro):
+            cleaned = intro + "\n\n" + cleaned.replace(intro, "", 1).strip()
+        first = cleaned.find(MUST_SAY)
+        if first >= 0:
+            end = first + len(MUST_SAY)
+            cleaned = (cleaned[:end] + cleaned[end:].replace(MUST_SAY, "")).strip()
+        consult = "전문의·약사 또는 브랜드 고객센터로 확인해 주세요."
+        first = cleaned.find(consult)
+        if first >= 0:
+            end = first + len(consult)
+            cleaned = (cleaned[:end] + cleaned[end:].replace(consult, "")).strip()
     result = output_guard.validate_output(
         cleaned, answer_class=item["answer_class"], facts=item.get("facts") or {},
         must_say=item.get("must_say") or [], limits=item.get("limits") or [],
