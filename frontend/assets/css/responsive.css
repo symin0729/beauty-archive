@@ -514,7 +514,7 @@ body:has(.vanity-pick-tray:not([hidden])) .toast-container { bottom: calc(220px 
 
 /* 제품 찾기의 상단 구분선과 검색창 사이 간격을 통일한다. */
 @media (max-width: 899px) {
-  .app-shell-detail:has(#product-search-form) > .page { padding-top: 24px; }
+  .app-shell-detail:has(#product-search-form) > .page { padding-top: 16px; }
 }
 
 /* 분석의 두 탭은 같은 외곽 카드 안에 안내·선택·실행을 묶는다. */

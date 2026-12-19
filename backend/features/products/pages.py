@@ -30,6 +30,7 @@ from backend.features.vanity import service as vanity_service
 router = APIRouter(include_in_schema=False)
 
 SEARCH_TEMPLATE = "features/products/search.html"
+EXPLORE_TEMPLATE = "features/products/explore.html"
 HOME_TEMPLATE = "features/home/home.html"
 DETAIL_TEMPLATE = "features/products/detail.html"
 PURPOSES = ("vanity", "replace", "compare", "explore")
@@ -247,9 +248,11 @@ def explore_page(
     user_id: int = Depends(require_user_id),
     db: Session = Depends(get_db),
 ) -> Response:
-    """2.2 탐색 탭 메인 화면: /search?purpose=explore 와 동일한 탐색 첫 화면 제공."""
-    return search_page(request=request, q=None, purpose="explore", page=1, category=None, routine_type=None,
-                       base_product_id=None, product_ids=[], ingredient_id=None, user_id=user_id, db=db)
+    """2.2 탐색 탭 메인 화면: 성분 아카이브 + 제품 둘러보기 및 전용 검색 페이지 이동 트리거."""
+    return render(request, EXPLORE_TEMPLATE, {
+        "vanity_product_ids": vanity_service.product_ids(db, user_id),
+        "CATEGORY_LABELS": CATEGORY_LABELS,
+    })
 
 
 @router.get("/products/{product_id}")
