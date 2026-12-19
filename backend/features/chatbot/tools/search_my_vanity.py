@@ -5,6 +5,8 @@
   VANITY_EMPTY를 돌려준다 (명세서 §3.0·§4.3.1 v1.4 결정). 시연은 데모 계정으로 로그인해서 한다.
 """
 
+import re
+
 from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
@@ -27,10 +29,11 @@ def _key(name: str) -> str:
 
 
 def load_ingredient_names(db: Session) -> dict[str, tuple[int, str]]:
-    """비교용 키 → (ingredient_id, 표준 이름). 표준 이름과 다른 표기를 모두 넣는다."""
+    """비교용 키 → (ingredient_id, 표준 이름). 표준 이름·영문명·다른 표기를 모두 넣는다."""
     names: dict[str, tuple[int, str]] = {}
-    for iid, standard, aliases in db.execute(text("SELECT ingredient_id, standard_name, aliases FROM ingredient")):
-        for name in [standard, *(aliases or "").split("|")]:
+    for iid, standard, english, aliases in db.execute(
+            text("SELECT ingredient_id, standard_name, english_name, aliases FROM ingredient")):
+        for name in [standard, *(english or "").split("|"), *(aliases or "").split("|")]:
             if name and name.strip():
                 names.setdefault(_key(name), (iid, standard))
     return names
@@ -41,8 +44,16 @@ def find_ingredient_in_text(db: Session, message: str) -> tuple[int, str, str] |
     compact = _key(message)
     best = None
     for key, (iid, standard) in load_ingredient_names(db).items():
-        if len(key) >= 3 and key in compact and (best is None or len(key) > len(best[0])):
-            best = (key, iid, standard)
+        if len(key) < 3:
+            continue
+        for match in re.finditer(re.escape(key), compact):
+            before, after = compact[:match.start()], compact[match.end():]
+            # 긴 미등록 이름·오탈자 안의 짧은 별개 성분을 확정하지 않아요.
+            left_ok = not before or not before[-1].isalnum() or bool(re.search(r"(?:화장대에|중에|에|내|의|중)$", before))
+            right_ok = not after or not after[0].isalnum() or bool(re.match(
+                r"(?:들어|들은|든|있는|있어|있나|이랑|으로|성분|제품|함유|찾|몇|순서|역할|배합|가|은|는|을|를|와|과|랑|도|이(?:$|[?？]))", after))
+            if left_ok and right_ok and (best is None or len(key) > len(best[0])):
+                best = (key, iid, standard)
     return (best[1], best[2], best[0]) if best else None
 
 
