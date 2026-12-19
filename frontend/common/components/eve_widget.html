@@ -294,9 +294,9 @@
 .eve-w .msg.is-swipe-ready::before{opacity:1; transform:translateY(-50%) scale(1)}
 .eve-w .eve-bubble-tools{display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:8px; padding-top:6px; border-top:1px solid rgba(31,33,32,0.06)}
 .eve-w .eve-feedback-group{display:flex; align-items:center; gap:4px}
-.eve-w .eve-tool-btn{display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:8px; border:1px solid rgba(31,33,32,0.08); background:rgba(31,33,32,0.03); color:var(--ink-2); font-size:11px; font-weight:600; font-family:inherit; cursor:pointer; transition:background .15s, color .15s, transform .15s}
+.eve-w .eve-tool-btn{display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; min-width:28px; min-height:28px; padding:0; border-radius:8px; border:1px solid rgba(31,33,32,0.08); background:rgba(31,33,32,0.03); color:var(--ink-2); font-size:11px; font-weight:600; font-family:inherit; cursor:pointer; transition:background .15s, color .15s, transform .15s}
 .eve-w .eve-tool-btn:hover{background:rgba(31,33,32,0.07); color:var(--ink); transform:translateY(-0.5px)}
-.eve-w .eve-tool-btn:active{transform:scale(0.96)}
+.eve-w .eve-tool-btn:active{transform:scale(0.94)}
 .eve-w .eve-tool-btn.is-copied{background:var(--blue-soft); border-color:rgba(111,174,255,0.4); color:var(--blue-ink)}
 .eve-w .eve-feedback-btn.is-active{background:var(--pink-soft); border-color:rgba(240,138,174,0.4); color:var(--pink-ink)}
 .eve-w .eve-profile-tag{display:inline-flex; align-items:center; gap:5px; margin-bottom:8px; padding:3px 9px; border-radius:999px; background:var(--pink-soft); color:var(--pink-ink); font-size:11px; font-weight:700; border:1px solid rgba(240,138,174,0.3)}
@@ -494,7 +494,7 @@
     network: '지금은 답변을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
     rate: '질문이 너무 많아요. 잠시 후 다시 시도해 주세요.',
     off: '이브가 지금은 쉬고 있어요. 잠시 후 다시 열게요.',
-    onlyChips: '시연 모드에서는 아래 추천 질문에 먼저 답해 드려요. 추천 질문을 눌러 주세요.'
+    onlyChips: '지금은 아래 추천 질문에 바로 답할 수 있어요. 하나를 눌러 보실래요?'
   };
   /* ================================== */
 
@@ -765,6 +765,21 @@
     }).join('<br>');
     return formatted;
   }
+  function isAnalysisResponse(res, rawText) {
+    if (!rawText) return false;
+    if (rawText === TEXT.network || rawText === TEXT.timeout || rawText === TEXT.rate || rawText === TEXT.off) return false;
+    if (rawText === TEXT.onlyChips || rawText === TEXT.hello) return false;
+    if (res && res.is_analysis === false) return false;
+    if (res && res.answer_class === 'cannot_confirm') return false;
+    if (res && res.facts && res.facts.found === false) return false;
+    if (res && res.is_analysis === true) return true;
+    if (res && ((res.cards && res.cards.length > 0) || (res.products && res.products.length > 0))) return true;
+    if (res && res.facts && (res.facts.matched_products != null || res.facts.shared_count != null || res.facts.ingredient_total != null || res.facts.found === true)) return true;
+    if (res && res.answer_class === 'factual') return true;
+    if (res && res.actions && res.actions.length > 0) return true;
+    if (/성분|화장대|추천|루틴|비교|함유|주의|EWG|알레르기|효능/.test(rawText)) return true;
+    return false;
+  }
   function getUserSkinProfile() {
     try {
       var saved = localStorage.getItem('eve_skin_profile');
@@ -776,12 +791,13 @@
     var tm = time || getMsgTime();
     var rawText = typeof res === 'string' ? res : (res && res.answer ? res.answer : '');
     var isErr = rawText === TEXT.network || rawText === TEXT.timeout || rawText === TEXT.rate || rawText === TEXT.off;
+    var isAnalysis = isAnalysisResponse(res, rawText);
     var formattedText = formatEveText(rawText);
     var picks = getPickActions(res);
     var nav = navOf(res);
-    var cardsHtml = renderMiniCards(res, lastQ, rawText);
+    var cardsHtml = isAnalysis ? renderMiniCards(res, lastQ, rawText) : '';
     var profile = getUserSkinProfile();
-    var profileTagHtml = (profile && profile.skinType && (/맞춤|추천|안전|성분|주의|루틴/.test(rawText + ' ' + (lastQ || ''))))
+    var profileTagHtml = (isAnalysis && profile && profile.skinType && (/맞춤|추천|안전|성분|주의|루틴/.test(rawText + ' ' + (lastQ || ''))))
       ? '<div class="eve-profile-tag"><span class="eve-profile-tag__dot">✨</span><span>' + esc(profile.skinType) + ' 맞춤 분석</span></div>'
       : '';
 
@@ -814,20 +830,18 @@
     if (nav) {
       html += '<a class="nav-btn" href="' + esc(nav.href) + '">' + esc(nav.label) + '<span class="nav-btn__arrow" aria-hidden="true">→</span></a>';
     }
-    if (rawText && !isErr) {
+    if (isAnalysis && !isErr) {
       html += '<div class="eve-bubble-tools">' +
         '<div class="eve-feedback-group">' +
-        '<button type="button" class="eve-tool-btn eve-feedback-btn" data-feedback="up" aria-label="답변이 도움됨">' +
-        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>' +
-        '<span class="eve-feedback-label">도움됨</span>' +
+        '<button type="button" class="eve-tool-btn eve-feedback-btn" data-feedback="up" aria-label="답변이 도움됨" title="도움됨">' +
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>' +
         '</button>' +
-        '<button type="button" class="eve-tool-btn eve-feedback-btn" data-feedback="down" aria-label="답변이 아쉬움">' +
-        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"/></svg>' +
+        '<button type="button" class="eve-tool-btn eve-feedback-btn" data-feedback="down" aria-label="답변이 아쉬움" title="아쉬움">' +
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"/></svg>' +
         '</button>' +
         '</div>' +
-        '<button type="button" class="eve-tool-btn eve-copy-btn" data-copy-text="' + esc(rawText) + '" aria-label="답변 복사">' +
-        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
-        '<span class="eve-copy-label">복사</span>' +
+        '<button type="button" class="eve-tool-btn eve-copy-btn" data-copy-text="' + esc(rawText) + '" aria-label="답변 복사" title="복사">' +
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
         '</button>' +
         '</div>';
     }
@@ -1027,21 +1041,31 @@
       var pre = id && mock ? pickMock(q, id) : null;
       setChatOrb('purple');
       if (typingNode && typingNode.parentNode) typingNode.remove();
-      addNode(fromHTML(eveBubble((pre && pre.states && pre.states.pink) || TEXT.lead)));
+      var leadNode = addNode(fromHTML(eveBubble((pre && pre.states && pre.states.pink) || TEXT.lead)));
       var card = addNode(fromHTML(statusCard('purple', (pre && pre.states && pre.states.purple) || TEXT.step)));
       var res = await answerP;
       if (my !== runId) return;
-      if (res.states && res.states.purple) { var lb = card.querySelector('.status-card__label'); if (lb) lb.textContent = res.states.purple; }
-      await sleep(EVE_CONFIG.stepMs);              /* 퍼플 최소 유지 (§2.3 최소 400ms) */
-      if (my !== runId) return;
-      completeCard(card, doneText(res.facts));
-      await sleep(220);
-      if (my !== runId) return;
+
+      var rawAnswer = typeof res === 'string' ? res : (res && res.answer ? res.answer : '');
+      var isAnalysis = isAnalysisResponse(res, rawAnswer);
+
+      if (isAnalysis) {
+        if (res.states && res.states.purple) { var lb = card.querySelector('.status-card__label'); if (lb) lb.textContent = res.states.purple; }
+        await sleep(EVE_CONFIG.stepMs);              /* 퍼플 최소 유지 (§2.3 최소 400ms) */
+        if (my !== runId) return;
+        completeCard(card, doneText(res.facts));
+        await sleep(220);
+        if (my !== runId) return;
+      } else {
+        if (card && card.parentNode) card.remove();
+        if (leadNode && leadNode.parentNode) leadNode.remove();
+      }
+
       addNode(fromHTML(answerBubble(res, q)));
       setChatOrb('blue');
       smile(headerOrb, 450); smile(floatOrb, 450);
       if (chat.hidden) setOrbState(floatOrb, 'pink');   /* 대화창이 닫혀 있으면 플로팅 구슬은 대기(핑크) */
-      var followUps = getFollowUpChips(q, typeof res === 'string' ? res : (res && res.answer ? res.answer : ''));
+      var followUps = getFollowUpChips(q, rawAnswer);
       renderFollowUpChips(followUps);
       busy = false; inputEl.disabled = false; $('eveBtnSend').disabled = false;
       saveChatHistory();
@@ -1287,15 +1311,11 @@
       var group = fbBtn.closest('.eve-feedback-group');
       if (group) {
         var allBtns = group.querySelectorAll('.eve-feedback-btn');
-        var isUp = fbBtn.dataset.feedback === 'up';
         var wasActive = fbBtn.classList.contains('is-active');
         allBtns.forEach(function (b) { b.classList.remove('is-active'); });
-        var labelEl = group.querySelector('.eve-feedback-label');
         if (!wasActive) {
           fbBtn.classList.add('is-active');
-          if (labelEl) labelEl.textContent = isUp ? '감사해요 ✓' : '도움됨';
-        } else {
-          if (labelEl) labelEl.textContent = '도움됨';
+          showToast(fbBtn.dataset.feedback === 'up' ? '도움이 되었다니 기뻐요!' : '의견을 반영해 개선할게요');
         }
       }
       return;
@@ -1306,13 +1326,11 @@
     var textToCopy = btn.dataset.copyText || '';
     if (!textToCopy) return;
 
-    var labelEl = btn.querySelector('.eve-copy-label');
     function showCopied() {
       btn.classList.add('is-copied');
-      if (labelEl) labelEl.textContent = '복사됨 ✓';
+      showToast('답변을 복사했어요');
       setTimeout(function () {
         btn.classList.remove('is-copied');
-        if (labelEl) labelEl.textContent = '복사';
       }, 1800);
     }
 
