@@ -416,6 +416,10 @@ CI에는 Python 3.12 + 격리된 PostgreSQL 17에서 초기 적재·전용 역�
 4. Build Command에 `uvicorn --reload`, SQLite 재생성, seed 적재를 넣지 않아요. Output Directory는 정적 프론트 앱처럼 임의로 지정하지 않아요.
 5. Production Branch는 팀이 검증한 배포 브랜치로 맞춰요. 기존 팀 정책은 main 기준이며 M이 팀 머지 절차를 지켜 준비해요. main·develop에 직접 커밋·푸시하지 않아요.
 
+**실행 지역 확인 (2026-12-18):** Supabase DB는 서울(`ap-northeast-2`)이에요. Vercel 프로젝트의 **Settings → Functions → Function Regions**에서 **Seoul (`icn1`)**을 선택하고 저장해요. 이어서 **Deployments → 현재 운영 배포의 ⋯ → Redeploy**로 재배포해요. 실행 지역은 화면에서 직접 관리하며, 저장소에 지역 지정용 `vercel.json`은 두지 않아요. 이 설정은 다음 배포부터 적용되므로 기존 배포에 바로 적용됐다고 판단하지 않아요. 운영 배포 완료 후 공개 HTML 응답의 `x-vercel-id`에서 함수 실행 지역을 확인하고, 동의 후 이동·검색·화장대·분석의 응답을 다시 비교해요. 응답이 여러 지역을 거치면 앞쪽 지역만 보지 말고 함수 실행 지역도 확인해요. DB 주소·비밀번호·저장된 데이터는 바꾸지 않아요.
+
+근거: [Vercel 실행 지역 설정](https://vercel.com/docs/functions/configuring-functions/region), [지역 목록](https://vercel.com/docs/regions).
+
 ### 8-2. 환경변수 입력
 
 **Settings → Environment Variables** 또는 최초 Import 화면의 환경변수 영역을 열어요.
