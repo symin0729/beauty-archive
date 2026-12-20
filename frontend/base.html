@@ -15,7 +15,7 @@
     href="{{ url_for('static', path='img/brand/symbol/beauty-archive_symbol.svg') }}">
   <link rel="stylesheet"
     href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=20261220-02">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=20261220-03">
   <link rel="stylesheet" href="{{ url_for('static', path='css/responsive.css') }}?v=20261220-01">
   {% block head %}{% endblock %}
 </head>
@@ -32,12 +32,16 @@
         <span class="brand-wordmark-text"><span class="char-pink">B</span>eauty <span class="char-blue">A</span>rchive</span>
       </a>
       <div class="brand-strip-actions">
-        <a href="/search?purpose=explore&focus=1" class="mobile-search-link" aria-label="제품 검색으로 가기">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="10.5" cy="10.5" r="6.5"/>
-            <line x1="15.5" y1="15.5" x2="20.5" y2="20.5"/>
+        <a href="/vanity" class="home-top-routine-pill" aria-label="오늘 루틴 확인하기">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
           </svg>
+          <span>오늘 루틴</span>
         </a>
+        <a href="/search?purpose=explore&amp;autofocus=1" class="mobile-search-link" aria-label="검색" style="display:none !important;" hidden></a>
       </div>
     </div>
     {% else %}
@@ -66,7 +70,7 @@
       {% if back_url %}
       <a href="{{ back_url }}" class="header-back" aria-label="뒤로 가기">←</a>
       {% elif show_back %}
-      <a href="/" class="header-back" data-history-back aria-label="뒤로 가기">←</a>
+      <a href="/explore" class="header-back" data-history-back aria-label="뒤로 가기">←</a>
       {% else %}
       <span class="header-spacer"></span>
       {% endif %}
@@ -95,7 +99,7 @@
         <span class="tab-label">홈</span>
       </a>
       <a href="/explore" class="tab-item {% if active_tab == 'explore' %}active{% endif %}" {% if active_tab == 'explore' %}aria-current="page"{% endif %}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
         <span class="tab-label">탐색</span>
       </a>
       <a href="/vanity" class="tab-item {% if active_tab == 'vanity' %}active{% endif %}" {% if active_tab == 'vanity' %}aria-current="page"{% endif %}>
@@ -122,14 +126,19 @@
   </button>
   {% if show_back and not back_url %}
   <script>
-    // 같은 서비스에서 온 경우에만 이전 화면으로 이동하고, 직접 방문은 시작 화면으로 돌아간다.
+    // 뒤로가기(←): history.back() 우선(직전 앱 내부 기록 없을 때만 탐색 탭 fallback)
     document.querySelector('[data-history-back]')?.addEventListener('click', function (event) {
-      if (!document.referrer) return;
-      const previous = new URL(document.referrer);
-      if (previous.origin === location.origin && previous.pathname !== location.pathname) {
-        event.preventDefault();
-        location.assign(previous.href);
+      event.preventDefault();
+      if (window.history.length > 1 && document.referrer) {
+        try {
+          const previous = new URL(document.referrer);
+          if (previous.origin === location.origin && previous.pathname !== location.pathname) {
+            window.history.back();
+            return;
+          }
+        } catch (e) {}
       }
+      location.assign('/explore');
     });
   </script>
   {% endif %}

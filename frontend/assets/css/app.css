@@ -30,7 +30,7 @@ body {
 .page,
 .page-content {
   flex: 1;
-  padding: 20px var(--page-px) calc(76px + env(safe-area-inset-bottom, 0px));
+  padding: 20px var(--page-px) calc(84px + env(safe-area-inset-bottom, 0px));
 }
 
 .page.no-bottom-space,
@@ -727,7 +727,7 @@ summary {
 }
 
 .app-shell > .page {
-  padding: var(--content-top, 16px) var(--page-px, 16px) calc(var(--tab-height, 56px) + 24px) !important;
+  padding: var(--content-top, 16px) var(--page-px, 16px) calc(var(--tab-height, 58px) + 28px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
 .page-header-root {
@@ -1005,7 +1005,9 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
 .tab-item .tab-label {
   display: block;
   text-align: center;
+  font-size: 10px;
   white-space: nowrap;
+  letter-spacing: -0.3px;
 }
 
 .tab-item.active {
@@ -9031,4 +9033,710 @@ html[data-tab-hidden="true"] .btn-scroll-top.is-visible,
   font-size: 13px;
   font-weight: 600;
   border-radius: 8px;
+}
+
+/* ==========================================================================
+   New Home & Multi-Tab Renewal V3 (Gradients, Search Pills, Bento, Cards)
+   ========================================================================== */
+
+/* 1. 핑크→블루 그라데이션 전 탭 통일 (농도 2단계) */
+/* 홈 탭: Figma SVG 기준 소프트 핑크→블루 전체 배경 그라데이션 */
+.page-container.screen-home {
+  background: linear-gradient(145deg, rgba(255, 241, 242, 0.85) 0%, rgba(250, 245, 255, 0.5) 45%, rgba(239, 246, 255, 0.9) 100%), #FAF9FC !important;
+  background-attachment: fixed;
+}
+
+/* 탐색 · 화장대 · 분석 · 마이 아카이브: 상단 200px 구간에만 35% 농도로 연하게 깔고 하단은 #FFFFFF로 자연스럽게 이어짐 */
+.page-container.screen-explore,
+.page-container.screen-vanity,
+.page-container.screen-analysis,
+.page-container.screen-profile,
+.page-container.screen-compare,
+.page-container.screen-archive,
+.page-container.screen-me {
+  background: linear-gradient(180deg, rgba(255, 241, 242, 0.35) 0%, rgba(239, 246, 255, 0.32) 130px, rgba(255, 255, 255, 0) 200px), #FFFFFF !important;
+  background-repeat: no-repeat !important;
+  background-color: #FFFFFF !important;
+}
+
+/* 상단 그라데이션이 온전히 보이도록 루트 헤더 배경 투명화 */
+.screen-home .brand-strip,
+.screen-home .brand-strip-home,
+.screen-explore .brand-strip,
+.screen-explore .page-header,
+.screen-vanity .brand-strip,
+.screen-vanity .page-header,
+.screen-analysis .brand-strip,
+.screen-analysis .page-header,
+.screen-profile .brand-strip,
+.screen-profile .page-header,
+.screen-compare .brand-strip,
+.screen-compare .page-header,
+.page-header-root {
+  background: transparent !important;
+}
+
+/* 홈 상단 바 우측 '오늘 루틴' 알약 버튼 */
+.home-top-routine-pill {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 5px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid #E2E8F0 !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: #334155 !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+}
+
+.home-top-routine-pill:hover {
+  background: #FFFFFF !important;
+  border-color: #CBD5E1 !important;
+  color: #0F172A !important;
+}
+
+.home-top-routine-pill span {
+  white-space: nowrap !important;
+}
+
+.home-top-routine-pill svg {
+  color: #356AE6 !important;
+  flex-shrink: 0 !important;
+}
+
+/* 홈 내부 모든 <a> 태그 기본 밑줄 제거 */
+.home-v3-container a,
+.home-v3-container a:visited,
+.home-v3-container a:hover,
+.home-v3-container a:active,
+.brand-strip-home a,
+.brand-strip-home a:visited,
+.brand-strip-home a:hover {
+  text-decoration: none !important;
+}
+
+/* 2. 공통 인라인 토글 검색창 (홈 · 탐색 · 검색 · 검색 결과) */
+.home-search-pill-wrap,
+.home-search-pill-wrapper {
+  width: 100% !important;
+  margin: 4px 0 !important;
+}
+
+.home-integrated-search-field,
+.home-search-pill,
+.explore-search-pill {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 999px !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+  padding: 0 6px 0 16px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.home-integrated-search-field:focus-within,
+.home-search-pill:focus-within,
+.explore-search-pill:focus-within,
+.integrated-search-field:focus-within {
+  border-color: #356AE6 !important;
+  box-shadow: 0 4px 14px rgba(53, 106, 230, 0.12) !important;
+}
+
+.search-field-main-link {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  text-decoration: none !important;
+  color: #94A3B8 !important;
+  gap: 8px !important;
+}
+
+.search-field-main-link:hover,
+.search-field-main-link:visited {
+  text-decoration: none !important;
+  color: #94A3B8 !important;
+}
+
+.search-field-main-link .search-leading-icon,
+.search-leading-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 18px !important;
+  height: 18px !important;
+  color: #FDA4A8 !important;
+  flex-shrink: 0 !important;
+}
+
+.search-field-main-link .search-placeholder-text {
+  font-size: 13.5px !important;
+  color: #94A3B8 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.search-pill-input {
+  flex: 1 !important;
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  font-size: 14px !important;
+  color: #1E293B !important;
+  height: 100% !important;
+  padding: 0 !important;
+}
+
+.search-pill-input::placeholder {
+  color: #94A3B8 !important;
+}
+
+.search-inline-toggle,
+.search-mode-segmented-control {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  background: #F1F5F9 !important;
+  border-radius: 999px !important;
+  padding: 3px !important;
+  gap: 2px !important;
+  flex-shrink: 0 !important;
+  margin-left: 8px !important;
+}
+
+.inline-toggle-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: none !important;
+  background: transparent !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: #64748B !important;
+  padding: 5px 12px !important;
+  border-radius: 999px !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  transition: all 0.15s ease !important;
+}
+
+.inline-toggle-btn.active {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  font-weight: 700 !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08) !important;
+}
+
+.inline-toggle-btn:hover,
+.inline-toggle-btn:visited {
+  text-decoration: none !important;
+}
+
+/* 3. 홈 V3 Bento Grid & 카드 레이아웃 */
+.home-v3-container {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 16px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.home-hero-headline {
+  margin-top: 4px !important;
+  margin-bottom: 2px !important;
+}
+
+.home-hero-date-badge,
+.hero-headline-date {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: #94A3B8 !important;
+  letter-spacing: 0.8px !important;
+  text-transform: uppercase !important;
+  margin: 0 0 6px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.home-hero-title,
+.hero-headline-title {
+  font-size: 21px !important;
+  font-weight: 750 !important;
+  color: #0F172A !important;
+  line-height: 1.35 !important;
+  letter-spacing: -0.6px !important;
+  margin: 0 !important;
+}
+
+.hero-title-accent {
+  color: #356AE6 !important;
+}
+
+.home-bento-overview {
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* 벤토 그리드: 모바일 360~390px에서도 2열 배치 (좌: 기능성 5축 밸런스 / 우: 조합 체크 + 알레르기 2단) */
+.bento-grid {
+  display: grid !important;
+  grid-template-columns: 1.15fr 0.85fr !important;
+  gap: 10px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  align-items: stretch !important;
+}
+
+/* 좌측 컬럼: 기능성 5축 밸런스 */
+.bento-card.bento-balance-card,
+.bento-balance-card {
+  background: #FFFFFF !important;
+  border-radius: 20px !important;
+  padding: 14px 12px !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03) !important;
+  border: 1px solid rgba(226, 232, 240, 0.7) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  box-sizing: border-box !important;
+  height: 100% !important;
+}
+
+.bento-card-badge {
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  color: #356AE6 !important;
+  margin-bottom: 2px !important;
+  letter-spacing: 0.3px !important;
+  text-transform: uppercase !important;
+  line-height: 1.2 !important;
+}
+
+.bento-card-title {
+  font-size: 13.5px !important;
+  font-weight: 750 !important;
+  color: #0F172A !important;
+  margin: 0 0 10px 0 !important;
+  white-space: nowrap !important;
+  line-height: 1.25 !important;
+}
+
+.bento-bars-list,
+.bento-balance-bars {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 7px !important;
+  width: 100% !important;
+}
+
+.bento-bar-row,
+.balance-axis-item {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 6px !important;
+  width: 100% !important;
+}
+
+.bento-bar-label,
+.axis-label {
+  width: 32px !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  color: #475569 !important;
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+  line-height: 1 !important;
+}
+
+.bento-bar-track,
+.axis-bar-track {
+  flex: 1 1 auto !important;
+  height: 6px !important;
+  background: #F1F5F9 !important;
+  border-radius: 999px !important;
+  overflow: hidden !important;
+  position: relative !important;
+}
+
+.bento-bar-fill,
+.axis-bar-fill {
+  height: 100% !important;
+  border-radius: 999px !important;
+  background: linear-gradient(90deg, #60A5FA, #3B82F6) !important;
+  min-width: 2px !important;
+  transition: width 0.3s ease !important;
+}
+
+/* 우측 컬럼: 2단 세로 스택 */
+.bento-side-col {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  height: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.bento-card.bento-check-card,
+.bento-card.bento-allergen-card,
+.bento-check-card,
+.bento-allergen-card {
+  flex: 1 1 0 !important;
+  background: #FFFFFF !important;
+  border-radius: 18px !important;
+  padding: 12px 12px !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03) !important;
+  border: 1px solid rgba(226, 232, 240, 0.7) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  text-decoration: none !important;
+  color: inherit !important;
+  box-sizing: border-box !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.bento-card.bento-check-card:hover,
+.bento-card.bento-allergen-card:hover {
+  transform: translateY(-1px) !important;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06) !important;
+}
+
+.badge-check {
+  color: #7C3AED !important;
+}
+
+.badge-allergen {
+  color: #059669 !important;
+}
+
+.bento-status-main {
+  font-size: 13.5px !important;
+  font-weight: 750 !important;
+  color: #0F172A !important;
+  line-height: 1.25 !important;
+  margin-bottom: 2px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.bento-status-sub {
+  font-size: 10px !important;
+  color: #94A3B8 !important;
+  line-height: 1.3 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* 4. 루틴 스트립 */
+.home-routine-strip-section {
+  margin-top: 2px !important;
+  width: 100% !important;
+}
+
+.routine-strip-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  margin-bottom: 10px !important;
+}
+
+.routine-strip-title {
+  font-size: 15px !important;
+  font-weight: 750 !important;
+  color: #0F172A !important;
+  margin: 0 !important;
+}
+
+.routine-strip-more-link {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #356AE6 !important;
+  text-decoration: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+}
+
+.routine-strip-scroll {
+  display: flex !important;
+  flex-direction: row !important;
+  gap: 10px !important;
+  overflow-x: auto !important;
+  padding-bottom: 6px !important;
+  scrollbar-width: none !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+.routine-strip-scroll::-webkit-scrollbar {
+  display: none !important;
+}
+
+.routine-step-card {
+  flex: 0 0 128px !important;
+  background: #FFFFFF !important;
+  border-radius: 16px !important;
+  padding: 12px 10px !important;
+  border: 1px solid rgba(226, 232, 240, 0.8) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03) !important;
+  text-decoration: none !important;
+  color: inherit !important;
+  display: flex !important;
+  flex-direction: column !important;
+  box-sizing: border-box !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.routine-step-card:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06) !important;
+}
+
+.step-card-header {
+  margin-bottom: 6px !important;
+}
+
+.step-category-pill {
+  display: inline-block !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  color: #2563EB !important;
+  background: #EFF6FF !important;
+  padding: 2px 6px !important;
+  border-radius: 6px !important;
+}
+
+.step-product-name {
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  color: #1E293B !important;
+  margin-bottom: 2px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  display: block !important;
+}
+
+.step-product-brand {
+  font-size: 10.5px !important;
+  color: #64748B !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  display: block !important;
+  margin-bottom: 6px !important;
+}
+
+.step-product-status {
+  font-size: 9.5px !important;
+  font-weight: 600 !important;
+  margin-top: auto !important;
+}
+
+.status-fragrance {
+  color: #D97706 !important;
+}
+
+.status-clean {
+  color: #059669 !important;
+}
+
+/* 5. 화장대 비어있음 (0개) 리뉴얼 카드 */
+.home-empty-vanity-section {
+  margin-top: 2px !important;
+  width: 100% !important;
+}
+
+.empty-vanity-card {
+  background: linear-gradient(145deg, #FFFFFF 0%, #F8FAFC 100%) !important;
+  border-radius: 22px !important;
+  padding: 26px 18px !important;
+  text-align: center !important;
+  border: 1px dashed #CBD5E1 !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.02) !important;
+  box-sizing: border-box !important;
+}
+
+.empty-vanity-badge {
+  display: inline-block !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  color: #2563EB !important;
+  background: #EFF6FF !important;
+  padding: 3px 8px !important;
+  border-radius: 999px !important;
+  margin-bottom: 10px !important;
+}
+
+.empty-vanity-title {
+  font-size: 16.5px !important;
+  font-weight: 750 !important;
+  color: #0F172A !important;
+  margin: 0 0 6px !important;
+}
+
+.empty-vanity-desc {
+  font-size: 12.5px !important;
+  color: #64748B !important;
+  line-height: 1.5 !important;
+  margin: 0 0 18px !important;
+}
+
+.empty-vanity-card .btn-hub-primary {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-height: 42px !important;
+  padding: 0 22px !important;
+  background: #0F172A !important;
+  color: #FFFFFF !important;
+  border-radius: 999px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.15) !important;
+  transition: background 0.15s ease, transform 0.1s ease !important;
+  width: auto !important;
+}
+
+.empty-vanity-card .btn-hub-primary:hover {
+  background: #1E293B !important;
+  transform: translateY(-1px) !important;
+  color: #FFFFFF !important;
+}
+
+/* 6. 스마트 제품 비교 다크 에디토리얼 카드 */
+.home-smart-compare-editorial {
+  background: linear-gradient(145deg, #0F172A 0%, #1E293B 100%) !important;
+  border-radius: 20px !important;
+  padding: 20px 18px !important;
+  color: #FFFFFF !important;
+  position: relative !important;
+  overflow: hidden !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12) !important;
+  margin-top: 8px !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+}
+
+.home-smart-compare-editorial::after {
+  content: '' !important;
+  position: absolute !important;
+  top: -30px !important;
+  right: -30px !important;
+  width: 120px !important;
+  height: 120px !important;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.25) 0%, rgba(255, 255, 255, 0) 70%) !important;
+  border-radius: 50% !important;
+  pointer-events: none !important;
+}
+
+.editorial-tag {
+  display: inline-block !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 1.2px !important;
+  color: #94A3B8 !important;
+  text-transform: uppercase !important;
+  margin-bottom: 6px !important;
+}
+
+.editorial-title {
+  font-size: 16px !important;
+  font-weight: 750 !important;
+  color: #FFFFFF !important;
+  line-height: 1.35 !important;
+  margin: 0 0 6px !important;
+}
+
+.editorial-desc {
+  font-size: 11.5px !important;
+  color: #94A3B8 !important;
+  line-height: 1.45 !important;
+  margin: 0 0 16px !important;
+}
+
+.home-smart-compare-editorial .btn-hero-compare {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 18px !important;
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  border-radius: 999px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+  transition: transform 0.12s ease, box-shadow 0.12s ease !important;
+  width: auto !important;
+}
+
+.home-smart-compare-editorial .btn-hero-compare:hover {
+  background: #F8FAFC !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 14px rgba(255, 255, 255, 0.2) !important;
+  color: #0F172A !important;
+}
+
+/* 7. 플로팅 알약 반투명 탭바 (Floating Pill Translucent Navigation) */
+.bottom-tab {
+  position: fixed !important;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  left: 12px !important;
+  right: 12px !important;
+  margin: 0 auto !important;
+  width: calc(100% - 24px) !important;
+  max-width: 456px !important;
+  height: var(--tab-height, 58px) !important;
+  min-height: var(--tab-height, 58px) !important;
+  background-color: rgba(255, 255, 255, 0.82) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(226, 232, 240, 0.65) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08) !important;
+  padding: 0 4px !important;
+}
+
+body.tab-bar-hidden .bottom-tab,
+html.tab-bar-hidden .bottom-tab,
+body[data-tab-hidden="true"] .bottom-tab,
+html[data-tab-hidden="true"] .bottom-tab,
+.bottom-tab.is-hidden {
+  transform: translateY(calc(100% + 40px + env(safe-area-inset-bottom, 0px))) !important;
+}
+
+.tab-item .tab-label {
+  font-size: 10px !important;
+  white-space: nowrap !important;
+  letter-spacing: -0.3px !important;
 }
