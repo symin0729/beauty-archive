@@ -32,10 +32,11 @@
   }
 
   scan(document);
+  document.addEventListener('DOMContentLoaded', function () { scan(document); });
   new MutationObserver(function (list) {
     list.forEach(function (m) {
       if (m.type === 'attributes') swap(m.target);
       m.addedNodes && m.addedNodes.forEach(scan);
     });
-  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
 })();
