@@ -332,7 +332,7 @@ def ingredient_ask_item(db: Session, message: str) -> dict:
 def product_question_item(db: Session, message: str, product_id: int | None, target_product_id: int | None,
                           user_id: int | None = None) -> dict:
     order_question = bool(re.search(r"몇\s*번째|성분.*순서|순서.*성분", message))
-    purpose_question = bool(re.search(r"역할|배합\s*목적|이란|뜻", message) or re.search(r"성분.*(?:뭐야|무엇)", message))
+    purpose_question = bool(re.search(r"역할|배합\s*목적|뭐야|무엇|어떤\s*성분|어떤거|이란|뜻", message))
     selected = search_my_vanity.find_ingredient_in_text(db, message) if order_question or purpose_question else None
     if (order_question or purpose_question) and selected is None:
         return {"answer": "어떤 성분인지 이름을 알려 주세요. 전성분 순서만으로 정확한 함량이나 1% 이하 여부를 확정할 수 없어요." if order_question

@@ -1,12 +1,57 @@
 """5차 팀 리뷰 후 회귀 검사. 실제 Gemini 호출 없이 질문 맥락·필수 안내를 확인해요."""
 
+import csv
+from pathlib import Path
+
 import pytest
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import sessionmaker
 
 from backend.common.db import SessionLocal
 from backend.features.chatbot import service
 from backend.features.chatbot.llm import gemini_client, usage
 from backend.features.chatbot.tools import compare_products, get_product_ingredients, search_my_vanity
 from tests.real_db import requires_real_db
+
+ROOT = Path(__file__).resolve().parents[3]
+SCHEMA_SQL = (ROOT / "backend" / "common" / "schema.sql").read_text(encoding="utf-8")
+INGREDIENTS_CSV = ROOT / "data" / "seed" / "ingredients.csv"
+
+
+@pytest.fixture(scope="module")
+def ingredient_session():
+    """실제 ingredient 테이블 스키마를 생성하고 data/seed/ingredients.csv 데이터를 적재한 DB 세션."""
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+    with engine.connect() as conn:
+        conn.connection.driver_connection.executescript(SCHEMA_SQL)
+        with INGREDIENTS_CSV.open(encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            rows = [
+                {
+                    "ingredient_id": int(r["ingredient_id"]),
+                    "standard_name": r["standard_name"].strip(),
+                    "english_name": r["english_name"].strip() if r.get("english_name") else None,
+                    "aliases": r["aliases"].strip() if r.get("aliases") else None,
+                    "cas_no": r["cas_no"].strip() if r.get("cas_no") else None,
+                }
+                for r in reader
+            ]
+        conn.execute(
+            text(
+                "INSERT INTO ingredient (ingredient_id, standard_name, english_name, aliases, cas_no) "
+                "VALUES (:ingredient_id, :standard_name, :english_name, :aliases, :cas_no)"
+            ),
+            rows,
+        )
+        conn.commit()
+
+    Session = sessionmaker(bind=engine)
+    session = Session()
+    try:
+        yield session
+    finally:
+        session.close()
+        engine.dispose()
 
 
 @pytest.fixture
@@ -121,17 +166,16 @@ def test_product_search_location_has_a_navigation_button(message):
     "도움말 알려줘",
     "이브가 뭐야",
 ])
-def test_help_capabilities_intent(message):
-    with SessionLocal() as db:
-        res = service.answer(message, None, db=db)
-        assert res["intent"] == "capabilities"
-        assert res["answer_class"] == "factual"
-        assert "내 화장대 성분 찾기" in res["answer"]
-        assert "제품 성분·안전성 확인" in res["answer"]
-        assert "제품 비교" in res["answer"]
-        assert "추천하지 않으며" in res["answer"]
-        assert len(res["actions"]) == 3
-        assert all(a["type"] == "pick_product" for a in res["actions"])
+def test_help_capabilities_intent(ingredient_session, message):
+    res = service.answer(message, None, db=ingredient_session)
+    assert res["intent"] == "capabilities"
+    assert res["answer_class"] == "factual"
+    assert "내 화장대 성분 찾기" in res["answer"]
+    assert "제품 성분·안전성 확인" in res["answer"]
+    assert "제품 비교" in res["answer"]
+    assert "추천하지 않으며" in res["answer"]
+    assert len(res["actions"]) == 3
+    assert all(a["type"] == "pick_product" for a in res["actions"])
 
 
 @pytest.mark.parametrize("message", [
@@ -139,29 +183,29 @@ def test_help_capabilities_intent(message):
     "클렌징폼 추천해줘",
     "살리실산 세럼 추천해줘",
 ])
-def test_recommendation_guardrail_option_a(message):
-    with SessionLocal() as db:
-        res = service.answer(message, None, db=db)
-        assert res["answer_class"] == "cannot_confirm"
-        assert res["intent"] == "out_of_scope"
-        assert "특정 제품 구매 추천은 어렵지만 검색 화면에서 성분 조건으로 찾아보실 수 있어요" in res["answer"]
-        assert len(res["actions"]) == 1
-        assert res["actions"][0]["key"] == "search"
-        assert res["actions"][0]["url"] == "/search?purpose=vanity"
+def test_recommendation_guardrail_option_a(ingredient_session, message):
+    res = service.answer(message, None, db=ingredient_session)
+    assert res["answer_class"] == "cannot_confirm"
+    assert res["intent"] == "out_of_scope"
+    assert "특정 제품 구매 추천은 어렵지만 검색 화면에서 성분 조건으로 찾아보실 수 있어요" in res["answer"]
+    assert len(res["actions"]) == 1
+    assert res["actions"][0]["key"] == "search"
+    assert res["actions"][0]["url"] == "/search?purpose=vanity"
 
 
 @pytest.mark.parametrize("message", [
     "살리실릭애씨드가 뭐야",
     "살리실릭애씨드가뭐야",
     "살리실릭애씨드 무슨 역할이야",
+    "살리실산이 뭐야",
+    "살리실산 무슨 역할이야",
 ])
-def test_ingredient_definition_routing(message):
-    with SessionLocal() as db:
-        res = service.answer(message, None, db=db)
-        assert res["answer_class"] == "cannot_confirm"
-        assert "배합 목적" in res["answer"]
-        assert "확인하지 못했어요" not in res["answer"]  # 제품 미발견 오류가 아님
-        assert len(res["actions"]) == 1
-        assert res["actions"][0]["key"] == "ingredient_dictionary"
-        assert res["actions"][0]["url"] == "/ingredients/87"
+def test_ingredient_definition_routing(ingredient_session, message):
+    res = service.answer(message, None, db=ingredient_session)
+    assert res["answer_class"] == "cannot_confirm"
+    assert "배합 목적" in res["answer"]
+    assert "확인하지 못했어요" not in res["answer"]  # 제품 미발견 오류가 아님
+    assert len(res["actions"]) == 1
+    assert res["actions"][0]["key"] == "ingredient_dictionary"
+    assert res["actions"][0]["url"] == "/ingredients/87"
 
