@@ -1,18 +1,20 @@
 {# 이브(EVE) 챗봇 위젯 — 디자인: H님 eve_orb_demo.html 그대로 / 동작·문구: 명세서 v1.2 §2·§3·§3.7. base.html에서 하단 탭이 있는 화면에만 include #}
 <div class="eve-w" id="eveWidget" data-open="false">
 
-  <!-- 대화창 닫힘: 플로팅 구슬(눈 + 하단 이브 배지) -->
-  <button class="eve-float" id="eveFloat" type="button" aria-label="이브 대화창 열기" aria-expanded="false" aria-controls="eveChat">
-    <span class="eve-orb eve-orb--float" id="eveFloatOrb" data-state="pink" data-face="">
-      <span class="eve-orb__shadow-f" aria-hidden="true"></span>
-      <span class="eve-orb__ball">
-        <span class="eve-orb__glow"></span>
-        <span class="eve-orb__img" role="img" aria-label="이브"></span>
-        <svg class="eve-orb__face" viewBox="0 0 512 512" aria-hidden="true"></svg>
+  <!-- 대화창 닫힘: 플로팅 구슬 래퍼 (하단 탭바 연동 translateY 전용 래퍼) -->
+  <div class="eve-float-wrap" id="eveFloatWrap">
+    <button class="eve-float" id="eveFloat" type="button" aria-label="이브 대화창 열기" aria-expanded="false" aria-controls="eveChat">
+      <span class="eve-orb eve-orb--float" id="eveFloatOrb" data-state="pink" data-face="">
+        <span class="eve-orb__shadow-f" aria-hidden="true"></span>
+        <span class="eve-orb__ball">
+          <span class="eve-orb__glow"></span>
+          <span class="eve-orb__img" role="img" aria-label="이브"></span>
+          <svg class="eve-orb__face" viewBox="0 0 512 512" aria-hidden="true"></svg>
+        </span>
+        <span class="eve-orb__badge">이브</span>
       </span>
-      <span class="eve-orb__badge">이브</span>
-    </span>
-  </button>
+    </button>
+  </div>
 
   <!-- 선제 말풍선 툴팁 (Proactive Bubble) -->
   <div class="eve-tooltip" id="eveTooltip" role="status" aria-live="polite" hidden>
@@ -211,17 +213,46 @@
 @keyframes eve-spin{to{transform:rotate(360deg)}}
 @keyframes eve-nudge{0%,100%{transform:translateX(0)}30%{transform:translateX(-4px)}60%{transform:translateX(4px)}}
 
-/* ===== 플로팅 구슬 (대화창 닫힘) ===== */
-.eve-w .eve-float{position:fixed; right:14px; bottom:calc(var(--tab-height, 56px) + 16px); z-index:900; padding:0; border:0; background:none; display:flex; flex-direction:column; align-items:center; transform:translateY(0); opacity:1; transition:transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity .35s ease, visibility .35s ease; will-change:transform, opacity}
-body.tab-bar-hidden .eve-w .eve-float{transform:translateY(var(--tab-height, 56px))}
-.eve-w .eve-float.is-hidden{opacity:0 !important; visibility:hidden !important; transform:translateY(42px) !important; pointer-events:none !important}
+/* ===== 플로팅 구슬 래퍼 & 버튼 (대화창 닫힘: transform 분리) ===== */
+.eve-w .eve-float-wrap{position:fixed; right:14px; bottom:calc(var(--tab-height, 56px) + 16px); z-index:900; display:flex; flex-direction:column; align-items:center; transform:translateY(0); transition:transform 0.24s cubic-bezier(0.22, 1, 0.36, 1); will-change:transform; pointer-events:none}
+body.tab-bar-hidden .eve-w .eve-float-wrap,
+html.tab-bar-hidden .eve-w .eve-float-wrap,
+body[data-tab-hidden="true"] .eve-w .eve-float-wrap,
+html[data-tab-hidden="true"] .eve-w .eve-float-wrap,
+.eve-w[data-tab-hidden="true"] .eve-float-wrap,
+.eve-w.tab-bar-hidden .eve-float-wrap,
+.eve-w .eve-float-wrap.is-tab-hidden{transform:translateY(var(--tab-height, 56px)) !important}
+
+.eve-w .eve-float{position:relative; padding:0; border:0; background:none; display:flex; flex-direction:column; align-items:center; opacity:1; cursor:pointer; pointer-events:auto; transition:opacity .35s ease, visibility .35s ease; will-change:opacity}
+.eve-w .eve-float.is-hidden{opacity:0 !important; visibility:hidden !important; pointer-events:none !important}
 .eve-w .eve-float .eve-orb__shadow-f{position:absolute; left:50%; bottom:14px; width:40px; height:7px; margin-left:-20px; border-radius:50%; background:radial-gradient(ellipse at 50% 50%, rgba(31,33,32,.22), rgba(31,33,32,0) 70%); animation:eve-ground 3.2s ease-in-out infinite}
-.eve-w[data-open="true"] .eve-float{display:none}
+.eve-w[data-open="true"] .eve-float-wrap,
+.eve-w[data-open="true"] .eve-float{display:none !important}
+
+/* 하위 호환: 래퍼 없이 eve-float 단독인 경우 방어 */
+body.tab-bar-hidden .eve-w > .eve-float,
+html.tab-bar-hidden .eve-w > .eve-float,
+body[data-tab-hidden="true"] .eve-w > .eve-float,
+html[data-tab-hidden="true"] .eve-w > .eve-float,
+.eve-w[data-tab-hidden="true"] > .eve-float,
+.eve-w.tab-bar-hidden > .eve-float,
+.eve-w > .eve-float.is-tab-hidden{transform:translateY(var(--tab-height, 56px)) !important}
+
 @media (min-width:900px){
+  .eve-w .eve-float-wrap,
   .eve-w .eve-float{right:26px; bottom:30px; transform:none !important; transition:none !important}
-  body.tab-bar-hidden .eve-w .eve-float{transform:none !important}
+  body.tab-bar-hidden .eve-w .eve-float-wrap,
+  html.tab-bar-hidden .eve-w .eve-float-wrap,
+  body[data-tab-hidden="true"] .eve-w .eve-float-wrap,
+  html[data-tab-hidden="true"] .eve-w .eve-float-wrap,
+  .eve-w[data-tab-hidden="true"] .eve-float-wrap,
+  .eve-w.tab-bar-hidden .eve-float-wrap,
+  .eve-w .eve-float-wrap.is-tab-hidden,
+  body.tab-bar-hidden .eve-w .eve-float,
+  .eve-w > .eve-float.is-tab-hidden{transform:none !important}
 }
 /* 하단 버튼 가림 방지: 고정 하단 버튼 바가 있으면 구슬을 위로, 화면 끝 버튼은 스크롤로 구슬 위까지 올라오게 여백 */
+body:has(.bottom-action-bar) .eve-w .eve-float-wrap,
 body:has(.bottom-action-bar) .eve-w .eve-float{bottom:136px}
 body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 
@@ -606,8 +637,13 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
   transform-origin:bottom right;
   transition:transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity .32s ease;
 }
-body.tab-bar-hidden .eve-w .eve-tooltip{
-  transform:translateY(var(--tab-height, 56px));
+body.tab-bar-hidden .eve-w .eve-tooltip,
+html.tab-bar-hidden .eve-w .eve-tooltip,
+body[data-tab-hidden="true"] .eve-w .eve-tooltip,
+html[data-tab-hidden="true"] .eve-w .eve-tooltip,
+.eve-w[data-tab-hidden="true"] .eve-tooltip,
+.eve-w.tab-bar-hidden .eve-tooltip{
+  transform:translateY(var(--tab-height, 56px)) !important;
 }
 .eve-w .eve-tooltip[hidden]{display:none !important}
 .eve-w .eve-tooltip.is-fading-out{
@@ -617,6 +653,7 @@ body.tab-bar-hidden .eve-w .eve-tooltip{
   pointer-events:none !important;
 }
 .eve-w[data-open="true"] .eve-tooltip,
+.eve-w .eve-float-wrap:has(.eve-float.is-hidden) ~ .eve-tooltip,
 .eve-w .eve-float.is-hidden ~ .eve-tooltip{
   display:none !important;
 }
@@ -1228,6 +1265,23 @@ body.tab-bar-hidden .eve-w .eve-tooltip{
     if (/^\/analysis|^\/compare|^\/routine/.test(p)) return 'analysis';
     return 'home';
   }
+  function getLocalVanityProductIds() {
+    try {
+      if (typeof localStorage === 'undefined') return [];
+      var raw = JSON.parse(localStorage.getItem('beauty_archive_vanity') || '[]');
+      if (!Array.isArray(raw)) return [];
+      var ids = [];
+      for (var i = 0; i < raw.length; i++) {
+        var item = raw[i];
+        var id = typeof item === 'number' ? item : (item && (item.id || item.product_id));
+        id = parseInt(id, 10);
+        if (!isNaN(id) && id > 0) ids.push(id);
+      }
+      return ids;
+    } catch (e) {
+      return [];
+    }
+  }
   function loadMock() {
     if (mock) return Promise.resolve(mock);
     return fetch(EVE_CONFIG.mockUrl).then(function (r) { return r.json(); }).then(function (j) { mock = j; return j; });
@@ -1254,6 +1308,7 @@ body.tab-bar-hidden .eve-w .eve-tooltip{
       message: q,
       product_id: currentProductId(),
       page: getCurrentPageName(),
+      vanity_product_ids: getLocalVanityProductIds(),
       conversation_id: convId,
       client: { platform: 'web', app_version: '0.1.0' },
       history: history || []

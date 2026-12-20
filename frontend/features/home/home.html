@@ -62,7 +62,9 @@
             <div class="routine-dash-card check-card">
               <div class="dash-card-badge badge-check">성분 겹침</div>
               <div class="check-status-main">
-                {% if overlap_count > 0 %}
+                {% if vanity_count < 2 %}
+                  분석 대기
+                {% elif overlap_count > 0 %}
                   성분 겹침 {{ overlap_count }}건
                 {% else %}
                   성분 겹침 없음

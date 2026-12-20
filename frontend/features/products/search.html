@@ -2,14 +2,16 @@
 {% extends "base.html" %}
 {% import "common/_macros.html" as ui %}
 {% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'explore' if purpose == 'explore' else ('compare' if purpose == 'compare' else 'vanity') %}
-{% set back_url = ('/search?purpose=explore' if (q or category) else '/home') if purpose == 'explore' else ('/replace?routine_type=' ~ (routine_type or 'main') if purpose == 'replace' else (('/analysis?tab=routine&routine=' ~ (request.query_params.get('routine') or 'main')) if request.query_params.get('from') == 'analysis' else '/vanity')) %}
+{% set has_results_mode = purpose == 'explore' and (q or category or functional or allergen_free or (sort and sort != 'default') or ingredient_id) %}
+{% set show_back = true %}
+{% set back_url = none if purpose == 'explore' else ('/replace?routine_type=' ~ (routine_type or 'main') if purpose == 'replace' else (('/analysis?tab=routine&routine=' ~ (request.query_params.get('routine') or 'main')) if request.query_params.get('from') == 'analysis' else '/vanity')) %}
 {% set has_bottom_action = purpose == 'compare' %}
 {% set compare_builder = purpose == 'compare' and request.query_params.get('from') == 'compare-builder' %}
 {% if compare_builder %}{% set back_url = '/analysis?tab=compare' %}{% endif %}
 {% set is_root_page = false %}
-{% block title %}{{ '검색' if purpose == 'explore' else ('제품 비교' if purpose == 'compare' and not compare_builder else '제품 찾기') }} — Beauty Archive{% endblock %}
-{% block page_title %}{{ '검색' if purpose == 'explore' else ('제품 비교' if purpose == 'compare' and not compare_builder else '제품 찾기') }}{% endblock %}
-{% block head %}{% if purpose == 'explore' %}<style>/* 탐색 검색 결과 카테고리 탭: 전체+5종이 한 줄에 들어가게 (08 개편안 2.2) */ .explore-category-tabs .routine-tab { flex: 1 1 auto; min-width: 0; padding: 0 4px; }</style>{% endif %}{% if purpose == 'replace' %}<link rel="stylesheet" href="{{ url_for('static', path='css/replace.css') }}?v=20261216-2">{% endif %}{% endblock %}
+{% block title %}{{ ('검색 결과' if has_results_mode else '검색') if purpose == 'explore' else ('제품 비교' if purpose == 'compare' and not compare_builder else '제품 찾기') }} — Beauty Archive{% endblock %}
+{% block page_title %}{{ ('검색 결과' if has_results_mode else '검색') if purpose == 'explore' else ('제품 비교' if purpose == 'compare' and not compare_builder else '제품 찾기') }}{% endblock %}
+{% block head %}{% if purpose == 'replace' %}<link rel="stylesheet" href="{{ url_for('static', path='css/replace.css') }}?v=20261216-2">{% endif %}{% endblock %}
 {# 내 화장대 빈 루틴 칸의 [제품 추가]로 왔을 때(?routine=main|sub1|sub2): 고른 제품을 화장대에 넣으면서 그 루틴 칸에도 바로 넣는다. #}
 {% set slot_routine = request.query_params.get('routine') if purpose == 'vanity' and request.query_params.get('routine') in ['main', 'sub1', 'sub2'] else none %}
 {% set slot_name = {'main':'메인 루틴','sub1':'서브 루틴 1','sub2':'서브 루틴 2'}[slot_routine] if slot_routine else '' %}
@@ -33,12 +35,6 @@
   {% if base_product is defined and base_product %}<input type="hidden" name="base_product_id" value="{{ base_product.product_id }}">{% endif %}
   {% for p in compare_products|default([]) %}<input type="hidden" name="product_ids" value="{{ p.product_id }}">{% endfor %}
   {% if routine_type %}<input type="hidden" name="routine_type" value="{{ routine_type }}">{% endif %}
-  {% if purpose != 'replace' %}
-  <div class="search-mode-segmented-control" role="tablist" aria-label="검색 유형">
-    <button type="button" role="tab" id="tab-mode-product" class="search-mode-pill active" aria-selected="true" data-mode="product">제품·브랜드</button>
-    <button type="button" role="tab" id="tab-mode-ingredient" class="search-mode-pill" aria-selected="false" data-mode="ingredient">성분</button>
-  </div>
-  {% endif %}
   <div class="search-box-container">
     <div class="integrated-search-field">
       <label for="product-category" class="sr-only">카테고리</label>
@@ -56,11 +52,13 @@
         value="{{ q or '' }}" 
         placeholder="제품 또는 브랜드를 검색해 보세요" 
         autocomplete="off" 
+        spellcheck="true"
         aria-label="브랜드 또는 제품명 검색" 
         aria-autocomplete="list" 
         aria-controls="search-suggestions-panel" 
         aria-expanded="false"
         class="search-input-field"
+        {% if request.query_params.get('autofocus') == '1' or request.query_params.get('focus') == '1' %}autofocus{% endif %}
       >
       <span class="search-trailing-slot">
         <button 
@@ -97,6 +95,55 @@
         <span>일치하는 등록 제품이 없어요.</span>
       </div>
     </div>
+  </div>
+
+  {% if purpose != 'replace' %}
+  <div class="search-mode-segmented-control" id="search-mode-segmented-control" role="tablist" aria-label="검색 유형" style="margin-top: 12px;{% if has_results_mode %} display: none;{% endif %}">
+    <button type="button" role="tab" id="tab-mode-product" class="search-mode-pill active" aria-selected="true" data-mode="product">제품·브랜드</button>
+    <button type="button" role="tab" id="tab-mode-ingredient" class="search-mode-pill" aria-selected="false" data-mode="ingredient">성분</button>
+  </div>
+  {% endif %}
+
+  {% if purpose == 'explore' and has_results_mode %}
+  {# 1줄 sticky 필터·정렬 칩 바 (S-01-1 탐색 검색결과: 토글과 1:1 자리 교체) #}
+  <div class="sticky-filter-bar" id="sticky-filter-bar" role="toolbar" aria-label="필터 및 정렬" style="margin-top: 12px;">
+    {# 정렬 칩 #}
+    <button type="button" class="sticky-chip sticky-chip-sort {% if sort and sort != 'default' %}active{% endif %}" id="btn-sort-sheet-trigger" aria-haspopup="dialog" aria-expanded="false">
+      <span class="sort-chip-label">
+        {% if sort == 'price_asc' %}가격 낮은순
+        {% elif sort == 'price_desc' %}가격 높은순
+        {% elif sort == 'name_asc' %}이름순
+        {% else %}기본순{% endif %}
+      </span>
+      <svg class="sort-chip-chevron" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 4.5l3 3 3-3"/>
+      </svg>
+    </button>
+
+    <span class="sticky-chip-divider" aria-hidden="true"></span>
+
+    {# 카테고리 칩 #}
+    {% set STICKY_CATEGORIES = [
+      ('toner', '토너'),
+      ('ampoule', '세럼·앰플'),
+      ('lotion/cream', '크림'),
+      ('suncare', '선케어'),
+      ('cleanser', '클렌징')
+    ] %}
+    <a class="sticky-chip {% if not category %}active{% endif %}" href="/search?purpose=explore{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if sort and sort != 'default' %}&amp;sort={{ sort }}{% endif %}{% if functional %}&amp;functional={{ functional }}{% endif %}{% if allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}"{% if not category %} aria-current="page"{% endif %}>전체</a>
+    {% for code, label in STICKY_CATEGORIES %}
+    <a class="sticky-chip {% if category == code %}active{% endif %}" href="/search?purpose=explore&amp;category={{ code|urlencode }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if sort and sort != 'default' %}&amp;sort={{ sort }}{% endif %}{% if functional %}&amp;functional={{ functional }}{% endif %}{% if allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}"{% if category == code %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+
+    <span class="sticky-chip-divider" aria-hidden="true"></span>
+
+    {# 기능성 / 안심 필터 칩 #}
+    <a class="sticky-chip sticky-chip-filter {% if functional == 'FT01' %}active{% endif %}" href="/search?purpose=explore{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if category %}&amp;category={{ category|urlencode }}{% endif %}{% if sort and sort != 'default' %}&amp;sort={{ sort }}{% endif %}{% if functional != 'FT01' %}&amp;functional=FT01{% endif %}{% if allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}">미백</a>
+    <a class="sticky-chip sticky-chip-filter {% if functional == 'FT02' %}active{% endif %}" href="/search?purpose=explore{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if category %}&amp;category={{ category|urlencode }}{% endif %}{% if sort and sort != 'default' %}&amp;sort={{ sort }}{% endif %}{% if functional != 'FT02' %}&amp;functional=FT02{% endif %}{% if allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}">주름개선</a>
+    <a class="sticky-chip sticky-chip-filter {% if functional == 'FT03' %}active{% endif %}" href="/search?purpose=explore{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if category %}&amp;category={{ category|urlencode }}{% endif %}{% if sort and sort != 'default' %}&amp;sort={{ sort }}{% endif %}{% if functional != 'FT03' %}&amp;functional=FT03{% endif %}{% if allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}">자외선차단</a>
+    <a class="sticky-chip sticky-chip-filter {% if allergen_free %}active{% endif %}" href="/search?purpose=explore{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if category %}&amp;category={{ category|urlencode }}{% endif %}{% if sort and sort != 'default' %}&amp;sort={{ sort }}{% endif %}{% if functional %}&amp;functional={{ functional }}{% endif %}{% if not allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}">알레르기 안심</a>
+  </div>
+  {% endif %}
   </div>
 
   <noscript><style>#product-search-panel { display: block; }</style></noscript>
@@ -152,10 +199,6 @@
     {# 화장대에 추가: 카테고리별로 나눠 보기 (검색창은 위에 그대로) #}
     <nav class="routine-tabs vanity-category-tabs compare-result-tabs" aria-label="카테고리로 보기"><a class="routine-tab {{ 'active' if not category else '' }}" href="/search?purpose=vanity&amp;view=all{% if q %}&amp;q={{ q|urlencode }}{% endif %}"{% if not category %} aria-current="page"{% endif %}>전체</a>{% for code, label in CATEGORY_LABELS.items() %}<a class="routine-tab {{ 'active' if category == code else '' }}" href="/search?purpose=vanity&amp;category={{ code|urlencode }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}"{% if category == code %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
     {% endif %}
-    {% if purpose == 'explore' and (q or category) %}
-    {# 탐색 검색 결과: 카테고리로 나눠 보기 (전체 + 5종 탭 한 줄) #}
-    <nav class="routine-tabs vanity-category-tabs explore-category-tabs" aria-label="카테고리로 보기"><a class="routine-tab {{ '' if category else 'active' }}" href="/search?purpose=explore{% if q %}&amp;q={{ q|urlencode }}{% endif %}"{% if not category %} aria-current="page"{% endif %}>전체</a>{% for code, label in CATEGORY_LABELS.items() %}<a class="routine-tab {{ 'active' if category == code else '' }}" href="/search?purpose=explore&amp;category={{ code|urlencode }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}"{% if category == code %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
-    {% endif %}
     {% if slot_routine %}<p class="notice-box">{{ slot_name }}{% if category %}의 {{ CATEGORY_LABELS[category] }} 칸{% endif %}에 넣을 제품을 골라 주세요.</p>{% endif %}
     {% if compare_builder and q %}
     <nav class="routine-tabs vanity-category-tabs compare-result-tabs" aria-label="검색 결과 카테고리">
@@ -164,7 +207,7 @@
     </nav>
     {% endif %}
     <div id="search-results">
-      {% if q or (category and not compare_builder) or (purpose == 'vanity' and (view == 'all' or request.query_params.get('view') == 'all')) %}
+      {% if q or (category and not compare_builder) or (purpose == 'explore' and (functional or allergen_free or (sort and sort != 'default'))) or (purpose == 'vanity' and (view == 'all' or request.query_params.get('view') == 'all')) %}
         <div class="section-heading search-results-heading" style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; margin-bottom: 10px;">
           <div style="display: flex; align-items: baseline; gap: 6px;">
             <h3 style="font-size: 15px; font-weight: 700; color: #111827; margin: 0;">검색 결과</h3>
@@ -264,7 +307,7 @@
         {% endif %}
 
         <div class="product-list product-grid" id="product-grid">
-          {% for p in items if q or category or (purpose == 'vanity' and (view == 'all' or request.query_params.get('view') == 'all')) %}
+          {% for p in items if q or category or (purpose == 'explore' and (functional or allergen_free or (sort and sort != 'default'))) or (purpose == 'vanity' and (view == 'all' or request.query_params.get('view') == 'all')) %}
           <article class="card search-result">
             <div class="grid-card-img-wrap">
               <a href="/products/{{ p.product_id }}{% if current_url %}?back_url={{ current_url|urlencode }}{% endif %}" aria-label="{{ p.product_name }} 상세 보기" class="grid-card-img-link" data-detail-link>
@@ -369,8 +412,16 @@
           {% else %}
           <div class="empty-state">
             <img src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="" class="empty-state-symbol">
+            {% if purpose == 'explore' %}
+            <p>조건에 맞는 제품이 없어요.</p>
+            <span class="muted">검색어나 필터 조건을 변경해 보세요.</span>
+            <div style="margin-top: 14px;">
+              <a href="/search?purpose=explore{% if q %}&amp;q={{ q|urlencode }}{% endif %}" class="btn btn-secondary btn-sm empty-state-reset-btn">필터 초기화</a>
+            </div>
+            {% else %}
             <p>찾는 제품이 아직 등록되지 않았어요.</p>
             <span class="muted">검색어 철자를 확인하거나 다른 카테고리를 선택해 보세요.</span>
+            {% endif %}
           </div>
           {% endfor %}
         </div>
@@ -578,6 +629,50 @@
 </div>
 {% endif %}
 
+{% if purpose == 'explore' %}
+{# 정렬 바텀시트 모달 #}
+<div class="sort-sheet-overlay" id="sort-sheet-overlay" role="dialog" aria-modal="true" aria-labelledby="sort-sheet-title" aria-hidden="true">
+  <div class="sort-sheet-backdrop" id="sort-sheet-backdrop"></div>
+  <div class="sort-sheet-content">
+    <div class="sort-sheet-header">
+      <h3 class="sort-sheet-title" id="sort-sheet-title">정렬</h3>
+      <button type="button" class="sort-sheet-close" id="btn-sort-sheet-close" aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <ul class="sort-sheet-list">
+      <li>
+        <a class="sort-sheet-item {% if not sort or sort == 'default' %}active{% endif %}" href="/search?purpose=explore{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if category %}&amp;category={{ category|urlencode }}{% endif %}{% if functional %}&amp;functional={{ functional }}{% endif %}{% if allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}">
+          <span>기본순</span>
+          <svg class="sort-check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </a>
+      </li>
+      <li>
+        <a class="sort-sheet-item {% if sort == 'price_asc' %}active{% endif %}" href="/search?purpose=explore&amp;sort=price_asc{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if category %}&amp;category={{ category|urlencode }}{% endif %}{% if functional %}&amp;functional={{ functional }}{% endif %}{% if allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}">
+          <span>가격 낮은순</span>
+          <svg class="sort-check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </a>
+      </li>
+      <li>
+        <a class="sort-sheet-item {% if sort == 'price_desc' %}active{% endif %}" href="/search?purpose=explore&amp;sort=price_desc{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if category %}&amp;category={{ category|urlencode }}{% endif %}{% if functional %}&amp;functional={{ functional }}{% endif %}{% if allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}">
+          <span>가격 높은순</span>
+          <svg class="sort-check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </a>
+      </li>
+      <li>
+        <a class="sort-sheet-item {% if sort == 'name_asc' %}active{% endif %}" href="/search?purpose=explore&amp;sort=name_asc{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if category %}&amp;category={{ category|urlencode }}{% endif %}{% if functional %}&amp;functional={{ functional }}{% endif %}{% if allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}">
+          <span>이름순</span>
+          <svg class="sort-check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </a>
+      </li>
+    </ul>
+  </div>
+</div>
+{% endif %}
+
 {% endblock %}
 
 {% block scripts %}
@@ -691,6 +786,31 @@
   const categoryChips = document.querySelectorAll('.category-chip');
   const toastContainer = document.getElementById('toast-container');
   const feedback = document.getElementById('search-feedback');
+  const stickyFilterBar = document.getElementById('sticky-filter-bar');
+
+  // 정렬 바텀시트
+  const sortTrigger = document.getElementById('btn-sort-sheet-trigger');
+  const sortOverlay = document.getElementById('sort-sheet-overlay');
+  const sortBackdrop = document.getElementById('sort-sheet-backdrop');
+  const sortClose = document.getElementById('btn-sort-sheet-close');
+
+  function openSortSheet() {
+    if (!sortOverlay) return;
+    sortOverlay.classList.add('open');
+    sortOverlay.setAttribute('aria-hidden', 'false');
+    if (sortTrigger) sortTrigger.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeSortSheet() {
+    if (!sortOverlay) return;
+    sortOverlay.classList.remove('open');
+    sortOverlay.setAttribute('aria-hidden', 'true');
+    if (sortTrigger) sortTrigger.setAttribute('aria-expanded', 'false');
+  }
+
+  if (sortTrigger) sortTrigger.addEventListener('click', openSortSheet);
+  if (sortBackdrop) sortBackdrop.addEventListener('click', closeSortSheet);
+  if (sortClose) sortClose.addEventListener('click', closeSortSheet);
 
   let submittedQuery = "{{ q or '' }}".trim();
   let debounceTimer = null;
@@ -864,6 +984,9 @@
     if (exploreView && !query.value.trim()) {
       exploreView.hidden = false;
     }
+    if (stickyFilterBar) {
+      stickyFilterBar.hidden = false;
+    }
   }
 
   function highlightMatch(text, q, mode) {
@@ -890,6 +1013,10 @@
     if (val.length < 1) {
       closeSuggestions();
       return;
+    }
+
+    if (stickyFilterBar) {
+      stickyFilterBar.hidden = true;
     }
 
     const thisSeq = ++latestRequestSeq;
@@ -1054,11 +1181,20 @@
     });
   }
 
+  query.addEventListener('focus', function () {
+    if (stickyFilterBar) {
+      stickyFilterBar.hidden = true;
+    }
+  });
+
   query.addEventListener('compositionstart', function () { composing = true; });
   query.addEventListener('compositionend', function () {
     composing = false;
     updateTrailingSlot();
     const val = query.value.trim();
+    if (stickyFilterBar && val.length >= 1) {
+      stickyFilterBar.hidden = true;
+    }
     clearTimeout(debounceTimer);
     if (val.length >= 1) {
       debounceTimer = setTimeout(function () { fetchSuggestions(val); }, 250);
@@ -1071,6 +1207,9 @@
     updateTrailingSlot();
     if (composing || (e && e.isComposing)) return;
     const val = query.value.trim();
+    if (stickyFilterBar && val.length >= 1) {
+      stickyFilterBar.hidden = true;
+    }
     clearTimeout(debounceTimer);
     if (val.length >= 1) {
       debounceTimer = setTimeout(function () {
@@ -1230,15 +1369,39 @@
     }
   });
 
-  // HOME-03: URL에 focus=1이 있으면 검색창에 자동 포커스
+  // HOME-03: URL에 focus=1 또는 autofocus=1이 있으면 검색창에 자동 포커스
   try {
     const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('focus') === '1' && query) {
+    if ((urlParams.get('focus') === '1' || urlParams.get('autofocus') === '1') && query) {
       setTimeout(function () {
         query.focus();
+        if (query.value) {
+          query.setSelectionRange(query.value.length, query.value.length);
+        }
       }, 50);
     }
   } catch (_) {}
+
+  // 검색 페이지 뒤로가기(←): history.back() 사용 (직전 앱 내부 기록이 없을 때만 탐색 탭 fallback)
+  {% if purpose == 'explore' %}
+  const searchBackBtn = document.querySelector('.header-back');
+  if (searchBackBtn) {
+    searchBackBtn.addEventListener('click', function (e) {
+      if (document.referrer) {
+        try {
+          const ref = new URL(document.referrer);
+          if (ref.origin === location.origin && window.history.length > 1) {
+            e.preventDefault();
+            history.back();
+            return;
+          }
+        } catch (_) {}
+      }
+      e.preventDefault();
+      location.assign('/explore');
+    });
+  }
+  {% endif %}
 
   // 상세 페이지 이동 시 검색 상태 및 스크롤 위치 보존
   document.addEventListener('click', function (e) {
@@ -1717,6 +1880,78 @@
     } else {
       nextBtn.style.display = 'inline-flex';
     }
+  })();
+
+  // 뒤로가기(←) 시 이전 내부 앱 히스토리로 안전하게 복귀 (없으면 탐색 탭 fallback)
+  (function () {
+    const headerBack = document.querySelector('.header-back');
+    if (headerBack) {
+      headerBack.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (window.history.length > 1 && document.referrer) {
+          try {
+            const prevUrl = new URL(document.referrer);
+            if (prevUrl.origin === window.location.origin && prevUrl.pathname !== window.location.pathname) {
+              window.history.back();
+              return;
+            }
+          } catch (_) {}
+        }
+        window.location.href = '/explore';
+      });
+    }
+
+    // 검색 결과 화면에서 검색창 포커스/클릭 시 즉시 입력 모드로 전환
+    const productQuery = document.getElementById('product-query');
+    const modeControl = document.getElementById('search-mode-segmented-control');
+    const stickyFilterBar = document.getElementById('sticky-filter-bar');
+    const searchResultsDiv = document.getElementById('search-results');
+    const searchSuggestionsPanel = document.getElementById('search-suggestions-panel');
+    const headerTitleElem = document.querySelector('.header-title');
+
+    function enterInputMode() {
+      if (modeControl) modeControl.style.display = 'flex';
+      if (stickyFilterBar) stickyFilterBar.style.display = 'none';
+      if (searchResultsDiv) searchResultsDiv.style.display = 'none';
+      if (headerTitleElem) headerTitleElem.textContent = '검색';
+      document.title = '검색 — Beauty Archive';
+      if (searchSuggestionsPanel && productQuery.value.trim().length > 0) {
+        searchSuggestionsPanel.hidden = false;
+      }
+    }
+
+    function enterResultMode() {
+      if (modeControl) modeControl.style.display = 'none';
+      if (stickyFilterBar) stickyFilterBar.style.display = 'flex';
+      if (searchResultsDiv) searchResultsDiv.style.display = 'block';
+      if (headerTitleElem) headerTitleElem.textContent = '검색 결과';
+      document.title = '검색 결과 — Beauty Archive';
+      if (searchSuggestionsPanel) searchSuggestionsPanel.hidden = true;
+    }
+
+    if (productQuery) {
+      productQuery.addEventListener('focus', function () {
+        {% if has_results_mode %}
+        enterInputMode();
+        {% endif %}
+      });
+      productQuery.addEventListener('click', function () {
+        {% if has_results_mode %}
+        enterInputMode();
+        {% endif %}
+      });
+    }
+
+    // 바깥 영역 클릭 시 결과가 있으면 결과 모드로 복귀
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.search-box-container') && !e.target.closest('#search-mode-segmented-control')) {
+        {% if has_results_mode %}
+        if (productQuery && productQuery.value.trim().length > 0) {
+          enterResultMode();
+        }
+        {% endif %}
+      }
+    });
   })();
 })();
 </script>

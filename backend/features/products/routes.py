@@ -19,9 +19,22 @@ def search_products(
     category: str | None = None,
     page: int = Query(1, ge=1),
     size: int = Query(service.DEFAULT_SIZE, ge=1, le=service.MAX_SIZE),
+    sort: str = Query("default"),
+    functional: str | None = Query(None),
+    allergen_free: bool = Query(False),
     db: Session = Depends(get_db),
 ):
-    return service.search_products(db, q=q, brand=brand, category=category, page=page, size=size)
+    return service.search_products(
+        db,
+        q=q,
+        brand=brand,
+        category=category,
+        page=page,
+        size=size,
+        sort=sort,
+        functional=functional,
+        allergen_free=allergen_free,
+    )
 
 
 @router.get("/{product_id}", response_model=ProductDetail, summary="4-2 제품 정보 (분석은 하지 않음)")

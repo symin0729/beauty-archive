@@ -34,8 +34,10 @@ def test_home_header_layout(guest_client):
         assert 'char-pink">B</span>' in html
         assert 'char-blue">A</span>' in html
 
-    # 4. 우측 균형용 스페이서 확인 (우측에 별도 검색/프로필 아이콘 없음)
-    assert 'class="brand-strip-spacer"' in html
+    # 4. 홈 헤더 우측 상단 작은 🔍 아이콘 확인 (누르면 /search?purpose=explore&autofocus=1 로 이동)
+    assert 'class="mobile-search-link"' in html
+    assert 'href="/search?purpose=explore' in html
+    assert 'autofocus=1' in html or 'focus=1' in html
 
     # 5. 홈 화면 검색창은 탐색 탭(/explore)으로 완전히 분리되어 홈 헤더/본문에서 제거됨
     assert 'class="home-search-box integrated-search-field"' not in html
@@ -100,6 +102,12 @@ def test_non_home_pages_keep_standard_brand_strip(guest_client):
     assert 'class="mobile-search-link"' not in m_html
     assert 'class="mobile-account-link"' not in m_html
     assert 'class="brand-strip-actions"' not in m_html
+
+    # 4. 탐색 (/explore): 헤더 우측 상단 중복 🔍 아이콘 제거 (본문 검색창만 존재)
+    explore_res = guest_client.get("/explore")
+    assert explore_res.status_code == 200
+    e_html = explore_res.text
+    assert 'class="mobile-search-link"' not in e_html
 
 
 from sqlalchemy import text
@@ -371,6 +379,70 @@ def test_home_allergen_mixed_routine(guest_client, db_session):
     assert "리모넨" in html_with_allergen
     assert "(전성분 미제공 제품 포함)" in html_with_allergen
     assert "검출" not in html_with_allergen
+
+
+def test_home_overlap_branches(guest_client, db_session):
+    """홈 성분 겹침 카드 문구 분기 검증:
+    - 제품 0~1개: '분석 대기', '제품 2개 이상 시 분석'
+    - 제품 2개 이상인데 겹침 없음: '성분 겹침 없음', '겹치는 주요 성분이 없어요'
+    - 제품 2개 이상이고 겹침 있음: '성분 겹침 N건', 겹치는 성분/기능성명
+    """
+    from sqlalchemy import text
+
+    with db_session() as db:
+        db.execute(text(
+            "INSERT INTO evidence_source (source_id, source_name, source_type) VALUES (5, '식약처 고시', 'mfds_notice')"
+        ))
+        db.execute(text(
+            "INSERT INTO ingredient (ingredient_id, standard_name, english_name) VALUES "
+            "(201, '나이아신아마이드', 'Niacinamide'), "
+            "(202, '아데노신', 'Adenosine'), "
+            "(203, '판테놀', 'Panthenol')"
+        ))
+        db.execute(text(
+            "INSERT INTO product (product_id, goods_no, product_name, brand, category, functional_check_status, source_id) VALUES "
+            "(201, 'G201', '미백 세럼', '브랜드A', 'ampoule', 'registered', 5), "
+            "(202, 'G202', '수분 크림', '브랜드B', 'lotion/cream', 'not_registered', 5), "
+            "(203, 'G203', '미백 주름 토너', '브랜드C', 'toner', 'registered', 5)"
+        ))
+        db.execute(text(
+            "INSERT INTO product_ingredient (product_id, ingredient_order, raw_ingredient_name, ingredient_id, mapping_status) VALUES "
+            "(201, 1, '나이아신아마이드', 201, 'mapped'), "
+            "(202, 1, '판테놀', 203, 'mapped'), "
+            "(203, 1, '나이아신아마이드', 201, 'mapped'), "
+            "(203, 2, '아데노신', 202, 'mapped')"
+        ))
+        db.execute(text(
+            "INSERT INTO functional_cosmetics_claim (product_id, functional_category_id, api_efficacy_text, is_estimated, mapping_status, verification_status, taxonomy_version) VALUES "
+            "(201, 'FT01', '미백에 도움', 0, 'mapped', 'verified', '1.0'), "
+            "(203, 'FT01', '미백에 도움', 0, 'mapped', 'verified', '1.0'), "
+            "(203, 'FT02', '주름개선에 도움', 0, 'mapped', 'verified', '1.0')"
+        ))
+        db.commit()
+
+    # 1. 제품 1개만 있을 때
+    guest_client.post("/api/vanity", json={"product_id": 201, "routine_types": ["main"]})
+    res1 = guest_client.get("/home")
+    assert res1.status_code == 200
+    assert "분석 대기" in res1.text
+    assert "제품 2개 이상 시 분석" in res1.text
+
+    # 2. 제품 2개 추가되었으나 겹치는 주요 성분/기능성이 없을 때 (201: 미백/나이아신아마이드 vs 202: 판테놀)
+    guest_client.post("/api/vanity", json={"product_id": 202, "routine_types": ["main"]})
+    res2 = guest_client.get("/home")
+    assert res2.status_code == 200
+    assert "성분 겹침 없음" in res2.text
+    assert "겹치는 주요 성분이 없어요" in res2.text
+    assert "제품 2개 이상 시 분석" not in res2.text
+
+    # 3. 겹치는 성분/기능성이 있는 제품 추가 (203: 미백/나이아신아마이드)
+    guest_client.post("/api/vanity", json={"product_id": 203, "routine_types": ["main"]})
+    res3 = guest_client.get("/home")
+    assert res3.status_code == 200
+    assert "성분 겹침" in res3.text
+    assert "나이아신아마이드" in res3.text or "미백" in res3.text
+    assert "제품 2개 이상 시 분석" not in res3.text
+
 
 
 

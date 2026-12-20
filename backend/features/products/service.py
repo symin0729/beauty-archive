@@ -57,6 +57,9 @@ def search_products(
     category: str | None = None,
     page: int = 1,
     size: int = DEFAULT_SIZE,
+    sort: str = "default",
+    functional: str | None = None,
+    allergen_free: bool = False,
 ) -> dict:
     """4-1. 검색어의 낱말(띄어쓰기로 나눔)이 모두 제품명이나 브랜드에 들어 있으면 찾는다.
 
@@ -64,14 +67,30 @@ def search_products(
     """
     words = (q or "").split()
     items, total = repository.search(
-        db, words, (brand or "").strip() or None, (category or "").strip() or None, size, (page - 1) * size
+        db,
+        words,
+        (brand or "").strip() or None,
+        (category or "").strip() or None,
+        size,
+        (page - 1) * size,
+        sort=sort,
+        functional=functional,
+        allergen_free=allergen_free,
     )
     return {"items": items, "total": total, "page": page, "size": size}
 
 
 def explore_products(
-    db: Session, q: str, ingredient_ids: list[int], category: str | None = None, page: int = 1, size: int = DEFAULT_SIZE,
+    db: Session,
+    q: str,
+    ingredient_ids: list[int],
+    category: str | None = None,
+    page: int = 1,
+    size: int = DEFAULT_SIZE,
     require_ingredient_match: bool = False,
+    sort: str = "default",
+    functional: str | None = None,
+    allergen_free: bool = False,
 ) -> dict:
     """홈 검색(explore) 제품 결과: 4-1처럼 제품명·브랜드로 맞은 제품 + 검색어로 찾은 성분이 전성분에 든 제품.
 
@@ -81,8 +100,16 @@ def explore_products(
     """
     words = q.split()
     items, total = repository.search_with_ingredients(
-        db, words, ingredient_ids, (category or "").strip() or None, size, (page - 1) * size,
+        db,
+        words,
+        ingredient_ids,
+        (category or "").strip() or None,
+        size,
+        (page - 1) * size,
         require_ingredient_match=require_ingredient_match,
+        sort=sort,
+        functional=functional,
+        allergen_free=allergen_free,
     )
     only_ing = [i["product_id"] for i in items if not i["name_match"]]
     matched = repository.select_first_matched_ingredients(db, only_ing, ingredient_ids)

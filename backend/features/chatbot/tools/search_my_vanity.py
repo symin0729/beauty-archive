@@ -57,12 +57,24 @@ def find_ingredient_in_text(db: Session, message: str) -> tuple[int, str, str] |
     return (best[1], best[2], best[0]) if best else None
 
 
-def vanity_product_ids(db: Session, user_id: int | None) -> tuple[list[int], str]:
+def vanity_product_ids(db: Session, user_id: int | None, fallback_product_ids: list[int] | None = None) -> tuple[list[int], str]:
     if user_id is not None:
         rows = db.execute(
             text("SELECT product_id FROM user_vanity_product WHERE user_id = :uid ORDER BY added_at"), {"uid": user_id}
         ).scalars().all()
-        return list(rows), "user"
+        if rows:
+            return list(rows), "user"
+    if fallback_product_ids:
+        valid_ids = [int(pid) for pid in fallback_product_ids if isinstance(pid, int) or (isinstance(pid, str) and str(pid).isdigit())]
+        if valid_ids:
+            existing = db.execute(
+                text("SELECT product_id FROM product WHERE product_id IN :ids").bindparams(bindparam("ids", expanding=True)),
+                {"ids": valid_ids},
+            ).scalars().all()
+            existing_set = set(existing)
+            filtered = [pid for pid in valid_ids if pid in existing_set]
+            if filtered:
+                return filtered, "client"
     return [], "none"
 
 
@@ -76,14 +88,18 @@ def product_names(db: Session, ids: list[int]) -> dict[int, str]:
     return {r["product_id"]: f"{r['brand']} {r['name']}" for r in rows}
 
 
-def run(db: Session, user_id: int | None, ingredient: str) -> dict:
+def run(db: Session, user_id: int | None, ingredient: str, fallback_product_ids: list[int] | None = None, **kwargs) -> dict:
     names = load_ingredient_names(db)
     hit = names.get(_key(ingredient or ""))
     if hit is None:
         return {"ok": False, "error_code": "INGREDIENT_UNRESOLVED", "query": ingredient}
     ingredient_id, standard = hit
 
-    product_ids, source = vanity_product_ids(db, user_id)
+    client_ids = fallback_product_ids if fallback_product_ids is not None else kwargs.get("vanity_product_ids")
+    try:
+        product_ids, source = vanity_product_ids(db, user_id, client_ids)
+    except TypeError:
+        product_ids, source = vanity_product_ids(db, user_id)
     if not product_ids:
         return {"ok": False, "error_code": "VANITY_EMPTY", "message": "화장대에 담긴 제품이 없어요."}
     rows = db.execute(

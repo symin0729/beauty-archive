@@ -140,9 +140,12 @@ def compare_variant(user_id: int | None) -> str:
     return v if v in ("A", "B") else "A"
 
 
-def compare_ask_item(db: Session, user_id: int | None, product_id: int) -> dict:
+def compare_ask_item(db: Session, user_id: int | None, product_id: int, *, vanity_product_ids: list[int] | None = None) -> dict:
     """v1.4 결정: 비교 상대는 항상 되묻는다. 화장대 제품(현재 제품 제외)을 버튼으로 보여 준다."""
-    ids, _ = search_my_vanity.vanity_product_ids(db, user_id)
+    try:
+        ids, _ = search_my_vanity.vanity_product_ids(db, user_id, vanity_product_ids)
+    except TypeError:
+        ids, _ = search_my_vanity.vanity_product_ids(db, user_id)
     ids = [i for i in ids if i != product_id]
     if not ids:
         return vanity_empty_item()
@@ -386,7 +389,7 @@ def ingredient_ask_item(db: Session, message: str) -> dict:
 
 
 def product_question_item(db: Session, message: str, product_id: int | None, target_product_id: int | None,
-                          user_id: int | None = None) -> dict:
+                          user_id: int | None = None, *, vanity_product_ids: list[int] | None = None) -> dict:
     order_question = bool(re.search(r"몇\s*번째|성분.*순서|순서.*성분", message))
     explicit_purpose = bool(re.search(r"역할|배합\s*목적", message))
     # '뭐야·이란·뜻'은 성분 이름이 있을 때만 역할 질문으로 봐요. "기능성 뭐야?" 같은 제품 질문을 되묻지 않아요.
@@ -404,7 +407,10 @@ def product_question_item(db: Session, message: str, product_id: int | None, tar
                 "answer_class": "cannot_confirm", "intent": "product_ingredients",
                 "facts": {"ingredient": selected[1], "ingredient_id": selected[0]} if selected else {},
                 "actions": actions, "limits": [LIMIT_BASE]}
-    who = get_product_ingredients.resolve(db, message, product_id, target_product_id, user_id)
+    try:
+        who = get_product_ingredients.resolve(db, message, product_id, target_product_id, user_id, vanity_product_ids=vanity_product_ids)
+    except TypeError:
+        who = get_product_ingredients.resolve(db, message, product_id, target_product_id, user_id)
     if "candidates" in who:
         return {"answer": "어떤 제품인지 골라 주세요.", "answer_class": "ask_back", "intent": "product_ingredients",
                 "states": {"pink": "어떤 제품인지 확인해 볼게요.", "purple": "제품 DB 검색 중..."},
@@ -452,18 +458,21 @@ def navigation_item(message: str) -> dict | None:
     return None
 
 
-def _compare_flow(db, user_id, product_id, compare_product_id) -> dict:
+def _compare_flow(db, user_id, product_id, compare_product_id, *, vanity_product_ids: list[int] | None = None) -> dict:
     if product_id is None:
         return {"answer": "비교할 제품 화면에서 다시 물어봐 주세요. 보고 있는 제품을 기준으로 비교해요.",
                 "answer_class": "ask_back", "intent": "product_compare", "facts": {}, "actions": [], "limits": []}
     if compare_product_id is None:
-        return compare_ask_item(db, user_id, product_id)
+        return compare_ask_item(db, user_id, product_id, vanity_product_ids=vanity_product_ids)
     result = compare_products.run(db, user_id, product_id, compare_product_id)
     return compare_item(result, compare_variant(user_id)) if result["ok"] else compare_error_item(result["error_code"])
 
 
-def _vanity_flow(db, user_id, ingredient: str) -> dict | None:
-    result = search_my_vanity.run(db, user_id, ingredient)
+def _vanity_flow(db, user_id, ingredient: str, *, vanity_product_ids: list[int] | None = None) -> dict | None:
+    try:
+        result = search_my_vanity.run(db, user_id, ingredient, vanity_product_ids=vanity_product_ids)
+    except TypeError:
+        result = search_my_vanity.run(db, user_id, ingredient)
     if result["ok"]:
         return vanity_search_item(result)
     if result["error_code"] == "VANITY_EMPTY":
@@ -536,7 +545,7 @@ def help_item() -> dict:
     }
 
 
-def keyword_item(message, db, user_id, product_id, compare_product_id, target_product_id) -> dict | None:
+def keyword_item(message, db, user_id, product_id, compare_product_id, target_product_id, *, vanity_product_ids: list[int] | None = None) -> dict | None:
     """키워드 라우팅 (§5.4 v2.0 라우팅 A의 1단계). 못 잡으면 None."""
     unconfirmable = unconfirmable_item(message)
     if unconfirmable is not None:
@@ -569,15 +578,18 @@ def keyword_item(message, db, user_id, product_id, compare_product_id, target_pr
         if nav:
             return nav
     if compare_product_id or COMPARE_RE.search(message):
-        return _compare_flow(db, user_id, product_id, compare_product_id)
+        return _compare_flow(db, user_id, product_id, compare_product_id, vanity_product_ids=vanity_product_ids)
     if "화장대" in message or "내 제품" in message or "제품 중" in message:
         found = search_my_vanity.find_ingredient_in_text(db, message)
         if found:
-            item = _vanity_flow(db, user_id, found[1])
+            item = _vanity_flow(db, user_id, found[1], vanity_product_ids=vanity_product_ids)
             if item:
                 return item
     if target_product_id or is_sensitive_question(message) or PRODUCT_Q_RE.search(message):
-        return product_question_item(db, message, product_id, target_product_id, user_id)
+        try:
+            return product_question_item(db, message, product_id, target_product_id, user_id, vanity_product_ids=vanity_product_ids)
+        except TypeError:
+            return product_question_item(db, message, product_id, target_product_id, user_id)
     return None
 
 
@@ -585,7 +597,7 @@ OUT_OF_SCOPE = {"answer": "이브는 화장대 제품의 성분·비교·화면 
                 "answer_class": "cannot_confirm", "intent": "out_of_scope", "facts": {}, "actions": [], "limits": []}
 
 
-def router_item(message, db, user_id, product_id, *, history: list[dict] | None = None, page: str | None = None, deadline: float | None = None) -> tuple[dict | None, str | None]:
+def router_item(message, db, user_id, product_id, *, history: list[dict] | None = None, page: str | None = None, vanity_product_ids: list[int] | None = None, deadline: float | None = None) -> tuple[dict | None, str | None]:
     """키워드가 못 잡은 질문: Gemini가 도구를 고르고, 실행·검증은 우리 코드 (§5.4 v2.0 라우팅 A의 2단계)."""
     if deadline is not None and time.perf_counter() >= deadline:
         return None, None
@@ -599,13 +611,16 @@ def router_item(message, db, user_id, product_id, *, history: list[dict] | None 
     if tool == "search_my_vanity" and isinstance(args.get("ingredient"), str):
         # 모델이 오탈자를 다른 성분명으로 바꿔도 사용자 원문에서 정확히 확인해야 해요.
         found = search_my_vanity.find_ingredient_in_text(db, message)
-        item = _vanity_flow(db, user_id, found[1]) if found else None
+        item = _vanity_flow(db, user_id, found[1], vanity_product_ids=vanity_product_ids) if found else None
         return (item or ingredient_ask_item(db, message)), reply.model
     if tool == "get_product_ingredients":
         name = args.get("product_name") if isinstance(args.get("product_name"), str) else ""
-        return product_question_item(db, f"{name} {message}".strip(), product_id, None, user_id), reply.model
+        try:
+            return product_question_item(db, f"{name} {message}".strip(), product_id, None, user_id, vanity_product_ids=vanity_product_ids), reply.model
+        except TypeError:
+            return product_question_item(db, f"{name} {message}".strip(), product_id, None, user_id), reply.model
     if tool == "compare_products":
-        return _compare_flow(db, user_id, product_id, None), reply.model
+        return _compare_flow(db, user_id, product_id, None, vanity_product_ids=vanity_product_ids), reply.model
     if tool == "navigate_to" and args.get("key") in ("my_vanity", "routine_analysis", "search"):
         return {"answer": "아래 버튼으로 이동할 수 있어요.", "answer_class": "factual", "intent": "navigation",
                 "facts": {"nav_key": args["key"]}, "actions": navigate_to.action(args["key"]), "limits": []}, reply.model
@@ -674,7 +689,8 @@ def live_render(item: dict, message: str, db, user_id, *, history: list[dict] | 
 def answer(message: str, conversation_id: str | None, db: Session | None = None, user_id: int | None = None,
            product_id: int | None = None, compare_product_id: int | None = None,
            target_product_id: int | None = None, reply_to: dict | None = None,
-           history: list[dict] | None = None, page: str | None = None) -> dict:
+           history: list[dict] | None = None, page: str | None = None,
+           vanity_product_ids: list[int] | None = None) -> dict:
     started = time.perf_counter()
     deadline = started + gemini_client.REQUEST_BUDGET_SECONDS
     mode = chatbot_mode()
@@ -685,11 +701,17 @@ def answer(message: str, conversation_id: str | None, db: Session | None = None,
 
     if mode not in ("template", "live") or db is None:
         return _pack(_mock_item(effective_message), "mock", conversation_id, started)
-    item = keyword_item(effective_message, db, user_id, product_id, compare_product_id, target_product_id)
+    try:
+        item = keyword_item(effective_message, db, user_id, product_id, compare_product_id, target_product_id, vanity_product_ids=vanity_product_ids)
+    except TypeError:
+        item = keyword_item(effective_message, db, user_id, product_id, compare_product_id, target_product_id)
     use_gemini = mode == "live" and gemini_client.api_key() is not None and usage.allow_question(db, user_id)
     model = None
     if item is None and use_gemini:
-        item, model = router_item(effective_message, db, user_id, product_id, history=history, page=page, deadline=deadline)
+        try:
+            item, model = router_item(effective_message, db, user_id, product_id, history=history, page=page, vanity_product_ids=vanity_product_ids, deadline=deadline)
+        except TypeError:
+            item, model = router_item(effective_message, db, user_id, product_id, history=history, page=page, deadline=deadline)
     if item is None:  # 실제 조회가 실패했을 때 시연 데이터로 답하지 않아요.
         if HELP_RE.search(effective_message):
             return _pack(help_item(), "template", conversation_id, started)

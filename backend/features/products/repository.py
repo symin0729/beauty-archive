@@ -12,7 +12,15 @@ def _like(word: str) -> str:
 
 
 def search(
-    db: Session, words: list[str], brand: str | None, category: str | None, limit: int, offset: int
+    db: Session,
+    words: list[str],
+    brand: str | None,
+    category: str | None,
+    limit: int,
+    offset: int,
+    sort: str = "default",
+    functional: str | None = None,
+    allergen_free: bool = False,
 ) -> tuple[list[dict], int]:
     """검색어 낱말이 **모두** 제품명이나 브랜드에 들어 있는 제품. (목록, 전체 개수)"""
     params: dict = {"limit": limit, "offset": offset}
@@ -44,12 +52,25 @@ def search(
     else:
         order_clause = "brand, clean_name, product_name, product_id"
 
+    if sort == "price_asc":
+        order_clause = "CASE WHEN price IS NULL OR price <= 0 THEN 1 ELSE 0 END, price ASC, brand, clean_name, product_name, product_id"
+    elif sort == "price_desc":
+        order_clause = "CASE WHEN price IS NULL OR price <= 0 THEN 1 ELSE 0 END, price DESC, brand, clean_name, product_name, product_id"
+    elif sort == "name_asc":
+        order_clause = "COALESCE(clean_name, product_name) ASC, brand, product_id"
+
     if brand:
         where.append("brand = :brand")
         params["brand"] = brand
     if category:
         where.append("category = :category")
         params["category"] = category
+    if functional:
+        where.append("product_id IN (SELECT product_id FROM functional_cosmetics_claim WHERE functional_category_id = :functional AND verification_status = 'verified')")
+        params["functional"] = functional
+    if allergen_free:
+        where.append("product_id NOT IN (SELECT product_id FROM product_allergen)")
+
     cond = " WHERE " + " AND ".join(where) if where else ""
     total = db.execute(text(f"SELECT COUNT(*) FROM product{cond}"), params).scalar_one()
     rows = db.execute(
@@ -60,8 +81,16 @@ def search(
 
 
 def search_with_ingredients(
-    db: Session, words: list[str], ingredient_ids: list[int], category: str | None, limit: int, offset: int,
+    db: Session,
+    words: list[str],
+    ingredient_ids: list[int],
+    category: str | None,
+    limit: int,
+    offset: int,
     require_ingredient_match: bool = False,
+    sort: str = "default",
+    functional: str | None = None,
+    allergen_free: bool = False,
 ) -> tuple[list[dict], int]:
     """홈 검색(explore): 낱말이 제품명·브랜드에 있거나, 성분 번호 중 하나가 전성분에 든 제품. (목록, 전체 개수)
 
@@ -103,6 +132,13 @@ def search_with_ingredients(
         order_clause = "brand, clean_name, product_name, product_id"
         name_match_sql = "0"
 
+    if sort == "price_asc":
+        order_clause = "CASE WHEN price IS NULL OR price <= 0 THEN 1 ELSE 0 END, price ASC, brand, clean_name, product_name, product_id"
+    elif sort == "price_desc":
+        order_clause = "CASE WHEN price IS NULL OR price <= 0 THEN 1 ELSE 0 END, price DESC, brand, clean_name, product_name, product_id"
+    elif sort == "name_asc":
+        order_clause = "COALESCE(clean_name, product_name) ASC, brand, product_id"
+
     if ingredient_ids:
         marks = ", ".join(f":g{k}" for k in range(len(ingredient_ids)))
         params.update({f"g{k}": gid for k, gid in enumerate(ingredient_ids)})
@@ -116,6 +152,11 @@ def search_with_ingredients(
     if category:
         cond += " AND category = :category"
         params["category"] = category
+    if functional:
+        cond += " AND product_id IN (SELECT product_id FROM functional_cosmetics_claim WHERE functional_category_id = :functional AND verification_status = 'verified')"
+        params["functional"] = functional
+    if allergen_free:
+        cond += " AND product_id NOT IN (SELECT product_id FROM product_allergen)"
     total = db.execute(text(f"SELECT COUNT(*) FROM product WHERE {cond}"), params).scalar_one()
     rows = db.execute(
         text(

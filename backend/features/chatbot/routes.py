@@ -29,4 +29,4 @@ def eve_chat(req: ChatRequest, db: Session = Depends(get_db), user_id: int | Non
     return service.answer(req.message, req.conversation_id, db=db, user_id=user_id,
                           product_id=req.product_id, compare_product_id=req.compare_product_id,
                           target_product_id=req.target_product_id, reply_to=reply_to_dict,
-                          history=req.history, page=req.page)
+                          history=req.history, page=req.page, vanity_product_ids=req.vanity_product_ids)

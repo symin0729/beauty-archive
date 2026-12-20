@@ -84,7 +84,7 @@ def home_page(
         "barrier": {"label": "장벽", "count": 0, "pct": 0},
     }
     overlap_count = 0
-    overlap_ingredients_str = "중복 성분·기능성 없음"
+    overlap_ingredients_str = "제품 2개 이상 시 분석"
     allergen_detected_count = 0
     allergen_names_sample = []
     allergen_status_main = "표기된 고시 성분 없음"
@@ -149,8 +149,14 @@ def home_page(
             functional_balance[k]["pct"] = min(int((c / total_p) * 100), 100) if c > 0 else 0
 
         # 실제 기능성 중복(조합) 분석 연동
-        if len(facts) >= 2:
-            overlap_res = func_mod.functional_overlap(facts)
+        overlap_target_facts = facts
+        if len(overlap_target_facts) < 2 and vanity_count >= 2:
+            vanity_pids = vanity_service.product_ids(db, user_id)
+            if len(vanity_pids) >= 2:
+                overlap_target_facts = prod_svc.get_product_facts_many(db, vanity_pids)
+
+        if len(overlap_target_facts) >= 2:
+            overlap_res = func_mod.functional_overlap(overlap_target_facts)
             overlap_tags = overlap_res.get("tags", [])
             overlap_ings = overlap_res.get("ingredients", [])
             overlap_count = len(overlap_tags) + len(overlap_ings)
@@ -158,7 +164,7 @@ def home_page(
                 overlap_names = [t["function_name"] for t in overlap_tags] + [i["standard_name"] for i in overlap_ings]
                 overlap_ingredients_str = ", ".join(overlap_names[:3])
             else:
-                overlap_ingredients_str = "중복 성분·기능성 없음"
+                overlap_ingredients_str = "겹치는 주요 성분이 없어요"
         else:
             overlap_count = 0
             overlap_ingredients_str = "제품 2개 이상 시 분석"
@@ -200,6 +206,22 @@ def home_page(
                 else:
                     allergen_status_main = "표기된 고시 성분 없음"
                     allergen_status_sub = "고시 알레르기 유발 성분 표기 없음"
+
+    if not main_routine and vanity_count >= 2:
+        from backend.features.products import service as prod_svc
+        from backend.features.analysis import functional as func_mod
+        vanity_pids = vanity_service.product_ids(db, user_id)
+        if len(vanity_pids) >= 2:
+            overlap_target_facts = prod_svc.get_product_facts_many(db, vanity_pids)
+            overlap_res = func_mod.functional_overlap(overlap_target_facts)
+            overlap_tags = overlap_res.get("tags", [])
+            overlap_ings = overlap_res.get("ingredients", [])
+            overlap_count = len(overlap_tags) + len(overlap_ings)
+            if overlap_count > 0:
+                overlap_names = [t["function_name"] for t in overlap_tags] + [i["standard_name"] for i in overlap_ings]
+                overlap_ingredients_str = ", ".join(overlap_names[:3])
+            else:
+                overlap_ingredients_str = "겹치는 주요 성분이 없어요"
 
     import calendar
     now_dt = datetime.fromisoformat(now_iso())
@@ -245,13 +267,22 @@ def home_page(
 @router.get("/explore")
 def explore_page(
     request: Request,
+    category: str | None = None,
+    sort: str = "default",
+    functional: str | None = None,
+    allergen_free: bool = False,
     user_id: int = Depends(require_user_id),
     db: Session = Depends(get_db),
 ) -> Response:
     """2.2 탐색 탭 메인 화면: 성분 아카이브 + 제품 둘러보기 및 전용 검색 페이지 이동 트리거."""
+    category = category if category in CATEGORY_LABELS else None
     return render(request, EXPLORE_TEMPLATE, {
         "vanity_product_ids": vanity_service.product_ids(db, user_id),
         "CATEGORY_LABELS": CATEGORY_LABELS,
+        "category": category,
+        "sort": sort,
+        "functional": functional,
+        "allergen_free": allergen_free,
     })
 
 
@@ -312,6 +343,9 @@ def search_page(
     purpose: str | None = None,
     page: int = Query(1, ge=1),
     category: str | None = None,
+    sort: str = Query("default"),
+    functional: str | None = Query(None),
+    allergen_free: bool = Query(False),
     routine_type: str | None = None,
     base_product_id: int | None = None,
     product_ids: list[int] = Query([]),
@@ -337,16 +371,32 @@ def search_page(
     # 홈 검색(explore)은 검색어로 찾은 성분이 든 제품도 함께 (S9): "히알루론산" → 소듐하이알루로네이트 든 제품
     # 특정 성분(ingredient_id)이 선택된 경우 해당 정규(canonical) 성분이 포함된 제품을 필터링/탐색
     if purpose == "explore" and ingredient_id:
-        result = service.explore_products(db, q, [ingredient_id], category=category, page=page, require_ingredient_match=True)
+        result = service.explore_products(
+            db, q, [ingredient_id], category=category, page=page, require_ingredient_match=True,
+            sort=sort, functional=functional, allergen_free=allergen_free
+        )
     elif purpose == "explore" and q:
         ingredient_ids = ingredients_service.matching_ingredient_ids(db, q, HOME_PRODUCT_INGREDIENT_LIMIT)
-        result = service.explore_products(db, q, ingredient_ids, category=category, page=page)
-    elif q or category or (purpose == "vanity" and view == "all"):
-        result = service.search_products(db, q=q or None, category=category, page=page, size=service.DEFAULT_SIZE)
+        result = service.explore_products(
+            db, q, ingredient_ids, category=category, page=page,
+            sort=sort, functional=functional, allergen_free=allergen_free
+        )
+    elif q or category or functional or allergen_free or (purpose == "vanity" and view == "all"):
+        result = service.search_products(
+            db, q=q or None, category=category, page=page, size=service.DEFAULT_SIZE,
+            sort=sort, functional=functional, allergen_free=allergen_free
+        )
     else:
         result = {"items": [], "total": 0, "page": page, "size": service.DEFAULT_SIZE}
-    keep = {"purpose": purpose, "q": q, "category": category,
-            "routine_type": routine_type if purpose == "replace" else None}
+    keep = {
+        "purpose": purpose,
+        "q": q,
+        "category": category,
+        "sort": sort if sort != "default" else None,
+        "functional": functional,
+        "allergen_free": "1" if allergen_free else None,
+        "routine_type": routine_type if purpose == "replace" else None,
+    }
     if purpose == "compare" and request.query_params.get("from") == "compare-builder":
         keep["from"] = "compare-builder"
     if ingredient_id:
@@ -367,8 +417,12 @@ def search_page(
         "next_page_url": _url({**keep, **compare_keep, "page": page + 1}),
         "vanity_product_ids": vanity_service.product_ids(db, user_id) if purpose in ("vanity", "explore") else [],
         "category": keep["category"],
+        "sort": sort,
+        "functional": functional,
+        "allergen_free": allergen_free,
         "routine_type": keep["routine_type"],
         "ingredient_id": ingredient_id,
+        "CATEGORY_LABELS": CATEGORY_LABELS,
     }
 
     # 홈 검색창에서 성분도 찾기 (S9, H-8): 검색어에 맞는 성분 몇 개 + 성분 검색 전체 보기 주소.
