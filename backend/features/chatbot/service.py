@@ -585,14 +585,14 @@ OUT_OF_SCOPE = {"answer": "이브는 화장대 제품의 성분·비교·화면 
                 "answer_class": "cannot_confirm", "intent": "out_of_scope", "facts": {}, "actions": [], "limits": []}
 
 
-def router_item(message, db, user_id, product_id, *, deadline: float | None = None) -> tuple[dict | None, str | None]:
+def router_item(message, db, user_id, product_id, *, history: list[dict] | None = None, page: str | None = None, deadline: float | None = None) -> tuple[dict | None, str | None]:
     """키워드가 못 잡은 질문: Gemini가 도구를 고르고, 실행·검증은 우리 코드 (§5.4 v2.0 라우팅 A의 2단계)."""
     if deadline is not None and time.perf_counter() >= deadline:
         return None, None
     if not usage.count_call(db):
         return None, None
     try:
-        choice, reply = gemini_client.route(message, has_screen_product=product_id is not None, deadline=deadline)
+        choice, reply = gemini_client.route(message, has_screen_product=product_id is not None, history=history, page=page, deadline=deadline)
     except gemini_client.GeminiError:
         return None, None
     tool, args = choice["tool"], choice["args"]
@@ -621,15 +621,17 @@ def asked_ingredients(db, message: str) -> list[str]:
 
 
 def clean_rendered_answer(text: str) -> str:
-    """답변 앞의 정형 인사·자기소개만 제거하고 사실·필수 안내는 검사에 맡겨요."""
+    """답변 앞의 정형 인사·자기소개 및 기계적 AI 면책 문구를 정리해요."""
     text = re.sub(r"^\s*안녕하세요\s*[,!.。]?\s*", "", text)
     text = re.sub(
         r"^(?:뷰티\s*아카이브(?:의)?\s*)?(?:성분\s*안내\s*도우미\s*)?"
         r"이브(?:예요|에요|입니다)[!.。]?\s*", "", text)
+    # 하단 고정 문구로 일원화된 일반 AI 면책 문구 제거
+    text = re.sub(r"[※*•\-]?\s*AI\s*(?:답변|안내|정보)은?\s*참고용(?:이며|입니다|으로만?\s*활용해?\s*주세요)[^.\n]*[.\n]?", "", text, flags=re.IGNORECASE)
     return text.strip()
 
 
-def live_render(item: dict, message: str, db, user_id, *, deadline: float | None = None) -> tuple[dict, str, str | None]:
+def live_render(item: dict, message: str, db, user_id, *, history: list[dict] | None = None, page: str | None = None, deadline: float | None = None) -> tuple[dict, str, str | None]:
     """Gemini 문장화 → output_guard. 통과하면 (Gemini 문장, live), 아니면 (템플릿, template)."""
     if item.get("answer_class") not in RENDER_CLASSES or item.get("intent") in ("navigation", "capabilities", "help", "out_of_scope"):
         return item, "template", None
@@ -638,7 +640,7 @@ def live_render(item: dict, message: str, db, user_id, *, deadline: float | None
     if not usage.count_call(db):
         return item, "template", None
     try:
-        reply = gemini_client.render(item, message, deadline=deadline)
+        reply = gemini_client.render(item, message, history=history, page=page, deadline=deadline)
     except gemini_client.GeminiError:
         return item, "template", None
     cleaned = clean_rendered_answer(reply.text)
@@ -671,7 +673,8 @@ def live_render(item: dict, message: str, db, user_id, *, deadline: float | None
 
 def answer(message: str, conversation_id: str | None, db: Session | None = None, user_id: int | None = None,
            product_id: int | None = None, compare_product_id: int | None = None,
-           target_product_id: int | None = None, reply_to: dict | None = None) -> dict:
+           target_product_id: int | None = None, reply_to: dict | None = None,
+           history: list[dict] | None = None, page: str | None = None) -> dict:
     started = time.perf_counter()
     deadline = started + gemini_client.REQUEST_BUDGET_SECONDS
     mode = chatbot_mode()
@@ -686,7 +689,7 @@ def answer(message: str, conversation_id: str | None, db: Session | None = None,
     use_gemini = mode == "live" and gemini_client.api_key() is not None and usage.allow_question(db, user_id)
     model = None
     if item is None and use_gemini:
-        item, model = router_item(effective_message, db, user_id, product_id, deadline=deadline)
+        item, model = router_item(effective_message, db, user_id, product_id, history=history, page=page, deadline=deadline)
     if item is None:  # 실제 조회가 실패했을 때 시연 데이터로 답하지 않아요.
         if HELP_RE.search(effective_message):
             return _pack(help_item(), "template", conversation_id, started)
@@ -694,7 +697,7 @@ def answer(message: str, conversation_id: str | None, db: Session | None = None,
         return _pack(fallback, "template", conversation_id, started)
     out_mode = "template"
     if use_gemini:
-        item, out_mode, render_model = live_render(item, effective_message, db, user_id, deadline=deadline)
+        item, out_mode, render_model = live_render(item, effective_message, db, user_id, history=history, page=page, deadline=deadline)
         model = render_model or model
     packed = _pack(item, out_mode, conversation_id, started)
     packed["model"] = model

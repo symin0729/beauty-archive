@@ -1,6 +1,6 @@
 """이브 챗봇 요청·응답 모양 (명세서 §5.2.2)."""
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class ChatClient(BaseModel):
@@ -16,6 +16,7 @@ class ReplyToContext(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=500)
     product_id: int | None = None
+    page: str | None = None
     capture_id: str | None = None
     routine_ids: list[int] | None = Field(default=None, max_length=20)
     target_product_id: int | None = None  # v1.6: 제품 되묻기에서 사용자가 고른 제품
@@ -24,6 +25,20 @@ class ChatRequest(BaseModel):
     conversation_id: str | None = None
     client: ChatClient | None = None
     reply_to: ReplyToContext | None = None
+    history: list[dict] = Field(default_factory=list, max_length=6)
+
+    @field_validator("history", mode="before")
+    @classmethod
+    def validate_history(cls, v):
+        if not v or not isinstance(v, list):
+            return []
+        trimmed = []
+        for item in v[-6:]:
+            if isinstance(item, dict):
+                role = str(item.get("role", "user"))
+                text = str(item.get("text", ""))[:300]
+                trimmed.append({"role": role, "text": text})
+        return trimmed
 
 
 class ChatResponse(BaseModel):
