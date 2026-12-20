@@ -30,11 +30,12 @@ def build_comparison_summary(columns: list[dict]) -> dict:
     for col in columns:
         p = col.get("product") or {}
         pname = p.get("clean_name") or p.get("product_name") or "제품"
-        tags = set(p.get("functional_tags") or [])
+        # 12-19 고침: 기능성 태그·전성분은 col 바로 아래에 있다 (col["product"]에는 없음)
+        tags = {t["function_name"] if isinstance(t, dict) else t for t in col.get("functional_tags") or []}
         prod_tags[pname] = tags
 
         # 전성분 또는 검증 상태 확인
-        raw = p.get("ingredients_raw") or ""
+        raw = col.get("ingredients_raw") or ""
         vstatus = p.get("verification_status") or ""
         if not raw.strip() or vstatus != "verified":
             unverified_names.append(pname)

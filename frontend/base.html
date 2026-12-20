@@ -15,8 +15,8 @@
     href="{{ url_for('static', path='img/brand/symbol/beauty-archive_symbol.svg') }}">
   <link rel="stylesheet"
     href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=20261219-01">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/responsive.css') }}?v=20261219-01">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=20261220-01">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/responsive.css') }}?v=20261220-01">
   {% block head %}{% endblock %}
 </head>
 
@@ -124,23 +124,106 @@
   </script>
   {% endif %}
   <script>
-    // 스크롤 위치에 따라 최상단 이동 버튼을 표시한다. 하단 탭은 항상 고정한다.
+    // 모바일 화면 스크롤 방향 및 임계값에 따른 하단 탭바 및 이브 플로팅 스마트 연동 토글
     (function () {
-      const btnScrollTop = document.getElementById('btn-scroll-top');
+      const isDesktop = () => window.matchMedia('(min-width: 900px)').matches;
+
+      let bottomTab = null;
+      let eveFloat = null;
+      let eveWidget = null;
+      let btnScrollTop = null;
+      let lastScrollY = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+      let pivotY = lastScrollY;
+      let scrollDirection = 'none'; // 'down' | 'up' | 'none'
+      let isTabBarHidden = false;
       let ticking = false;
 
-      function onScroll() {
-        const scrollY = window.scrollY || document.documentElement.scrollTop || 0;
+      function getElements() {
+        if (!bottomTab) bottomTab = document.querySelector('.bottom-tab');
+        if (!eveFloat) eveFloat = document.getElementById('eveFloat');
+        if (!eveWidget) eveWidget = document.getElementById('eveWidget');
+        if (!btnScrollTop) btnScrollTop = document.getElementById('btn-scroll-top');
+      }
 
-        // 1. 최상단 이동 플로팅 버튼 제어
+      function setTabBarHidden(hidden) {
+        if (isTabBarHidden === hidden) return;
+        isTabBarHidden = hidden;
+        document.body.classList.toggle('tab-bar-hidden', hidden);
+        if (bottomTab) {
+          bottomTab.classList.toggle('is-hidden', hidden);
+        }
+      }
+
+      function onScroll() {
+        getElements();
+
+        // 1. 데스크톱 레이아웃이거나 탭바가 없는 화면이면 숨김 처리하지 않고 항상 표시 유지
+        if (isDesktop() || !bottomTab) {
+          setTabBarHidden(false);
+          lastScrollY = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+          ticking = false;
+          return;
+        }
+
+        // 2. 이브 채팅창이 열려 있을 때는 탭바 숨김/표시 토글 중단 및 항상 표시
+        const isChatOpen = (eveWidget && eveWidget.dataset.open === 'true') ||
+                           (document.getElementById('eveChat') && !document.getElementById('eveChat').hidden);
+        if (isChatOpen) {
+          setTabBarHidden(false);
+          lastScrollY = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+          ticking = false;
+          return;
+        }
+
+        // 3. iOS 바운스 스크롤 방어: 음수 scrollY는 0으로 보정
+        const rawScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+        const scrollY = Math.max(0, rawScrollY);
+
+        const scrollHeight = document.documentElement.scrollHeight;
+        const clientHeight = window.innerHeight || document.documentElement.clientHeight;
+        const distanceFromBottom = scrollHeight - (scrollY + clientHeight);
+
+        // 최상단 이동 플로팅 버튼 제어 (200px 초과 시 좌측 하단 노출)
         if (btnScrollTop) {
-          if (scrollY > 200) {
-            btnScrollTop.classList.add('is-visible');
-          } else {
-            btnScrollTop.classList.remove('is-visible');
+          btnScrollTop.classList.toggle('is-visible', scrollY > 200);
+        }
+
+        // 4. 최상단(scrollY < 40) 및 최하단 근처(바닥에서 60px 이내)에서는 항상 표시
+        if (scrollY < 40 || distanceFromBottom <= 60) {
+          setTabBarHidden(false);
+          scrollDirection = 'none';
+          pivotY = scrollY;
+          lastScrollY = scrollY;
+          ticking = false;
+          return;
+        }
+
+        const delta = scrollY - lastScrollY;
+
+        // 5. 스크롤 방향 및 임계값 판단
+        if (delta > 0) {
+          // 아래로 스크롤
+          if (scrollDirection !== 'down') {
+            scrollDirection = 'down';
+            pivotY = scrollY;
+          }
+          // 스크롤을 아래로 16px 이상 내릴 때만 탭바 숨김
+          if (scrollY - pivotY >= 16) {
+            setTabBarHidden(true);
+          }
+        } else if (delta < 0) {
+          // 위로 스크롤
+          if (scrollDirection !== 'up') {
+            scrollDirection = 'up';
+            pivotY = scrollY;
+          }
+          // 스크롤을 위로 12px 이상 올리면 즉시 다시 표시
+          if (pivotY - scrollY >= 12) {
+            setTabBarHidden(false);
           }
         }
 
+        lastScrollY = scrollY;
         ticking = false;
       }
 
@@ -151,17 +234,26 @@
         }
       }, { passive: true });
 
+      window.addEventListener('resize', function () {
+        if (isDesktop()) {
+          setTabBarHidden(false);
+        }
+      });
+
+      document.addEventListener('DOMContentLoaded', onScroll);
+      window.addEventListener('load', onScroll);
       onScroll();
 
-      if (btnScrollTop) {
-        btnScrollTop.addEventListener('click', function () {
-          btnScrollTop.blur();
+      document.addEventListener('click', function (e) {
+        const target = e.target.closest('#btn-scroll-top');
+        if (target) {
+          target.blur();
           window.scrollTo({
             top: 0,
             behavior: 'smooth'
           });
-        });
-      }
+        }
+      });
     })();
   </script>
   <script>

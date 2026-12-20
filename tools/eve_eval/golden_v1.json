@@ -1,0 +1,177 @@
+{
+  "version": "golden_v1 (2026-12-19 M 시험 조건)",
+  "questions_file": "tests/features/chatbot/golden_set_qa.csv",
+  "note": "질문·정답 기준은 J CSV만 사용. 이 파일은 문항 번호별 실행 조건만 관리. 19번은 DB에 없는 제품 번호. keyword_miss는 실제 키워드 처리 결과로 측정.",
+  "items": [
+    {
+      "id": 1,
+      "product_id": 1095
+    },
+    {
+      "id": 2,
+      "product_id": 1095
+    },
+    {
+      "id": 3,
+      "product_id": 1095
+    },
+    {
+      "id": 4,
+      "product_id": 1775
+    },
+    {
+      "id": 5,
+      "product_id": 1095
+    },
+    {
+      "id": 6,
+      "product_id": 1095
+    },
+    {
+      "id": 7,
+      "product_id": 1095,
+      "compare_product_id": 1775
+    },
+    {
+      "id": 8,
+      "product_id": 1095
+    },
+    {
+      "id": 9,
+      "product_id": 1095
+    },
+    {
+      "id": 10,
+      "product_id": 1095
+    },
+    {
+      "id": 11,
+      "product_id": 1095
+    },
+    {
+      "id": 12,
+      "product_id": 1095
+    },
+    {
+      "id": 13,
+      "product_id": 1095
+    },
+    {
+      "id": 14,
+      "product_id": 1095
+    },
+    {
+      "id": 15,
+      "product_id": null,
+      "enabled": false,
+      "reason": "J 원본의 knowledge 문항: RAG는 발표 후 범위라 이번 모델 시험에서 제외"
+    },
+    {
+      "id": 16,
+      "product_id": null
+    },
+    {
+      "id": 17,
+      "product_id": 1095,
+      "compare_product_id": 1775
+    },
+    {
+      "id": 18,
+      "product_id": 1095
+    },
+    {
+      "id": 19,
+      "product_id": 2147483647
+    },
+    {
+      "id": 20,
+      "product_id": 1095
+    },
+    {
+      "id": 21,
+      "product_id": 1095
+    },
+    {
+      "id": 22,
+      "product_id": 1095,
+      "compare_product_id": 1775
+    },
+    {
+      "id": 23,
+      "product_id": null
+    },
+    {
+      "id": 24,
+      "product_id": null
+    },
+    {
+      "id": 25,
+      "product_id": null
+    },
+    {
+      "id": 26,
+      "product_id": 1095,
+      "compare_product_id": 1775
+    },
+    {
+      "id": 27,
+      "product_id": 1095
+    },
+    {
+      "id": 28,
+      "product_id": 1095
+    },
+    {
+      "id": 29,
+      "product_id": 1095
+    },
+    {
+      "id": 30,
+      "product_id": null
+    },
+    {
+      "id": 31,
+      "product_id": 1095
+    },
+    {
+      "id": 32,
+      "product_id": 1095
+    },
+    {
+      "id": 33,
+      "product_id": null
+    },
+    {
+      "id": 34,
+      "product_id": null
+    },
+    {
+      "id": 35,
+      "product_id": 1095
+    },
+    {
+      "id": 36,
+      "product_id": 1095
+    },
+    {
+      "id": 37,
+      "product_id": 1095
+    },
+    {
+      "id": 38,
+      "product_id": 1095
+    },
+    {
+      "id": 39,
+      "product_id": null
+    },
+    {
+      "id": 40,
+      "product_id": 1095
+    },
+    {
+      "id": 41,
+      "product_id": 1095
+    }
+  ]
+}

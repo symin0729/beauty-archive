@@ -93,6 +93,26 @@
 <div class="cc-result">
   <section class="cc-intro"><h2>{{ '세' if cols|length == 3 else '두' }} 제품, 어떤 점이 다를까요?</h2><p>기능성 정보와 성분 표기를 나란히 살펴봐요.</p><span>표기가 같아도 함량·사용감·제품 효과가 같다는 뜻은 아니에요.</span></section>
   <nav class="cc-products" aria-label="비교 중인 제품" style="--cc-count: {{ cols|length }}">{% for col in cols %}<a href="/products/{{ col.product.product_id }}" class="cc-product"><span class="cc-letter cc-letter-{{ loop.index0 }}">{{ ['A','B','C'][loop.index0] }}</span><img src="{{ col.product.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" alt="" loading="lazy"><span><small>{{ col.product.brand }}</small><strong>{{ col.product.clean_name or col.product.product_name }}</strong></span></a>{% endfor %}</nav>
+  {% if result.summary %}
+  <section class="cc-section cc-summary-section" aria-labelledby="cc-summary-title">
+    <div class="cc-common-card" style="border-left: 4px solid #2854BF;">
+      <h3 id="cc-summary-title" style="margin: 0 0 10px; font-size: 15px; font-weight: 700; color: #1F2120;">
+        비교 핵심 요약
+      </h3>
+      <ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.6; color: #1F2120;">
+        {% for line in result.summary.same|default([]) %}
+        <li><strong>공통점:</strong> {{ line }}</li>
+        {% endfor %}
+        {% for line in result.summary.different|default([]) %}
+        <li><strong>차이점:</strong> {{ line }}</li>
+        {% endfor %}
+        {% for line in result.summary.unverified|default([]) %}
+        <li style="color: #656B77;"><strong>한계·안내:</strong> {{ line }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
   {% include 'features/analysis/_functional_status.html' %}
   <section class="cc-section" aria-labelledby="cc-diff"><h2 id="cc-diff"><span class="cc-step-number">2</span> 차이점</h2>
   <div class="cc-section-copy">
@@ -107,7 +127,7 @@
   </section>
   {% include 'features/analysis/_general_ingredients.html' %}
 
-  <section class="cc-section" aria-labelledby="cc-full-title"><h2 id="cc-full-title"><span class="cc-step-number">4</span> 전체 비교표</h2><details class="cc-full-table"><summary>전체 비교표 보기·다운로드</summary><div class="cc-download-tools"><a class="btn btn-secondary" href="/compare/{{ result.comparison_id }}/download" download>전체 비교표 다운로드 (HTML)</a><p class="cc-note">전체 성분과 연구 요약이 포함된 비교표를 저장해요.</p></div><p class="cc-note cc-mobile-scroll-hint">표를 좌우로 밀어 제품별 내용을 확인해요.</p>{% set columns = cols %}{% set equal_product_labels = true %}{% set show_general_details = true %}{% include 'common/components/comparison_table.html' %}</details></section>
+  <section class="cc-section" aria-labelledby="cc-full-title"><h2 id="cc-full-title"><span class="cc-step-number">4</span> 전체 비교표</h2><details class="cc-full-table"><summary>전체 비교표 보기·다운로드</summary><div class="cc-download-tools"><a class="btn btn-secondary" href="/compare/{{ result.comparison_id }}/download" download>전체 비교표 다운로드 (HTML)</a><p class="cc-note">전체 성분과 연구 요약이 포함된 비교표를 저장해요.</p></div><p class="cc-note cc-mobile-scroll-hint"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="8 18 2 12 8 6"/><polyline points="16 6 22 12 16 18"/></svg><span>표를 좌우로 밀어 제품별 내용을 확인해요.</span></p>{% set columns = cols %}{% set equal_product_labels = true %}{% set show_general_details = true %}{% include 'common/components/comparison_table.html' %}</details></section>
   <section class="cc-section" aria-labelledby="cc-next-title">
     <h2 id="cc-next-title">다음에 해 볼 수 있어요</h2>
     <ul class="cc-note" style="margin:8px 0 0;padding-left:18px;line-height:1.7">

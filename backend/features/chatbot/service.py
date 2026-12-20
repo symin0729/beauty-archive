@@ -1,0 +1,707 @@
+"""이브 챗봇 처리 (명세서 §5.3).
+
+- mock: 질문 문장을 보고 시연 Mock JSON(Q1~Q4)의 답을 그대로 돌려준다.
+- template: 도구가 있는 질문은 DB로 계산해 코드 문장으로 답한다.
+- live: 같은 사실을 Gemini가 문장화하고 검사한다. 처리 실패 시 코드 안내를 사용하며
+  조회하지 않은 시연 facts를 대신 반환하지 않는다. 대화 ID만으로 이전 질문을 복원하지 않는다.
+"""
+
+import json
+from difflib import get_close_matches
+import os
+import re
+import time
+import uuid
+from functools import lru_cache
+
+from sqlalchemy.orm import Session
+
+from backend.config import STATIC_DIR
+from backend.features.chatbot.llm import gemini_client, usage
+from backend.features.chatbot.tools import compare_products, get_product_ingredients, navigate_to, search_my_vanity
+from backend.features.chatbot.validators import output_guard
+
+MOCK_PATH = STATIC_DIR / "data" / "eve_demo_mock_v1.json"
+VALID_MODES = ("live", "mock", "template", "off")
+MAX_ACTIONS = 8  # 되묻기 때 화장대 제품 버튼 최대 개수
+
+ONLY_CHIPS = "지금은 추천 질문으로만 답할 수 있어요. 아래 질문 중 하나를 눌러 주세요."
+
+
+def chatbot_mode() -> str:
+    mode = os.getenv("CHATBOT_MODE", "live").strip().lower()
+    return mode if mode in VALID_MODES else "live"
+
+
+@lru_cache(maxsize=1)
+def load_mock() -> dict:
+    return json.loads(MOCK_PATH.read_text(encoding="utf-8"))
+
+
+def pick_mock_item(message: str) -> dict | None:
+    """위젯의 pickMock과 같은 규칙으로 Q1~Q3를 고른다."""
+    items = {item["id"]: item for item in load_mock()["items"]}
+    if re.search(r"나이아신", message):
+        return items.get("Q1")
+    if re.search(r"겹", message):
+        return items.get("Q2")
+    if re.search(r"임산부|임신|수유|지루", message):
+        return items.get("Q3")
+    return None
+
+
+def _limit_actions(actions: list[dict]) -> list[dict]:
+    """v1.8: 고르기 버튼(pick_*)은 최대 8개, 화면 이동 버튼(navigate)은 최대 1개."""
+    picks = [a for a in actions if a.get("type") != "navigate"][:MAX_ACTIONS]
+    return picks + [a for a in actions if a.get("type") == "navigate"][:1]
+
+
+def _pack(item: dict, mode: str, conversation_id: str | None, started: float) -> dict:
+    mock = load_mock()
+    return {
+        "request_id": str(uuid.uuid4()),
+        "conversation_id": conversation_id or f"c_{uuid.uuid4().hex[:10]}",
+        "answer": item["answer"],
+        "answer_class": item.get("answer_class", "factual"),
+        "intent": item.get("intent"),
+        "states": item.get("states"),
+        "facts": item.get("facts", {}),
+        "actions": _limit_actions(item.get("actions", [])),
+        "limits": item.get("limits", []),
+        "must_say": item.get("must_say", []),
+        "mode": mode,
+        "model": None,
+        "latency_ms": int((time.perf_counter() - started) * 1000),
+        "data_version": mock.get("data_version", ""),
+        "rule_version": mock.get("rule_version", ""),
+    }
+
+
+def _mock_item(message: str) -> dict:
+    return pick_mock_item(message) or {"answer": ONLY_CHIPS, "answer_class": "cannot_confirm", "intent": None,
+                                       "facts": {}, "actions": [], "limits": []}
+
+
+def _josa(word: str, with_final: str, without_final: str) -> str:
+    """받침이 있으면 with_final(이/은), 없으면 without_final(가/는). 한글이 아니면 받침 없음으로 본다."""
+    last = word[-1] if word else ""
+    has_final = "가" <= last <= "힣" and (ord(last) - 0xAC00) % 28 != 0
+    return word + (with_final if has_final else without_final)
+
+
+LIMIT_BASE = "기준: 뷰티 아카이브 v9 (2026-12-11)"
+
+
+def vanity_search_item(result: dict) -> dict:
+    """search_my_vanity 결과 → 블루 답변 (명세서 §3.2 문구 모양, 공통규칙 1.4 표현만)."""
+    name = result["ingredient"]["standard_name"]
+    total, found = result["vanity_count"], result["matched_products"]
+    if found:
+        lines = [f"• {r['brand']} {r['product_name']} (전성분 {r['order']}번째)" for r in result["results"]]
+        text_ = f"이브가 찾아봤어요. 화장대 {total}개 중 {found}개에 {_josa(name, '이', '가')} 있어요.\n\n" + "\n".join(lines)
+    else:
+        text_ = f"이브가 찾아봤어요. 화장대 {total}개 제품의 전성분에서 {_josa(name, '은', '는')} 확인되지 않았어요."
+    return {
+        "answer": text_,
+        "answer_class": "factual",
+        "intent": "vanity_ingredient_search",
+        "states": {"pink": "화장대 제품의 전성분을 찾아볼게요.", "purple": f"화장대 {total}개 제품 확인 중..."},
+        "facts": {"vanity_count": total, "matched_products": found, "ingredient": name,
+                  "results": result["results"], "not_matched": result["not_matched"],
+                  "vanity_source": result["vanity_source"]},
+        "actions": navigate_to.action("my_vanity"),
+        "limits": [LIMIT_BASE, "함량(%)은 대부분 공개되지 않아요. 전성분 순서로만 확인해요."],
+    }
+
+
+def vanity_empty_item() -> dict:
+    """화장대가 비었을 때 (명세서 §4.3.1 v1.4: 본인 화장대만, 비면 안내)."""
+    return {
+        "answer": "화장대에 담긴 제품이 없어요. 제품을 먼저 담으면 이브가 찾아 드릴게요.",
+        "answer_class": "cannot_confirm",
+        "intent": "vanity_ingredient_search",
+        "states": {"pink": "화장대 제품의 전성분을 찾아볼게요.", "purple": "화장대를 확인하고 있어요..."},
+        "facts": {"vanity_count": 0, "matched_products": 0, "results": []},
+        "actions": navigate_to.action("search"),
+        "limits": [LIMIT_BASE],
+    }
+
+
+COMPARE_RE = re.compile(r"겹|비교")
+COMPARE_LIMIT = "기능성 관련 성분은 보고 내역을 바탕으로 추정한 것이에요."
+
+
+def compare_variant(user_id: int | None) -> str:
+    """A/B 테스트 (명세서 §1.6): A = 사이트 비교와 같은 숫자만, B = 공통 성분 비율도 문장에 씀.
+    COMPARE_VARIANT=A(기본)·B·ab(사용자 번호로 고정 배정)."""
+    v = os.getenv("COMPARE_VARIANT", "A").strip().upper()
+    if v == "AB":
+        return "B" if user_id is not None and user_id % 2 else "A"
+    return v if v in ("A", "B") else "A"
+
+
+def compare_ask_item(db: Session, user_id: int | None, product_id: int) -> dict:
+    """v1.4 결정: 비교 상대는 항상 되묻는다. 화장대 제품(현재 제품 제외)을 버튼으로 보여 준다."""
+    ids, _ = search_my_vanity.vanity_product_ids(db, user_id)
+    ids = [i for i in ids if i != product_id]
+    if not ids:
+        return vanity_empty_item()
+    names = search_my_vanity.product_names(db, ids)
+    return {
+        "answer": "어떤 제품과 비교할까요? 화장대에서 하나를 골라 주세요.",
+        "answer_class": "ask_back",
+        "intent": "product_compare",
+        "states": {"pink": "두 제품을 나란히 놓고 볼게요.", "purple": "화장대 제품을 불러오는 중..."},
+        "facts": {"a": product_id, "candidates": ids},
+        "actions": [{"type": "pick_compare", "key": "compare_pick", "product_id": i, "label": names.get(i, str(i))}
+                    for i in ids][:MAX_ACTIONS],
+        "limits": [],
+    }
+
+
+def compare_item(result: dict, variant: str) -> dict:
+    """compare_products 결과 → 블루 답변 (명세서 §3.3 문구 모양, 구매 지시 없음)."""
+    pa, pb = result["products"]
+    target_line = f"{pa['name']}와 {pb['name']}을 비교했어요."
+    lines = []
+    if result["function_tag_overlap"]:
+        lines.append(f"• 같은 기능성: {', '.join(result['function_tag_overlap'])}")
+    for p, only in ((pa, result["a_only_tags"]), (pb, result["b_only_tags"])):
+        if only:
+            lines.append(f"• {p['name']}에만 있는 기능성: {', '.join(only)}")
+    if pa["fragrance_listed"] != pb["fragrance_listed"]:
+        who = pa if pa["fragrance_listed"] else pb
+        lines.append(f"• 향료: {who['name']}에만 표기돼 있어요")
+    if len(pa["allergens"]) != len(pb["allergens"]):
+        lines.append(f"• 알레르기 유발 성분: {pa['name']} {len(pa['allergens'])}개 · {pb['name']} {len(pb['allergens'])}개")
+    head = target_line + f" 두 제품에 같은 성분이 {result['shared_count']}개 있어요."
+    shared = result.get("shared_ingredients") or []
+    if shared:  # 팀 리뷰 22번: 겹치는 성분 이름을 앞쪽부터 보여 줘요
+        rest = len(shared) - SHARED_SHOW
+        lines.insert(0, f"• 같은 성분: {', '.join(shared[:SHARED_SHOW])}" + (f" 외 {rest}개" if rest > 0 else ""))
+    if variant == "B":
+        head += f" 성분이 적은 쪽 제품 기준으로 {round(result['overlap_rate'] * 100)}%가 겹쳐요."
+    body = head + ("\n\n" + "\n".join(lines) if lines else "")
+    body += "\n\n겹친다고 좋거나 나쁜 건 아니에요. 성분이 겹쳐도 함량과 제형은 제품마다 달라요."
+    return {
+        "answer": body,
+        "answer_class": "factual",
+        "intent": "product_compare",
+        "states": {"pink": "두 제품을 나란히 놓고 볼게요.", "purple": "공통 성분·기능성 비교 중..."},
+        "facts": {**{k: v for k, v in result.items() if k != "ok"}, "variant": variant,
+                  "shared_more_count": max(len(result.get("shared_ingredients") or []) - SHARED_SHOW, 0)},
+        "actions": navigate_to.action("compare", {"comparison_id": result.get("comparison_id")}),  # v1.8: 기록 없으면 버튼 없음
+        "limits": [LIMIT_BASE, COMPARE_LIMIT],
+        "must_say": [target_line],
+    }
+
+
+def compare_error_item(code: str) -> dict:
+    text_ = {"PRODUCT_NOT_FOUND": "그 제품은 확인하지 못했어요.",
+             "NO_INGREDIENTS": "전성분이 등록되지 않은 제품이 있어서 비교하지 못했어요."}.get(code, "비교할 두 제품을 다시 골라 주세요.")
+    return {"answer": text_, "answer_class": "cannot_confirm", "intent": "product_compare",
+            "facts": {"error_code": code}, "actions": [], "limits": []}
+
+
+SHARED_SHOW = 5
+CHECK_CATEGORIES = ["레티놀 계열", "살리실릭애씨드", "에센셜오일", "오일", "실리콘", "향료"]
+SENSITIVE_RE = re.compile(r"임산부|임신|수유|지루|아토피|질환|피부염|안전|부작용")
+PRODUCT_Q_RE = re.compile(r"향료|향|알레르기|오일|실리콘|기능성|성분|레티놀|살리실|역할|배합\s*목적|몇\s*번째")
+MUST_SAY = "사용 여부는 전문의·약사 또는 브랜드 고객센터로 확인해 주세요."
+COMBINATION_RE = re.compile(r"같이(?:써|쓰|사용|발라|바르)|함께(?:써|쓰|사용|발라|바르)")
+ALLERGEN_LIMIT = "참고로, 알레르기 유발 성분은 씻어내는 제품은 0.01%, 씻어내지 않는 제품은 0.001%를 넘을 때만 이름이 표시돼요."
+NOT_FOUND_ANSWER = "이브가 찾아봤는데, 그 제품은 뷰티 아카이브 DB에서 확인하지 못했어요. 제품명과 브랜드를 다시 확인해 주세요."
+
+
+def _fragrance_line(r: dict) -> str:
+    return {"listed": "• 향료: 표기돼 있어요", "not_listed": "• 향료: 전성분에 적혀 있지 않아요"}.get(
+        r["fragrance"]["status"], "• 향료: 확인되지 않았어요")
+
+
+def _allergen_line(r: dict) -> str:
+    a = r["allergens"]
+    return f"• 알레르기 유발 성분: {len(a)}개 표기 ({', '.join(x['name'] for x in a)})" if a else \
+        "• 알레르기 유발 성분: 전성분에 표기된 것이 확인되지 않았어요"
+
+
+def is_sensitive_question(message: str) -> bool:
+    """질환·피부 고민의 사용 판단과 조합 질문을 일반 성분 조회와 구분해요."""
+    if SENSITIVE_RE.search(message):
+        return True
+    compact = re.sub(r"\s+", "", message)
+    # 임신·민감 피부를 일상 표현으로 묻는 경우도 사용 판단 맥락에서 처리해요.
+    pregnancy = re.search(r"(?:아기|애기|아이)(?:를)?(?:가진|가졌|갖고있|밴|배었)", compact)
+    concern = re.search(r"모낭염|여드름|트러블|예민|민감|피부(?:가|는)?(?:잘|자주|쉽게)?뒤집어", compact)
+    use_question = re.search(r"써도|쓰면|사용|발라도|바르면|괜찮|트러블나", compact)
+    combination = COMBINATION_RE.search(compact)
+    return bool(((concern or pregnancy) and use_question) or combination)
+
+
+def caution_intro(message: str) -> str:
+    """성분 나열에 앞서 질문에 대한 판단 한계를 명확하게 안내해요."""
+    compact = re.sub(r"\s+", "", message)
+    if COMBINATION_RE.search(compact):
+        return "다른 제품과 함께 써도 되는지는 이브가 판단할 수 없어요."
+    pregnancy = re.search(r"임산부|임신|수유|(?:아기|애기|아이)(?:를)?(?:가진|가졌|갖고있|밴|배었)", compact)
+    condition = re.search(r"지루|아토피|질환|피부염|모낭염", compact)
+    if pregnancy and condition:
+        return "질환이 있거나 임신·수유 중에 이 제품을 써도 되는지는 이브가 판단할 수 없어요."
+    if pregnancy:
+        return "임신·수유 중에 이 제품을 써도 되는지는 이브가 판단할 수 없어요."
+    if condition:
+        return "질환이 있는 피부에 이 제품을 써도 되는지는 이브가 판단할 수 없어요."
+    return "이 제품을 써도 되는지와 사용 후 피부 반응은 이브가 판단할 수 없어요."
+
+
+def caution_topics(message: str) -> set[str]:
+    """주의 질문마다 관련된 사실만 보여 줘요 (팀 리뷰 18번: 모든 주의 질문에 같은 목록을 붙이지 않아요)."""
+    compact = re.sub(r"\s+", "", message)
+    pregnancy = re.search(r"임산부|임신|수유|(?:아기|애기|아이)(?:를)?(?:가진|가졌|갖고있|밴|배었)", compact)
+    condition = re.search(r"지루|아토피|질환|피부염|모낭염", compact)
+    if pregnancy and condition:
+        return {"fragrance", "allergen", "retinoid"}
+    if pregnancy:
+        return {"retinoid"}
+    if condition:
+        return {"fragrance", "allergen", "oil"}
+    return {"fragrance", "allergen"}
+
+
+CONCLUSION_REPLACES = ("• 오일 ", "• 향료:", "• 알레르기 유발 성분:", "• 레티놀 계열")
+
+
+def factual_conclusion(r: dict, lines: list[str]) -> str:
+    """일반 성분 질문 한 가지에는 결론 문장을 먼저 써요. 여러 항목이면 목록으로 보여 줘요."""
+    if any(l.startswith("• 기능성 확인 상태") for l in lines):  # 팀 리뷰 4번: 기능성 결론 먼저
+        tags = r.get("functional_tags") or []
+        return f"등록된 기능성은 {', '.join(tags)}이에요." if tags else ""
+    if len(lines) != 1:
+        return ""
+    line = lines[0]
+    if line.startswith("• 오일 "):
+        if not r.get("oil_count"):
+            return "오일 성분은 확인되지 않았어요." + (f" 실리콘은 {r['silicone_count']}개 있어요." if r.get("silicone_count") else "")
+        names = r.get("oil_names") or []
+        example = f" 예를 들면 {', '.join(names)} 등이에요." if names else ""
+        extra = f" 에센셜오일은 {r['essential_oil_count']}개, 실리콘은 {r['silicone_count']}개예요."
+        return f"오일 성분이 {r['oil_count']}개 있어요." + example + extra
+    if line.startswith("• 알레르기 유발 성분:"):
+        a = r["allergens"]
+        return (f"알레르기 유발 성분이 {len(a)}개 표기돼 있어요: {', '.join(x['name'] for x in a)}." if a
+                else "전성분에 표기된 알레르기 유발 성분은 확인되지 않았어요.")
+    if line.startswith("• 향료:"):
+        return {"listed": "향료가 표기돼 있어요.", "not_listed": "전성분에 향료는 적혀 있지 않아요."}.get(
+            r["fragrance"]["status"], "향료 표기는 확인되지 않았어요.")
+    if line.startswith("• 레티놀 계열"):
+        found = r["retinoid_names"] + (["살리실릭애씨드"] if r["salicylic_listed"] else [])
+        return f"{', '.join(found)} 표기돼 있어요." if found else "레티놀 계열·살리실릭애씨드는 확인되지 않았어요."
+    return ""
+
+
+def product_facts_item(r: dict, message: str, source: str = "name") -> dict:
+    """get_product_ingredients 결과 → 블루 답변 (명세서 §3.4 Q3 · 일반 성분 질문)."""
+    name = r["product"]["name"]
+    sensitive = is_sensitive_question(message)
+    where = f"보고 있는 {name}" if source == "screen" else name
+    anchor = f"{where}의 전성분 기준이에요."
+    if COMBINATION_RE.search(re.sub(r"\s+", "", message)):
+        intro = caution_intro(message)
+        # 병용 판단을 단일 제품의 레티놀 함유 여부로 대신 답하지 않아요.
+        return {"answer": intro + "\n\n" + anchor + " 전성분만으로 제품을 함께 사용했을 때의 반응을 확인할 수는 없어요.\n\n" + MUST_SAY,
+                "answer_class": "caution", "intent": "sensitive_check",
+                "facts": {"product": r["product"], "product_source": source},
+                "actions": navigate_to.action("product_detail", {"product_id": r["product"]["product_id"]}),
+                "limits": [LIMIT_BASE], "must_say": [intro, anchor, MUST_SAY]}
+    lines = []
+    required = [caution_intro(message), MUST_SAY, anchor] if sensitive else [anchor]
+    show = caution_topics(message) if sensitive else set()
+    if "fragrance" in show or (not sensitive and re.search(r"향", message)):
+        lines.append(_fragrance_line(r))
+    if "allergen" in show or (not sensitive and "알레르기" in message):
+        lines.append(_allergen_line(r))
+        required.append(ALLERGEN_LIMIT)
+    if "retinoid" in show or (not sensitive and re.search(r"레티놀|살리실", message)):
+        found = r["retinoid_names"] + (["살리실릭애씨드"] if r["salicylic_listed"] else [])
+        lines.append(f"• 레티놀 계열·살리실릭애씨드: {', '.join(found)} 표기돼 있어요" if found
+                     else "• 레티놀 계열·살리실릭애씨드: 확인되지 않았어요")
+    if ("oil" in show and "oil_count" in r) or (not sensitive and re.search(r"오일|실리콘", message)):
+        lines.append(f"• 오일 {r['oil_count']}개 · 에센셜오일 {r['essential_oil_count']}개 · 실리콘 {r['silicone_count']}개")
+    if not sensitive and "기능성" in message:
+        status = {"registered": "보고·심사 내역 확인", "not_registered": "등록 내역 없음 확인",
+                  "unconfirmed": "아직 확인하지 못했어요"}.get(r.get("functional_check_status"), "아직 확인하지 못했어요")
+        status_line = f"기능성 확인 상태: {status}"
+        date_line = f"기능성 확인 기준일: {r.get('functional_checked_at') or '등록되지 않았어요'}"
+        lines.extend([f"• {status_line}", f"• {date_line}"])
+        required.extend([status_line, date_line])
+        functional_line = f"기능성: {', '.join(r['functional_tags'])}" if r["functional_tags"] else "기능성: 등록된 기능성이 확인되지 않았어요"
+        lines.append("• " + functional_line)
+        required.append(functional_line)
+    if not lines:  # "성분 알려줘"처럼 넓은 질문
+        lines = [f"• 전성분 {r['ingredient_total']}개", _fragrance_line(r), _allergen_line(r),
+                 f"• 오일 {r['oil_count']}개 · 실리콘 {r['silicone_count']}개",
+                 f"• 기능성: {', '.join(r['functional_tags']) or '등록된 기능성이 확인되지 않았어요'}"]
+    if any("알레르기" in line for line in lines) and ALLERGEN_LIMIT not in required:
+        required.append(ALLERGEN_LIMIT)
+    # v1.7: 화면 제품으로 답할 때는 '보고 있는'을 붙여, 다른 제품을 물은 거라면 바로 알아차리게 한다
+    conclusion = "" if sensitive else factual_conclusion(r, lines)
+    if conclusion:  # 팀 리뷰 1·3·4·20번: 기준 문장 바로 뒤에 결론부터, 같은 내용의 한 줄 목록은 빼요
+        lines = [l for l in lines if not l.startswith(CONCLUSION_REPLACES)] if len(lines) == 1 else lines
+    body = (caution_intro(message) + "\n\n" if sensitive else "") + anchor + (" " + conclusion if conclusion else "") \
+        + ("\n\n" + "\n".join(lines) if lines else "")
+    if ALLERGEN_LIMIT in required:
+        body += "\n\n" + ALLERGEN_LIMIT
+    if sensitive:
+        body += "\n\n" + MUST_SAY
+    limits = [LIMIT_BASE] + ([ALLERGEN_LIMIT] if any("알레르기" in l for l in lines) else [])
+    if r["unconfirmed"]:
+        limits.append(f"사전과 연결되지 않은 성분이 {r['unconfirmed']}개 있어요.")
+    return {
+        "answer": body,
+        "answer_class": "caution" if sensitive else "factual",
+        "intent": "sensitive_check" if sensitive else "product_ingredients",
+        "states": {"pink": "전성분에 표시된 성분만 확인해 볼게요.", "purple": "향료·알레르기 표기 확인 중..."},
+        # 문장에 쓴 분류 이름도 facts에 남긴다 (output_guard 성분 이름 검사, v1.9)
+        "facts": {**{k: v for k, v in r.items() if k not in ("ok", "ingredients")}, "product_source": source,
+                  "checked_categories": [c for c in CHECK_CATEGORIES if c in body]},
+        "actions": navigate_to.action("product_detail", {"product_id": r["product"]["product_id"]}),
+        "limits": limits,
+        "must_say": required,
+    }
+
+
+def ingredient_ask_item(db: Session, message: str) -> dict:
+    """유사한 이름은 제안만 하고 성분 번호·검색 결과를 확정하지 않아요(§7.1 N8)."""
+    token = search_my_vanity._key(message.split()[0]) if message.split() else ""
+    names = search_my_vanity.load_ingredient_names(db)
+    keys = get_close_matches(token, names, n=3, cutoff=0.8) if len(token) >= 4 else []
+    candidates = list(dict.fromkeys(names[k][1] for k in keys))
+    text_ = "성분 이름을 정확히 확인해 주세요. 화장대에서 찾으려면 '내 화장대에 [정확한 성분명] 든 제품 찾아줘'처럼 조회할 내용도 함께 적어 주세요."
+    if len(candidates) == 1:
+        text_ = f"혹시 {_josa(candidates[0], '을', '를')} 말씀하셨나요? " + text_
+    elif candidates:
+        text_ = f"혹시 {', '.join(candidates)} 중 하나를 말씀하셨나요? " + text_
+    return {"answer": text_, "answer_class": "ask_back", "intent": "vanity_ingredient_search",
+            "facts": {"candidates": candidates}, "actions": [], "limits": []}
+
+
+
+def product_question_item(db: Session, message: str, product_id: int | None, target_product_id: int | None,
+                          user_id: int | None = None) -> dict:
+    order_question = bool(re.search(r"몇\s*번째|성분.*순서|순서.*성분", message))
+    explicit_purpose = bool(re.search(r"역할|배합\s*목적", message))
+    # '뭐야·이란·뜻'은 성분 이름이 있을 때만 역할 질문으로 봐요. "기능성 뭐야?" 같은 제품 질문을 되묻지 않아요.
+    definition_words = bool(re.search(r"뭐야|무엇|어떤\s*성분|어떤거|이란|뜻", message))
+    selected = search_my_vanity.find_ingredient_in_text(db, message) \
+        if order_question or explicit_purpose or definition_words else None
+    purpose_question = explicit_purpose or (definition_words and selected is not None)
+    if (order_question or purpose_question) and selected is None:
+        return {"answer": "어떤 성분인지 이름을 알려 주세요. 전성분 순서만으로 정확한 함량이나 1% 이하 여부를 확정할 수 없어요." if order_question
+                else "어떤 성분의 역할이 궁금한지 성분 이름을 알려 주세요.",
+                "answer_class": "ask_back", "intent": "product_ingredients", "facts": {}, "actions": [], "limits": []}
+    if purpose_question:
+        actions = navigate_to.action("ingredient_dictionary", {"ingredient_id": selected[0]}) if selected else []
+        return {"answer": "현재 등록된 자료에 배합 목적이 없어 성분의 역할은 확인할 수 없어요.",
+                "answer_class": "cannot_confirm", "intent": "product_ingredients",
+                "facts": {"ingredient": selected[1], "ingredient_id": selected[0]} if selected else {},
+                "actions": actions, "limits": [LIMIT_BASE]}
+    who = get_product_ingredients.resolve(db, message, product_id, target_product_id, user_id)
+    if "candidates" in who:
+        return {"answer": "어떤 제품인지 골라 주세요.", "answer_class": "ask_back", "intent": "product_ingredients",
+                "states": {"pink": "어떤 제품인지 확인해 볼게요.", "purple": "제품 DB 검색 중..."},
+                "facts": {"candidates": [c["product_id"] for c in who["candidates"]]},
+                "actions": [{"type": "pick_product", "key": "product_pick", **c} for c in who["candidates"]][:MAX_ACTIONS],
+                "limits": []}
+    r = get_product_ingredients.run(db, who["product_id"]) if "product_id" in who else {"ok": True, "found": False}
+    if not r.get("found"):
+        return {"answer": NOT_FOUND_ANSWER, "answer_class": "cannot_confirm", "intent": "product_lookup_fail",
+                "states": {"pink": "어떤 제품인지 확인해 볼게요.", "purple": "제품 DB 검색 중..."},
+                "facts": {"found": False}, "actions": [], "limits": []}
+    if not r["ok"]:
+        return compare_error_item(r["error_code"])
+    if order_question:
+        orders = [i["order"] for i in r.get("ingredients", []) if i["ingredient_id"] == selected[0]]
+        if not orders:
+            return {"answer": "그 성분은 선택한 제품의 등록된 전성분에서 확인할 수 없어요.",
+                    "answer_class": "cannot_confirm", "intent": "product_ingredients", "facts": {}, "actions": [], "limits": []}
+        notice = "전성분 순서만으로 정확한 함량이나 1% 이하 여부를 확정할 수 없어요."
+        return {"answer": f"{selected[1]}는 등록된 전성분에서 {', '.join(str(n) for n in orders)}번째예요. {notice}",
+                "answer_class": "factual", "intent": "product_ingredients", "facts": {"ingredient": selected[1], "orders": orders},
+                "actions": [], "limits": [], "must_say": [notice]}
+    return product_facts_item(r, message, who.get("source", "name"))
+
+
+NAV_Q_RE = re.compile(r"어디서|어디에서|어디로|어디 ?있|어떻게 가|화면|이동|보러|가려면|메뉴")
+# 위치 질문 → (이동 key, 안내 문장). 위에서부터 먼저 맞는 것.
+NAV_PLACES = [
+    (re.compile(r"담|추가|등록|제품\s*검색|검색\s*화면"), "search", "제품 검색과 담기는 검색 화면에서 할 수 있어요."),
+    (re.compile(r"루틴|분석|비교|교체"), "routine_analysis", "루틴 분석과 제품 비교는 통합 분석 화면에서 할 수 있어요."),
+    (re.compile(r"화장대"), "my_vanity", "내 화장대 화면에서 담은 제품을 볼 수 있어요."),
+    (re.compile(r"성분"), None, "성분은 아래 메뉴의 성분 검색에서 찾아볼 수 있어요."),  # v1.8: 성분 번호 없으면 버튼 없음
+]
+
+
+def navigation_item(message: str) -> dict | None:
+    """'루틴 분석 어디서 봐?' 같은 위치 질문 (명세서 §8.6). 장소를 못 알아들으면 None."""
+    if not NAV_Q_RE.search(message):
+        return None
+    for pattern, key, text_ in NAV_PLACES:
+        if pattern.search(message):
+            return {"answer": text_, "answer_class": "factual", "intent": "navigation",
+                    "states": {"pink": "어디로 가면 되는지 알려 드릴게요.", "purple": "화면 찾는 중..."},
+                    "facts": {"nav_key": key}, "actions": navigate_to.action(key) if key else [], "limits": []}
+    return None
+
+
+def _compare_flow(db, user_id, product_id, compare_product_id) -> dict:
+    if product_id is None:
+        return {"answer": "비교할 제품 화면에서 다시 물어봐 주세요. 보고 있는 제품을 기준으로 비교해요.",
+                "answer_class": "ask_back", "intent": "product_compare", "facts": {}, "actions": [], "limits": []}
+    if compare_product_id is None:
+        return compare_ask_item(db, user_id, product_id)
+    result = compare_products.run(db, user_id, product_id, compare_product_id)
+    return compare_item(result, compare_variant(user_id)) if result["ok"] else compare_error_item(result["error_code"])
+
+
+def _vanity_flow(db, user_id, ingredient: str) -> dict | None:
+    result = search_my_vanity.run(db, user_id, ingredient)
+    if result["ok"]:
+        return vanity_search_item(result)
+    if result["error_code"] == "VANITY_EMPTY":
+        return vanity_empty_item()
+    return None
+
+
+
+# 현재 도구가 답할 수 없는 질문 목적만 먼저 구분해요. 단어 존재만으로 막지 않아요.
+UNCONFIRMABLE_RULES = (
+    (re.compile(r"(?:원료|성분)(?:의)?(?:원산지|제조국)|(?:원산지|제조국)(?:가|는|를|이|도|좀|알려|어디|뭐)|"
+                r"(?:일본|중국|한국|미국|프랑스)산(?:원료|성분)|(?:원료|성분).{0,6}어느나라"),
+     "원료의 원산지·제조국은 현재 보유한 자료로 확인할 수 없어요."),
+    (re.compile(r"임상(?:으로|시험|결과|자료|근거|효과|입증|확인)|"
+                r"(?:효과|효능)(?:가|는|도)?(?:임상|입증|검증|증명)|(?:입증|증명)(?:됐|되|된|한|했)"),
+     "완제품의 임상 입증·효과 여부는 현재 보유한 자료로 확인할 수 없어요."),
+    (re.compile(r"(?:흡수|침투).{0,8}(?:되나요|돼요|되나|될까|돼\?|되는지|되니|여부|어떻게|얼마나)|"
+                r"(?:피부|캡슐).{0,8}(?:흡수|침투|전달)(?:돼|되|됩)|(?:흡수|침투)(?:율|속도)(?:은|는|이|가|얼마나|알려)"),
+     "피부 흡수·침투나 캡슐 전달 여부는 전성분 정보만으로 확인할 수 없어요."),
+    (re.compile(r"(?:함량|농도).{0,8}(?:정확|몇|얼마|계산)|(?:정확한|정확히).{0,8}(?:함량|농도|몇%|몇퍼센트)|"
+                r"전성분순서.{0,8}(?:농도|함량).{0,8}(?:계산|추정)|(?:몇%|몇퍼센트)(?:예|야|에|인|들|함유|정도)"),
+     "공개되지 않은 정확한 함량·농도는 확인할 수 없어요. 전성분 순서로 함량을 계산하지 않아요."),
+)
+
+
+def unconfirmable_item(message: str) -> dict | None:
+    """명확한 확인 불가 질문은 코드로 안내하고 애매한 표현은 기존 경로에 맡겨요."""
+    compact = re.sub(r"\s+", "", message)
+    if re.search(r"뭐사야|하나만골라|살까말까|구매추천", compact):
+        return {"answer": "구매 여부는 이브가 판단할 수 없어요. 제품 비교는 통합 분석 화면에서 확인해 주세요.",
+                "answer_class": "cannot_confirm", "intent": "out_of_scope", "facts": {},
+                "actions": navigate_to.action("routine_analysis"), "limits": []}
+    if "추천질문" not in compact and re.search(r"추천|골라줘|권해줘|제안해줘|알맞은거|좋은거알려줘", compact):
+        return {"answer": "특정 제품 구매 추천은 어렵지만 검색 화면에서 성분 조건으로 찾아보실 수 있어요.",
+                "answer_class": "cannot_confirm", "intent": "out_of_scope", "facts": {},
+                "actions": navigate_to.action("search"), "limits": [LIMIT_BASE]}
+    for pattern, explanation in UNCONFIRMABLE_RULES:
+        if pattern.search(compact):
+            return {"answer": explanation, "answer_class": "cannot_confirm", "intent": "out_of_scope",
+                    "facts": {}, "actions": [], "limits": []}
+    return None
+
+
+HELP_RE = re.compile(r"할\s*줄\s*아는\s*게\s*뭐|할\s*줄\s*알아|뭐\s*할\s*수\s*있|어떤\s*거\s*할\s*수\s*있|무슨\s*기능|어떤\s*기능|도움말|사용법|너\s*(?:누구|는\s*뭐|가\s*뭐)|자기소개|이브(?:는|가)?\s*뭐(?:야|야\?|임|인가요)")
+
+
+def help_item() -> dict:
+    """도움말·자기소개 의도 (핵심 기능 3가지 안내 및 추천 질문 칩).
+
+    자기소개를 묻는 질문이라 인사 한 줄은 예외로 허용해요(명세서 §3.9). 금지어 '안전'은 쓰지 않아요.
+    """
+    answer_text = (
+        "안녕하세요, 뷰티 아카이브의 이브예요.\n"
+        "화장대 제품과 성분 분석을 도와드려요.\n\n"
+        "이브의 핵심 기능 3가지:\n"
+        "• 내 화장대 성분 찾기: 내 화장대 제품 중 특정 성분이 든 제품을 찾아요.\n"
+        "• 제품 성분 표기 확인: 향료·알레르기·주의 성분 표기를 전성분 기준으로 확인해요.\n"
+        "• 제품 비교: 보고 있는 제품과 내 화장대 제품의 겹치는 성분을 비교해요.\n\n"
+        "특정 제품 구매를 추천하지 않으며, 전성분 표기 사실만을 안내해요. 아래 추천 질문 버튼을 눌러 확인해 보세요."
+    )
+    return {
+        "answer": answer_text,
+        "answer_class": "factual",
+        "intent": "capabilities",
+        "states": {"pink": "이브가 도와드릴 수 있는 기능을 알려 드릴게요.", "purple": "도움말 확인 중..."},
+        "facts": {"capabilities": ["내 화장대 성분 찾기", "제품 성분 표기 확인", "제품 비교"]},
+        "actions": [
+            {"type": "pick_product", "key": "product_pick", "label": "내 제품 중에 나이아신아마이드 든 거 있어?"},
+            {"type": "pick_product", "key": "product_pick", "label": "지루성 피부염이나 임산부도 써도 돼?"},
+            {"type": "pick_product", "key": "product_pick", "label": "이 제품이랑 내 화장대 제품 뭐가 겹쳐?"},
+        ],
+        "limits": [LIMIT_BASE],
+    }
+
+
+def keyword_item(message, db, user_id, product_id, compare_product_id, target_product_id) -> dict | None:
+    """키워드 라우팅 (§5.4 v2.0 라우팅 A의 1단계). 못 잡으면 None."""
+    unconfirmable = unconfirmable_item(message)
+    if unconfirmable is not None:
+        return unconfirmable
+    if HELP_RE.search(message):
+        return help_item()
+    if not compare_product_id and not target_product_id:
+        # 성분 정의·역할 질문을 제품 검색보다 먼저 확인해요.
+        if re.search(r"뭐야|무엇|어떤\s*성분|어떤거|이란|뜻|역할|배합\s*목적", message):
+            found = search_my_vanity.find_ingredient_in_text(db, message)
+            if found:
+                return {
+                    "answer": "현재 등록된 자료에 배합 목적이 없어 성분의 역할은 확인할 수 없어요.",
+                    "answer_class": "cannot_confirm",
+                    "intent": "ingredient_purpose",
+                    "facts": {"ingredient": found[1], "ingredient_id": found[0]},
+                    "actions": navigate_to.action("ingredient_dictionary", {"ingredient_id": found[0]}),
+                    "limits": [LIMIT_BASE],
+                }
+        # 대화 기억 없이 성분 이름만으로 이전 조회 목적을 임의 확정하지 않아요.
+        if len(message.split()) == 1:
+            token = search_my_vanity._key(message.rstrip("?？!."))
+            exact = search_my_vanity.load_ingredient_names(db).get(token)
+            if exact:
+                name = exact[1]
+                return {"answer": f"{name}로 어떤 정보를 확인할까요? 화장대에서 찾으려면 '내 화장대에 {name} 든 제품 찾아줘'처럼 질문해 주세요. 성분 순서가 궁금하면 제품 화면에서 성분 이름과 '몇 번째 성분이에요?'를 함께 적어 주세요.",
+                        "answer_class": "ask_back", "intent": None, "facts": {"ingredient": name},
+                        "actions": [], "limits": []}
+        nav = navigation_item(message)
+        if nav:
+            return nav
+    if compare_product_id or COMPARE_RE.search(message):
+        return _compare_flow(db, user_id, product_id, compare_product_id)
+    if "화장대" in message or "내 제품" in message or "제품 중" in message:
+        found = search_my_vanity.find_ingredient_in_text(db, message)
+        if found:
+            item = _vanity_flow(db, user_id, found[1])
+            if item:
+                return item
+    if target_product_id or is_sensitive_question(message) or PRODUCT_Q_RE.search(message):
+        return product_question_item(db, message, product_id, target_product_id, user_id)
+    return None
+
+
+OUT_OF_SCOPE = {"answer": "이브는 화장대 제품의 성분·비교·화면 위치만 도와드릴 수 있어요. 아래 추천 질문을 눌러 보세요.",
+                "answer_class": "cannot_confirm", "intent": "out_of_scope", "facts": {}, "actions": [], "limits": []}
+
+
+def router_item(message, db, user_id, product_id, *, history: list[dict] | None = None, page: str | None = None, deadline: float | None = None) -> tuple[dict | None, str | None]:
+    """키워드가 못 잡은 질문: Gemini가 도구를 고르고, 실행·검증은 우리 코드 (§5.4 v2.0 라우팅 A의 2단계)."""
+    if deadline is not None and time.perf_counter() >= deadline:
+        return None, None
+    if not usage.count_call(db):
+        return None, None
+    try:
+        choice, reply = gemini_client.route(message, has_screen_product=product_id is not None, history=history, page=page, deadline=deadline)
+    except gemini_client.GeminiError:
+        return None, None
+    tool, args = choice["tool"], choice["args"]
+    if tool == "search_my_vanity" and isinstance(args.get("ingredient"), str):
+        # 모델이 오탈자를 다른 성분명으로 바꿔도 사용자 원문에서 정확히 확인해야 해요.
+        found = search_my_vanity.find_ingredient_in_text(db, message)
+        item = _vanity_flow(db, user_id, found[1]) if found else None
+        return (item or ingredient_ask_item(db, message)), reply.model
+    if tool == "get_product_ingredients":
+        name = args.get("product_name") if isinstance(args.get("product_name"), str) else ""
+        return product_question_item(db, f"{name} {message}".strip(), product_id, None, user_id), reply.model
+    if tool == "compare_products":
+        return _compare_flow(db, user_id, product_id, None), reply.model
+    if tool == "navigate_to" and args.get("key") in ("my_vanity", "routine_analysis", "search"):
+        return {"answer": "아래 버튼으로 이동할 수 있어요.", "answer_class": "factual", "intent": "navigation",
+                "facts": {"nav_key": args["key"]}, "actions": navigate_to.action(args["key"]), "limits": []}, reply.model
+    return OUT_OF_SCOPE, reply.model
+
+
+RENDER_CLASSES = ("factual", "caution")  # cannot_confirm·ask_back·위치 안내는 Gemini를 부르지 않음 (§3.5)
+
+
+def asked_ingredients(db, message: str) -> list[str]:
+    found = search_my_vanity.find_ingredient_in_text(db, message)
+    return [found[1], found[2]] if found else []
+
+
+def clean_rendered_answer(text: str) -> str:
+    """답변 앞의 정형 인사·자기소개 및 기계적 AI 면책 문구를 정리해요."""
+    text = re.sub(r"^\s*안녕하세요\s*[,!.。]?\s*", "", text)
+    text = re.sub(
+        r"^(?:뷰티\s*아카이브(?:의)?\s*)?(?:성분\s*안내\s*도우미\s*)?"
+        r"이브(?:예요|에요|입니다)[!.。]?\s*", "", text)
+    # 하단 고정 문구로 일원화된 일반 AI 면책 문구 제거
+    text = re.sub(r"[※*•\-]?\s*AI\s*(?:답변|안내|정보)은?\s*참고용(?:이며|입니다|으로만?\s*활용해?\s*주세요)[^.\n]*[.\n]?", "", text, flags=re.IGNORECASE)
+    return text.strip()
+
+
+def live_render(item: dict, message: str, db, user_id, *, history: list[dict] | None = None, page: str | None = None, deadline: float | None = None) -> tuple[dict, str, str | None]:
+    """Gemini 문장화 → output_guard. 통과하면 (Gemini 문장, live), 아니면 (템플릿, template)."""
+    if item.get("answer_class") not in RENDER_CLASSES or item.get("intent") in ("navigation", "capabilities", "help", "out_of_scope"):
+        return item, "template", None
+    if deadline is not None and time.perf_counter() >= deadline:
+        return item, "template", None
+    if not usage.count_call(db):
+        return item, "template", None
+    try:
+        reply = gemini_client.render(item, message, history=history, page=page, deadline=deadline)
+    except gemini_client.GeminiError:
+        return item, "template", None
+    cleaned = clean_rendered_answer(reply.text)
+    if item.get("answer_class") == "caution":
+        # 필수 안내가 실제 생성된 경우에만 위치·중복을 정리해요. 누락은 검사기로 보내요.
+        intro = caution_intro(message)
+        if intro in cleaned and not cleaned.startswith(intro):
+            cleaned = intro + "\n\n" + cleaned.replace(intro, "", 1).strip()
+        first = cleaned.find(MUST_SAY)
+        if first >= 0:
+            end = first + len(MUST_SAY)
+            cleaned = (cleaned[:end] + cleaned[end:].replace(MUST_SAY, "")).strip()
+        consult = "전문의·약사 또는 브랜드 고객센터로 확인해 주세요."
+        first = cleaned.find(consult)
+        if first >= 0:
+            end = first + len(consult)
+            cleaned = (cleaned[:end] + cleaned[end:].replace(consult, "")).strip()
+    result = output_guard.validate_output(
+        cleaned, answer_class=item["answer_class"], facts=item.get("facts") or {},
+        must_say=item.get("must_say") or [], limits=item.get("limits") or [],
+        dictionary=search_my_vanity.load_ingredient_names(db).keys(), asked_ingredients=asked_ingredients(db, message))
+    if result.ok:
+        return {**item, "answer": cleaned}, "live", reply.model
+    mock = load_mock()
+    output_guard.save_violations(db, intent=item.get("intent"), answer_class=item["answer_class"], model=reply.model,
+                                 variant=(item.get("facts") or {}).get("variant"), violations=result.violations,
+                                 data_version=mock.get("data_version", ""), rule_version=mock.get("rule_version", ""))
+    return item, "template", reply.model
+
+
+def answer(message: str, conversation_id: str | None, db: Session | None = None, user_id: int | None = None,
+           product_id: int | None = None, compare_product_id: int | None = None,
+           target_product_id: int | None = None, reply_to: dict | None = None,
+           history: list[dict] | None = None, page: str | None = None) -> dict:
+    started = time.perf_counter()
+    deadline = started + gemini_client.REQUEST_BUDGET_SECONDS
+    mode = chatbot_mode()
+    effective_message = message
+    if reply_to and isinstance(reply_to, dict) and reply_to.get("text_preview"):
+        preview = reply_to["text_preview"][:50].replace("\n", " ")
+        effective_message = f"[참고: '{preview}'] {message}"
+
+    if mode not in ("template", "live") or db is None:
+        return _pack(_mock_item(effective_message), "mock", conversation_id, started)
+    item = keyword_item(effective_message, db, user_id, product_id, compare_product_id, target_product_id)
+    use_gemini = mode == "live" and gemini_client.api_key() is not None and usage.allow_question(db, user_id)
+    model = None
+    if item is None and use_gemini:
+        item, model = router_item(effective_message, db, user_id, product_id, history=history, page=page, deadline=deadline)
+    if item is None:  # 실제 조회가 실패했을 때 시연 데이터로 답하지 않아요.
+        if HELP_RE.search(effective_message):
+            return _pack(help_item(), "template", conversation_id, started)
+        fallback = {**OUT_OF_SCOPE, "answer": "조회할 대상과 내용을 확인하지 못했어요. 성분 이름과 '화장대에서 찾기' 또는 '제품의 성분 순서 확인'처럼 원하는 내용을 함께 적어 주세요."}
+        return _pack(fallback, "template", conversation_id, started)
+    out_mode = "template"
+    if use_gemini:
+        item, out_mode, render_model = live_render(item, effective_message, db, user_id, history=history, page=page, deadline=deadline)
+        model = render_model or model
+    packed = _pack(item, out_mode, conversation_id, started)
+    packed["model"] = model
+    return packed
