@@ -51,7 +51,8 @@ def test_caution_starts_with_mandatory_context_limit(message, pregnancy, facts):
     assert item["answer"].startswith(intro) and intro in item["must_say"]
     assert ("임신" in item["answer"]) is pregnancy
     assert item["answer"].count(service.MUST_SAY) == 1
-    assert service.ALLERGEN_LIMIT in item["answer"]
+    # 임신만 묻는 질문은 주의 성분(레티놀 계열 등)만 보여 주므로 알레르기 표시 기준도 붙지 않아요 (팀 리뷰 18번)
+    assert (service.ALLERGEN_LIMIT in item["answer"]) is (not pregnancy)
 
 
 def test_generated_caution_without_limit_falls_back_instead_of_silently_repairing(monkeypatch, facts):
@@ -112,3 +113,39 @@ def test_product_search_location_has_a_navigation_button(message):
     assert item["intent"] == "navigation"
     assert item["facts"]["nav_key"] == "search"
     assert len(item["actions"]) == 1 and item["actions"][0]["url"] == "/search?purpose=vanity"
+
+
+# ── 6차 이후 수정: 팀 의견 원문(J·M) 반영 ──────────────────────────────
+
+def test_single_topic_answer_states_conclusion_first(facts):
+    """1·3·20번: 기준 문장 바로 뒤에 결론을 쓰고, 같은 내용의 한 줄 목록은 빼요."""
+    oil = service.product_facts_item(facts, "이 제품에 오일 성분이 있나요?", source="screen")
+    first = oil["answer"].split("\n")[0]
+    assert first.startswith(oil["must_say"][0]) and "오일 성분이" in first and "• 오일" not in oil["answer"]
+    allergen = service.product_facts_item(facts, "알레르기 유발성분 있나요?", source="screen")
+    assert "알레르기 유발 성분이" in allergen["answer"].split("\n")[0] or "확인되지 않았어요" in allergen["answer"].split("\n")[0]
+    assert allergen["answer"].rstrip().endswith(service.ALLERGEN_LIMIT)
+
+
+@pytest.mark.parametrize("message,shown,hidden", [
+    ("임산부가 써도 되나요?", ["레티놀 계열"], ["• 향료", "• 오일"]),
+    ("지루성 피부염에 괜찮아요?", ["• 향료", "• 오일"], ["레티놀 계열"]),
+    ("이거 피부 예민한 사람이 써도 돼?", ["• 향료", "• 알레르기"], ["• 오일", "레티놀 계열"]),
+    ("지루성 피부염이나 임산부가 써도 안전해?", ["• 향료", "• 알레르기", "레티놀 계열"], ["• 오일"]),
+])
+def test_caution_shows_only_related_facts(message, shown, hidden, facts):
+    """18번: 주의 질문마다 관련된 사실만 보여 줘요 (골든셋 8·9·18·35번 필수 항목 유지)."""
+    answer = service.product_facts_item(facts, message)["answer"]
+    assert all(s in answer for s in shown) and not any(h in answer for h in hidden)
+
+
+def test_compare_lists_shared_names_and_guard_allows_rest_count():
+    """22번: 같은 성분 이름을 앞쪽부터 5개 보여 주고, '외 N개'의 숫자도 facts에 남겨요."""
+    from backend.features.chatbot.validators.output_guard import allowed_numbers
+    p = lambda n: {"name": n, "fragrance_listed": False, "allergens": []}
+    result = {"ok": True, "products": [p("가 세럼"), p("나 세럼")], "function_tag_overlap": [], "a_only_tags": [],
+              "b_only_tags": [], "shared_count": 7, "overlap_rate": 0.5,
+              "shared_ingredients": ["정제수", "글리세린", "나이아신아마이드", "판테놀", "알란토인", "베타인", "소듐하이알루로네이트"]}
+    item = service.compare_item(result, "A")
+    assert "• 같은 성분: 정제수, 글리세린, 나이아신아마이드, 판테놀, 알란토인 외 2개" in item["answer"]
+    assert "2" in allowed_numbers(item["facts"])

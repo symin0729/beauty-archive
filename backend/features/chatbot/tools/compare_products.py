@@ -55,8 +55,9 @@ def run(db: Session, user_id: int | None, a: int, b: int) -> dict:
 
     shared_ids = analysis.shared_ingredient_ids(columns)
     names = {}
+    # 첫 제품의 전성분 순서대로 이름을 모아, 답변에 앞쪽 성분부터 보여 줘요 (팀 리뷰 22번)
     for c in columns:
-        for i in c["ingredients"]:
+        for i in sorted(c["ingredients"], key=lambda i: i.get("ingredient_order") or 999):
             if i["ingredient_id"] in shared_ids and i["ingredient_id"] not in names:
                 names[i["ingredient_id"]] = i["standard_name"]
     counts = [len({i["ingredient_id"] for i in c["ingredients"] if i["ingredient_id"] is not None}) for c in columns]
@@ -73,7 +74,7 @@ def run(db: Session, user_id: int | None, a: int, b: int) -> dict:
             for c in columns
         ],
         "shared_count": len(shared_ids),
-        "shared_ingredients": [names[i] for i in shared_ids],
+        "shared_ingredients": list(names.values()),
         "function_tag_overlap": [t for t in ta if t in tb],
         "a_only_tags": [t for t in ta if t not in tb],
         "b_only_tags": [t for t in tb if t not in ta],

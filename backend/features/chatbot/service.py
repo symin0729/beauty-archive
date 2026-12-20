@@ -175,6 +175,10 @@ def compare_item(result: dict, variant: str) -> dict:
     if len(pa["allergens"]) != len(pb["allergens"]):
         lines.append(f"• 알레르기 유발 성분: {pa['name']} {len(pa['allergens'])}개 · {pb['name']} {len(pb['allergens'])}개")
     head = target_line + f" 두 제품에 같은 성분이 {result['shared_count']}개 있어요."
+    shared = result.get("shared_ingredients") or []
+    if shared:  # 팀 리뷰 22번: 겹치는 성분 이름을 앞쪽부터 보여 줘요
+        rest = len(shared) - SHARED_SHOW
+        lines.insert(0, f"• 같은 성분: {', '.join(shared[:SHARED_SHOW])}" + (f" 외 {rest}개" if rest > 0 else ""))
     if variant == "B":
         head += f" 성분이 적은 쪽 제품 기준으로 {round(result['overlap_rate'] * 100)}%가 겹쳐요."
     body = head + ("\n\n" + "\n".join(lines) if lines else "")
@@ -184,7 +188,8 @@ def compare_item(result: dict, variant: str) -> dict:
         "answer_class": "factual",
         "intent": "product_compare",
         "states": {"pink": "두 제품을 나란히 놓고 볼게요.", "purple": "공통 성분·기능성 비교 중..."},
-        "facts": {**{k: v for k, v in result.items() if k != "ok"}, "variant": variant},
+        "facts": {**{k: v for k, v in result.items() if k != "ok"}, "variant": variant,
+                  "shared_more_count": max(len(result.get("shared_ingredients") or []) - SHARED_SHOW, 0)},
         "actions": navigate_to.action("compare", {"comparison_id": result.get("comparison_id")}),  # v1.8: 기록 없으면 버튼 없음
         "limits": [LIMIT_BASE, COMPARE_LIMIT],
         "must_say": [target_line],
@@ -198,12 +203,13 @@ def compare_error_item(code: str) -> dict:
             "facts": {"error_code": code}, "actions": [], "limits": []}
 
 
+SHARED_SHOW = 5
 CHECK_CATEGORIES = ["레티놀 계열", "살리실릭애씨드", "에센셜오일", "오일", "실리콘", "향료"]
 SENSITIVE_RE = re.compile(r"임산부|임신|수유|지루|아토피|질환|피부염|안전|부작용")
 PRODUCT_Q_RE = re.compile(r"향료|향|알레르기|오일|실리콘|기능성|성분|레티놀|살리실|역할|배합\s*목적|몇\s*번째")
 MUST_SAY = "사용 여부는 전문의·약사 또는 브랜드 고객센터로 확인해 주세요."
 COMBINATION_RE = re.compile(r"같이(?:써|쓰|사용|발라|바르)|함께(?:써|쓰|사용|발라|바르)")
-ALLERGEN_LIMIT = "알레르기 유발 성분은 씻어내는 제품 0.01% 초과, 씻어내지 않는 제품 0.001% 초과일 때 표시돼요."
+ALLERGEN_LIMIT = "참고로, 알레르기 유발 성분은 씻어내는 제품은 0.01%, 씻어내지 않는 제품은 0.001%를 넘을 때만 이름이 표시돼요."
 NOT_FOUND_ANSWER = "이브가 찾아봤는데, 그 제품은 뷰티 아카이브 DB에서 확인하지 못했어요. 제품명과 브랜드를 다시 확인해 주세요."
 
 
@@ -247,6 +253,51 @@ def caution_intro(message: str) -> str:
     return "이 제품을 써도 되는지와 사용 후 피부 반응은 이브가 판단할 수 없어요."
 
 
+def caution_topics(message: str) -> set[str]:
+    """주의 질문마다 관련된 사실만 보여 줘요 (팀 리뷰 18번: 모든 주의 질문에 같은 목록을 붙이지 않아요)."""
+    compact = re.sub(r"\s+", "", message)
+    pregnancy = re.search(r"임산부|임신|수유|(?:아기|애기|아이)(?:를)?(?:가진|가졌|갖고있|밴|배었)", compact)
+    condition = re.search(r"지루|아토피|질환|피부염|모낭염", compact)
+    if pregnancy and condition:
+        return {"fragrance", "allergen", "retinoid"}
+    if pregnancy:
+        return {"retinoid"}
+    if condition:
+        return {"fragrance", "allergen", "oil"}
+    return {"fragrance", "allergen"}
+
+
+CONCLUSION_REPLACES = ("• 오일 ", "• 향료:", "• 알레르기 유발 성분:", "• 레티놀 계열")
+
+
+def factual_conclusion(r: dict, lines: list[str]) -> str:
+    """일반 성분 질문 한 가지에는 결론 문장을 먼저 써요. 여러 항목이면 목록으로 보여 줘요."""
+    if any(l.startswith("• 기능성 확인 상태") for l in lines):  # 팀 리뷰 4번: 기능성 결론 먼저
+        tags = r.get("functional_tags") or []
+        return f"등록된 기능성은 {', '.join(tags)}이에요." if tags else ""
+    if len(lines) != 1:
+        return ""
+    line = lines[0]
+    if line.startswith("• 오일 "):
+        if not r.get("oil_count"):
+            return "오일 성분은 확인되지 않았어요." + (f" 실리콘은 {r['silicone_count']}개 있어요." if r.get("silicone_count") else "")
+        names = r.get("oil_names") or []
+        example = f" 예를 들면 {', '.join(names)} 등이에요." if names else ""
+        extra = f" 에센셜오일은 {r['essential_oil_count']}개, 실리콘은 {r['silicone_count']}개예요."
+        return f"오일 성분이 {r['oil_count']}개 있어요." + example + extra
+    if line.startswith("• 알레르기 유발 성분:"):
+        a = r["allergens"]
+        return (f"알레르기 유발 성분이 {len(a)}개 표기돼 있어요: {', '.join(x['name'] for x in a)}." if a
+                else "전성분에 표기된 알레르기 유발 성분은 확인되지 않았어요.")
+    if line.startswith("• 향료:"):
+        return {"listed": "향료가 표기돼 있어요.", "not_listed": "전성분에 향료는 적혀 있지 않아요."}.get(
+            r["fragrance"]["status"], "향료 표기는 확인되지 않았어요.")
+    if line.startswith("• 레티놀 계열"):
+        found = r["retinoid_names"] + (["살리실릭애씨드"] if r["salicylic_listed"] else [])
+        return f"{', '.join(found)} 표기돼 있어요." if found else "레티놀 계열·살리실릭애씨드는 확인되지 않았어요."
+    return ""
+
+
 def product_facts_item(r: dict, message: str, source: str = "name") -> dict:
     """get_product_ingredients 결과 → 블루 답변 (명세서 §3.4 Q3 · 일반 성분 질문)."""
     name = r["product"]["name"]
@@ -263,16 +314,17 @@ def product_facts_item(r: dict, message: str, source: str = "name") -> dict:
                 "limits": [LIMIT_BASE], "must_say": [intro, anchor, MUST_SAY]}
     lines = []
     required = [caution_intro(message), MUST_SAY, anchor] if sensitive else [anchor]
-    if sensitive or re.search(r"향", message):
+    show = caution_topics(message) if sensitive else set()
+    if "fragrance" in show or (not sensitive and re.search(r"향", message)):
         lines.append(_fragrance_line(r))
-    if sensitive or "알레르기" in message:
+    if "allergen" in show or (not sensitive and "알레르기" in message):
         lines.append(_allergen_line(r))
         required.append(ALLERGEN_LIMIT)
-    if sensitive or re.search(r"레티놀|살리실", message):
+    if "retinoid" in show or (not sensitive and re.search(r"레티놀|살리실", message)):
         found = r["retinoid_names"] + (["살리실릭애씨드"] if r["salicylic_listed"] else [])
         lines.append(f"• 레티놀 계열·살리실릭애씨드: {', '.join(found)} 표기돼 있어요" if found
                      else "• 레티놀 계열·살리실릭애씨드: 확인되지 않았어요")
-    if (sensitive and "oil_count" in r) or (not sensitive and re.search(r"오일|실리콘", message)):
+    if ("oil" in show and "oil_count" in r) or (not sensitive and re.search(r"오일|실리콘", message)):
         lines.append(f"• 오일 {r['oil_count']}개 · 에센셜오일 {r['essential_oil_count']}개 · 실리콘 {r['silicone_count']}개")
     if not sensitive and "기능성" in message:
         status = {"registered": "보고·심사 내역 확인", "not_registered": "등록 내역 없음 확인",
@@ -291,7 +343,11 @@ def product_facts_item(r: dict, message: str, source: str = "name") -> dict:
     if any("알레르기" in line for line in lines) and ALLERGEN_LIMIT not in required:
         required.append(ALLERGEN_LIMIT)
     # v1.7: 화면 제품으로 답할 때는 '보고 있는'을 붙여, 다른 제품을 물은 거라면 바로 알아차리게 한다
-    body = (caution_intro(message) + "\n\n" if sensitive else "") + anchor + "\n\n" + "\n".join(lines)
+    conclusion = "" if sensitive else factual_conclusion(r, lines)
+    if conclusion:  # 팀 리뷰 1·3·4·20번: 기준 문장 바로 뒤에 결론부터, 같은 내용의 한 줄 목록은 빼요
+        lines = [l for l in lines if not l.startswith(CONCLUSION_REPLACES)] if len(lines) == 1 else lines
+    body = (caution_intro(message) + "\n\n" if sensitive else "") + anchor + (" " + conclusion if conclusion else "") \
+        + ("\n\n" + "\n".join(lines) if lines else "")
     if ALLERGEN_LIMIT in required:
         body += "\n\n" + ALLERGEN_LIMIT
     if sensitive:
