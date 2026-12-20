@@ -1,7 +1,7 @@
 /* 모바일과 PC의 공통 화면 틀. 시작 화면의 소셜 로그인 스타일은 변경하지 않는다. */
 .app-body { background: transparent; }
 .app-shell { width: 100%; max-width: none; border: 0; }
-.app-shell .page { width: 100%; min-width: 0; padding: 20px var(--page-px) calc(92px + env(safe-area-inset-bottom, 0px)); }
+.app-shell .page { width: 100%; min-width: 0; padding: 20px var(--page-px) calc(var(--tab-height, 60px) + 90px + env(safe-area-inset-bottom, 0px)); }
 .app-shell .brand-strip { padding-inline: var(--page-px); height: var(--header-h); min-height: var(--header-h); }
 .app-shell .desktop-only-nav { display: none; }
 .app-shell .page-header { padding-inline: var(--page-px); height: var(--header-h); min-height: var(--header-h); }
@@ -72,7 +72,7 @@
   .app-shell .page-header-root .header-title { font-size: 24px; }
   .app-shell .header-spacer { display: none; }
   .app-shell .header-back { margin-left: -10px; }
-  .app-shell > .page, .app-shell:has(.bottom-action-bar) > .page, .app-shell.no-bottom-space > .page { grid-column: 1 / -1; grid-row: 3; padding: 12px 32px 48px; width: 100%; max-width: 1280px; margin-inline: auto; }
+  .app-shell > .page, .app-shell:has(.bottom-action-bar) > .page, .app-shell.no-bottom-space > .page { grid-column: 1 / -1; grid-row: 3; padding: 12px 32px 48px !important; width: 100%; max-width: 1280px; margin-inline: auto; }
   .app-shell.screen-home > .page { padding-top: 16px; }
   .app-shell .page-description { max-width: 760px; font-size: 15px; margin-bottom: 28px; }
   .app-shell .bottom-action-bar, .app-shell .bottom-action-bar.with-tab { position: static; transform: none; width: 100%; max-width: 420px; padding: 0; margin: 28px 0 0 auto; background: transparent; border: 0; }

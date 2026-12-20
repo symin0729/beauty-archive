@@ -15,8 +15,8 @@
     href="{{ url_for('static', path='img/brand/symbol/beauty-archive_symbol.svg') }}">
   <link rel="stylesheet"
     href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=20261220-bg01">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/responsive.css') }}?v=20261220-bg01">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=20261220-float01">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/responsive.css') }}?v=20261220-float01">
   {% block head %}{% endblock %}
 </head>
 
@@ -45,6 +45,7 @@
       </div>
     </div>
     {% else %}
+    {% if not hide_brand_strip %}
     <div class="brand-strip" aria-label="브랜드">
       <div class="brand-strip-left">
         <a href="/home" class="brand-logo-link" aria-label="Beauty Archive 홈">
@@ -66,6 +67,7 @@
       </div>
       {% endif %}
     </div>
+    {% endif %}
     <header class="page-header{% if is_root_page %} page-header-root{% endif %}">
       {% if back_url %}
       <a href="{{ back_url }}" class="header-back" aria-label="뒤로 가기">←</a>
@@ -92,6 +94,9 @@
       {% block content %}{% endblock %}
     </main>
 
+    {% if show_header and show_bottom_tab %}
+    <div class="bottom-tab-fade" aria-hidden="true"></div>
+    {% endif %}
     {% if show_header %}
     <nav class="bottom-tab{% if not show_bottom_tab %} desktop-only-nav{% endif %}" aria-label="주 메뉴">
       <a href="/home" class="tab-item {% if active_tab == 'home' %}active{% endif %}" {% if active_tab == 'home' %}aria-current="page"{% endif %}>

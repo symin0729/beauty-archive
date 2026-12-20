@@ -12,14 +12,14 @@
   <div class="search-box-container">
     <div class="integrated-search-field explore-search-field-link" id="explore-search-trigger">
       <a href="/search?purpose=explore&amp;focus=1" class="search-field-main-link" aria-label="제품 및 성분 검색 페이지로 이동">
-        <span class="search-leading-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#FDA4A8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="10.5" cy="10.5" r="6"/>
-            <path d="M15 15L19.5 19.5"/>
-          </svg>
-        </span>
         <span class="search-placeholder-text">제품, 브랜드 또는 성분 검색</span>
       </a>
+      <span class="search-icon-indicator" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="10.5" cy="10.5" r="6"/>
+          <path d="M15 15L19.5 19.5"/>
+        </svg>
+      </span>
       <div class="search-inline-toggle" role="tablist" aria-label="검색 대상">
         <a href="/search?purpose=explore&amp;focus=1&amp;mode=product" class="inline-toggle-btn btn-toggle-product active" role="tab" aria-selected="true">제품</a>
         <a href="/search?purpose=explore&amp;focus=1&amp;mode=ingredient" class="inline-toggle-btn btn-toggle-ingredient" role="tab" aria-selected="false">성분</a>
@@ -155,6 +155,23 @@
       e.preventDefault();
       window.location.href = '/search?purpose=explore&focus=1';
     });
+  }
+
+  // 필터 칩 바 가로 스크롤 페이드 마스크 제어
+  const filterBar = document.getElementById('explore-sticky-filter-bar');
+  if (filterBar) {
+    function updateFilterBarMask() {
+      const scrollLeft = filterBar.scrollLeft;
+      const maxScrollLeft = filterBar.scrollWidth - filterBar.clientWidth;
+      const isScrolledLeft = scrollLeft > 2;
+      const isScrolledEnd = maxScrollLeft > 0 && scrollLeft >= maxScrollLeft - 2;
+
+      filterBar.classList.toggle('is-scrolled-left', isScrolledLeft);
+      filterBar.classList.toggle('is-scrolled-end', isScrolledEnd);
+    }
+    filterBar.addEventListener('scroll', updateFilterBarMask, { passive: true });
+    window.addEventListener('resize', updateFilterBarMask);
+    updateFilterBarMask();
   }
 
   function showToast(msg, isErr) {

@@ -21,14 +21,14 @@
   <div class="search-box-container home-search-pill-wrap">
     <div class="integrated-search-field home-integrated-search-field" id="home-search-pill">
       <a href="/search?purpose=explore&amp;focus=1" class="search-field-main-link" aria-label="제품 또는 성분 검색 화면으로 이동">
-        <span class="search-leading-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#FDA4A8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="10.5" cy="10.5" r="6"/>
-            <path d="M15 15L19.5 19.5"/>
-          </svg>
-        </span>
         <span class="search-placeholder-text">제품, 브랜드 또는 성분 검색</span>
       </a>
+      <span class="search-icon-indicator" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="10.5" cy="10.5" r="6"/>
+          <path d="M15 15L19.5 19.5"/>
+        </svg>
+      </span>
       <div class="search-inline-toggle" role="tablist" aria-label="검색 대상">
         <a href="/search?purpose=explore&amp;focus=1&amp;mode=product" class="inline-toggle-btn btn-toggle-product active" role="tab" aria-selected="true">제품</a>
         <a href="/search?purpose=explore&amp;focus=1&amp;mode=ingredient" class="inline-toggle-btn btn-toggle-ingredient" role="tab" aria-selected="false">성분</a>
@@ -75,7 +75,7 @@
 
         {# 우측 하단: 알레르기 고시 성분 #}
         <div class="bento-card bento-allergen-card">
-          <div class="bento-card-badge badge-allergen">알레르기 고시 성분</div>
+          <div class="bento-card-badge badge-check">알레르기 고시 성분</div>
           <div class="bento-status-main">{{ allergen_status_main or '표기된 고시 성분 없음' }}</div>
           <div class="bento-status-sub">{{ allergen_status_sub or '고시 알레르기 유발 성분 표기 없음' }}</div>
         </div>
