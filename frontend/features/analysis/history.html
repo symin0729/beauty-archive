@@ -26,7 +26,7 @@
       {% for item in items %}
         <article class="card history-card">
           <div class="history-card-body">
-            <a href="{{ item.url }}" class="history-card-main" aria-label="{{ item.title }} 상세 보기">
+            <a href="{{ item.url }}?from=history&amp;back_url=/history" class="history-card-main" aria-label="{{ item.title }} 상세 보기">
               <div class="history-card-meta">
                 <span class="history-date">{{ item.created_at[:16]|replace('T', ' ') }}</span>
                 <span class="history-badge history-badge-{{ item.kind }}">{{ item.title }}</span>

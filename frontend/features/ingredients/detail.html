@@ -275,9 +275,10 @@
     </p>
 
     {% if products and products|length > 0 %}
+    {% set current_ing_url = '/ingredients/' ~ ingredient.ingredient_id %}
     <div class="ingredient-products-grid product-grid" id="ingredient-products-grid">
       {% for p in products %}
-      {{ ui.product_grid_card(p, action_html='<a href="/products/' ~ p.product_id ~ '" class="btn btn-outline btn-block btn-sm product-detail-link">제품 상세 보기</a>') }}
+      {{ ui.product_grid_card(p, action_html='<a href="/products/' ~ p.product_id ~ '?back_url=' ~ (current_ing_url|urlencode) ~ '" class="btn btn-outline btn-block btn-sm product-detail-link">제품 상세 보기</a>', back_url=current_ing_url) }}
       {% endfor %}
     </div>
 
@@ -400,9 +401,10 @@
               const volumeText = p.volume ? ` · ${escapeHTML(p.volume)}` : '';
               const priceHtml = (p.price !== undefined && p.price !== null) ? `<div class="grid-card-price">${Number(p.price).toLocaleString('ko-KR')}원</div>` : '';
 
+              const detailUrl = '/products/' + p.product_id + '?back_url=' + encodeURIComponent('/ingredients/{{ ingredient.ingredient_id }}');
               article.innerHTML = `
                 <div class="grid-card-img-wrap">
-                  <a href="/products/${p.product_id}" aria-label="${escapeHTML(p.product_name)} 상세 보기" class="grid-card-img-link">
+                  <a href="${detailUrl}" aria-label="${escapeHTML(p.product_name)} 상세 보기" class="grid-card-img-link">
                     <img 
                       class="grid-card-img" 
                       src="${imgUrl}" 
@@ -414,7 +416,7 @@
                 </div>
                 <div class="grid-card-content">
                   <div class="grid-card-brand">${escapeHTML(p.brand)}</div>
-                  <a href="/products/${p.product_id}" class="grid-card-name-link">
+                  <a href="${detailUrl}" class="grid-card-name-link">
                     <h4 class="grid-card-name">${escapeHTML(p.product_name)}</h4>
                   </a>
                   <div class="grid-card-meta">
@@ -423,7 +425,7 @@
                   ${priceHtml}
                 </div>
                 <div class="grid-card-action product-action-wrap">
-                  <a href="/products/${p.product_id}" class="btn btn-outline btn-block btn-sm product-detail-link">
+                  <a href="${detailUrl}" class="btn btn-outline btn-block btn-sm product-detail-link">
                     제품 상세 보기
                   </a>
                 </div>

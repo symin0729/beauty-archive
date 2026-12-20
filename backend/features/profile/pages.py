@@ -92,6 +92,13 @@ def start(
     return response
 
 
+def _is_safe_internal_url(url: str | None) -> bool:
+    """오픈 리다이렉트 방지: 내부 상대 경로만 허용."""
+    if not url:
+        return False
+    return url.startswith("/") and not url.startswith("//") and not url.startswith("/\\")
+
+
 # ── S-00-2 개인정보 처리방침 ─────────────────────────────
 
 
@@ -101,7 +108,21 @@ def privacy_page(request: Request) -> Response:
 
     본문(화면설계서 2-6-1 ①~④)은 템플릿에 그대로 쓴다. 여기서는 바뀔 수 있는 값만 넘긴다.
     """
-    context = {"terms_version": TERMS_VERSION, "contact": PRIVACY_CONTACT}
+    raw_back = request.query_params.get("back_url")
+    from_param = request.query_params.get("from")
+    if raw_back and _is_safe_internal_url(raw_back):
+        back_url = raw_back
+    elif from_param == "start":
+        back_url = "/"
+    elif from_param == "profile":
+        back_url = "/profile"
+    elif from_param == "me":
+        back_url = "/me"
+    elif from_param and _is_safe_internal_url(from_param):
+        back_url = from_param
+    else:
+        back_url = "/me"
+    context = {"terms_version": TERMS_VERSION, "contact": PRIVACY_CONTACT, "back_url": back_url}
     return _render(request, PRIVACY_TEMPLATE, context)
 
 

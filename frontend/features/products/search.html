@@ -4,7 +4,10 @@
 {% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'explore' if purpose == 'explore' else ('compare' if purpose == 'compare' else 'vanity') %}
 {% set has_results_mode = purpose == 'explore' and (q or category or functional or allergen_free or (sort and sort != 'default') or ingredient_id) %}
 {% set show_back = true %}
-{% set back_url = none if purpose == 'explore' else ('/replace?routine_type=' ~ (routine_type or 'main') if purpose == 'replace' else (('/analysis?tab=routine&routine=' ~ (request.query_params.get('routine') or 'main')) if request.query_params.get('from') == 'analysis' else '/vanity')) %}
+{% set from_param = request.query_params.get('from') %}
+{% set explicit_back = request.query_params.get('back_url') %}
+{% set default_back = '/home' if from_param == 'home' else ('/explore' if from_param == 'explore' else ('/vanity' if from_param == 'vanity' else ('/analysis?tab=compare' if from_param == 'compare-builder' else (('/analysis?tab=routine&routine=' ~ (request.query_params.get('routine') or 'main')) if from_param == 'analysis' else ('/me' if from_param in ['profile', 'me'] else ('/replace?routine_type=' ~ (routine_type or 'main') if purpose == 'replace' else ('/vanity' if purpose == 'vanity' else ('/analysis' if purpose == 'compare' else '/home')))))))) %}
+{% set back_url = back_url if back_url else (explicit_back if explicit_back else default_back) %}
 {% set has_bottom_action = purpose == 'compare' %}
 {% set compare_builder = purpose == 'compare' and request.query_params.get('from') == 'compare-builder' %}
 {% if compare_builder %}{% set back_url = '/analysis?tab=compare' %}{% endif %}
@@ -29,8 +32,8 @@
 {% endif %}
 <form method="get" action="/search" class="search-form-v2 search-combobox" id="product-search-form" autocomplete="off" data-search-mode="product">
   {% if slot_routine %}<input type="hidden" name="routine" value="{{ slot_routine }}">{% endif %}
-  {% if request.query_params.get('from') == 'analysis' %}<input type="hidden" name="from" value="analysis">{% endif %}
-  {% if request.query_params.get('from') == 'compare-builder' %}<input type="hidden" name="from" value="compare-builder">{% endif %}
+  {% if request.query_params.get('from') %}<input type="hidden" name="from" value="{{ request.query_params.get('from') }}">{% endif %}
+  {% if request.query_params.get('back_url') %}<input type="hidden" name="back_url" value="{{ request.query_params.get('back_url') }}">{% endif %}
   {% if purpose == 'vanity' and (view == 'all' or request.query_params.get('view') == 'all') %}<input type="hidden" name="view" value="all">{% endif %}
   <input type="hidden" name="purpose" id="search-purpose" value="{{ purpose }}">
   {% if base_product is defined and base_product %}<input type="hidden" name="base_product_id" value="{{ base_product.product_id }}">{% endif %}
@@ -132,18 +135,18 @@
       ('suncare', '선케어'),
       ('cleanser', '클렌징')
     ] %}
-    <a class="sticky-chip {% if not category %}active{% endif %}" href="/search?purpose=explore{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if sort and sort != 'default' %}&amp;sort={{ sort }}{% endif %}{% if functional %}&amp;functional={{ functional }}{% endif %}{% if allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}"{% if not category %} aria-current="page"{% endif %}>전체</a>
+    <a class="sticky-chip {% if not category %}active{% endif %}" href="/search?purpose=explore{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if request.query_params.get('from') %}&amp;from={{ request.query_params.get('from')|urlencode }}{% endif %}{% if sort and sort != 'default' %}&amp;sort={{ sort }}{% endif %}{% if functional %}&amp;functional={{ functional }}{% endif %}{% if allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}"{% if not category %} aria-current="page"{% endif %}>전체</a>
     {% for code, label in STICKY_CATEGORIES %}
-    <a class="sticky-chip {% if category == code %}active{% endif %}" href="/search?purpose=explore&amp;category={{ code|urlencode }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if sort and sort != 'default' %}&amp;sort={{ sort }}{% endif %}{% if functional %}&amp;functional={{ functional }}{% endif %}{% if allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}"{% if category == code %} aria-current="page"{% endif %}>{{ label }}</a>
+    <a class="sticky-chip {% if category == code %}active{% endif %}" href="/search?purpose=explore&amp;category={{ code|urlencode }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if request.query_params.get('from') %}&amp;from={{ request.query_params.get('from')|urlencode }}{% endif %}{% if sort and sort != 'default' %}&amp;sort={{ sort }}{% endif %}{% if functional %}&amp;functional={{ functional }}{% endif %}{% if allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}"{% if category == code %} aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
 
     <span class="sticky-chip-divider" aria-hidden="true"></span>
 
     {# 기능성 / 안심 필터 칩 #}
-    <a class="sticky-chip sticky-chip-filter {% if functional == 'FT01' %}active{% endif %}" href="/search?purpose=explore{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if category %}&amp;category={{ category|urlencode }}{% endif %}{% if sort and sort != 'default' %}&amp;sort={{ sort }}{% endif %}{% if functional != 'FT01' %}&amp;functional=FT01{% endif %}{% if allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}">미백</a>
-    <a class="sticky-chip sticky-chip-filter {% if functional == 'FT02' %}active{% endif %}" href="/search?purpose=explore{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if category %}&amp;category={{ category|urlencode }}{% endif %}{% if sort and sort != 'default' %}&amp;sort={{ sort }}{% endif %}{% if functional != 'FT02' %}&amp;functional=FT02{% endif %}{% if allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}">주름개선</a>
-    <a class="sticky-chip sticky-chip-filter {% if functional == 'FT03' %}active{% endif %}" href="/search?purpose=explore{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if category %}&amp;category={{ category|urlencode }}{% endif %}{% if sort and sort != 'default' %}&amp;sort={{ sort }}{% endif %}{% if functional != 'FT03' %}&amp;functional=FT03{% endif %}{% if allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}">자외선차단</a>
-    <a class="sticky-chip sticky-chip-filter {% if allergen_free %}active{% endif %}" href="/search?purpose=explore{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if category %}&amp;category={{ category|urlencode }}{% endif %}{% if sort and sort != 'default' %}&amp;sort={{ sort }}{% endif %}{% if functional %}&amp;functional={{ functional }}{% endif %}{% if not allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}">알레르기 안심</a>
+    <a class="sticky-chip sticky-chip-filter {% if functional == 'FT01' %}active{% endif %}" href="/search?purpose=explore{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if category %}&amp;category={{ category|urlencode }}{% endif %}{% if request.query_params.get('from') %}&amp;from={{ request.query_params.get('from')|urlencode }}{% endif %}{% if sort and sort != 'default' %}&amp;sort={{ sort }}{% endif %}{% if functional != 'FT01' %}&amp;functional=FT01{% endif %}{% if allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}">미백</a>
+    <a class="sticky-chip sticky-chip-filter {% if functional == 'FT02' %}active{% endif %}" href="/search?purpose=explore{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if category %}&amp;category={{ category|urlencode }}{% endif %}{% if request.query_params.get('from') %}&amp;from={{ request.query_params.get('from')|urlencode }}{% endif %}{% if sort and sort != 'default' %}&amp;sort={{ sort }}{% endif %}{% if functional != 'FT02' %}&amp;functional=FT02{% endif %}{% if allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}">주름개선</a>
+    <a class="sticky-chip sticky-chip-filter {% if functional == 'FT03' %}active{% endif %}" href="/search?purpose=explore{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if category %}&amp;category={{ category|urlencode }}{% endif %}{% if request.query_params.get('from') %}&amp;from={{ request.query_params.get('from')|urlencode }}{% endif %}{% if sort and sort != 'default' %}&amp;sort={{ sort }}{% endif %}{% if functional != 'FT03' %}&amp;functional=FT03{% endif %}{% if allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}">자외선차단</a>
+    <a class="sticky-chip sticky-chip-filter {% if allergen_free %}active{% endif %}" href="/search?purpose=explore{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if category %}&amp;category={{ category|urlencode }}{% endif %}{% if request.query_params.get('from') %}&amp;from={{ request.query_params.get('from')|urlencode }}{% endif %}{% if sort and sort != 'default' %}&amp;sort={{ sort }}{% endif %}{% if functional %}&amp;functional={{ functional }}{% endif %}{% if not allergen_free %}&amp;allergen_free=1{% endif %}{% if ingredient_id %}&amp;ingredient_id={{ ingredient_id }}{% endif %}">알레르기 안심</a>
   </div>
   {% endif %}
 
@@ -279,7 +282,7 @@
               {% for chip in synonym_chips %}
               {% set is_chip_active = (ingredient_id == chip.ingredient_id) %}
               <a 
-                href="/search?purpose=explore&q={{ q|urlencode }}{% if not is_chip_active %}&ingredient_id={{ chip.ingredient_id }}{% endif %}{% if category %}&category={{ category }}{% endif %}" 
+                href="/search?purpose=explore&q={{ q|urlencode }}{% if not is_chip_active %}&ingredient_id={{ chip.ingredient_id }}{% endif %}{% if category %}&category={{ category }}{% endif %}{% if request.query_params.get('from') %}&from={{ request.query_params.get('from')|urlencode }}{% endif %}" 
                 class="ingredient-synonym-pill {% if is_chip_active %}active-pill{% endif %}"
                 data-chip-index="{{ loop.index0 }}"
                 style="white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: {% if is_chip_active %}#EFF6FF{% else %}#FFFFFF{% endif %}; border: 1px solid {% if is_chip_active %}#2563EB{% else %}#E2E8F0{% endif %}; border-radius: 9999px; font-size: 12.5px; color: {% if is_chip_active %}#2563EB{% else %}#1E293B{% endif %}; font-weight: {% if is_chip_active %}700{% else %}500{% endif %}; transition: all 0.15s ease; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02); flex-shrink: 0;"
@@ -294,7 +297,7 @@
             {% else %}
               {% for ing in ingredient_items %}
               <a 
-                href="/search?purpose=explore&q={{ q|urlencode }}&ingredient_id={{ ing.ingredient_id }}{% if category %}&category={{ category }}{% endif %}" 
+                href="/search?purpose=explore&q={{ q|urlencode }}&ingredient_id={{ ing.ingredient_id }}{% if category %}&category={{ category }}{% endif %}{% if request.query_params.get('from') %}&from={{ request.query_params.get('from')|urlencode }}{% endif %}" 
                 class="ingredient-synonym-pill" 
                 data-chip-index="{{ loop.index0 }}"
                 style="white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 9999px; font-size: 12.5px; color: #1E293B; font-weight: 500; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02); flex-shrink: 0;"
@@ -1415,28 +1418,7 @@
     }
   } catch (_) {}
 
-  // 검색 페이지 뒤로가기(←): history.back() 사용 (직전 앱 내부 기록이 없을 때만 탐색 탭 fallback)
-  {% if purpose == 'explore' %}
-  const searchBackBtn = document.querySelector('.header-back');
-  if (searchBackBtn) {
-    searchBackBtn.addEventListener('click', function (e) {
-      if (document.referrer) {
-        try {
-          const ref = new URL(document.referrer);
-          if (ref.origin === location.origin && window.history.length > 1) {
-            e.preventDefault();
-            history.back();
-            return;
-          }
-        } catch (_) {}
-      }
-      e.preventDefault();
-      location.assign('/explore');
-    });
-  }
-  {% endif %}
-
-  // 상세 페이지 이동 시 검색 상태 및 스크롤 위치 보존
+      // 상세 페이지 이동 시 검색 상태 및 스크롤 위치 보존
   document.addEventListener('click', function (e) {
     const link = e.target.closest('[data-detail-link]');
     if (!link) return;
@@ -1947,25 +1929,7 @@
     }
   })();
 
-  // 뒤로가기(←) 시 이전 내부 앱 히스토리로 안전하게 복귀 (없으면 탐색 탭 fallback)
   (function () {
-    const headerBack = document.querySelector('.header-back');
-    if (headerBack) {
-      headerBack.addEventListener('click', function (e) {
-        e.preventDefault();
-        if (window.history.length > 1 && document.referrer) {
-          try {
-            const prevUrl = new URL(document.referrer);
-            if (prevUrl.origin === window.location.origin && prevUrl.pathname !== window.location.pathname) {
-              window.history.back();
-              return;
-            }
-          } catch (_) {}
-        }
-        window.location.href = '/explore';
-      });
-    }
-
     // 검색 결과 화면에서 검색창 포커스/클릭 시 즉시 입력 모드로 전환
     const productQuery = document.getElementById('product-query');
     const modeControl = document.getElementById('search-mode-segmented-control');

@@ -11,7 +11,7 @@
   {# 1. 공통 인라인 토글 검색창 (홈 상단 - 탐색/검색 화면과 Y축 일치) #}
   <div class="search-box-container home-search-pill-wrap">
     <div class="integrated-search-field home-integrated-search-field" id="home-search-pill">
-      <a href="/search?purpose=explore&amp;focus=1" class="search-field-main-link" aria-label="제품 또는 성분 검색 화면으로 이동">
+      <a href="/search?purpose=explore&amp;focus=1&amp;from=home" class="search-field-main-link" aria-label="제품 또는 성분 검색 화면으로 이동">
         <span class="search-placeholder-text">제품, 브랜드 또는 성분 검색</span>
       </a>
       <span class="search-icon-indicator" aria-hidden="true">
@@ -21,8 +21,8 @@
         </svg>
       </span>
       <div class="search-inline-toggle" role="tablist" aria-label="검색 대상">
-        <a href="/search?purpose=explore&amp;focus=1&amp;mode=product" class="inline-toggle-btn btn-toggle-product active" role="tab" aria-selected="true">제품</a>
-        <a href="/search?purpose=explore&amp;focus=1&amp;mode=ingredient" class="inline-toggle-btn btn-toggle-ingredient" role="tab" aria-selected="false">성분</a>
+        <a href="/search?purpose=explore&amp;focus=1&amp;mode=product&amp;from=home" class="inline-toggle-btn btn-toggle-product active" role="tab" aria-selected="true">제품</a>
+        <a href="/search?purpose=explore&amp;focus=1&amp;mode=ingredient&amp;from=home" class="inline-toggle-btn btn-toggle-ingredient" role="tab" aria-selected="false">성분</a>
       </div>
     </div>
   </div>
@@ -99,7 +99,7 @@
       {% if active_steps and active_steps|length > 0 %}
         {% for step in active_steps %}
           {% set p = step.product %}
-          <a href="/products/{{ p.product_id }}" class="routine-step-card">
+          <a href="/products/{{ p.product_id }}?back_url=/home&amp;from=home" class="routine-step-card">
             <div class="step-card-header">
               <span class="step-category-pill">{{ ui.category_name(p.category) }}</span>
             </div>
@@ -117,7 +117,12 @@
       {% else %}
         <div class="routine-step-empty-card">
           <p class="empty-routine-text">메인 루틴에 등록된 제품이 없어요.</p>
-          <a href="/vanity" class="btn-routine-fill">루틴 채우기</a>
+          <a href="/vanity" class="btn-routine-fill">
+            <span>루틴 채우기</span>
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14m-7-7 7 7-7 7"/>
+            </svg>
+          </a>
         </div>
       {% endif %}
     </div>
@@ -130,7 +135,7 @@
       <h2 class="empty-vanity-title">내 화장대에 제품을 채워보세요</h2>
       <p class="empty-vanity-desc">사용 중인 스킨케어 제품을 등록하면 메인 루틴의 기능성 5축 밸런스와 성분 겹침을 바로 분석할 수 있어요.</p>
       <div class="empty-vanity-action">
-        <a href="/search?purpose=vanity&amp;view=all" class="btn-hub-primary">
+        <a href="/search?purpose=vanity&amp;view=all&amp;from=home" class="btn-hub-primary">
           <span>제품 등록하기</span>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M5 12h14m-7-7 7 7-7 7"/>
@@ -149,7 +154,7 @@
       <span class="editorial-tag">COMPARE NOTE</span>
       <h2 class="editorial-title">사기 전에,<br>내 제품과 비교해 보세요</h2>
       <p class="editorial-desc">관심 제품과 보유 제품의 성분·기능성을 나란히 확인해요.</p>
-      <a href="/search?purpose=compare" class="btn-hero-compare">
+      <a href="/search?purpose=compare&amp;from=home" class="btn-hero-compare">
         <span>제품 비교하기</span>
         <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M5 12h14m-7-7 7 7-7 7"/>

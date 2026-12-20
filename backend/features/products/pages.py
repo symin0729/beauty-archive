@@ -296,7 +296,25 @@ def product_detail_page(
     """S-01-2 제품 상세. 없는 제품이면 PRODUCT_NOT_FOUND(404) 공통 안내 화면."""
     facts = service.get_product_facts(db, product_id)
     raw_back = request.query_params.get("back_url")
-    back_url = raw_back if _is_safe_internal_url(raw_back) else "/search?purpose=explore"
+    from_param = request.query_params.get("from")
+    if raw_back and _is_safe_internal_url(raw_back):
+        back_url = raw_back
+    elif from_param == "home":
+        back_url = "/home"
+    elif from_param == "explore":
+        back_url = "/explore"
+    elif from_param == "vanity":
+        back_url = "/vanity"
+    elif from_param == "analysis":
+        back_url = "/analysis"
+    elif from_param in ("profile", "me"):
+        back_url = "/me"
+    elif from_param == "ingredients":
+        back_url = "/ingredients"
+    elif from_param and _is_safe_internal_url(from_param):
+        back_url = from_param
+    else:
+        back_url = "/search?purpose=explore"
     # 비교 검색에서 상세로 들어온 경우 기존 선택 순서와 기준 제품을 유지해요.
     compare_url = _url({"purpose": "compare", "base_product_id": product_id})
     previous = urlsplit(back_url)
@@ -323,8 +341,10 @@ def product_detail_page(
         active_tab = "vanity"
     elif back_url.startswith("/home"):
         active_tab = "home"
-    elif back_url.startswith("/me"):
+    elif back_url.startswith(("/me", "/profile")):
         active_tab = "profile"
+    elif back_url.startswith("/analysis"):
+        active_tab = "analysis"
 
     return render(request, DETAIL_TEMPLATE, {
         "product": facts,  # 4-2 응답 그대로. 템플릿은 product.product(카드)·product.ingredients 등을 읽음
@@ -356,6 +376,34 @@ def search_page(
     purpose = purpose if purpose in PURPOSES else "compare"
     q = (q or "").strip()
     category = category if category in CATEGORY_LABELS else None
+
+    from_param = request.query_params.get("from")
+    raw_back = request.query_params.get("back_url")
+    if raw_back and _is_safe_internal_url(raw_back):
+        back_url = raw_back
+    elif from_param == "home":
+        back_url = "/home"
+    elif from_param == "explore":
+        back_url = "/explore"
+    elif from_param == "vanity":
+        back_url = "/vanity"
+    elif from_param == "analysis":
+        routine = request.query_params.get("routine") or "main"
+        back_url = f"/analysis?tab=routine&routine={routine}"
+    elif from_param == "compare-builder":
+        back_url = "/analysis?tab=compare"
+    elif from_param in ("profile", "me"):
+        back_url = "/me"
+    elif from_param and _is_safe_internal_url(from_param):
+        back_url = from_param
+    elif purpose == "replace":
+        back_url = f"/replace?routine_type={routine_type or 'main'}"
+    elif purpose == "vanity":
+        back_url = "/vanity"
+    elif purpose == "compare":
+        back_url = "/analysis?tab=compare" if from_param == "compare-builder" else "/analysis"
+    else:
+        back_url = "/home"
 
     # 비교 담기: 기준과 겹치거나 같은 번호 두 번, 칸 수를 넘는 것은 버린다
     picked: list[int] = []
@@ -397,8 +445,10 @@ def search_page(
         "allergen_free": "1" if allergen_free else None,
         "routine_type": routine_type if purpose == "replace" else None,
     }
-    if purpose == "compare" and request.query_params.get("from") == "compare-builder":
-        keep["from"] = "compare-builder"
+    if from_param:
+        keep["from"] = from_param
+    if raw_back and _is_safe_internal_url(raw_back):
+        keep["back_url"] = raw_back
     if ingredient_id:
         keep["ingredient_id"] = ingredient_id
     if purpose == "vanity" and view == "all":
@@ -412,6 +462,8 @@ def search_page(
         "q": q,
         "purpose": purpose,
         "view": view,
+        "back_url": back_url,
+        "from_tab": from_param,
         "current_url": current_search_url,
         "has_more": page * result["size"] < result["total"],
         "next_page_url": _url({**keep, **compare_keep, "page": page + 1}),

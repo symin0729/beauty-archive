@@ -3,7 +3,7 @@
 {% import 'common/_macros.html' as ui %}
 {% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'compare' %}
 {% set comparison_search_url = '/search?purpose=compare&from=compare-builder&base_product_id=' ~ result.base_product_id ~ '&product_ids=' ~ (result.columns[1:]|map(attribute='product.product_id')|join('&product_ids=')) %}
-{% set back_url = analysis_return_url|default(none, true) or comparison_search_url %}
+{% set back_url = back_url|default(analysis_return_url|default(none, true) or comparison_search_url, true) %}
 {% block title %}제품 비교 — Beauty Archive{% endblock %}
 {% block page_title %}제품 비교{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', path='css/comparison_cards.css') }}?v=20261218-48">{% endblock %}

@@ -6,7 +6,7 @@
 {% set show_header = true %}
 {% set show_bottom_tab = true %}
 {% set active_tab = 'analysis' %}
-{% set back_url = '/analysis' %}
+{% set back_url = back_url|default('/analysis', true) %}
 {% block title %}{{ '바꿔서 분석' if result.analysis_type == 'replace' else '루틴 점검' }} — Beauty Archive{% endblock %}
 {% block page_title %}{{ ROUTINE_LABELS[result.routine_type] }} {{ '바꿔서 분석' if result.analysis_type == 'replace' else '점검' }}{% endblock %}
 
@@ -644,7 +644,7 @@
   {% for item in items %}
   <li style="display: flex; align-items: center; justify-content: space-between; padding: 10px 4px; border-bottom: 1px solid var(--rpt-border-light);">
     {% if item.ingredient_id %}
-    <a href="/ingredients/{{ item.ingredient_id }}" class="shared-name {% if item.ingredient_id in functional_ids %}ing-functional{% endif %}" style="font-size: 13px; font-weight: 500; color: var(--rpt-text); text-decoration: none;">{{ item.standard_name }} <span style="font-size: 10px; color: var(--rpt-muted);">↗</span></a>
+    <a href="/ingredients/{{ item.ingredient_id }}?from=analysis&amp;back_url={{ ('/analysis/' ~ result.analysis_id)|urlencode }}" class="shared-name {% if item.ingredient_id in functional_ids %}ing-functional{% endif %}" style="font-size: 13px; font-weight: 500; color: var(--rpt-text); text-decoration: none;">{{ item.standard_name }} <span style="font-size: 10px; color: var(--rpt-muted);">↗</span></a>
     {% else %}
     <span class="shared-name {% if item.ingredient_id in functional_ids %}ing-functional{% endif %}" style="font-size: 13px; font-weight: 500;">{{ item.standard_name }}</span>
     {% endif %}
@@ -770,7 +770,7 @@
             <div style="display: flex; flex-wrap: wrap; gap: 6px;">
               {% for itm in common_all %}
                 {% if itm.ingredient_id %}
-                <a href="/ingredients/{{ itm.ingredient_id }}" style="background-color: var(--rpt-bg-notice); color: var(--rpt-primary); border-radius: 6px; padding: 4px 9px; font-size: 12px; text-decoration: none; font-weight: 500; display: inline-flex; align-items: center; gap: 3px;">{{ itm.standard_name }} <span style="font-size: 10px; color: var(--rpt-muted);">↗</span></a>
+                <a href="/ingredients/{{ itm.ingredient_id }}?from=analysis&amp;back_url={{ ('/analysis/' ~ result.analysis_id)|urlencode }}" style="background-color: var(--rpt-bg-notice); color: var(--rpt-primary); border-radius: 6px; padding: 4px 9px; font-size: 12px; text-decoration: none; font-weight: 500; display: inline-flex; align-items: center; gap: 3px;">{{ itm.standard_name }} <span style="font-size: 10px; color: var(--rpt-muted);">↗</span></a>
                 {% else %}
                 <span style="background-color: var(--rpt-bg-notice); color: var(--rpt-subtext); border-radius: 6px; padding: 4px 9px; font-size: 12px;">{{ itm.standard_name }}</span>
                 {% endif %}

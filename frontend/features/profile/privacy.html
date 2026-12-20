@@ -5,6 +5,7 @@
 
 {% set show_header = true %}
 {% set show_back = true %}
+{% set back_url = back_url|default('/me', true) %}
 {% block page_title %}개인정보 처리방침{% endblock %}
 
 {% block content %}
@@ -65,9 +66,9 @@
   </div>
 
   <div class="privacy-actions">
-    <button type="button" class="btn btn-secondary" onclick="if (history.length > 1) { history.back(); } else { location.href = '/'; }">
+    <a href="{{ back_url|default('/me', true) }}" class="btn btn-secondary">
       돌아가기
-    </button>
+    </a>
   </div>
 </div>
 {% endblock %}

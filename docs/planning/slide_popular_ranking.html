@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Appendix Q&A - 인기 제품 랭킹 산정 기준</title>
+  <style>
+    /* CSS Reset & System Tokens */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background-color: #FFFFFF;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* 1920x1080 Fixed Canvas (16:9 Standard Presentation Ratio) */
+    .slide-canvas {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      background: #FFFFFF;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 44px 72px 34px 72px; /* 상단 44px, 좌우 72px (64~80px 규격 준수), 하단 34px */
+    }
+
+    /* Background Image Layer */
+    .slide-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.90;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Brand Symbol (Beauty Archive Overlap Circles) */
+    .brand-circles {
+      position: absolute;
+      top: 44px;
+      right: 72px;
+      width: 60px;
+      height: 38px;
+      z-index: 3;
+    }
+    .circle-pink {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 38px;
+      height: 38px;
+      background: #FDA4A8;
+      border-radius: 50%;
+      opacity: 0.85;
+      mix-blend-mode: multiply;
+    }
+    .circle-blue {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 38px;
+      height: 38px;
+      background: #7EA2E8;
+      border-radius: 50%;
+      opacity: 0.85;
+      mix-blend-mode: multiply;
+    }
+
+    /* Content Wrapper Layer */
+    .content-layer {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* 1. Header Area */
+    .header-area {
+      margin-bottom: 16px;
+      flex-shrink: 0;
+    }
+    .badge-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .qa-pill {
+      background: #1A237E;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 4px 11px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+    .qa-tag {
+      font-size: 14px;
+      font-weight: 700;
+      color: #475569;
+    }
+    .main-title {
+      font-size: 35px;
+      font-weight: 800;
+      color: #1A237E;
+      letter-spacing: -0.8px;
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+    .sub-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #334155;
+      letter-spacing: -0.4px;
+    }
+
+    /* 2. Main 3-Column Grid Layout (Ratio: 30% : 35% : 35%) */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 30fr 35fr 35fr;
+      gap: 18px;
+      flex: 1;
+      margin-bottom: 16px;
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    /* Card Box Container */
+    .card-box {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 16px;
+      border: 1.5px solid #E2E8F0;
+      padding: 20px 22px; /* 20~24px 내부 여백 준수 */
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+      min-height: 0;
+    }
+    .card-box.highlight {
+      border: 2px solid #7EA2E8;
+      box-shadow: 0 8px 24px rgba(126, 162, 232, 0.16);
+      background: rgba(255, 255, 255, 0.98);
+    }
+
+    /* Card Head */
+    .card-head {
+      margin-bottom: 12px;
+      border-bottom: 1px solid #F1F5F9;
+      padding-bottom: 10px;
+      flex-shrink: 0;
+    }
+    .step-label {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      margin-bottom: 2px;
+    }
+    .step-label.c1 { color: #64748B; }
+    .step-label.c2 { color: #E11D48; }
+    .step-label.c3 { color: #2563EB; }
+    
+    .card-title {
+      font-size: 21px;
+      font-weight: 800;
+      color: #0F172A;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-status-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: #F1F5F9;
+      color: #475569;
+    }
+    .card-status-tag.active {
+      background: #FFE4E6;
+      color: #BE123C;
+    }
+    .card-status-tag.tech {
+      background: #EFF6FF;
+      color: #1D4ED8;
+    }
+
+    /* Card Body */
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      height: 100%;
+      gap: 10px;
+      justify-content: space-between;
+      min-height: 0;
+    }
+
+    /* Column 1: Benchmark Items */
+    .bm-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .bm-item {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      flex: 1;
+    }
+    .bm-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .bm-service { font-size: 15px; font-weight: 800; color: #1E293B; }
+    .bm-tag { font-size: 11.5px; font-weight: 700; color: #2563EB; background: #EFF6FF; padding: 2px 7px; border-radius: 4px; }
+    .bm-desc { font-size: 12px; color: #334155; line-height: 1.45; }
+    .bm-desc strong { color: #0F172A; }
+
+    /* Benchmark Insight Callout */
+    .insight-box {
+      background: #FFFBEB;
+      border: 1.5px solid #FDE68A;
+      border-radius: 10px;
+      padding: 10px 14px;
+      flex-shrink: 0;
+    }
+    .insight-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #B45309;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .insight-desc {
+      font-size: 11.5px;
+      color: #78350F;
+      line-height: 1.4;
+    }
+    .insight-desc strong {
+      color: #92400E;
+    }
+
+    /* Verified Source Box */
+    .source-box {
+      background: #F1F5F9;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 10.5px;
+      color: #334155;
+      line-height: 1.4;
+      flex-shrink: 0;
+    }
+    .source-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #0F172A;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .source-link-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .source-link-item {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      word-break: break-all;
+    }
+    .source-badge {
+      font-weight: 700;
+      color: #1E293B;
+      flex-shrink: 0;
+    }
+    .source-url {
+      color: #2563EB;
+      font-family: Consolas, monospace;
+      font-size: 10px;
+    }
+
+    /* Column 2: User Intent Weights */
+    .weight-container {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+    }
+    .weight-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 15px;
+      border-radius: 11px;
+      border: 1px solid #E2E8F0;
+      background: #FFFFFF;
+      flex: 1;
+    }
+    .weight-row.hero {
+      background: linear-gradient(90deg, #FFF1F2 0%, #FFFFFF 100%);
+      border: 1.5px solid #FDA4A8;
+      box-shadow: 0 2px 10px rgba(253, 164, 168, 0.25);
+    }
+    .weight-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .action-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .action-name {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #0F172A;
+      letter-spacing: -0.3px;
+    }
+    .action-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+    .tag-hero { background: #FFE4E6; color: #BE123C; }
+    .tag-purple { background: #F3E8FF; color: #7E22CE; }
+    .tag-blue { background: #EFF6FF; color: #1D4ED8; }
+    .tag-sky { background: #E0F2FE; color: #0369A1; }
+    .tag-gray { background: #F1F5F9; color: #475569; }
+
+    .action-desc {
+      font-size: 11.5px;
+      color: #64748B;
+    }
+    .action-event {
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      color: #94A3B8;
+      margin-left: 4px;
+    }
+    .action-score-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 3px;
+    }
+    .action-score {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+    }
+    .score-unit {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #64748B;
+    }
+    .score-5 { color: #E11D48; }
+    .score-4 { color: #7C3AED; }
+    .score-3 { color: #2563EB; }
+    .score-2 { color: #0284C7; }
+    .score-1 { color: #64748B; }
+
+    /* Column 3: Implementation Pipeline */
+    .pipeline-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      height: 100%;
+      justify-content: space-between;
+    }
+    
+    /* 4-Step Process Flow */
+    .flow-diagram {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      align-items: center;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 10px 8px;
+      flex-shrink: 0;
+    }
+    .flow-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+    }
+    .flow-step-idx {
+      font-size: 11px;
+      font-weight: 800;
+      color: #2563EB;
+      margin-bottom: 2px;
+    }
+    .flow-text {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #1E293B;
+      line-height: 1.2;
+    }
+    .flow-sub {
+      font-size: 10.5px;
+      color: #64748B;
+      margin-top: 2px;
+    }
+    .flow-arrow {
+      position: absolute;
+      right: -7px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #94A3B8;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    /* Code Container Tabs & Blocks */
+    .code-dual-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    /* JSON Log Event Card */
+    .code-card-json {
+      background: #0F172A;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 11px;
+      color: #E2E8F0;
+      line-height: 1.45;
+      border: 1px solid #1E293B;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+    .code-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif;
+    }
+    .code-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: #38BDF8;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .code-badge {
+      font-size: 10px;
+      color: #94A3B8;
+      background: #1E293B;
+      padding: 1px 6px;
+      border-radius: 3px;
+    }
+
+    .json-key { color: #7DD3FC; }
+    .json-str { color: #FDE047; }
+    .json-num { color: #F472B6; font-weight: bold; }
+    .json-bool { color: #A78BFA; font-weight: bold; }
+    .json-punct { color: #94A3B8; }
+
+    /* SQL Query Summary Box */
+    .sql-card {
+      background: #0F172A;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 11px;
+      color: #E2E8F0;
+      line-height: 1.42;
+      border: 1px solid #1E293B;
+      flex-shrink: 0;
+    }
+    .sql-card .kw { color: #38BDF8; font-weight: bold; }
+    .sql-card .fn { color: #F472B6; }
+    .sql-card .str { color: #FCD34D; }
+    .sql-card .sql-indent { padding-left: 12px; }
+
+    /* Distinction Grid (7일 집계 vs 시간 감쇠 분리) */
+    .distinction-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .dist-item {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 11px;
+      color: #334155;
+      line-height: 1.35;
+    }
+    .dist-item strong {
+      display: block;
+      margin-bottom: 2px;
+      font-size: 12px;
+    }
+    .dist-item.current strong { color: #2563EB; }
+    .dist-item.future strong { color: #7C3AED; }
+
+    /* 3. Bottom Hero Message Bar (Fixed 54px) */
+    .hero-footer-bar {
+      height: 54px;
+      background: #0F172A;
+      border-radius: 12px;
+      padding: 0 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #FFFFFF;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12);
+      flex-shrink: 0;
+    }
+    .hero-message {
+      font-size: 16.5px;
+      font-weight: 500;
+      letter-spacing: -0.4px;
+    }
+    .hero-message strong {
+      color: #38BDF8;
+      font-weight: 800;
+    }
+    .hero-message .accent-pink {
+      color: #FDA4A8;
+      font-weight: 800;
+    }
+    .team-badge {
+      font-size: 12.5px;
+      color: #94A3B8;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="slide-canvas">
+    <!-- Clean Pastel Gradient Background -->
+    <img src="slide_bg.jpg" class="slide-bg" alt="슬라이드 배경">
+
+    <!-- Brand Symbol (Overlap Circles) -->
+    <div class="brand-circles">
+      <div class="circle-pink"></div>
+      <div class="circle-blue"></div>
+    </div>
+
+    <!-- Slide Content Layer -->
+    <div class="content-layer">
+      
+      <!-- Top: Header Area -->
+      <header class="header-area">
+        <div class="badge-wrap">
+          <span class="qa-pill">APPENDIX Q&amp;A</span>
+          <span class="qa-tag">인기 제품 랭킹 산정 기준</span>
+        </div>
+        <h1 class="main-title">인기 제품은 어떤 기준으로 선정할까?</h1>
+        <p class="sub-title">사용자의 행동별 관심도와 기간 가중치를 반영한 Beauty Archive의 인기 제품 산정 방식</p>
+      </header>
+
+      <!-- Center: 3-Column Balanced Grid -->
+      <main class="main-grid">
+        
+        <!-- LEFT (30%): 01. 기존 서비스 벤치마킹 -->
+        <section class="card-box" aria-label="기존 서비스 벤치마킹">
+          <div class="card-head">
+            <div class="step-label c1">01. BENCHMARK</div>
+            <div class="card-title">
+              <span>기존 서비스 벤치마킹</span>
+              <span class="card-status-tag">공식 기술자료 근거</span>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="bm-list">
+              <div class="bm-item">
+                <div class="bm-top-row">
+                  <span class="bm-service">🛍️ 올리브영</span>
+                  <span class="bm-tag">실시간·일간 랭킹</span>
+                </div>
+                <div class="bm-desc">
+                  • <strong>실판매 실적(구매 전환)</strong> 중심 랭킹 산출<br>
+                  • 전체 및 카테고리별 분리, <strong>주기적 데이터 집계</strong> 및 취소·반품 필터링
+                </div>
+              </div>
+
+              <div class="bm-item">
+                <div class="bm-top-row">
+                  <span class="bm-service">🌿 화해</span>
+                  <span class="bm-tag">성분·리뷰 지표</span>
+                </div>
+                <div class="bm-desc">
+                  • 실사용자 <strong>리뷰 및 평점 데이터</strong> 집계<br>
+                  • <strong>성분 안전도 필터</strong> 및 카테고리별 사용자 반응 반영
+                </div>
+              </div>
+
+              <div class="bm-item">
+                <div class="bm-top-row">
+                  <span class="bm-service">⚡ 네이버 쇼핑</span>
+                  <span class="bm-tag">검색·클릭 지표</span>
+                </div>
+                <div class="bm-desc">
+                  • <strong>검색 빈도 및 클릭 반응(CTR)</strong> 기반 집계<br>
+                  • 비정상적 도배·어뷰징 방지 필터링 적용
+                </div>
+              </div>
+            </div>
+
+            <!-- 시사점 & 한계 콜아웃 블록 -->
+            <div class="insight-box">
+              <div class="insight-title">⚡ 벤치마킹 시사점 &amp; 한계</div>
+              <div class="insight-desc">
+                • 기존 커머스는 <strong>'실구매(결제)'</strong> 데이터 기반 산정<br>
+                • 당사는 비커머스이므로 <strong>'화장대 소장(+5)' 및 '비교(+4)'</strong>를 핵심 구매 대체 지표로 전환 설계
+              </div>
+            </div>
+
+            <!-- 공식 기술 출처 -->
+            <div class="source-box">
+              <div class="source-title">📑 공식 기술 출처 및 참고자료</div>
+              <ul class="source-link-list">
+                <li class="source-link-item">
+                  <span class="source-badge">• 올리브영:</span>
+                  <span class="source-url">oliveyoung.tech/2023-11-07/ranking-system/</span>
+                </li>
+                <li class="source-link-item">
+                  <span class="source-badge">• AWS 블로그:</span>
+                  <span class="source-url">aws.amazon.com/ko/blogs/tech/oliveyoung-serverless/</span>
+                </li>
+                <li class="source-link-item">
+                  <span class="source-badge">• 화해/네이버:</span>
+                  <span class="source-url">화해 어워드 가이드 및 네이버 쇼핑 검색 품질 기준</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- CENTER (35%): 02. Beauty Archive 행동 가중치 설계 (Hero) -->
+        <section class="card-box highlight" aria-label="Beauty Archive 행동 가중치">
+          <div class="card-head">
+            <div class="step-label c2">02. USER INTENT WEIGHTS</div>
+            <div class="card-title">
+              <span>행동 가중치 설계</span>
+              <span class="card-status-tag active">초기 설계 제안안</span>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="weight-container">
+              <!-- 5점: 화장대 추가 (Hero) -->
+              <div class="weight-row hero">
+                <div class="weight-left">
+                  <div class="action-top">
+                    <span class="action-name">화장대 추가</span>
+                    <span class="action-tag tag-hero">최고 관여도</span>
+                  </div>
+                  <div class="action-desc">실제 보유·사용 중인 제품 등록<span class="action-event">add_vanity</span></div>
+                </div>
+                <div class="action-score-wrap">
+                  <span class="action-score score-5">5</span>
+                  <span class="score-unit">점</span>
+                </div>
+              </div>
+
+              <!-- 4점: 비교함 담기 -->
+              <div class="weight-row">
+                <div class="weight-left">
+                  <div class="action-top">
+                    <span class="action-name">비교함 담기</span>
+                    <span class="action-tag tag-purple">심층 분석</span>
+                  </div>
+                  <div class="action-desc">제품 간 전성분 1:1 정밀 비교<span class="action-event">add_compare</span></div>
+                </div>
+                <div class="action-score-wrap">
+                  <span class="action-score score-4">4</span>
+                  <span class="score-unit">점</span>
+                </div>
+              </div>
+
+              <!-- 3점: 루틴 분석 포함 -->
+              <div class="weight-row">
+                <div class="weight-left">
+                  <div class="action-top">
+                    <span class="action-name">루틴 분석 포함</span>
+                    <span class="action-tag tag-blue">조합 검증</span>
+                  </div>
+                  <div class="action-desc">5축 밸런스·성분 조합 분석 등록<span class="action-event">analyzed_in_routine</span></div>
+                </div>
+                <div class="action-score-wrap">
+                  <span class="action-score score-3">3</span>
+                  <span class="score-unit">점</span>
+                </div>
+              </div>
+
+              <!-- 2점: 제품 상세 조회 -->
+              <div class="weight-row">
+                <div class="weight-left">
+                  <div class="action-top">
+                    <span class="action-name">제품 상세 조회</span>
+                    <span class="action-tag tag-sky">성분 탐색</span>
+                  </div>
+                  <div class="action-desc">전성분 및 피부타입별 주의성분 확인<span class="action-event">view_product_detail</span></div>
+                </div>
+                <div class="action-score-wrap">
+                  <span class="action-score score-2">2</span>
+                  <span class="score-unit">점</span>
+                </div>
+              </div>
+
+              <!-- 1점: 제품 검색 선택 -->
+              <div class="weight-row">
+                <div class="weight-left">
+                  <div class="action-top">
+                    <span class="action-name">제품 검색 선택</span>
+                    <span class="action-tag tag-gray">단순 탐색</span>
+                  </div>
+                  <div class="action-desc">검색창/자동완성 목록에서 클릭 진입<span class="action-event">search_click</span></div>
+                </div>
+                <div class="action-score-wrap">
+                  <span class="action-score score-1">1</span>
+                  <span class="score-unit">점</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 설계 제안 명시 박스 -->
+            <div class="source-box" style="background: #FFF1F2; border-color: #FECDD3;">
+              <div class="source-title" style="color: #9F1239;">💡 Beauty Archive 내부 설계 제안안 (2026.12)</div>
+              <div style="font-size: 11px; color: #881337; line-height: 1.4;">
+                • 검증된 확정 수치가 아닌 <strong>관여도(Intent) 기반 가설 모델(초기 제안안)</strong><br>
+                • 단순 클릭 대비 <strong>실제 화장대 소장(+5점) 및 루틴 분석(+3점)</strong> 우선 반영
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT (35%): 03. 단계별 구현 방식 -->
+        <section class="card-box" aria-label="단계별 구현 방식">
+          <div class="card-head">
+            <div class="step-label c3">03. IMPLEMENTATION</div>
+            <div class="card-title">
+              <span>단계별 파이프라인 설계</span>
+              <span class="card-status-tag tech">파이프라인 설계</span>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="pipeline-wrap">
+              <!-- 4-Step Process Flow -->
+              <div class="flow-diagram">
+                <div class="flow-node">
+                  <span class="flow-step-idx">STEP 1</span>
+                  <span class="flow-text">사용자 행동</span>
+                  <span class="flow-sub">Click / Save</span>
+                  <span class="flow-arrow">›</span>
+                </div>
+                <div class="flow-node">
+                  <span class="flow-step-idx">STEP 2</span>
+                  <span class="flow-text">로그 저장</span>
+                  <span class="flow-sub">Activity Log</span>
+                  <span class="flow-arrow">›</span>
+                </div>
+                <div class="flow-node">
+                  <span class="flow-step-idx">STEP 3</span>
+                  <span class="flow-text">가중치 집계</span>
+                  <span class="flow-sub">7일 스코어링</span>
+                  <span class="flow-arrow">›</span>
+                </div>
+                <div class="flow-node">
+                  <span class="flow-step-idx">STEP 4</span>
+                  <span class="flow-text" style="color: #2563EB;">TOP 10</span>
+                  <span class="flow-sub">인기 랭킹 노출</span>
+                </div>
+              </div>
+
+              <!-- Code Dual Blocks: JSON Payload + SQL Aggregation -->
+              <div class="code-dual-wrap">
+                <!-- JSON Log Event Card (Extended Detailed Payload) -->
+                <div class="code-card-json">
+                  <div class="code-head-row">
+                    <span class="code-label">📦 [STEP 2] 활동 로그 JSON 페이로드</span>
+                    <span class="code-badge">event_payload.json</span>
+                  </div>
+                  <div><span class="json-punct">{</span></div>
+                  <div style="padding-left: 14px;"><span class="json-key">"event_type"</span><span class="json-punct">:</span> <span class="json-str">"add_vanity"</span><span class="json-punct">,</span></div>
+                  <div style="padding-left: 14px;"><span class="json-key">"user_id"</span><span class="json-punct">:</span> <span class="json-str">"usr_20261220_a1"</span><span class="json-punct">,</span></div>
+                  <div style="padding-left: 14px;"><span class="json-key">"session_id"</span><span class="json-punct">:</span> <span class="json-str">"sess_8f92c1_mobile"</span><span class="json-punct">,</span></div>
+                  <div style="padding-left: 14px;"><span class="json-key">"product_id"</span><span class="json-punct">:</span> <span class="json-num">142</span><span class="json-punct">,</span></div>
+                  <div style="padding-left: 14px;"><span class="json-key">"product_name"</span><span class="json-punct">:</span> <span class="json-str">"토리든 다이브인 세럼"</span><span class="json-punct">,</span></div>
+                  <div style="padding-left: 14px;"><span class="json-key">"category"</span><span class="json-punct">:</span> <span class="json-str">"세럼/에센스"</span><span class="json-punct">,</span></div>
+                  <div style="padding-left: 14px;"><span class="json-key">"intent_weight"</span><span class="json-punct">:</span> <span class="json-num">5</span><span class="json-punct">,</span></div>
+                  <div style="padding-left: 14px;"><span class="json-key">"context"</span><span class="json-punct">:</span> <span class="json-punct">{</span> <span class="json-key">"source"</span><span class="json-punct">:</span> <span class="json-str">"detail"</span><span class="json-punct">,</span> <span class="json-key">"routine_sync"</span><span class="json-punct">:</span> <span class="json-bool">true</span> <span class="json-punct">},</span></div>
+                  <div style="padding-left: 14px;"><span class="json-key">"created_at"</span><span class="json-punct">:</span> <span class="json-str">"2026-12-21T00:15:30Z"</span></div>
+                  <div><span class="json-punct">}</span></div>
+                </div>
+
+                <!-- SQL Query Summary Box -->
+                <div class="sql-card">
+                  <div class="code-head-row">
+                    <span class="code-label" style="color: #38BDF8;">💻 [STEP 3] 7일 가중치 합산 쿼리</span>
+                    <span class="code-badge">SQLite / Postgres</span>
+                  </div>
+                  <div><span class="kw">SELECT</span> product_id, <span class="fn">SUM</span>(<span class="kw">CASE</span> event_type</div>
+                  <div class="sql-indent"><span class="kw">WHEN</span> <span class="str">'vanity'</span> <span class="kw">THEN</span> 5 <span class="kw">WHEN</span> <span class="str">'compare'</span> <span class="kw">THEN</span> 4</div>
+                  <div class="sql-indent"><span class="kw">WHEN</span> <span class="str">'routine'</span> <span class="kw">THEN</span> 3 <span class="kw">WHEN</span> <span class="str">'view'</span> <span class="kw">THEN</span> 2 <span class="kw">ELSE</span> 1 <span class="kw">END</span>) <span class="kw">AS</span> score</div>
+                  <div><span class="kw">FROM</span> product_activity_log <span class="kw">WHERE</span> created_at &gt;= :start_date</div>
+                  <div><span class="kw">GROUP BY</span> product_id <span class="kw">ORDER BY</span> score <span class="kw">DESC LIMIT</span> 10;</div>
+                </div>
+              </div>
+
+              <!-- 7일 집계 vs 시간 감쇠 분리 안내 -->
+              <div class="distinction-grid">
+                <div class="dist-item current">
+                  <strong>📅 1단계: 최근 7일 집계 (MVP)</strong>
+                  최근 7일 활동 로그 대상 가중치 합산 필터링<br>
+                  <span style="font-size: 10px; color: #1E40AF; font-weight: 700; margin-top: 2px; display: block;">[내부 설계안] SQLite/PostgreSQL 로그 집계</span>
+                </div>
+                <div class="dist-item future">
+                  <strong>⏱️ 2단계: 시간 감쇠 (향후 과제)</strong>
+                  최신 행동 가중치 보정 알고리즘 고도화 예정<br>
+                  <span style="font-size: 10px; color: #6B21A8; font-weight: 700; margin-top: 2px; display: block;">[알고리즘 참조] Hacker News / Reddit 모델</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- Bottom: Hero Key Message Bar -->
+      <footer class="hero-footer-bar">
+        <span class="hero-message">
+          💡 핵심은 단순 조회수가 아니라, 사용자가 <span class="accent-pink">실제로 제품을 보유</span>하고 <span class="accent-pink">비교하는 행동</span>을 반영하는 것입니다.
+        </span>
+        <span class="team-badge">BEAUTY ARCHIVE STRATEGY</span>
+      </footer>
+
+    </div>
+  </div>
+
+</body>
+</html>

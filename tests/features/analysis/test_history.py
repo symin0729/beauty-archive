@@ -83,8 +83,8 @@ def test_history_lists_both_analysis_and_comparison_sorted(member_client, db_ses
     html_res = member_client.get("/history")
     assert html_res.status_code == 200
     assert "최근 저장된 기록 2개" in html_res.text
-    assert f'href="/compare/{comparison_id}"' in html_res.text
-    assert f'href="/analysis/{analysis_id}"' in html_res.text
+    assert f'href="/compare/{comparison_id}' in html_res.text
+    assert f'href="/analysis/{analysis_id}' in html_res.text
     assert "테스트 토너" in html_res.text
     assert "제품 간 비교" in html_res.text
     assert "메인 루틴 분석" in html_res.text

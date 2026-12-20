@@ -15,22 +15,23 @@
     href="{{ url_for('static', path='img/brand/symbol/beauty-archive_symbol.svg') }}">
   <link rel="stylesheet"
     href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=20261220-float02">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=20261221-toggle01">
   <link rel="stylesheet" href="{{ url_for('static', path='css/responsive.css') }}?v=20261220-float01">
   {% block head %}{% endblock %}
 </head>
 
-<body{% if show_header %} class="app-body"{% endif %}>
+<body class="{% if show_header %}app-body {% endif %}screen-{{ active_tab|default('general', true) }}{% if is_root_page %} is-root-page{% else %} is-subpage{% endif %}">
   <a class="skip-link" href="#main-content">본문으로 바로 가기</a>
-  <div class="page-container{% if show_header %} app-shell{% if not is_root_page %} app-shell-detail{% endif %} screen-{{ active_tab|default('general', true) }}{% endif %}{% if not show_bottom_tab and not has_bottom_action %} no-bottom-space{% endif %}">
+  <div class="page-container{% if show_header %} app-shell{% if not is_root_page %} app-shell-detail is-subpage{% else %} is-root-page{% endif %} screen-{{ active_tab|default('general', true) }}{% endif %}{% if not show_bottom_tab and not has_bottom_action %} no-bottom-space{% endif %}">
     {% if show_header %}
-    {% if active_tab == 'home' and is_root_page %}
-    <div class="brand-strip brand-strip-home" aria-label="브랜드">
-      <div class="brand-strip-spacer" aria-hidden="true"></div>
-      <a href="/home" class="brand-logo-link" aria-label="Beauty Archive 홈">
-        <img class="brand-symbol" src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="" width="35" height="23">
-        <span class="brand-wordmark-text"><span class="char-pink">B</span>eauty <span class="char-blue">A</span>rchive</span>
-      </a>
+    {% if is_root_page %}
+    <header class="brand-strip{% if active_tab == 'home' %} brand-strip-home{% endif %}" aria-label="상단 헤더">
+      {% if active_tab == 'home' %}
+      <h1 class="header-tab-title">
+        <a href="/home" class="brand-logo-link" aria-label="Beauty Archive 홈">
+          <span class="brand-wordmark-text"><span class="char-pink">B</span>eauty <span class="char-blue">A</span>rchive</span>
+        </a>
+      </h1>
       <div class="brand-strip-actions">
         <a href="/vanity" class="home-top-routine-pill" aria-label="오늘 루틴 확인하기">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -43,7 +44,32 @@
         </a>
         <a href="/search?purpose=explore&amp;autofocus=1" class="mobile-search-link" aria-label="검색" style="display:none !important;" hidden></a>
       </div>
-    </div>
+      {% else %}
+      <h1 class="header-tab-title mobile-header-title">
+        {%- if active_tab == 'explore' -%}
+          탐색
+        {%- elif active_tab == 'vanity' -%}
+          내 화장대
+        {%- elif active_tab in ['analysis', 'compare'] -%}
+          분석
+        {%- elif active_tab in ['profile', 'archive', 'me'] -%}
+          마이 아카이브
+        {%- else -%}
+          {{ self.page_title() }}
+        {%- endif -%}
+      </h1>
+      {% if active_tab in ['vanity', 'analysis', 'compare'] %}
+      <div class="brand-strip-actions">
+        <a href="/search?purpose=explore&amp;from={{ active_tab }}" class="mobile-search-link" aria-label="제품 검색으로 가기">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.5"/>
+            <line x1="15.5" y1="15.5" x2="20.5" y2="20.5"/>
+          </svg>
+        </a>
+      </div>
+      {% endif %}
+      {% endif %}
+    </header>
     {% else %}
     {% if not hide_brand_strip %}
     <div class="brand-strip" aria-label="브랜드">
@@ -52,23 +78,10 @@
           <img class="brand-symbol" src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="" width="34" height="23">
           <img class="brand-wordmark-image" src="/static/img/brand/logo/beauty-archive_wordmark.svg" alt="Beauty Archive" width="140" height="19">
         </a>
-        {% if is_root_page and active_tab != 'home' %}
-        <h1 class="mobile-header-title">{{ self.page_title() }}</h1>
-        {% endif %}
       </div>
-      {% if is_root_page and active_tab in ['vanity', 'analysis', 'compare'] %}
-      <div class="brand-strip-actions">
-        <a href="/search?purpose=explore" class="mobile-search-link" aria-label="제품 검색으로 가기">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="10.5" cy="10.5" r="6.5"/>
-            <line x1="15.5" y1="15.5" x2="20.5" y2="20.5"/>
-          </svg>
-        </a>
-      </div>
-      {% endif %}
     </div>
     {% endif %}
-    <header class="page-header{% if is_root_page %} page-header-root{% endif %}">
+    <header class="page-header">
       {% if back_url %}
       <a href="{{ back_url }}" class="header-back" aria-label="뒤로 가기">←</a>
       {% elif show_back %}
@@ -77,15 +90,11 @@
       <span class="header-spacer"></span>
       {% endif %}
       <h1 class="header-title">{% block page_title %}{% endblock %}</h1>
-      {% if not is_root_page %}
       <a class="header-home" href="/home" aria-label="홈으로 가기" title="홈으로 가기">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m3 10 9-7.5 9 7.5V20a1.8 1.8 0 0 1-1.8 1.8H15v-5a3 3 0 0 0-6 0v5H4.8A1.8 1.8 0 0 1 3 20z"/>
         </svg>
       </a>
-      {% else %}
-      <span class="header-spacer"></span>
-      {% endif %}
     </header>
     {% endif %}
     {% endif %}

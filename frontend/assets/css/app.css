@@ -6,22 +6,46 @@
   padding: 0;
 }
 
+html {
+  background-color: transparent;
+}
+
 body {
   font-family: var(--font-family);
-  background-color: transparent !important;
+  background-color: var(--color-bg-base, #FAFAFC);
   color: var(--color-text);
   line-height: 1.5;
   word-break: keep-all;
   -webkit-font-smoothing: antialiased;
 }
 
-/* 앱 전체 공통 파스텔 배경 레이어 (iOS Safari 고정 & 스크롤 늘어남 방지) */
-body::before {
+/* 4개 메인 랜딩 화면 공통 파스텔 배경 레이어 */
+body.is-root-page:not(.screen-explore) {
+  background-color: var(--color-bg-base, #FAFAFC) !important;
+  background-image: 
+    radial-gradient(circle at 10% 8%, var(--color-bg-pink-soft, #FFF5F7) 0%, rgba(255, 245, 247, 0.45) 28%, transparent 58%),
+    radial-gradient(circle at 90% 90%, var(--color-bg-blue-soft, #F5F7FF) 0%, rgba(248, 247, 255, 0.45) 32%, transparent 62%),
+    radial-gradient(circle at 85% 15%, var(--color-bg-lavender-soft, #F8F7FF) 0%, transparent 42%),
+    url('/static/img/bg/app_pastel_bg.png') !important;
+  background-position: center top !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+}
+
+body.is-root-page:not(.screen-explore)::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: url('/static/img/bg/app_pastel_bg.png') center / cover no-repeat;
+  background-image: 
+    radial-gradient(circle at 10% 8%, var(--color-bg-pink-soft, #FFF5F7) 0%, rgba(255, 245, 247, 0.45) 28%, transparent 58%),
+    radial-gradient(circle at 90% 90%, var(--color-bg-blue-soft, #F5F7FF) 0%, rgba(248, 247, 255, 0.45) 32%, transparent 62%),
+    radial-gradient(circle at 85% 15%, var(--color-bg-lavender-soft, #F8F7FF) 0%, transparent 42%),
+    url('/static/img/bg/app_pastel_bg.png');
+  background-position: center top;
+  background-size: cover;
+  background-repeat: no-repeat;
   pointer-events: none;
 }
 
@@ -29,7 +53,6 @@ body::before {
   max-width: 480px;
   min-height: 100dvh;
   margin: 0 auto;
-  background-color: transparent !important;
   display: flex;
   flex-direction: column;
   position: relative;
@@ -431,15 +454,19 @@ details.disclosure[open] summary {
   --color-action-hover: #2854BF;
   --color-action-text: #FFFFFF;
   --color-info: var(--brand-blue);
-  --color-bg-page: #FFFFFF;
-  --color-bg-body: #FFFFFF;
-  --color-card: #FAFAF9;
+  --color-bg-base: #FAFAFC;
+  --color-bg-pink-soft: #FFF5F7;
+  --color-bg-lavender-soft: #F8F7FF;
+  --color-bg-blue-soft: #F5F7FF;
+  --color-bg-page: #FAFAFC;
+  --color-bg-body: #FAFAFC;
+  --color-card: #FFFFFF;
+  --color-border: #EAEAF0;
   --color-danger: #B3261E;
   --color-disabled-btn: #CBD2DE;
   --color-disabled-check: #D8D6D1;
   --color-box-info: #EEF2FA;
   --color-box-notice: #F3F3F5;
-  --color-border: #E5E5E9;
   --font-family: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
   --font-size-title: 20px;
   --font-size-body: 16px;
@@ -499,18 +526,16 @@ summary {
 .brand-strip {
   display: flex;
   align-items: center;
-  height: 64px;
-  min-height: 64px;
-  padding: 0 20px;
-  background: #FFFFFF;
-  border-bottom: none !important;
-  box-shadow: none !important;
   position: relative;
   top: 0;
   z-index: 60;
-  height: var(--header-h);
-  min-height: var(--header-h);
-  padding: 0 var(--page-px);
+  height: var(--header-h, 56px);
+  min-height: var(--header-h, 56px);
+  padding: 0 var(--page-px, 16px);
+  background: transparent;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  box-sizing: border-box;
 }
 
 .brand-strip a {
@@ -533,22 +558,44 @@ summary {
   display: block;
 }
 
-/* 홈 화면(S-00-H) 전용 헤더: 햄버거 메뉴(좌), 완벽한 화면 중앙 로고, 우측 여백 */
+/* 탭 헤더 중앙 텍스트 제목 (Pretendard Bold 16-17px, 뷰포트 정중앙 정렬) */
+.header-tab-title {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-family);
+  font-weight: 700;
+  font-size: 17px;
+  color: #1F2120;
+  line-height: 1.2;
+  text-align: center;
+  margin: 0;
+  padding: 0;
+  white-space: nowrap;
+  pointer-events: auto;
+  z-index: 1;
+}
+
+.header-tab-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 홈 화면(S-00-H) 헤더: 중앙 Beauty Archive 로고, 우측 오늘 루틴 액션 */
 .brand-strip-home {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 64px;
-  min-height: 64px;
-  padding: 0 20px;
-  background: #FFFFFF;
+  height: var(--header-h, 56px);
+  min-height: var(--header-h, 56px);
+  padding: 0 var(--page-px, 16px);
+  background: transparent;
   border-bottom: none !important;
   box-shadow: none !important;
   z-index: 60;
-  height: var(--header-h);
-  min-height: var(--header-h);
-  padding: 0 var(--page-px);
+  box-sizing: border-box;
 }
 
 .home-hamburger-btn {
@@ -622,8 +669,8 @@ summary {
 
 .brand-wordmark-text {
   font-family: var(--font-family);
-  font-size: 18px;
-  font-weight: 800;
+  font-size: 17px;
+  font-weight: 700;
   letter-spacing: -0.4px;
   color: #1F2120;
   line-height: 1;
@@ -641,62 +688,38 @@ summary {
 }
 
 .brand-strip-spacer {
-  width: 40px;
-  height: 40px;
-  margin-right: 0;
-  visibility: hidden;
-  pointer-events: none;
-  flex-shrink: 0;
+  display: none !important;
 }
 
 /* 2026 UX 개편: 단일 고정값 기반 공통 헤더 및 간격 토큰 적용 */
-.app-shell .brand-strip-home {
-  height: var(--header-h, 56px) !important;
-  min-height: var(--header-h, 56px) !important;
-  padding: 0 var(--page-px, 16px) !important;
-  display: grid !important;
-  grid-template-columns: 40px 1fr 40px !important;
-  align-items: center !important;
-  justify-content: stretch !important;
-}
-
-.app-shell .brand-strip-home .brand-strip-spacer {
-  width: 40px !important;
-  height: 40px !important;
-  margin: 0 !important;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.app-shell .brand-strip-home .brand-logo-link {
-  position: static !important;
-  left: auto !important;
-  top: auto !important;
-  transform: none !important;
-  justify-self: center !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 8px !important;
-  margin: 0 auto !important;
-}
-
-.app-shell .brand-strip-home .brand-strip-actions {
-  justify-self: end !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-end !important;
-  width: 40px !important;
-  height: 40px !important;
-}
-
-.app-shell .brand-strip:not(.brand-strip-home) {
+.app-shell .brand-strip-home,
+.app-shell .brand-strip {
   height: var(--header-h, 56px) !important;
   min-height: var(--header-h, 56px) !important;
   padding: 0 var(--page-px, 16px) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
+  position: relative !important;
+}
+
+.app-shell .brand-strip-home .brand-logo-link {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  text-decoration: none !important;
+}
+
+.app-shell .brand-strip-home .brand-strip-actions,
+.app-shell .brand-strip .brand-strip-actions,
+.brand-strip-actions {
+  margin-left: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  z-index: 2 !important;
 }
 
 .brand-strip-left {
@@ -794,9 +817,10 @@ summary {
   padding-top: 16px;
 }
 
-/* 홈 배너와 상단 바 사이의 여백 */
-.screen-home.app-shell>.page {
-  padding-top: 16px;
+/* 홈 및 탐색 화면: 상단 헤더(56px) 직하단 12px 간격 동기화 */
+.screen-home.app-shell > .page,
+.screen-explore.app-shell > .page {
+  padding-top: 12px !important;
 }
 
 .page-intro {
@@ -5069,9 +5093,9 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
 }
 
 /* ── 1.1 통합 검색 모드 세그먼트 컨트롤 ── */
-.page:has(#product-search-form),
-.screen-explore.app-shell:not(.has-search-query) > .page {
-  padding-top: 0 !important;
+.screen-explore.app-shell > .page,
+.screen-home.app-shell > .page {
+  padding-top: 12px !important;
 }
 
 .page:has(#product-search-form) {
@@ -5132,8 +5156,8 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
   width: auto !important;
   min-width: 0 !important;
   max-width: none !important;
-  height: 32px !important;
-  min-height: 32px !important;
+  height: 30px !important;
+  min-height: 30px !important;
   display: inline-flex !important;
   align-items: center !important;
   padding: 2px !important;
@@ -5150,15 +5174,15 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
   flex: 0 0 auto !important;
   width: auto !important;
   aspect-ratio: auto !important;
-  min-width: 52px !important;
+  min-width: 36px !important;
   max-width: none !important;
-  height: 28px !important;
-  min-height: 28px !important;
-  max-height: 28px !important;
-  padding: 0 16px !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  max-height: 26px !important;
+  padding: 0 8px !important;
   font-size: 12px !important;
   font-weight: 600 !important;
-  line-height: 28px !important;
+  line-height: 26px !important;
   white-space: nowrap !important;
   border-radius: 9999px !important;
   display: inline-flex !important;
@@ -9142,27 +9166,59 @@ html[data-tab-hidden="true"] .btn-scroll-top.is-visible,
 }
 
 /* ==========================================================================
-   New Home & Multi-Tab Renewal V3 (Gradients, Search Pills, Bento, Cards)
+   Screen-Level Background Policy
+   - 4 Main Landing Screens (Home, Vanity, Analysis, My Archive): Soft Pastel Gradient
+   - 1 Main Landing Screen (Explore): Pure White (#FFFFFF)
+   - All Subpages & Secondary Functional Screens: Pure White (#FFFFFF)
    ========================================================================== */
 
-/* 1. 핑크→블루 그라데이션 전 탭 통일 (농도 2단계) */
-/* 홈 탭: Figma SVG 기준 소프트 핑크→블루 전체 배경 그라데이션 */
-.page-container.screen-home {
-  background: linear-gradient(145deg, rgba(255, 241, 242, 0.85) 0%, rgba(250, 245, 255, 0.5) 45%, rgba(239, 246, 255, 0.9) 100%), #FAF9FC !important;
-  background-attachment: fixed;
+/* 1. 모든 독립 서브페이지 및 2차 기능 화면: 순백색 (#FFFFFF) */
+body.is-subpage,
+body:has(.is-subpage),
+body:has(.app-shell-detail),
+.page-container.is-subpage,
+.page-container.app-shell-detail {
+  background: #FFFFFF !important;
+  background-color: #FFFFFF !important;
+  background-image: none !important;
 }
 
-/* 탐색 · 화장대 · 분석 · 마이 아카이브: 상단 200px 구간에만 35% 농도로 연하게 깔고 하단은 #FFFFFF로 자연스럽게 이어짐 */
-.page-container.screen-explore,
-.page-container.screen-vanity,
-.page-container.screen-analysis,
-.page-container.screen-profile,
-.page-container.screen-compare,
-.page-container.screen-archive,
-.page-container.screen-me {
-  background: linear-gradient(180deg, rgba(255, 241, 242, 0.35) 0%, rgba(239, 246, 255, 0.32) 130px, rgba(255, 255, 255, 0) 200px), #FFFFFF !important;
-  background-repeat: no-repeat !important;
+body.is-subpage::before,
+body:has(.is-subpage)::before,
+body:has(.app-shell-detail)::before {
+  display: none !important;
+  background-image: none !important;
+}
+
+/* 2. 탐색 메인 랜딩 (Explore): 순백색 (#FFFFFF) */
+body.screen-explore,
+body:has(.screen-explore),
+.page-container.screen-explore {
+  background: #FFFFFF !important;
   background-color: #FFFFFF !important;
+  background-image: none !important;
+}
+
+body.screen-explore::before,
+body:has(.screen-explore)::before {
+  display: none !important;
+  background-image: none !important;
+}
+
+/* 3. 4개 메인 랜딩 화면 (Home, Vanity, Analysis, My Archive): 승인된 소프트 파스텔 그라데이션 */
+.page-container.is-root-page.screen-home,
+.page-container.is-root-page.screen-vanity,
+.page-container.is-root-page.screen-analysis,
+.page-container.is-root-page.screen-compare,
+.page-container.is-root-page.screen-profile,
+.page-container.is-root-page.screen-me,
+.page-container.is-root-page.screen-archive {
+  background-color: transparent !important;
+  background-image: 
+    radial-gradient(circle at 6% 5%, var(--color-bg-pink-soft, #FFF5F7) 0%, rgba(255, 245, 247, 0.45) 28%, transparent 58%),
+    radial-gradient(circle at 94% 90%, var(--color-bg-lavender-soft, #F8F7FF) 0%, rgba(248, 247, 255, 0.45) 32%, transparent 62%) !important;
+  background-repeat: no-repeat !important;
+  background-size: 100% 100% !important;
 }
 
 /* 상단 그라데이션이 온전히 보이도록 루트 헤더 배경 투명화 */
@@ -9329,8 +9385,8 @@ html[data-tab-hidden="true"] .btn-scroll-top.is-visible,
 .search-mode-segmented-control {
   flex-shrink: 0 !important;
   width: auto !important;
-  height: 32px !important;
-  min-height: 32px !important;
+  height: 30px !important;
+  min-height: 30px !important;
   display: inline-flex !important;
   align-items: center !important;
   padding: 2px !important;
@@ -9348,14 +9404,14 @@ html[data-tab-hidden="true"] .btn-scroll-top.is-visible,
   flex: 0 0 auto !important;
   width: auto !important;
   aspect-ratio: auto !important;
-  min-width: 52px !important;
-  height: 28px !important;
-  min-height: 28px !important;
-  max-height: 28px !important;
-  padding: 0 16px !important;
+  min-width: 36px !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  max-height: 26px !important;
+  padding: 0 8px !important;
   font-size: 12px !important;
   font-weight: 600 !important;
-  line-height: 28px !important;
+  line-height: 26px !important;
   white-space: nowrap !important;
   border-radius: 9999px !important;
   display: inline-flex !important;
@@ -9725,6 +9781,59 @@ html[data-tab-hidden="true"] .btn-scroll-top.is-visible,
 
 .status-clean {
   color: #059669 !important;
+}
+
+.routine-step-empty-card {
+  width: 100% !important;
+  background: #FFFFFF !important;
+  border-radius: 16px !important;
+  padding: 22px 16px !important;
+  border: 1px dashed #CBD5E1 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.02) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 10px !important;
+  box-sizing: border-box !important;
+  font-family: var(--font-family) !important;
+}
+
+.empty-routine-text {
+  font-family: var(--font-family) !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  color: #64748B !important;
+  margin: 0 !important;
+  line-height: 1.4 !important;
+}
+
+.btn-routine-fill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 14px !important;
+  background: #EFF6FF !important;
+  color: #2563EB !important;
+  border-radius: 10px !important;
+  font-family: var(--font-family) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease !important;
+}
+
+.btn-routine-fill:hover {
+  background: #DBEAFE !important;
+  color: #1D4ED8 !important;
+}
+
+.btn-routine-fill:active {
+  transform: scale(0.98) !important;
 }
 
 /* 5. 화장대 비어있음 (0개) 리뉴얼 카드 */
@@ -10181,8 +10290,8 @@ body:has(#product-search-form) .page-header,
   min-width: 0 !important;
   max-width: none !important;
   flex: 0 0 auto !important;
-  height: 32px !important;
-  min-height: 32px !important;
+  height: 30px !important;
+  min-height: 30px !important;
   display: inline-flex !important;
   align-items: center !important;
   padding: 2px !important;
@@ -10198,15 +10307,15 @@ body:has(#product-search-form) .page-header,
   flex: 0 0 auto !important;
   width: auto !important;
   aspect-ratio: auto !important;
-  min-width: 52px !important;
+  min-width: 36px !important;
   max-width: none !important;
-  height: 28px !important;
-  min-height: 28px !important;
-  max-height: 28px !important;
-  padding: 0 16px !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  max-height: 26px !important;
+  padding: 0 8px !important;
   font-size: 12px !important;
   font-weight: 600 !important;
-  line-height: 28px !important;
+  line-height: 26px !important;
   color: #64748B !important;
   white-space: nowrap !important;
   border-radius: 9999px !important;

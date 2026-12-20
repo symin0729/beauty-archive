@@ -11,7 +11,7 @@
   {# 1. 상단 검색창: 탭/클릭 시 전용 검색 화면(/search?purpose=explore&focus=1)으로 바로 이동 #}
   <div class="search-box-container">
     <div class="integrated-search-field explore-search-field-link" id="explore-search-trigger">
-      <a href="/search?purpose=explore&amp;focus=1" class="search-field-main-link" aria-label="제품 및 성분 검색 페이지로 이동">
+      <a href="/search?purpose=explore&amp;focus=1&amp;from=explore" class="search-field-main-link" aria-label="제품 및 성분 검색 페이지로 이동">
         <span class="search-placeholder-text">제품, 브랜드 또는 성분 검색</span>
       </a>
       <span class="search-icon-indicator" aria-hidden="true">
@@ -21,8 +21,8 @@
         </svg>
       </span>
       <div class="search-inline-toggle" role="tablist" aria-label="검색 대상">
-        <a href="/search?purpose=explore&amp;focus=1&amp;mode=product" class="inline-toggle-btn btn-toggle-product active" role="tab" aria-selected="true">제품</a>
-        <a href="/search?purpose=explore&amp;focus=1&amp;mode=ingredient" class="inline-toggle-btn btn-toggle-ingredient" role="tab" aria-selected="false">성분</a>
+        <a href="/search?purpose=explore&amp;focus=1&amp;mode=product&amp;from=explore" class="inline-toggle-btn btn-toggle-product active" role="tab" aria-selected="true">제품</a>
+        <a href="/search?purpose=explore&amp;focus=1&amp;mode=ingredient&amp;from=explore" class="inline-toggle-btn btn-toggle-ingredient" role="tab" aria-selected="false">성분</a>
       </div>
     </div>
   </div>
@@ -152,8 +152,9 @@
   const trigger = document.getElementById('explore-search-trigger');
   if (trigger) {
     trigger.addEventListener('click', function (e) {
+      if (e.target.closest('.inline-toggle-btn')) return;
       e.preventDefault();
-      window.location.href = '/search?purpose=explore&focus=1';
+      window.location.href = '/search?purpose=explore&focus=1&from=explore';
     });
   }
 
