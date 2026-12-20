@@ -5700,26 +5700,6 @@ input[type="search"]::-ms-reveal {
   margin-bottom: 4px;
 }
 
-.pill-exact-match {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 10px;
-  font-weight: 700;
-  color: #356AE6;
-  background: #EFF6FF;
-  border: 1px solid #BFDBFE;
-  border-radius: 4px;
-  padding: 1px 5px;
-  line-height: 1.2;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.pill-exact-match svg {
-  flex-shrink: 0;
-}
-
 .grid-card-brand {
   font-size: 11px;
   color: #64748B;
@@ -5810,6 +5790,7 @@ input[type="search"]::-ms-reveal {
   padding: 3px 7px;
   font-size: 11px;
   font-weight: 600;
+  white-space: nowrap;
   color: #2563EB;
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(219, 234, 254, 0.9);
@@ -7186,12 +7167,16 @@ input[type="search"]::-ms-reveal {
   border-radius: 8px;
   cursor: pointer;
   height: auto;
-  min-height: 28px;
+  min-height: 36px;
 }
 
 .aliases-collapsed-list {
   margin-top: 6px;
   width: 100%;
+}
+
+.aliases-collapsed-list.hidden {
+  display: none;
 }
 
 .alias-pill-list {
@@ -8603,4 +8588,26 @@ body.tab-bar-hidden .btn-scroll-top.is-visible {
   font-size: 10px;
   font-weight: 500;
   margin-top: 4px;
+}
+
+/* 이브 구슬(약 72px)이 마지막 버튼을 가리지 않게 하단 여백 추가 */
+.app-shell .page { padding-bottom: calc(92px + 72px) !important; }
+
+/* 탐색 검색창 - 성분 아카이브 간격 */
+.explore-page-wrap .explore-home { margin-top: 24px; }
+
+/* 시연 화면 터치 영역 44px (12-20) */
+.btn-compact-add { min-height: 44px; }
+.search-mode-pill { min-height: 36px; }
+.analysis-subnav { gap: 8px; }
+.analysis-subnav-btn { min-height: 44px; }
+.track-b-paper-link { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* 보이는 크기는 그대로 두고 누르는 칸만 넓히기 */
+.btn-search-action { position: relative; }
+.btn-explore-compare::after,
+.btn-search-action::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
 }
