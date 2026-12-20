@@ -214,14 +214,14 @@
 @keyframes eve-nudge{0%,100%{transform:translateX(0)}30%{transform:translateX(-4px)}60%{transform:translateX(4px)}}
 
 /* ===== 플로팅 구슬 래퍼 & 버튼 (대화창 닫힘: transform 분리) ===== */
-.eve-w .eve-float-wrap{position:fixed; right:14px; bottom:calc(var(--tab-height, 56px) + 16px); z-index:900; display:flex; flex-direction:column; align-items:center; transform:translateY(0); transition:transform 0.24s cubic-bezier(0.22, 1, 0.36, 1); will-change:transform; pointer-events:none}
+.eve-w .eve-float-wrap{position:fixed; right:14px; bottom:calc(var(--tab-height, 56px) + 16px); z-index:900; display:flex; flex-direction:column; align-items:center; opacity:1; pointer-events:auto; transform:translateY(0); transition:transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease; will-change:transform, opacity}
 body.tab-bar-hidden .eve-w .eve-float-wrap,
 html.tab-bar-hidden .eve-w .eve-float-wrap,
 body[data-tab-hidden="true"] .eve-w .eve-float-wrap,
 html[data-tab-hidden="true"] .eve-w .eve-float-wrap,
 .eve-w[data-tab-hidden="true"] .eve-float-wrap,
 .eve-w.tab-bar-hidden .eve-float-wrap,
-.eve-w .eve-float-wrap.is-tab-hidden{transform:translateY(var(--tab-height, 56px)) !important}
+.eve-w .eve-float-wrap.is-tab-hidden{transform:translateY(calc(100% + 80px)) !important; opacity:0 !important; pointer-events:none !important; transition:transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important}
 
 .eve-w .eve-float{position:relative; padding:0; border:0; background:none; display:flex; flex-direction:column; align-items:center; opacity:1; cursor:pointer; pointer-events:auto; transition:opacity .35s ease, visibility .35s ease; will-change:opacity}
 .eve-w .eve-float.is-hidden{opacity:0 !important; visibility:hidden !important; pointer-events:none !important}
@@ -236,11 +236,11 @@ body[data-tab-hidden="true"] .eve-w > .eve-float,
 html[data-tab-hidden="true"] .eve-w > .eve-float,
 .eve-w[data-tab-hidden="true"] > .eve-float,
 .eve-w.tab-bar-hidden > .eve-float,
-.eve-w > .eve-float.is-tab-hidden{transform:translateY(var(--tab-height, 56px)) !important}
+.eve-w > .eve-float.is-tab-hidden{transform:translateY(calc(100% + 80px)) !important; opacity:0 !important; pointer-events:none !important}
 
 @media (min-width:900px){
   .eve-w .eve-float-wrap,
-  .eve-w .eve-float{right:26px; bottom:30px; transform:none !important; transition:none !important}
+  .eve-w .eve-float{right:26px; bottom:30px; opacity:1 !important; pointer-events:auto !important; transform:none !important; transition:none !important}
   body.tab-bar-hidden .eve-w .eve-float-wrap,
   html.tab-bar-hidden .eve-w .eve-float-wrap,
   body[data-tab-hidden="true"] .eve-w .eve-float-wrap,
@@ -249,7 +249,7 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
   .eve-w.tab-bar-hidden .eve-float-wrap,
   .eve-w .eve-float-wrap.is-tab-hidden,
   body.tab-bar-hidden .eve-w .eve-float,
-  .eve-w > .eve-float.is-tab-hidden{transform:none !important}
+  .eve-w > .eve-float.is-tab-hidden{transform:none !important; opacity:1 !important; pointer-events:auto !important}
 }
 /* 하단 버튼 가림 방지: 고정 하단 버튼 바가 있으면 구슬을 위로, 화면 끝 버튼은 스크롤로 구슬 위까지 올라오게 여백 */
 body:has(.bottom-action-bar) .eve-w .eve-float-wrap,
@@ -643,7 +643,9 @@ body[data-tab-hidden="true"] .eve-w .eve-tooltip,
 html[data-tab-hidden="true"] .eve-w .eve-tooltip,
 .eve-w[data-tab-hidden="true"] .eve-tooltip,
 .eve-w.tab-bar-hidden .eve-tooltip{
-  transform:translateY(var(--tab-height, 56px)) !important;
+  transform:translateY(calc(100% + 80px)) !important;
+  opacity:0 !important;
+  pointer-events:none !important;
 }
 .eve-w .eve-tooltip[hidden]{display:none !important}
 .eve-w .eve-tooltip.is-fading-out{
@@ -706,7 +708,7 @@ html[data-tab-hidden="true"] .eve-w .eve-tooltip,
     mode: 'auto',                      // 'mock'을 명시한 시연에서만 예시 파일을 사용해요
     apiUrl: '/api/eve/chat',           // 서영님 API (명세서 §5.2.2)
     mockUrl: "{{ url_for('static', path='data/eve_demo_mock_v1.json') }}",
-    timeoutMs: 5000,                   // §3.7: 5초
+    timeoutMs: 12000,                  // 시연 안정성을 위해 12초로 상향
     pinkMs: 480,                       // 데모: 질문 접수 후 핑크 유지
     stepMs: 620                        // 데모: 퍼플(조회 중) 최소 시간 (§2.3 최소 400ms 이상)
   };
@@ -770,16 +772,28 @@ html[data-tab-hidden="true"] .eve-w .eve-tooltip,
     return d.getFullYear() + '-' + (m.length < 2 ? '0' + m : m) + '-' + (day.length < 2 ? '0' + day : day);
   }
   function isTipDisabled() {
-    return localStorage.getItem(DISABLE_STORAGE_KEY) === 'true';
+    try {
+      return localStorage.getItem(DISABLE_STORAGE_KEY) === 'true';
+    } catch (e) {
+      return false;
+    }
   }
   function isTodayMuted() {
-    var muteUntil = localStorage.getItem(MUTE_STORAGE_KEY);
-    return muteUntil && muteUntil >= getTodayStr();
+    try {
+      var muteUntil = localStorage.getItem(MUTE_STORAGE_KEY);
+      return muteUntil && muteUntil >= getTodayStr();
+    } catch (e) {
+      return false;
+    }
   }
   function canShowProactiveTip() {
     if (isTipDisabled() || isTodayMuted()) return false;
-    var count = parseInt(sessionStorage.getItem(SHOWN_SESSION_KEY) || '0', 10);
-    return count < 2; // 한 번의 세션당 최대 2회 노출
+    try {
+      var count = parseInt(sessionStorage.getItem(SHOWN_SESSION_KEY) || '0', 10);
+      return count < 2; // 한 번의 세션당 최대 2회 노출
+    } catch (e) {
+      return true;
+    }
   }
   function syncTipMuteBtnUI() {
     var muted = isTipDisabled();
@@ -839,8 +853,10 @@ html[data-tab-hidden="true"] .eve-w .eve-tooltip,
     tooltipEl.classList.remove('is-fading-out');
 
     // 세션 노출 카운트 증가
-    var count = parseInt(sessionStorage.getItem(SHOWN_SESSION_KEY) || '0', 10);
-    sessionStorage.setItem(SHOWN_SESSION_KEY, String(count + 1));
+    try {
+      var count = parseInt(sessionStorage.getItem(SHOWN_SESSION_KEY) || '0', 10);
+      sessionStorage.setItem(SHOWN_SESSION_KEY, String(count + 1));
+    } catch (e) {}
 
     // 3.8초 후 자동 페이드아웃
     clearTimeout(tipTimer);
@@ -1361,36 +1377,47 @@ html[data-tab-hidden="true"] .eve-w .eve-tooltip,
 
     var answerP = getAnswer(q, id, extraParams, replyPayload, prevHistory);                 /* 보내는 즉시 요청 */
     (async function () {
-      setChatOrb('pink');
-      await sleep(200);
-      if (my !== runId) return;
-      setChatOrb('purple');
-      var purpleStart = Date.now();
-      var res = await answerP;
-      if (my !== runId) return;
-
-      var rawAnswer = typeof res === 'string' ? res : (res && res.answer ? res.answer : '');
-      var isAnalysis = isAnalysisResponse(res, rawAnswer);
-
-      // Mock / 단순 안내 응답 포함, 분석 중(퍼플) 상태 최소 1.2초(1200ms) 유지
-      var minPurpleMs = 1200;
-      var elapsed = Date.now() - purpleStart;
-      if (elapsed < minPurpleMs) {
-        await sleep(minPurpleMs - elapsed);
+      try {
+        setChatOrb('pink');
+        await sleep(200);
         if (my !== runId) return;
-      }
+        setChatOrb('purple');
+        var purpleStart = Date.now();
+        var res = await answerP;
+        if (my !== runId) return;
 
-      if (typingNode && typingNode.parentNode) typingNode.remove();
-      addNode(fromHTML(answerBubble(res, q)));
-      setChatOrb('blue');
-      smile(headerOrb, 450); smile(floatOrb, 450);
-      if (chat.hidden) setOrbState(floatOrb, 'pink');   /* 대화창이 닫혀 있으면 플로팅 구슬은 대기(핑크) */
-      var followUps = getFollowUpChips(q, rawAnswer);
-      renderFollowUpChips(followUps);
-      busy = false;
-      if ($('eveBtnSend')) $('eveBtnSend').disabled = false;
-      saveChatHistory();
-      scrollToBottom();
+        var rawAnswer = typeof res === 'string' ? res : (res && res.answer ? res.answer : '');
+        var isAnalysis = isAnalysisResponse(res, rawAnswer);
+
+        // Mock / 단순 안내 응답 포함, 분석 중(퍼플) 상태 최소 1.2초(1200ms) 유지
+        var minPurpleMs = 1200;
+        var elapsed = Date.now() - purpleStart;
+        if (elapsed < minPurpleMs) {
+          await sleep(minPurpleMs - elapsed);
+          if (my !== runId) return;
+        }
+
+        if (typingNode && typingNode.parentNode) typingNode.remove();
+        addNode(fromHTML(answerBubble(res, q)));
+        setChatOrb('blue');
+        smile(headerOrb, 450); smile(floatOrb, 450);
+        if (chat.hidden) setOrbState(floatOrb, 'pink');   /* 대화창이 닫혀 있으면 플로팅 구슬은 대기(핑크) */
+        var followUps = getFollowUpChips(q, rawAnswer);
+        renderFollowUpChips(followUps);
+        saveChatHistory();
+        scrollToBottom();
+      } catch (err) {
+        if (typingNode && typingNode.parentNode) typingNode.remove();
+        addNode(fromHTML(eveBubble("답변을 처리하는 도중 문제가 생겼어요. 잠시 후 다시 질문해 주세요.")));
+        setChatOrb('blue');
+        if (chat.hidden) setOrbState(floatOrb, 'pink');
+        scrollToBottom();
+      } finally {
+        if (my === runId) {
+          busy = false;
+          if ($('eveBtnSend')) $('eveBtnSend').disabled = false;
+        }
+      }
     })();
   }
 
@@ -1403,14 +1430,31 @@ html[data-tab-hidden="true"] .eve-w .eve-tooltip,
   function getContextInfo() {
     var path = location.pathname;
     if (/^\/vanity/.test(path)) {
-      var count = 2;
+      var count = null;
       try {
-        var vanityItems = JSON.parse(localStorage.getItem('beauty_archive_vanity') || '[]');
-        if (Array.isArray(vanityItems) && vanityItems.length > 0) count = vanityItems.length;
+        var pill = document.querySelector('#owned-products .pill');
+        if (pill) {
+          var m = pill.textContent.match(/(\d+)/);
+          if (m) count = parseInt(m[1], 10);
+        }
+        if (count === null) {
+          var cards = document.querySelectorAll('.owned-card');
+          if (cards && cards.length > 0) count = cards.length;
+        }
+        if (count === null && document.querySelector('.empty-state')) {
+          count = 0;
+        }
+        if (count === null) {
+          var vanityItems = JSON.parse(localStorage.getItem('beauty_archive_vanity') || '[]');
+          if (Array.isArray(vanityItems) && vanityItems.length > 0) count = vanityItems.length;
+        }
       } catch (e) {}
+      var vanityText = (count !== null && count !== undefined)
+        ? ('내 화장대 · 보유 ' + count + '개 기준')
+        : '내 화장대 기준';
       return {
         dotColor: '#FFB9CE',
-        text: '내 화장대 · 보유 ' + count + '개 기준',
+        text: vanityText,
         chips: [
           { id: 'Q1', label: '내 제품 중에 나이아신아마이드 든 거 있어?' },
           { id: 'Q2', label: '이 제품이랑 내 화장대 제품 뭐가 겹쳐?' },
@@ -1439,14 +1483,19 @@ html[data-tab-hidden="true"] .eve-w .eve-tooltip,
       };
     }
     if (/^\/analysis|^\/compare|^\/routine/.test(path)) {
-      var compCount = 2;
+      var compCount = null;
       try {
-        var compItems = JSON.parse(localStorage.getItem('beauty_archive_compare') || '[]');
-        if (Array.isArray(compItems) && compItems.length > 0) compCount = compItems.length;
+        var prodEls = document.querySelectorAll('.cc-product, .rpt-compare-card, .compare-col');
+        if (prodEls && prodEls.length > 0) compCount = prodEls.length;
+        if (compCount === null) {
+          var compItems = JSON.parse(localStorage.getItem('beauty_archive_compare') || '[]');
+          if (Array.isArray(compItems) && compItems.length > 0) compCount = compItems.length;
+        }
       } catch (e) {}
+      var compText = compCount ? ('분석 · 선택 제품 ' + compCount + '개 비교 중') : '분석 · 제품 비교 중';
       return {
         dotColor: '#A98BFF',
-        text: '분석 · 선택 제품 ' + compCount + '개 비교 중',
+        text: compText,
         chips: [
           { id: 'Q2', label: '이 제품이랑 내 화장대 제품 뭐가 겹쳐?' },
           { id: 'Q1', label: '내 제품 중에 나이아신아마이드 든 거 있어?' },
@@ -1584,6 +1633,15 @@ html[data-tab-hidden="true"] .eve-w .eve-tooltip,
   scheduleNextBlink();
   syncTipMuteBtnUI();
 
+  // 모바일 가상 키보드 오픈/리사이즈 시 입력창 가림 방지 및 스크롤 보정
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', function () {
+      if (root.dataset.open === 'true') {
+        scrollToBottom();
+      }
+    });
+  }
+
   /* ---- 지능형 동적 후속 질문 생성 ---- */
   function getFollowUpChips() {
     return [
@@ -1641,7 +1699,7 @@ html[data-tab-hidden="true"] .eve-w .eve-tooltip,
   if (tooltipClose) {
     tooltipClose.addEventListener('click', function (e) {
       e.stopPropagation();
-      localStorage.setItem(MUTE_STORAGE_KEY, getTodayStr());
+      try { localStorage.setItem(MUTE_STORAGE_KEY, getTodayStr()); } catch (_) {}
       hideTooltip(false);
     });
   }
@@ -1693,7 +1751,7 @@ html[data-tab-hidden="true"] .eve-w .eve-tooltip,
     quickTipMuteBtn.addEventListener('click', function () {
       var currentlyMuted = isTipDisabled();
       var nextMuted = !currentlyMuted;
-      localStorage.setItem(DISABLE_STORAGE_KEY, String(nextMuted));
+      try { localStorage.setItem(DISABLE_STORAGE_KEY, String(nextMuted)); } catch (_) {}
       syncTipMuteBtnUI();
       quickMenu.hidden = true;
       btnPlus.setAttribute('aria-expanded', 'false');
