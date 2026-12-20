@@ -164,3 +164,15 @@ def test_empty_routines_keep_card_layout(guest_client):
     assert '<strong class="routine-empty-title">분석할 제품이 없어요.</strong>' in html
     assert '루틴에 제품을 2개 이상 추가해 주세요.' in html
     assert 'disabled>분석하기</button>' in html
+
+
+def test_analysis_tab_defaults_to_compare(guest_client):
+    """분석 탭(/analysis)에 진입했을 때 '내 루틴 점검'이 아닌 '제품 비교'가 기본 활성화된다."""
+    html = guest_client.get('/analysis').text
+    assert 'id="tab-btn-compare" data-subtab="compare" aria-controls="panel-compare" aria-selected="true"' in html
+    assert 'class="analysis-subnav-btn is-active" id="tab-btn-compare"' in html
+    assert 'id="tab-btn-routine" data-subtab="routine" aria-controls="panel-routine" aria-selected="false"' in html
+    assert 'class="analysis-subnav-btn" id="tab-btn-routine"' in html
+    assert '<div id="panel-compare" class="analysis-subtab-panel is-active" role="tabpanel"' in html
+    assert '<div id="panel-routine" class="analysis-subtab-panel" role="tabpanel" aria-labelledby="tab-btn-routine" hidden>' in html
+

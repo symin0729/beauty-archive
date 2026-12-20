@@ -103,7 +103,20 @@
 - [x] 검색 결과 화면에서 검색창 재클릭 시 초기 검색 뷰 복귀 인터랙션 통일: 제품 탐색/화장대/비교 검색 화면 및 성분 아카이브 검색 결과 화면에서 검색 입력창 클릭 시 즉시 초기 검색 화면으로 복귀하도록 리셋 핸들러 추가
 - [x] 검색 결과 화면에서 검색창 재클릭 시 초기 검색 뷰 복귀 인터랙션 통일: 제품 탐색/화장대/비교 검색 화면 및 성분 아카이브 검색 결과 화면에서 검색 입력창 클릭 시 즉시 초기 검색 화면으로 복귀하도록 리셋 핸들러 추가
 - [x] 탐색 화면 타이틀 워딩 '제품 탐색' -> '검색'으로 변경 및 테스트 동기화
-- [x] 회귀 테스트 검증 완료 (전체 228개 테스트 100% 통과)
+- [x] 올리브영 스타일 1줄 sticky 필터·정렬 칩 바 구현 및 탐색/검색 연동 (12-20):
+  - [x] 탐색 기본 화면(`/explore`) 및 검색결과 화면(`/search?purpose=explore`) 1줄 sticky 필터·정렬 칩 바 신설
+  - [x] 검색창 타이핑/포커스 시 칩 바 숨김 처리 및 기존 중복 `explore-category-tabs` 통합
+  - [x] `position: sticky; top: 0; height: 44px; z-index: 20` 100% 불투명 배경(#FFFFFF) 및 하단 구분선(#ECEEF2) 적용 (뒤 카드 비침 방지)
+  - [x] 1줄 가로 스크롤(overflow-x: auto, 스크롤바 숨김, 양끝 패딩 16px) 및 모바일 360~390px 뷰포트 최적화
+  - [x] 칩 구성: 정렬 바텀시트 칩([기본순 ▾] 등), 카테고리 칩([토너], [세럼·앰플], [크림], [선케어], [클렌징]), 기능성 칩([미백], [주름개선], [자외선차단]), 알레르기 유발성분 배제 칩([알레르기 안심])
+  - [x] 활성 칩 하이라이트, URL 쿼리스트링 동기화, AND 복합 필터링 및 0건 시 빈 상태 안내 + [필터 초기화] 버튼 구현
+  - [x] 하단 탭바 자동 숨김 및 이브 플로팅 위젯 충돌 방지 검증
+- [x] 전체 페이지 공통 간격 토큰(6종) 통일 및 UI/UX 규칙 영구 문서화 (12-20):
+  - [x] 홈·탐색·검색·화장대·분석·마이 아카이브 6대 고정 간격 토큰(`--page-px: 16px`, `--header-h: 56px`, `--space-section: 24px`, `--space-block: 12px`, `--space-tight: 4px`, `--space-card: 16px`, `--gap-card: 12px`) `:root` 정의 및 일괄 적용
+  - [x] 탐색 ↔ 검색창 100% 일치 규격(높이 44px, border-radius 999px, 좌우 여백/패딩) 및 홈 헤더 🔍 아이콘 신설, 탐색 중복 돋보기 제거
+  - [x] 검색 뒤로가기 `history.back()` 및 내부 탐색 fallback 버그 수정
+  - [x] 향후 신규/변경 UI/UX에 대한 단일 고정 토큰 준수 원칙 규칙 문서화 (`CLAUDE.md`, `docs/01_공통규칙.md`, `docs/planning/02_screen-design.md`)
+- [x] 회귀 테스트 검증 완료 (전체 518개 중 517 통과, 1 스킵)
 
 
 ---
@@ -323,6 +336,7 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 날짜 | 작업명 | 수정 파일 | 주요 변경 내용 | 테스트 결과 | Git 상태 | 다른 담당자가 알아야 할 사항 |
 |---|---|---|---|---|---|---|
+| 12-20 | 분석 탭 기본 진입을 '내 루틴 점검'에서 '제품 비교'로 변경 | `frontend/features/analysis/home.html`<br>`tests/features/analysis/test_navigation.py` | • 하단 분석 탭(/analysis) 진입 시 기본 서브탭이 '제품 비교'로 즉시 열리도록 default_tab 및 버튼·패널 활성 상태 조정.<br>• panel-compare를 기본 활성화 및 DOM 상단 배치, panel-routine을 기본 hidden 처리.<br>• ?tab=routine 파라미터 전달 시 루틴 점검 탭 활성화되는 기존 동작 보존.<br>• 기본 진입 검증 테스트(test_analysis_tab_defaults_to_compare) 추가 및 전체 테스트 통과. | `pytest` 101개 통과 | 커밋 완료 | 없음 |
 | 12-20 | KCA 성분 시드(ingredients.csv) 갱신 및 챗봇 별칭 설정(alias_groups_config.json) 반영, 시드·챗봇 전수 테스트 통과 | `data/seed/ingredients.csv`<br>`backend/features/chatbot/alias_groups_config.json` | • 다운로드 폴더의 `ingredients_kca_merged.csv`를 `data/seed/ingredients.csv`로 덮어쓰기 완료 (대한화장품협회 KCA 별칭 719건 보강).<br>• `alias_groups_config.json`을 `backend/features/chatbot/`으로 복사하여 챗봇 성분 그룹핑 설정 반영.<br>• `check_seed.py`(13개 파일 79,360줄 정상), `test_check_seed.py`(22개 통과), `test_postgres_seed.py`(6개 통과), 챗봇 전체 테스트(167개) 100% 통과. | `pytest` 시드(28개) 및 챗봇 전체(167개) 100% 통과 | PR 생성 (#129) | **J**: KCA 성분 별칭 시드(ingredients.csv) 반영 완료 공유 (필요 시 build_db 실행)<br>**M**: 챗봇 별칭 설정(alias_groups_config.json) 및 시드 갱신 반영, 전수 테스트 통과 확인 및 PR 머지 부탁 |
 | 12-20 | 이브 성분 라우팅 회귀 테스트 DB 픽스처 신설 및 살리실산 별칭 seed 추가 | `data/seed/ingredients.csv`<br>`tests/features/chatbot/test_review_fixes.py` | • 실제 schema.sql 및 ingredients.csv를 적재하는 `ingredient_session` 픽스처 구성하여 CI 환경에서도 실제 SQL 조회 기반 테스트가 구동되도록 개선.<br>• 87번 살리실릭애씨드에 '살리실산' 별칭 추가 및 '살리실산이 뭐야/무슨 역할이야' 라우팅 검증 추가.<br>• PostgreSQL/SQLite 스키마 및 쿼리 컬럼명 100% 일치 확인 및 챗봇 143개 테스트 통과. | `pytest` 챗봇 143개 및 seed/PostgreSQL 검증 100% 통과 | Push 완료 | **M**: CI 회귀 테스트 DB 픽스처 적용 및 ingredients.csv 살리실산 별칭 추가 확인 부탁 |
 | 12-20 | 이브(EVE) 챗봇 3대 상호작용 개선: 도움말/자기소개 라우팅, 성분 정의 분기 처리, 구매 추천 가드레일(방안 A) 적용 | `backend/features/chatbot/service.py`<br>`backend/features/chatbot/tools/search_my_vanity.py`<br>`backend/features/chatbot/prompts/eve_tool_router.md`<br>`tests/features/chatbot/test_review_fixes.py` | • **1. 도움말/자기소개 의도 (`help`/`capabilities`)**: "너 할 줄 아는 게 뭐야" 등 감지 시 이브 3대 핵심 기능(내 화장대 성분 찾기, 제품 성분·안전성 확인, 제품 비교) 안내 및 추천 질문 칩(`pick_product`) 3종 반환 (구매 추천/금지어 원칙 엄수).<br>• **2. 성분 정의 질문 분기**: "살리실릭애씨드가 뭐야" 등 질문 시 제품 검색 오작동 방지 및 DB 내 배합 목적 미등록 상태 정직 안내 + 성분 사전 링크 액션 반환 (`search_my_vanity.py` 조사 결합 정규식 보완).<br>• **3. 구매 추천 가드레일 (방안 A)**: "살리실산 들어간 클렌징폼 추천해줘" 등 구매 추천 유도 시 "특정 제품 구매 추천은 어렵지만 검색 화면에서 성분 조건으로 찾아보실 수 있어요." 안내 + 검색 화면 이동 버튼(`navigate_to("search")`) 반환.<br>• 골든셋 40문항 및 챗봇 테스트 159개 100% 통과. | `pytest` 챗봇 관련 159개 및 전체 회귀 테스트 통과 | 작업 완료 | **M**: 이브 챗봇 3대 상호작용 라우팅 및 도구 보완 완료 확인 및 PR 검토 부탁 |
