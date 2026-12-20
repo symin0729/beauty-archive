@@ -204,6 +204,7 @@ def delete_me(
         return _render(request, CONFIRM_TEMPLATE, context)
     service.delete_me(db, user_id)
     response = RedirectResponse("/", status_code=303)
+    response.headers["Clear-Site-Data"] = '"storage"'
     response.delete_cookie(GUEST_COOKIE)
     response.delete_cookie(MEMBER_COOKIE)
     return response

@@ -100,6 +100,7 @@ def social_callback(
 def logout() -> Response:
     """로그아웃: 쿠키 삭제 후 시작 화면으로 이동."""
     response = RedirectResponse("/", status_code=303)
+    response.headers["Clear-Site-Data"] = '"storage"'
     response.delete_cookie(MEMBER_COOKIE)
     response.delete_cookie(GUEST_COOKIE)
     return response

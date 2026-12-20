@@ -25,7 +25,7 @@ SPEC = {
 
 
 def _key(name: str) -> str:
-    return "".join(name.split()).replace("-", "").lower()
+    return "".join(name.split()).replace("-", "").replace(",", "").replace("(", "").replace(")", "").lower()
 
 
 def load_ingredient_names(db: Session) -> dict[str, tuple[int, str]]:

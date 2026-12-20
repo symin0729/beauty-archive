@@ -29,7 +29,7 @@
       {% for p in selected %}
       <div class="compare-selection-slot">
         <small class="compare-slot-label">제품 {{ ['A', 'B', 'C'][loop.index0] }}</small>
-        <img src="{{ p.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" alt="" loading="lazy">
+        <img src="{{ p.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'">
         <small>{{ p.brand }}</small><strong>{{ p.clean_name or p.product_name }}</strong>
         <button type="button" class="compare-remove" data-remove-compare="{{ p.product_id }}" aria-label="{{ p.product_name }} 선택 해제">빼기</button>
       </div>

@@ -1437,6 +1437,33 @@
     restoreScrollPosition();
   }
 
+  // 브라우저 뒤로가기(bfcache)로 복원된 경우 화장대 상태 최신화
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) {
+      fetch('/api/vanity', { headers: { 'Accept': 'application/json' } })
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (data) {
+          if (!data) return;
+          const ownedIds = new Set((data.product_ids || []).map(String));
+          document.querySelectorAll('[data-product-id]').forEach(function (el) {
+            const pid = el.getAttribute('data-product-id');
+            if (!pid) return;
+            const isOwned = ownedIds.has(pid);
+            if (!isOwned && el.classList.contains('pill-in-vanity')) {
+              const addBtn = document.createElement('button');
+              addBtn.className = 'btn btn-secondary btn-sm btn-compact-add';
+              addBtn.type = 'button';
+              addBtn.setAttribute('data-add-to-vanity', '');
+              addBtn.setAttribute('data-product-id', pid);
+              addBtn.textContent = '+ 화장대에 추가';
+              el.replaceWith(addBtn);
+            }
+          });
+        })
+        .catch(function () {});
+    }
+  });
+
   // 화장대에 추가 비동기 처리 및 중복 클릭 방지 (In-place feedback)
 
   // 화장대에 추가 비동기 처리 및 중복 클릭 방지 (In-place feedback)
