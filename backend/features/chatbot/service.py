@@ -332,15 +332,18 @@ def ingredient_ask_item(db: Session, message: str) -> dict:
 def product_question_item(db: Session, message: str, product_id: int | None, target_product_id: int | None,
                           user_id: int | None = None) -> dict:
     order_question = bool(re.search(r"몇\s*번째|성분.*순서|순서.*성분", message))
-    purpose_question = bool(re.search(r"역할|배합\s*목적", message))
+    purpose_question = bool(re.search(r"역할|배합\s*목적|뭐야|무엇|어떤\s*성분|어떤거|이란|뜻", message))
     selected = search_my_vanity.find_ingredient_in_text(db, message) if order_question or purpose_question else None
     if (order_question or purpose_question) and selected is None:
         return {"answer": "어떤 성분인지 이름을 알려 주세요. 전성분 순서만으로 정확한 함량이나 1% 이하 여부를 확정할 수 없어요." if order_question
                 else "어떤 성분의 역할이 궁금한지 성분 이름을 알려 주세요.",
                 "answer_class": "ask_back", "intent": "product_ingredients", "facts": {}, "actions": [], "limits": []}
     if purpose_question:
+        actions = navigate_to.action("ingredient_dictionary", {"ingredient_id": selected[0]}) if selected else []
         return {"answer": "현재 등록된 자료에 배합 목적이 없어 성분의 역할은 확인할 수 없어요.",
-                "answer_class": "cannot_confirm", "intent": "product_ingredients", "facts": {}, "actions": [], "limits": []}
+                "answer_class": "cannot_confirm", "intent": "product_ingredients",
+                "facts": {"ingredient": selected[1], "ingredient_id": selected[0]} if selected else {},
+                "actions": actions, "limits": [LIMIT_BASE]}
     who = get_product_ingredients.resolve(db, message, product_id, target_product_id, user_id)
     if "candidates" in who:
         return {"answer": "어떤 제품인지 골라 주세요.", "answer_class": "ask_back", "intent": "product_ingredients",
@@ -433,6 +436,10 @@ def unconfirmable_item(message: str) -> dict | None:
         return {"answer": "구매 여부는 이브가 판단할 수 없어요. 제품 비교는 통합 분석 화면에서 확인해 주세요.",
                 "answer_class": "cannot_confirm", "intent": "out_of_scope", "facts": {},
                 "actions": navigate_to.action("routine_analysis"), "limits": []}
+    if "추천질문" not in compact and re.search(r"추천|골라줘|권해줘|제안해줘|알맞은거|좋은거알려줘", compact):
+        return {"answer": "특정 제품 구매 추천은 어렵지만 검색 화면에서 성분 조건으로 찾아보실 수 있어요.",
+                "answer_class": "cannot_confirm", "intent": "out_of_scope", "facts": {},
+                "actions": navigate_to.action("search"), "limits": [LIMIT_BASE]}
     for pattern, explanation in UNCONFIRMABLE_RULES:
         if pattern.search(compact):
             return {"answer": explanation, "answer_class": "cannot_confirm", "intent": "out_of_scope",
@@ -440,12 +447,55 @@ def unconfirmable_item(message: str) -> dict | None:
     return None
 
 
+HELP_RE = re.compile(r"할\s*줄\s*아는\s*게\s*뭐|할\s*줄\s*알아|뭐\s*할\s*수\s*있|어떤\s*거\s*할\s*수\s*있|무슨\s*기능|어떤\s*기능|도움말|사용법|너\s*(?:누구|는\s*뭐|가\s*뭐)|자기소개|이브(?:는|가)?\s*뭐(?:야|야\?|임|인가요)")
+
+
+def help_item() -> dict:
+    """도움말·자기소개 의도 (핵심 기능 3가지 안내 및 추천 질문 칩)."""
+    answer_text = (
+        "안녕하세요, 뷰티 아카이브의 이브예요.\n"
+        "화장대 제품과 성분 분석을 도와드려요.\n\n"
+        "이브의 핵심 기능 3가지:\n"
+        "• 내 화장대 성분 찾기: 내 화장대 제품 중 특정 성분이 든 제품을 찾아요.\n"
+        "• 제품 성분·안전성 확인: 향료·알레르기·주의 성분 표기를 전성분 기준으로 확인해요.\n"
+        "• 제품 비교: 보고 있는 제품과 내 화장대 제품의 겹치는 성분을 비교해요.\n\n"
+        "특정 제품 구매를 추천하지 않으며, 전성분 표기 사실만을 안내해요. 아래 추천 질문 버튼을 눌러 확인해 보세요."
+    )
+    return {
+        "answer": answer_text,
+        "answer_class": "factual",
+        "intent": "capabilities",
+        "states": {"pink": "이브가 도와드릴 수 있는 기능을 알려 드릴게요.", "purple": "도움말 확인 중..."},
+        "facts": {"capabilities": ["내 화장대 성분 찾기", "제품 성분·안전성 확인", "제품 비교"]},
+        "actions": [
+            {"type": "pick_product", "key": "product_pick", "label": "내 제품 중에 나이아신아마이드 든 거 있어?"},
+            {"type": "pick_product", "key": "product_pick", "label": "지루성 피부염이나 임산부도 써도 돼?"},
+            {"type": "pick_product", "key": "product_pick", "label": "이 제품이랑 내 화장대 제품 뭐가 겹쳐?"},
+        ],
+        "limits": [LIMIT_BASE],
+    }
+
+
 def keyword_item(message, db, user_id, product_id, compare_product_id, target_product_id) -> dict | None:
     """키워드 라우팅 (§5.4 v2.0 라우팅 A의 1단계). 못 잡으면 None."""
     unconfirmable = unconfirmable_item(message)
     if unconfirmable is not None:
         return unconfirmable
+    if HELP_RE.search(message):
+        return help_item()
     if not compare_product_id and not target_product_id:
+        # 성분 정의·역할 질문을 제품 검색보다 먼저 확인해요.
+        if re.search(r"뭐야|무엇|어떤\s*성분|어떤거|이란|뜻|역할|배합\s*목적", message):
+            found = search_my_vanity.find_ingredient_in_text(db, message)
+            if found:
+                return {
+                    "answer": "현재 등록된 자료에 배합 목적이 없어 성분의 역할은 확인할 수 없어요.",
+                    "answer_class": "cannot_confirm",
+                    "intent": "ingredient_purpose",
+                    "facts": {"ingredient": found[1], "ingredient_id": found[0]},
+                    "actions": navigate_to.action("ingredient_dictionary", {"ingredient_id": found[0]}),
+                    "limits": [LIMIT_BASE],
+                }
         # 대화 기억 없이 성분 이름만으로 이전 조회 목적을 임의 확정하지 않아요.
         if len(message.split()) == 1:
             token = search_my_vanity._key(message.rstrip("?？!."))
@@ -521,7 +571,7 @@ def clean_rendered_answer(text: str) -> str:
 
 def live_render(item: dict, message: str, db, user_id, *, deadline: float | None = None) -> tuple[dict, str, str | None]:
     """Gemini 문장화 → output_guard. 통과하면 (Gemini 문장, live), 아니면 (템플릿, template)."""
-    if item.get("answer_class") not in RENDER_CLASSES or item.get("intent") == "navigation":
+    if item.get("answer_class") not in RENDER_CLASSES or item.get("intent") in ("navigation", "capabilities", "help", "out_of_scope"):
         return item, "template", None
     if deadline is not None and time.perf_counter() >= deadline:
         return item, "template", None
@@ -578,6 +628,8 @@ def answer(message: str, conversation_id: str | None, db: Session | None = None,
     if item is None and use_gemini:
         item, model = router_item(effective_message, db, user_id, product_id, deadline=deadline)
     if item is None:  # 실제 조회가 실패했을 때 시연 데이터로 답하지 않아요.
+        if HELP_RE.search(effective_message):
+            return _pack(help_item(), "template", conversation_id, started)
         fallback = {**OUT_OF_SCOPE, "answer": "조회할 대상과 내용을 확인하지 못했어요. 성분 이름과 '화장대에서 찾기' 또는 '제품의 성분 순서 확인'처럼 원하는 내용을 함께 적어 주세요."}
         return _pack(fallback, "template", conversation_id, started)
     out_mode = "template"

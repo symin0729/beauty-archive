@@ -1,4 +1,4 @@
-﻿ingredient_id,standard_name,english_name,aliases,cas_no
+ingredient_id,standard_name,english_name,aliases,cas_no
 1,정제수,Water,,
 2,글리세린,Glycerin,,
 3,"1,2-헥산다이올","1,2-Hexanediol","1,2-헥산디올|1-2헥산다이올",
@@ -85,7 +85,7 @@
 84,글라이신,Glycine,,
 85,소듐스테아로일글루타메이트,Sodium Stearoyl Glutamate,,
 86,폴리글리세릴-3메틸글루코오스다이스테아레이트,Polyglyceryl-3 Methylglucose Distearate,폴리글리세릴-3메칠글루코오스디스테아레이트|폴리그리세릴-3메틸글루코오스다이스테아레이트|폴리글리세릴•3메틸글루코오스다이스테아레이트,
-87,살리실릭애씨드,Salicylic Acid,,
+87,살리실릭애씨드,Salicylic Acid,살리실산,
 88,솔비탄올리베이트,Sorbitan Olivate,소르비탄올리베이트,
 89,에탄올,Alcohol,에탄올(식물발효)|에탄올(유기농곡물유래),
 90,팔미틱애씨드,Palmitic Acid,,
