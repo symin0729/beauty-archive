@@ -49,6 +49,8 @@ var loadMock = () => {throw new Error('예시로 돌아가면 안 돼요.');};
   assert.equal(sent.body.compare_product_id, 567);
   await getAnswer('제품 성분 질문', null, {target_product_id:780});
   assert.equal(sent.body.target_product_id, 780);
+  assert.equal(sent.body.page, 'product_detail');
+  assert.deepEqual(sent.body.history, []);
   global.fetch = async()=>{throw new Error('연결 실패');};
   assert.equal((await getAnswer('질문')).answer, TEXT.network);
   assert.equal(navOf({actions:[{type:'navigate',key:'compare',url:'/compare/42',label:'비교'}]}).href,'/compare/42');
@@ -58,3 +60,52 @@ var loadMock = () => {throw new Error('예시로 돌아가면 안 돼요.');};
 '''
     result = subprocess.run([node, '-e', script], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_chat_request_schema_history_and_page():
+    from backend.features.chatbot.schemas import ChatRequest
+
+    # 기본값
+    req = ChatRequest(message="질문")
+    assert req.page is None
+    assert req.history == []
+
+    # 6턴 초과 입력 시 최근 6턴만 유지 및 300자 컷
+    long_text = "a" * 500
+    over_turns = [{"role": "user", "text": f"turn {i} " + long_text} for i in range(10)]
+    req2 = ChatRequest(message="질문", page="vanity", history=over_turns)
+    assert req2.page == "vanity"
+    assert len(req2.history) == 6
+    assert req2.history[0]["text"].startswith("turn 4 ")
+    assert len(req2.history[0]["text"]) == 300
+
+
+def test_gemini_client_prompt_history_and_page(monkeypatch):
+    import httpx
+    from backend.features.chatbot.llm import gemini_client
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    captured = {}
+
+    def fake_call(system, user, **kw):
+        captured["system"] = system
+        captured["user"] = user
+        return gemini_client.GeminiReply(text='{"tool": "none", "args": {}}', model="test-model")
+
+    monkeypatch.setattr(gemini_client, "_call", fake_call)
+
+    # route 테스트
+    history = [
+        {"role": "user", "text": "나이아신아마이드 들어간 거 있어?"},
+        {"role": "assistant", "text": "화장대 2개 제품에 있어요."},
+    ]
+    gemini_client.route("그럼 레티놀은?", has_screen_product=True, history=history, page="vanity")
+    assert "<CURRENT_PAGE>vanity</CURRENT_PAGE>" in captured["user"]
+    assert "<RECENT_CHAT_HISTORY>" in captured["user"]
+    assert "- 사용자: 나이아신아마이드 들어간 거 있어?" in captured["user"]
+    assert "- 이브: 화장대 2개 제품에 있어요." in captured["user"]
+
+    # render 테스트
+    monkeypatch.setattr(gemini_client, "_call", lambda system, user, **kw: gemini_client.GeminiReply(text="답변", model="test-model"))
+    reply = gemini_client.render({"answer_class": "factual", "facts": {}}, "그럼 레티놀은?", history=history, page="product_detail")
+    assert reply.text == "답변"

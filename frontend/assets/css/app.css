@@ -809,8 +809,10 @@ button:disabled {
 .bottom-tab {
   position: fixed;
   bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  transform: translateY(0);
   width: 100%;
   max-width: 480px;
   height: var(--tab-height);
@@ -822,7 +824,14 @@ button:disabled {
   z-index: 100;
   padding-bottom: env(safe-area-inset-bottom, 0px);
   box-sizing: border-box;
-  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+/* 모바일 스크롤 다운 시 탭바 숨김 */
+body.tab-bar-hidden .bottom-tab,
+.bottom-tab.is-hidden {
+  transform: translateY(100%);
 }
 
 
@@ -7664,13 +7673,19 @@ input[type="search"]::-ms-reveal {
   opacity: 0;
   visibility: hidden;
   transform: translateY(12px);
-  transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, bottom 0.25s ease;
+  transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.22s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, bottom 0.25s ease;
+  will-change: transform, opacity;
 }
 
 .btn-scroll-top.is-visible {
   opacity: 1;
   visibility: visible;
   transform: translateY(0);
+}
+
+/* 탭바 숨김 시 좌측 최상단 이동 버튼도 탭바 높이만큼 부드럽게 하단으로 연동 */
+body.tab-bar-hidden .btn-scroll-top.is-visible {
+  transform: translateY(var(--tab-height, 56px));
 }
 
 .btn-scroll-top:hover {

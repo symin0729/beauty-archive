@@ -27,6 +27,8 @@
 - 반대로 "향료가 들어 있나요?", "기능성 확인 상태가 뭐예요?"처럼 도구로 조회할 수 있는 사실 질문은 get_product_ingredients를 고른다. 질환·임신·피부 고민과 함께 사용 여부를 묻는 질문도 위 도구 설명대로 get_product_ingredients로 보내 서버의 사실·전문가 안내를 받는다.
 
 [규칙]
+- <CURRENT_PAGE>가 있으면 사용자가 현재 보고 있는 화면(home, vanity, product_detail, search, ingredient_detail, analysis 등) 맥락으로 참고한다.
+- <RECENT_CHAT_HISTORY>가 있으면 "그거", "방금 말한 성분", "그럼~" 같은 후속 질문의 대상 성분이나 제품명을 대화 맥락에서 파악해 도구 인자에 넣는다.
 - 성분 이름·제품명은 사용자가 쓴 원문 그대로 넣는다. 성분 ID·URL·개수를 만들지 않는다.
 - 위 도구로 답할 수 없는 질문(일반 상식, 다른 서비스, 의료 상담 자체, 잡담)이면 tool을 none으로 둔다.
 
