@@ -208,7 +208,8 @@ def test_help_capabilities_intent(ingredient_session, message):
     assert res["intent"] == "capabilities"
     assert res["answer_class"] == "factual"
     assert "내 화장대 성분 찾기" in res["answer"]
-    assert "제품 성분·안전성 확인" in res["answer"]
+    assert "제품 성분 표기 확인" in res["answer"]
+    assert "안전" not in res["answer"]  # 도움말에도 금지어를 쓰지 않아요
     assert "제품 비교" in res["answer"]
     assert "추천하지 않으며" in res["answer"]
     assert len(res["actions"]) == 3
