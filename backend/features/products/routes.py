@@ -3,10 +3,15 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from backend.common.auth import get_current_user_id
+from backend.common.auth import get_current_user_id, require_user_id
 from backend.common.db import get_db
 from backend.features.products import service
-from backend.features.products.schemas import ProductDetail, ProductSearch
+from backend.features.products.schemas import (
+    ProductDetail,
+    ProductRegistrationRequestIn,
+    ProductRegistrationRequestOut,
+    ProductSearch,
+)
 from backend.features.vanity import service as vanity_service
 
 router = APIRouter(prefix="/api/products", tags=["products"])

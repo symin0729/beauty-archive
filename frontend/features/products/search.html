@@ -41,6 +41,19 @@
   {% if routine_type %}<input type="hidden" name="routine_type" value="{{ routine_type }}">{% endif %}
   <div class="search-box-container">
     <div class="integrated-search-field">
+      {# 🔍 아이콘 버튼 (검색창 좌측 고정, 클릭 시 폼 제출) #}
+      <button 
+        type="submit" 
+        id="btn-search-submit" 
+        class="btn-search-action btn-search-indicator" 
+        aria-label="검색"
+        title="검색"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6"/>
+          <path d="M15 15L19.5 19.5"/>
+        </svg>
+      </button>
       <label for="product-category" class="sr-only">카테고리</label>
       <select id="product-category" name="category" class="sr-only" tabindex="-1" aria-hidden="true" hidden>
         <option value="">전체</option>
@@ -54,7 +67,7 @@
         name="q" 
         type="search" 
         value="{{ q or '' }}" 
-        placeholder="제품 또는 브랜드를 검색해 보세요" 
+        placeholder="제품·브랜드 또는 성분 검색" 
         autocomplete="off" 
         spellcheck="true"
         aria-label="브랜드 또는 제품명 검색" 
@@ -64,19 +77,6 @@
         class="search-input-field"
         {% if request.query_params.get('autofocus') == '1' or request.query_params.get('focus') == '1' %}autofocus{% endif %}
       >
-      {# 🔍 아이콘 버튼 (빈 값일 때 표시, 클릭 시 폼 제출) #}
-      <button 
-        type="submit" 
-        id="btn-search-submit" 
-        class="btn-search-action btn-search-indicator {% if q %}hidden{% endif %}" 
-        aria-label="검색"
-        title="검색"
-      >
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="10.5" cy="10.5" r="6"/>
-          <path d="M15 15L19.5 19.5"/>
-        </svg>
-      </button>
       {# × 버튼 (1글자 이상일 때 표시, 클릭 시 검색어 즉시 초기화) #}
       <button 
         type="button" 
@@ -111,7 +111,7 @@
 
   {% if purpose == 'explore' and has_results_mode %}
   {# 1줄 sticky 필터·정렬 칩 바 (S-01-1 탐색 검색결과: 토글과 1:1 자리 교체) #}
-  <div class="sticky-filter-bar" id="sticky-filter-bar" role="toolbar" aria-label="필터 및 정렬" style="margin-top: 12px;">
+  <div class="sticky-filter-bar" id="sticky-filter-bar" role="toolbar" aria-label="필터 및 정렬">
     {# 정렬 칩 #}
     <button type="button" class="sticky-chip sticky-chip-sort {% if sort and sort != 'default' %}active{% endif %}" id="btn-sort-sheet-trigger" aria-haspopup="dialog" aria-expanded="false">
       <span class="sort-chip-label">
@@ -971,20 +971,17 @@
   }
 
   // 3가지 검색 인터랙션 상태 관리:
-  // 1) 초기 상태: 빈 검색어 -> 돋보기 아이콘 노출
-  // 2) 타이핑 상태: 검색어 수정 중 -> 돋보기 아이콘 노출, 실시간 추천 검색어 드롭다운 (풀 그리드 미노출)
-  // 3) 검색 결과 제출 상태: 제출된 검색어와 동일 -> X (클리어) 아이콘 노출 (동일 트레일링 슬롯)
+  // 1) 좌측: 돋보기 아이콘 상시 고정
+  // 2) 타이핑 상태: 검색어 입력 시 우측 X (클리어) 버튼 노출
   function updateTrailingSlot() {
     const currentVal = query.value.trim();
     const searchField = document.querySelector('.integrated-search-field');
     if (clearBtn) {
       if (currentVal.length > 0) {
         clearBtn.classList.remove('hidden');
-        if (submitBtn) submitBtn.classList.add('hidden');
         if (searchField) searchField.classList.add('has-query');
       } else {
         clearBtn.classList.add('hidden');
-        if (submitBtn) submitBtn.classList.remove('hidden');
         if (searchField) searchField.classList.remove('has-query');
       }
     }
@@ -1781,8 +1778,8 @@
     const ingredientsGrid = document.getElementById('popular-ingredients-grid');
     if (!modeProductBtn || !modeIngredientBtn || !queryInput) return;
 
-    const PRODUCT_PLACEHOLDER = '제품 또는 브랜드를 검색해 보세요';
-    const INGREDIENT_PLACEHOLDER = '성분명을 검색해 보세요';
+    const PRODUCT_PLACEHOLDER = '제품·브랜드 또는 성분 검색';
+    const INGREDIENT_PLACEHOLDER = '제품·브랜드 또는 성분 검색';
 
     function setProductMode() {
       if (searchForm) searchForm.dataset.searchMode = 'product';

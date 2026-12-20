@@ -15,7 +15,7 @@
     href="{{ url_for('static', path='img/brand/symbol/beauty-archive_symbol.svg') }}">
   <link rel="stylesheet"
     href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=20261221-filter01">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=20261221-toggleclear01">
   <link rel="stylesheet" href="{{ url_for('static', path='css/responsive.css') }}?v=20261220-float01">
   <script src="{{ url_for('static', path='js/demo_images.js') }}?v=20261220"></script>
   <script src="{{ url_for('static', path='js/explore_images.js') }}?v=20261220"></script>
@@ -266,10 +266,37 @@
           btnScrollTop.classList.toggle('is-visible', scrollY > 200);
         }
 
-        // 4. 최상단(scrollY < 40) 및 최하단 근처(바닥에서 60px 이내)에서는 항상 표시
-        // (단, 비동기 로딩 등으로 스크롤 가능 높이가 충분하지 않은 상태에서는 바닥 오판단 방지)
-        const isNearBottom = (scrollHeight > clientHeight + 80) && (distanceFromBottom <= 60);
-        if (scrollY < 40 || isNearBottom) {
+        // 4. 스크롤 최하단 근처 감지: 이브 플로팅 구슬이 하단 액션 버튼을 가리지 않도록 자동 숨김
+        const isNearBottom = (scrollHeight > clientHeight + 80) && (distanceFromBottom <= 80);
+        if (eveFloatWrap) {
+          eveFloatWrap.classList.toggle('is-near-bottom', isNearBottom);
+        }
+        if (eveFloat) {
+          eveFloat.classList.toggle('is-near-bottom', isNearBottom);
+        }
+
+        // 스크롤 시 선제 말풍선 툴팁 자동 닫기
+        const eveTooltip = document.getElementById('eveTooltip');
+        if (eveTooltip && !eveTooltip.hidden && scrollY > 30) {
+          eveTooltip.classList.add('is-fading-out');
+          setTimeout(function () {
+            eveTooltip.hidden = true;
+            eveTooltip.classList.remove('is-fading-out');
+          }, 320);
+        }
+
+        // 5. 최상단(scrollY < 40)에서는 탭바 항상 표시
+        if (scrollY < 40) {
+          setTabBarHidden(false);
+          scrollDirection = 'none';
+          pivotY = scrollY;
+          lastScrollY = scrollY;
+          ticking = false;
+          return;
+        }
+
+        // 최하단(바닥 80px 이내)에서는 탭바는 노출하되 이브는 is-near-bottom으로 버튼 가림 방지
+        if (isNearBottom) {
           setTabBarHidden(false);
           scrollDirection = 'none';
           pivotY = scrollY;

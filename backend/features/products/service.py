@@ -5,9 +5,13 @@
   제품 간 비교(4-11)와 루틴 분석 #3도 이 함수를 쓴다. 판정은 넣지 않고 데이터에 있는 사실만 담는다.
 """
 
+from urllib.parse import urlparse
+
 from sqlalchemy.orm import Session
 
+from backend.common.clock import now_iso
 from backend.common.errors import AppError
+from backend.config import CATEGORY_LABELS
 from backend.features.products import repository
 from backend.features.products.ingredient_text import split_ingredients
 
@@ -281,3 +285,65 @@ def get_product_facts_many(db: Session, product_ids: list[int]) -> list[dict]:
         return []
     functional = functional_ingredient_names(db)
     return [get_product_facts(db, pid, functional_names=functional) for pid in product_ids]
+
+
+def validate_product_url(url: str | None) -> bool:
+    """제품 정보 URL 유효성 검사 (http:// 또는 https:// 스키마 필수)."""
+    if not url or not url.strip():
+        return True
+    cleaned = url.strip()
+    try:
+        parsed = urlparse(cleaned)
+        return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+    except Exception:
+        return False
+
+
+def submit_registration_request(
+    db: Session,
+    user_id: int,
+    brand: str,
+    product_name: str,
+    category: str,
+    product_url: str | None = None,
+    comment: str | None = None,
+) -> dict:
+    """제품 등록 요청 생성 및 유효성 검사."""
+    brand = (brand or "").strip()
+    product_name = (product_name or "").strip()
+    category = (category or "").strip()
+    product_url = (product_url or "").strip() or None
+    comment = (comment or "").strip() or None
+
+    if not brand or not product_name or not category:
+        raise AppError("INVALID_REQUEST", "필수 항목(브랜드명, 제품명, 카테고리)을 모두 입력해 주세요.")
+
+    if category not in CATEGORY_LABELS:
+        raise AppError("INVALID_REQUEST", "올바른 카테고리를 선택해 주세요.")
+
+    if product_url and not validate_product_url(product_url):
+        raise AppError("INVALID_REQUEST", "올바른 URL 형식(http:// 또는 https://)으로 입력해 주세요.")
+
+    created_at = now_iso()
+    request_id = repository.create_registration_request(
+        db,
+        user_id=user_id,
+        brand=brand,
+        product_name=product_name,
+        category=category,
+        product_url=product_url,
+        comment=comment,
+        created_at=created_at,
+    )
+    req = repository.get_registration_request(db, request_id, user_id=user_id)
+    if not req:
+        raise AppError("INVALID_REQUEST", "요청을 저장하지 못했어요.")
+    return req
+
+
+def get_registration_request(db: Session, request_id: int, user_id: int | None = None) -> dict:
+    """등록 요청 단건 조회."""
+    req = repository.get_registration_request(db, request_id, user_id=user_id)
+    if not req:
+        raise AppError("INVALID_REQUEST", "등록 요청 내역을 찾을 수 없어요.")
+    return req

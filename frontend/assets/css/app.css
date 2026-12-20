@@ -104,7 +104,7 @@ body.is-root-page:not(.screen-explore)::before {
 }
 
 .header-title {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
   color: var(--color-text);
   text-align: center;
@@ -4327,7 +4327,7 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
   display: flex;
   gap: var(--gap-card);
   overflow-x: auto;
-  padding-bottom: 8px;
+  padding-bottom: 0;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
@@ -5090,6 +5090,14 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
   margin-bottom: 0;
 }
 
+.search-form-v2 .sticky-filter-bar {
+  margin-top: var(--space-block, 12px) !important;
+}
+
+.search-form-v2 .product-search-panel {
+  margin-top: var(--space-section, 24px);
+}
+
 /* ── 1.1 통합 검색 모드 세그먼트 컨트롤 ── */
 .screen-explore.app-shell > .page,
 .screen-home.app-shell > .page {
@@ -5114,7 +5122,7 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
 
 .app-shell-detail:has(#product-search-form) .header-title,
 .screen-explore.app-shell .header-title {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
   color: #18181B;
 }
@@ -5197,15 +5205,15 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
 
 .search-mode-pill[data-mode="product"].active,
 .search-mode-pill.active {
-  background-color: #FDA4A8 !important;
-  color: #18181B !important;
+  background-color: #F08A92 !important;
+  color: #FFFFFF !important;
   font-weight: 700 !important;
   box-shadow: none !important;
 }
 
 .search-mode-pill[data-mode="ingredient"].active {
-  background-color: #BFDBFE !important;
-  color: #18181B !important;
+  background-color: #6F95E6 !important;
+  color: #FFFFFF !important;
   font-weight: 700 !important;
   box-shadow: none !important;
 }
@@ -5231,7 +5239,7 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #F4F3F9;
+  background: #FFFFFF;
   border: 1px solid #E2E8F0;
   border-radius: 999px;
   height: 44px;
@@ -5346,7 +5354,15 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
 .explore-page-wrap {
   display: flex;
   flex-direction: column;
-  gap: var(--space-section);
+  gap: 0;
+}
+
+.explore-page-wrap .sticky-filter-bar {
+  margin-top: var(--space-block, 12px) !important;
+}
+
+.explore-page-wrap .explore-home {
+  margin-top: var(--space-section, 24px) !important;
 }
 
 .search-input-field,
@@ -8942,31 +8958,87 @@ html[data-tab-hidden="true"] .btn-scroll-top.is-visible,
   margin-top: 4px;
 }
 
-/* ===================================================================   올리브영 스타일 1줄 Sticky 필터·정렬 칩 바
+/* ===================================================================   올리브영 스타일 1줄 Sticky 필터·정렬 칩 바 (모든 필터 화면 공통 top: 0 고정)
    ========================================================================== */
 .sticky-filter-bar {
-  position: sticky;
-  top: 0;
-  height: 44px;
-  z-index: 20;
-  background-color: #FFFFFF;
-  border: none;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  overflow-x: auto;
-  white-space: nowrap;
-  padding: 0 16px;
-  margin-left: -16px;
-  margin-right: -16px;
-  width: calc(100% + 32px);
-  box-sizing: border-box;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  -webkit-overflow-scrolling: touch;
+  position: sticky !important;
+  top: 0 !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  z-index: 100 !important;
+  background: rgba(255, 255, 255, 0.95) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  overflow-x: auto !important;
+  white-space: nowrap !important;
+  padding: 0 var(--page-px, 16px) !important;
+  margin-top: 0 !important;
+  margin-left: calc(-1 * var(--page-px, 16px)) !important;
+  margin-right: calc(-1 * var(--page-px, 16px)) !important;
+  width: calc(100% + 2 * var(--page-px, 16px)) !important;
+  box-sizing: border-box !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  -webkit-overflow-scrolling: touch !important;
   mask-image: linear-gradient(to right, black 0%, black calc(100% - 28px), transparent 100%);
   -webkit-mask-image: linear-gradient(to right, black 0%, black calc(100% - 28px), transparent 100%);
+}
+
+body:has(#product-search-form) .sticky-filter-bar,
+.is-subpage .sticky-filter-bar {
+  top: 0 !important;
+  z-index: 100 !important;
+  margin-top: 0 !important;
+}
+
+.ingredient-filter-section {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 100 !important;
+  background: rgba(255, 255, 255, 0.95) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  padding: 8px var(--page-px, 16px) !important;
+  margin-top: 0 !important;
+  margin-left: calc(-1 * var(--page-px, 16px)) !important;
+  margin-right: calc(-1 * var(--page-px, 16px)) !important;
+  width: calc(100% + 2 * var(--page-px, 16px)) !important;
+  box-sizing: border-box !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+}
+
+.is-subpage .vanity-category-tabs,
+.is-subpage .compare-result-tabs,
+.is-subpage .compare-owned-tabs,
+.is-subpage .owned-category-tabs,
+.vanity-category-tabs,
+.compare-result-tabs {
+  margin-top: 0 !important;
+}
+
+.is-subpage .vanity-category-tabs,
+.is-subpage .compare-result-tabs,
+.is-subpage .compare-owned-tabs,
+.is-subpage .owned-category-tabs {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 100 !important;
+  background: rgba(255, 255, 255, 0.95) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  padding: 8px var(--page-px, 16px) !important;
+  margin-top: 0 !important;
+  margin-bottom: 12px !important;
+  margin-left: calc(-1 * var(--page-px, 16px)) !important;
+  margin-right: calc(-1 * var(--page-px, 16px)) !important;
+  width: calc(100% + 2 * var(--page-px, 16px)) !important;
+  box-sizing: border-box !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
 }
 
 .sticky-filter-bar.is-scrolled-left {
@@ -9494,8 +9566,8 @@ body:has(.screen-explore)::before {
 
 .inline-toggle-btn.active,
 .search-mode-pill.active {
-  background: #FFFFFF !important;
-  color: #0F172A !important;
+  background-color: #F08A92 !important;
+  color: #FFFFFF !important;
   font-weight: 700 !important;
   box-shadow: none !important;
 }
@@ -9504,8 +9576,8 @@ body:has(.screen-explore)::before {
 .inline-toggle-btn[data-mode="product"].active,
 .search-mode-pill[data-mode="product"].active,
 .search-mode-pill.active {
-  background-color: #FDA4A8 !important;
-  color: #18181B !important;
+  background-color: #F08A92 !important;
+  color: #FFFFFF !important;
   font-weight: 700 !important;
   box-shadow: none !important;
 }
@@ -9513,8 +9585,8 @@ body:has(.screen-explore)::before {
 .inline-toggle-btn.btn-toggle-ingredient.active,
 .inline-toggle-btn[data-mode="ingredient"].active,
 .search-mode-pill[data-mode="ingredient"].active {
-  background-color: #BFDBFE !important;
-  color: #18181B !important;
+  background-color: #6F95E6 !important;
+  color: #FFFFFF !important;
   font-weight: 700 !important;
   box-shadow: none !important;
 }
@@ -10171,7 +10243,7 @@ html.tab-bar--hidden .bottom-tab-fade,
   -webkit-mask-image: linear-gradient(to right, transparent 0%, black 28px, black 100%) !important;
 }
 
-/* 4. 검색 페이지 상단 브랜드 심볼 줄 숨김 및 [← 검색 🏠] 헤더 최상단 고정 */
+/* 4. 헤더 및 브랜드 스트립 정리 (방안 1: 스크롤 시 필터탭만 top: 0에 고정) */
 body:has(#product-search-form) .brand-strip,
 body:has(#ingredient-search-form) .brand-strip,
 .app-shell:has(#product-search-form) .brand-strip,
@@ -10181,16 +10253,19 @@ body:has(#ingredient-search-form) .brand-strip,
 }
 
 body:has(#product-search-form) .page-header,
+body:has(#ingredient-search-form) .page-header,
 .app-shell:has(#product-search-form) .page-header,
-.app-shell-detail:has(#product-search-form) .page-header {
-  position: sticky !important;
-  top: 0 !important;
-  z-index: 120 !important;
+.app-shell-detail:has(#product-search-form) .page-header,
+.is-subpage .page-header {
+  position: relative !important;
+  top: auto !important;
+  z-index: 10 !important;
   height: var(--header-h, 56px) !important;
   min-height: var(--header-h, 56px) !important;
-  background: rgba(255, 255, 255, 0.95) !important;
-  backdrop-filter: blur(12px) !important;
-  -webkit-backdrop-filter: blur(12px) !important;
+  max-height: var(--header-h, 56px) !important;
+  margin: 0 !important;
+  background: transparent !important;
+  box-sizing: border-box !important;
 }
 
 /* 5. 검색 페이지 최근 검색어 · 인기 제품 · 인기 성분 복구 */
@@ -10198,17 +10273,24 @@ body:has(#product-search-form) .page-header,
   display: flex !important;
   flex-direction: column !important;
   width: 100% !important;
-  margin-top: 16px !important;
+  margin-top: 0 !important;
+  gap: var(--space-section, 24px) !important;
 }
 
 .search-view-container[hidden] {
   display: none !important;
 }
 
+.recent-searches-section {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  width: 100% !important;
+}
+
 .popular-search-section {
   display: block !important;
   width: 100% !important;
-  margin-top: 20px !important;
+  margin-top: 0 !important;
 }
 
 .popular-search-section[hidden] {
@@ -10254,7 +10336,7 @@ body:has(#product-search-form) .page-header,
   margin-bottom: 12px !important;
 }
 
-/* 7. 공통 검색창 인라인 [제품 | 성분] 토글 및 🔍↔× 버튼 규격 */
+/* 7. 공통 검색창 인라인 [제품 | 성분] 토글 및 좌측 🔍 아이콘 규격 */
 .home-integrated-search-field,
 .explore-search-pill,
 .integrated-search-field,
@@ -10262,11 +10344,11 @@ body:has(#product-search-form) .page-header,
   display: flex !important;
   align-items: center !important;
   gap: 8px !important;
-  padding: 0 8px 0 16px !important;
+  padding: 0 8px 0 14px !important;
   overflow: hidden !important;
   box-sizing: border-box !important;
   border-radius: 999px !important;
-  background: #F4F3F9 !important;
+  background: #FFFFFF !important;
   border: 1px solid #E2E8F0 !important;
 }
 
@@ -10307,14 +10389,15 @@ body:has(#product-search-form) .page-header,
   font-size: 13.5px !important;
 }
 
-/* 🔍 아이콘 및 × 버튼 우측 배치 */
+/* 🔍 아이콘 좌측 배치 및 × 버튼 규격 */
 .btn-search-indicator,
-.search-icon-indicator {
+.search-icon-indicator,
+.search-leading-icon {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 28px !important;
-  height: 28px !important;
+  width: 22px !important;
+  height: 22px !important;
   color: #475569 !important;
   background: transparent !important;
   border: none !important;
@@ -10323,13 +10406,13 @@ body:has(#product-search-form) .page-header,
 }
 
 .btn-search-indicator svg,
-.search-icon-indicator svg {
+.search-icon-indicator svg,
+.search-leading-icon svg {
   stroke: #475569 !important;
   width: 18px !important;
   height: 18px !important;
 }
 
-.btn-search-indicator.hidden,
 .btn-search-clear.hidden {
   display: none !important;
 }
@@ -10397,16 +10480,16 @@ body:has(#product-search-form) .page-header,
 
 .inline-toggle-btn.btn-toggle-product.active,
 .inline-toggle-btn[data-mode="product"].active {
-  background-color: #FDA4A8 !important;
-  color: #18181B !important;
+  background-color: #F08A92 !important;
+  color: #FFFFFF !important;
   font-weight: 700 !important;
   box-shadow: none !important;
 }
 
 .inline-toggle-btn.btn-toggle-ingredient.active,
 .inline-toggle-btn[data-mode="ingredient"].active {
-  background-color: #BFDBFE !important;
-  color: #18181B !important;
+  background-color: #6F95E6 !important;
+  color: #FFFFFF !important;
   font-weight: 700 !important;
   box-shadow: none !important;
 }
@@ -10422,8 +10505,7 @@ input[type="search"]::-webkit-search-decoration {
 /* 이브 구슬(약 72px)이 마지막 버튼을 가리지 않게 하단 여백 추가 */
 .app-shell .page { padding-bottom: calc(92px + 72px) !important; }
 
-/* 탐색 검색창 - 성분 아카이브 간격 */
-.explore-page-wrap .explore-home { margin-top: 24px; }
+/* 탐색 검색창 - 성분 아카이브 간격 (위 .explore-page-wrap 규격으로 통합 관리) */
 
 /* 시연 화면 터치 영역 44px (12-20) */
 .btn-compact-add { min-height: 44px; }

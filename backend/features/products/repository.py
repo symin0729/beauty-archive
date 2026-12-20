@@ -5,6 +5,17 @@ from sqlalchemy.orm import Session
 
 SUMMARY_COLUMNS = "product_id, product_name, clean_name, brand, category, volume, price, image_url, verification_status"
 
+ROUTINE_STEP_ORDER_SQL = """
+CASE category
+  WHEN 'cleanser' THEN 1
+  WHEN 'toner' THEN 2
+  WHEN 'ampoule' THEN 3
+  WHEN 'lotion/cream' THEN 4
+  WHEN 'suncare' THEN 5
+  ELSE 6
+END
+"""
+
 
 def _like(word: str) -> str:
     """LIKE 검색어. %, _ 같은 특수 글자는 글자 그대로 찾도록 막는다."""
@@ -27,14 +38,19 @@ def search(
     where = []
     if words:
         full_q = " ".join(words).strip()
+        full_q_ns = full_q.replace(" ", "")
         params["full_q"] = full_q
+        params["full_q_ns"] = full_q_ns
 
         name_cond = []
         score_terms = []
         for i, word in enumerate(words):
-            name_cond.append(f"(LOWER(product_name) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(brand) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(clean_name) LIKE LOWER(:w{i}) ESCAPE '\\')")
-            score_terms.append(f"(CASE WHEN (LOWER(product_name) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(brand) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(clean_name) LIKE LOWER(:w{i}) ESCAPE '\\') THEN 10 ELSE 0 END)")
+            w_ns = word.replace(" ", "")
+            cond_i = f"(LOWER(product_name) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(brand) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(clean_name) LIKE LOWER(:w{i}) ESCAPE '\\' OR REPLACE(LOWER(product_name), ' ', '') LIKE LOWER(:nsw{i}) ESCAPE '\\' OR REPLACE(LOWER(brand), ' ', '') LIKE LOWER(:nsw{i}) ESCAPE '\\' OR REPLACE(LOWER(clean_name), ' ', '') LIKE LOWER(:nsw{i}) ESCAPE '\\' OR REPLACE(LOWER(brand || clean_name), ' ', '') LIKE LOWER(:nsw{i}) ESCAPE '\\' OR REPLACE(LOWER(brand || product_name), ' ', '') LIKE LOWER(:nsw{i}) ESCAPE '\\')"
+            name_cond.append(cond_i)
+            score_terms.append(f"(CASE WHEN {cond_i} THEN 10 ELSE 0 END)")
             params[f"w{i}"] = _like(word)
+            params[f"nsw{i}"] = _like(w_ns)
 
         all_words_sql = " AND ".join(name_cond)
         score_sql = " + ".join(score_terms)
@@ -42,15 +58,19 @@ def search(
         relevance_sql = f"""
         CASE
           WHEN LOWER(brand || ' ' || clean_name) = LOWER(:full_q) THEN 1000
+          WHEN REPLACE(LOWER(brand || clean_name), ' ', '') = LOWER(:full_q_ns) THEN 1000
           WHEN LOWER(clean_name) = LOWER(:full_q) THEN 1000
+          WHEN REPLACE(LOWER(clean_name), ' ', '') = LOWER(:full_q_ns) THEN 1000
           WHEN LOWER(product_name) = LOWER(:full_q) THEN 900
+          WHEN REPLACE(LOWER(product_name), ' ', '') = LOWER(:full_q_ns) THEN 900
+          WHEN REPLACE(LOWER(brand || product_name), ' ', '') = LOWER(:full_q_ns) THEN 900
           ELSE 500 + ({score_sql})
         END
         """
         where.append(f"({all_words_sql})")
-        order_clause = f"({relevance_sql}) DESC, brand, clean_name, product_name, product_id"
+        order_clause = f"({relevance_sql}) DESC, {ROUTINE_STEP_ORDER_SQL}, brand, clean_name, product_name, product_id"
     else:
-        order_clause = "brand, clean_name, product_name, product_id"
+        order_clause = f"{ROUTINE_STEP_ORDER_SQL}, brand, clean_name, product_name, product_id"
 
     if sort == "price_asc":
         order_clause = "CASE WHEN price IS NULL OR price <= 0 THEN 1 ELSE 0 END, price ASC, brand, clean_name, product_name, product_id"
@@ -100,16 +120,22 @@ def search_with_ingredients(
     params: dict = {"limit": limit, "offset": offset}
     if words:
         full_q = " ".join(words).strip()
+        full_q_ns = full_q.replace(" ", "")
         brand_cand = words[0]
         params["full_q"] = full_q
+        params["full_q_ns"] = full_q_ns
         params["brand_cand"] = brand_cand
+        params["brand_cand_ns"] = brand_cand.replace(" ", "")
 
         name_cond = []
         score_terms = []
         for i, word in enumerate(words):
-            name_cond.append(f"(LOWER(product_name) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(brand) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(clean_name) LIKE LOWER(:w{i}) ESCAPE '\\')")
-            score_terms.append(f"(CASE WHEN (LOWER(product_name) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(brand) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(clean_name) LIKE LOWER(:w{i}) ESCAPE '\\') THEN 10 ELSE 0 END)")
+            w_ns = word.replace(" ", "")
+            cond_i = f"(LOWER(product_name) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(brand) LIKE LOWER(:w{i}) ESCAPE '\\' OR LOWER(clean_name) LIKE LOWER(:w{i}) ESCAPE '\\' OR REPLACE(LOWER(product_name), ' ', '') LIKE LOWER(:nsw{i}) ESCAPE '\\' OR REPLACE(LOWER(brand), ' ', '') LIKE LOWER(:nsw{i}) ESCAPE '\\' OR REPLACE(LOWER(clean_name), ' ', '') LIKE LOWER(:nsw{i}) ESCAPE '\\' OR REPLACE(LOWER(brand || clean_name), ' ', '') LIKE LOWER(:nsw{i}) ESCAPE '\\' OR REPLACE(LOWER(brand || product_name), ' ', '') LIKE LOWER(:nsw{i}) ESCAPE '\\')"
+            name_cond.append(cond_i)
+            score_terms.append(f"(CASE WHEN {cond_i} THEN 10 ELSE 0 END)")
             params[f"w{i}"] = _like(word)
+            params[f"nsw{i}"] = _like(w_ns)
 
         all_words_sql = " AND ".join(name_cond)
         any_words_sql = " OR ".join(name_cond)
@@ -118,18 +144,22 @@ def search_with_ingredients(
         relevance_sql = f"""
         CASE
           WHEN LOWER(brand || ' ' || clean_name) = LOWER(:full_q) THEN 1000
+          WHEN REPLACE(LOWER(brand || clean_name), ' ', '') = LOWER(:full_q_ns) THEN 1000
           WHEN LOWER(clean_name) = LOWER(:full_q) THEN 1000
+          WHEN REPLACE(LOWER(clean_name), ' ', '') = LOWER(:full_q_ns) THEN 1000
           WHEN LOWER(product_name) = LOWER(:full_q) THEN 900
+          WHEN REPLACE(LOWER(product_name), ' ', '') = LOWER(:full_q_ns) THEN 900
+          WHEN REPLACE(LOWER(brand || product_name), ' ', '') = LOWER(:full_q_ns) THEN 900
           WHEN ({all_words_sql}) THEN 500 + ({score_sql})
-          ELSE ({score_sql}) + (CASE WHEN LOWER(brand) = LOWER(:brand_cand) THEN 30 ELSE 0 END)
+          ELSE ({score_sql}) + (CASE WHEN LOWER(brand) = LOWER(:brand_cand) OR REPLACE(LOWER(brand), ' ', '') = LOWER(:brand_cand_ns) THEN 30 ELSE 0 END)
         END
         """
         name_sql = any_words_sql
-        order_clause = f"({relevance_sql}) DESC, brand, clean_name, product_name, product_id"
+        order_clause = f"({relevance_sql}) DESC, {ROUTINE_STEP_ORDER_SQL}, brand, clean_name, product_name, product_id"
         name_match_sql = f"CASE WHEN ({all_words_sql}) THEN 1 WHEN ({any_words_sql}) THEN 1 ELSE 0 END"
     else:
         name_sql = "FALSE"
-        order_clause = "brand, clean_name, product_name, product_id"
+        order_clause = f"{ROUTINE_STEP_ORDER_SQL}, brand, clean_name, product_name, product_id"
         name_match_sql = "0"
 
     if sort == "price_asc":
@@ -304,4 +334,64 @@ def select_source(db: Session, source_id: int | None) -> dict | None:
     row = db.execute(
         text("SELECT source_url, accessed_at FROM evidence_source WHERE source_id = :sid"), {"sid": source_id}
     ).mappings().first()
+    return dict(row) if row else None
+
+
+def create_registration_request(
+    db: Session,
+    user_id: int,
+    brand: str,
+    product_name: str,
+    category: str,
+    product_url: str | None,
+    comment: str | None,
+    created_at: str,
+) -> int:
+    """제품 등록 요청을 저장하고 request_id를 반환한다."""
+    result = db.execute(
+        text(
+            "INSERT INTO product_registration_request "
+            "(user_id, brand, product_name, category, product_url, comment, status, created_at) "
+            "VALUES (:user_id, :brand, :product_name, :category, :product_url, :comment, 'pending', :created_at)"
+        ),
+        {
+            "user_id": user_id,
+            "brand": brand,
+            "product_name": product_name,
+            "category": category,
+            "product_url": product_url,
+            "comment": comment,
+            "created_at": created_at,
+        },
+    )
+    db.commit()
+    if hasattr(result, "lastrowid") and result.lastrowid is not None:
+        return result.lastrowid
+    row = db.execute(
+        text(
+            "SELECT request_id FROM product_registration_request WHERE user_id = :user_id ORDER BY request_id DESC LIMIT 1"
+        ),
+        {"user_id": user_id},
+    ).first()
+    return row[0] if row else 0
+
+
+def get_registration_request(db: Session, request_id: int, user_id: int | None = None) -> dict | None:
+    """request_id로 등록 요청 단건을 조회한다."""
+    if user_id is not None:
+        row = db.execute(
+            text(
+                "SELECT request_id, user_id, brand, product_name, category, product_url, comment, status, created_at "
+                "FROM product_registration_request WHERE request_id = :req_id AND user_id = :user_id"
+            ),
+            {"req_id": request_id, "user_id": user_id},
+        ).mappings().first()
+    else:
+        row = db.execute(
+            text(
+                "SELECT request_id, user_id, brand, product_name, category, product_url, comment, status, created_at "
+                "FROM product_registration_request WHERE request_id = :req_id"
+            ),
+            {"req_id": request_id},
+        ).mappings().first()
     return dict(row) if row else None

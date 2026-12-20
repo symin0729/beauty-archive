@@ -120,7 +120,15 @@
   - [x] 향후 신규/변경 UI/UX에 대한 단일 고정 토큰 준수 원칙 규칙 문서화 (`CLAUDE.md`, `docs/01_공통규칙.md`, `docs/planning/02_screen-design.md`)
   - [x] 스크롤 시 탭바 숨김 연동 이브 플로팅 구슬 및 툴팁 완전 퇴장(`translateY` + `opacity: 0`) 모바일 UI 최적화
   - [x] 산출물 보고서 작성: [`frontend/docs/UI간격_단일고정토큰통일및디자인시스템규칙반영_v1.0.md`](../../frontend/docs/UI간격_단일고정토큰통일및디자인시스템규칙반영_v1.0.md)
-- [x] 회귀 테스트 검증 완료 (전체 518개 중 517 통과, 1 스킵)
+- [x] 검색 UX 공백 정규화 및 이브 챗봇 위젯 모션/바닥 간섭 방지 최적화 (12-21):
+  - [x] 띄어쓰기 생략/붙여쓰기(`아누아어성초`, `어성초77토너` 등) 및 다중 공백 검색 지원과 우선순위 정렬 개선
+  - [x] 검색창 좌측 돋보기(🔍) 아이콘 고정 및 검색어 입력 시 우측 X(클리어) 버튼 분리
+  - [x] 홈/탐색/검색 전체 화면 검색창 플레이스홀더(`제품·브랜드 또는 성분 검색`) 일치화
+  - [x] 올리브영 스타일 1줄 Sticky 필터·정렬 칩 바 상단 고정(`top: 0`, `z-index: 100`, `backdrop-filter: blur(12px)`)
+  - [x] 스크롤 최하단(바닥 80px) 도달 시 이브 플로팅 구슬 자동 퇴장(`is-near-bottom`)으로 하단 액션 버튼 가림 방지
+  - [x] 개인정보 처리방침 ⑥ 생성형 AI 서비스(이브) 국외 이전 및 비학습/즉시 파기 원칙 조항 명문화
+  - [x] 산출물 보고서 작성: [`frontend/docs/검색UX_공백정규화및이브위젯고도화_v1.0.md`](../../frontend/docs/검색UX_공백정규화및이브위젯고도화_v1.0.md)
+- [x] 회귀 테스트 검증 완료 (전체 531개 중 530 통과, 1 스킵)
 
 
 ---
@@ -340,6 +348,7 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 날짜 | 작업명 | 수정 파일 | 주요 변경 내용 | 테스트 결과 | Git 상태 | 다른 담당자가 알아야 할 사항 |
 |---|---|---|---|---|---|---|
+| 12-21 | 검색 UX 공백 정규화(붙여쓰기/다중공백) 지원, 검색창 인터랙션 분리, 이브 위젯 모션 및 바닥 간섭 방지 최적화, AI 처리방침 명문화 | `backend/features/products/repository.py`<br>`frontend/features/products/search.html`<br>`frontend/features/home/home.html`<br>`frontend/features/products/explore.html`<br>`frontend/features/profile/privacy.html`<br>`frontend/common/components/eve_widget.html`<br>`frontend/assets/css/app.css`<br>`frontend/base.html`<br>`tests/features/products/test_search_ux.py`<br>`frontend/docs/검색UX_공백정규화및이브위젯고도화_v1.0.md` | • **검색 공백 정규화**: 띄어쓰기 생략/붙여쓰기(`아누아어성초`, `어성초77토너` 등) 및 다중 공백 검색 정규화(`REPLACE`) 매칭 및 랭킹 정렬 개선.<br>• **검색창 UI 통일**: 좌측 🔍 아이콘 고정, 우측 X(클리어) 버튼 분리, 플레이스홀더(`제품·브랜드 또는 성분 검색`) 전면 일치화.<br>• **Sticky 필터 바 고정**: 1줄 필터 바 상단 고정(`top: 0`, `z-index: 100`, `backdrop-filter: blur(12px)`) 및 여백 토큰 표준화.<br>• **이브 챗봇 모션/간섭 방지**: 스크롤 최하단(바닥 80px) 감지 시 이브 플로팅 구슬 자동 퇴장(`is-near-bottom`)으로 하단 액션 버튼 가림 방지.<br>• **개인정보 처리방침 명문화**: ⑥ 생성형 AI 서비스(이브) 국외 이전(OpenAI, Google) 및 비학습/즉시 파기 원칙 조항 추가.<br>• 산출물 보고서 작성 및 전체 531개 회귀 테스트 100% 통과 (530 passed, 1 skipped). | `pytest` 530개 통과 (1 skipped) | PR 생성 | **공통**: 검색 공백 정규화, 검색창 인터랙션 분리, 이브 위젯 모션/바닥 간섭 방지, AI 처리방침 조항 반영 완료 |
 | 12-20 | 홈 화면 검색창 최상단 배치(Y축 일치화), 히어로 헤드라인 위치 조정 및 검색 모드별(제품 핑크/성분 블루) 외곽선 동기화 | `frontend/features/home/home.html`<br>`frontend/assets/css/app.css`<br>`frontend/features/products/search.html`<br>`docs/team/H_프론트엔드.md` | • 홈 화면 검색창을 최상단으로 이동하여 탐색·검색 화면과 Y축 높이 1:1 일치화 및 히어로 헤드라인 문구 하단 재배치.<br>• 제품/성분 인라인 토글 캡슐 알약 형태(52px×28px) 안정화 및 트랙 넘침 방지.<br>• 검색 페이지 [제품] 모드 선택 시 핑크(#FDA4A8), [성분] 모드 선택 시 스카이블루(#93C5FD) 외곽선/포커스링/커서 동기화.<br>• 최근 검색어 삭제(X) 아이콘 stroke 색상 상속(currentColor) 및 정돈.<br>• 전체 520개 회귀 테스트 100% 통과 (519 passed, 1 skipped). | `pytest` 519개 통과 (1 skipped) | 커밋 완료 | **공통**: 홈 검색창 위치 일치화 및 검색 모드별 외곽선 컬러 동기화 완료 |
 | 12-20 | 이브 플로팅 뱃지·하단 탭 외곽선 간격 상향 조정(+12px) 및 우측 여백(16px) 대칭 정돈 | `frontend/assets/css/app.css`<br>`frontend/common/components/eve_widget.html`<br>`frontend/base.html` | • 이브 플로팅 구슬 래퍼(`.eve-float-wrap`) 및 좌측 탑버튼(`.btn-scroll-top`) `bottom` 위치를 `calc(var(--tab-height, 60px) + 22px)`에서 `+ 34px`로 12px 상향 조정하여 하단 탭 테두리와의 간격을 14px → 26px로 확보.<br>• 우측 여백 `right`를 14px에서 16px(`--page-px` 토큰)로 통일하고 말풍선 툴팁(`.eve-tooltip`) 높이(+12px) 동기화.<br>• `base.html` CSS 캐시버스팅(`?v=20261220-float02`) 갱신 및 전체 519개 테스트 100% 통과 (518 passed, 1 skipped). | `pytest` 518개 통과 (1 skipped) | PR 생성 | **공통**: 이브 플로팅 뱃지와 하단 탭 테두리 간격 겹침 해소 및 여백 정돈 완료 |
 | 12-20 | 이브 챗봇 모델·정체성 질문(Gemini/AI/챗봇) 자연스러운 자기소개 라우팅 및 성분 정의 질문 시 DB 팩트 기반 상세 설명 개선 | `backend/features/chatbot/service.py`<br>`tests/features/chatbot/test_gemini_live.py`<br>`tests/features/chatbot/test_review_fixes.py`<br>`tests/test_chatbot_mock.py` | • **모델·정체성 질문 라우팅 신설**: "너 Gemini API 연결되어 있어?", "너 AI야?", "너 모델이 뭐야?" 등 질문 시 `capabilities` 의도로 분류하여 Gemini 기반 화장대·성분 분석 챗봇 자기소개 및 핵심 기능 3가지 안내 + 추천 질문 칩 제공.<br>• **성분 정의 질문 DB 팩트 기반 응답 고도화**: "살리실릭애씨드가 뭐야", "나이아신아마이드가 뭐야" 등 질문 시 단순 "배합 목적 없음" 단절 대신 DB의 식약처 기능성 고시(`track_a`), 효능 태그(`track_b`), 함유 제품 수 팩트를 기반으로 상세 설명 및 성분사전 링크 제공.<br>• 챗봇 전체 171개 테스트 100% 통과. | `pytest` 챗봇 전체 171개 통과 | 커밋 완료 | **M**: 이브 정체성 질문(Gemini/AI) 자연스러운 자기소개 및 성분 정의 질문 DB 팩트 기반 상세 응답 반영 공유 |

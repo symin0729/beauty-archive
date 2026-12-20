@@ -235,7 +235,7 @@ def test_unified_search_page_layout(guest_client):
     assert 'class="integrated-search-field"' in html
     assert 'id="btn-search-submit"' in html
     assert 'id="product-query"' in html
-    assert 'placeholder="제품 또는 브랜드를 검색해 보세요"' in html
+    assert 'placeholder="제품·브랜드 또는 성분 검색"' in html
 
     # 3-1. 최근 검색어 및 인기 검색 섹션 검증
     assert 'class="recent-searches-section"' in html
@@ -389,6 +389,53 @@ def test_api_products_sorting_and_filtering(guest_client, db_session):
     items_allergen = res_allergen.json().get('items', [])
     assert len(items_allergen) == 2
     assert {p['product_id'] for p in items_allergen} == {101, 103}
+
+
+def test_search_whitespace_normalization(guest_client, db_session):
+    """BA-UT-01: 띄어쓰기 차이나 연속 공백, 붙여쓰기 검색어 정규화 동작 검증."""
+    from sqlalchemy import text
+    with db_session() as db:
+        db.execute(text("INSERT OR IGNORE INTO evidence_source (source_id, source_name, source_type) VALUES (1, '식약처', 'mfds_notice')"))
+        db.execute(text("""
+            INSERT OR REPLACE INTO product (product_id, goods_no, product_name, clean_name, brand, category, price, verification_status, functional_check_status, source_id)
+            VALUES 
+            (501, 'g501', '어성초 77 수딩 토너', '어성초 77 수딩 토너', '아누아', 'toner', 18000, 'verified', 'registered', 1),
+            (502, 'g502', '올리고 히알루론산 5000 토너', '올리고 히알루론산 5000 토너', '더랩바이블랑두', 'toner', 21000, 'verified', 'registered', 1)
+        """))
+        db.commit()
+
+    # 1. 붙여쓰기 검색: '아누아어성초' -> '아누아' + '어성초 77 수딩 토너' 매칭 성공
+    res1 = guest_client.get('/api/products?q=아누아어성초')
+    assert res1.status_code == 200
+    items1 = res1.json().get('items', [])
+    assert len(items1) >= 1
+    assert items1[0]['product_id'] == 501
+
+    # 2. 제품명 내부 띄어쓰기 생략 검색: '어성초77토너' 또는 '어성초 77 토너' -> '어성초 77 수딩 토너'
+    # '어성초'와 '토너' 2단어 검색
+    res2 = guest_client.get('/api/products?q=어성초 토너')
+    assert res2.status_code == 200
+    items2 = res2.json().get('items', [])
+    assert any(p['product_id'] == 501 for p in items2)
+
+    # 2-1. 제품명 붙여쓰기 검색: '어성초77수딩토너' -> '어성초 77 수딩 토너' 매칭 성공
+    res2_1 = guest_client.get('/api/products?q=어성초77수딩토너')
+    assert res2_1.status_code == 200
+    items2_1 = res2_1.json().get('items', [])
+    assert any(p['product_id'] == 501 for p in items2_1)
+
+    # 3. 앞뒤 및 다중 공백 포함 검색: '  더랩   바이블랑두   히알루론산  '
+    res3 = guest_client.get('/api/products?q=  더랩   바이블랑두   히알루론산  ')
+    assert res3.status_code == 200
+    items3 = res3.json().get('items', [])
+    assert len(items3) >= 1
+    assert items3[0]['product_id'] == 502
+
+    # 4. HTML 검색 페이지(/search?purpose=explore)에서도 붙여쓴 키워드로 검색 결과 노출
+    res_html = guest_client.get('/search?purpose=explore&q=아누아어성초')
+    assert res_html.status_code == 200
+    assert '어성초 77 수딩 토너' in res_html.text
+
 
 
 
