@@ -15,7 +15,7 @@
     href="{{ url_for('static', path='img/brand/symbol/beauty-archive_symbol.svg') }}">
   <link rel="stylesheet"
     href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=20261220-float01">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=20261220-float02">
   <link rel="stylesheet" href="{{ url_for('static', path='css/responsive.css') }}?v=20261220-float01">
   {% block head %}{% endblock %}
 </head>
@@ -153,6 +153,7 @@
       const isDesktop = () => window.matchMedia('(min-width: 900px)').matches;
 
       let bottomTab = null;
+      let bottomTabFade = null;
       let eveFloatWrap = null;
       let eveFloat = null;
       let eveWidget = null;
@@ -165,6 +166,7 @@
 
       function getElements() {
         if (!bottomTab) bottomTab = document.querySelector('.bottom-tab');
+        if (!bottomTabFade) bottomTabFade = document.querySelector('.bottom-tab-fade');
         if (!eveFloatWrap) eveFloatWrap = document.getElementById('eveFloatWrap');
         if (!eveFloat) eveFloat = document.getElementById('eveFloat');
         if (!eveWidget) eveWidget = document.getElementById('eveWidget');
@@ -181,6 +183,10 @@
         document.documentElement.setAttribute('data-tab-hidden', hidden ? 'true' : 'false');
         if (bottomTab) {
           bottomTab.classList.toggle('is-hidden', hidden);
+        }
+        if (bottomTabFade) {
+          bottomTabFade.classList.toggle('is-hidden', hidden);
+          bottomTabFade.classList.toggle('tab-bar-hidden', hidden);
         }
         if (eveWidget) {
           eveWidget.classList.toggle('tab-bar-hidden', hidden);

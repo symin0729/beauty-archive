@@ -149,48 +149,96 @@
     {% endif %}
   </section>
 
-  {# 2. 스크롤로 보는 내용: 이 루틴의 기능성 #}
+  {# 2. 스크롤로 보는 내용: 이 루틴의 기능성 (제품별 현황 → 겹치는 기능성 → 함께 든 성분) #}
   <div class="rpt-section-heading">
     <h3>이 루틴의 기능성</h3>
     {{ rpt.info_popover_btn('info-overlap', '겹친다는 건?', '같은 기능성으로 식약처에 등록된 제품이 루틴에 2개 이상 있다는 뜻이에요. 좋거나 나쁘다는 판단이 아니에요.') }}
   </div>
 
-  <div class="rpt-card">
-    {# 겹치는 기능성 줄들 (토글로 해당 기능성의 성분 확인 가능) #}
-    {% for g in groups if g.product_ids|length >= 2 %}
-      {% set func_idx = loop.index0 %}
-      <div class="rpt-func-group is-overlap">
-        <button type="button" class="rpt-func-row is-overlap rpt-func-toggle" aria-expanded="false" data-toggle-target="func-detail-overlap-{{ func_idx }}">
-          <div class="rpt-func-left">
-            <span>{{ g.function_name }}</span>
-            <span class="rpt-func-chevron" aria-hidden="true">▾</span>
+  {# 2-1. 제품별 기능성 현황 #}
+  <div style="font-size: 13px; font-weight: 700; color: var(--rpt-purple-text); margin: 0 0 6px 2px;">제품별 기능성 현황</div>
+  <p class="rpt-lbl-sub" style="margin-top: 0; margin-bottom: 8px;">루틴 제품마다 식약처에 등록된 기능성 정보예요.</p>
+  <div class="rpt-card rpt-prod-funcs-card" style="margin-bottom: var(--space-block);">
+    <div class="rpt-prod-func-list">
+      {% for p in products if p.included %}
+        {% set pid = p.product.product_id %}
+        {% set p_funcs = [] %}
+        {% for g in groups if pid in g.product_ids %}
+          {% if g.function_name not in p_funcs %}{% set _ = p_funcs.append(g.function_name) %}{% endif %}
+        {% endfor %}
+        {% for s in overlap.single_items|default([]) if pid in s.product_ids|default([]) %}
+          {% if s.function_name not in p_funcs %}{% set _ = p_funcs.append(s.function_name) %}{% endif %}
+        {% endfor %}
+        <div class="rpt-prod-func-item">
+          <div class="rpt-prod-func-info">
+            <span class="rpt-prod-func-cat">{{ ui.category_name(p.product.category)|trim }}</span>
+            <span class="rpt-prod-func-name">{{ p.product.clean_name or p.product.product_name }}</span>
           </div>
-          <div class="rpt-func-mid">
-            {% for pid in g.product_ids %}
-              {% set rec = products|selectattr('product.product_id', 'equalto', pid)|first %}
-              {% if rec %}{{ ui.category_name(rec.product.category)|trim }}{% if not loop.last %} · {% endif %}{% endif %}
-            {% endfor %}
-          </div>
-          <div class="rpt-overlap-badge">겹쳐요</div>
-        </button>
-        <div id="func-detail-overlap-{{ func_idx }}" class="rpt-func-dropdown" hidden>
-          <div class="rpt-func-dropdown-inner">
-            {% set ing_rendered = [] %}
-            {% for ing in g.ingredients|default([]) %}
-              {% if ing.standard_name not in ing_rendered %}
-                {% set _ = ing_rendered.append(ing.standard_name) %}
-                <div class="rpt-func-ing-item">
-                  <strong class="rpt-func-ing-name">{{ ing.standard_name }}</strong>
-                </div>
-              {% endif %}
-            {% endfor %}
-            {% if not ing_rendered %}
-              <div class="rpt-func-ing-empty">해당 기능성에 등록된 성분을 함께 쓰고 있어요.</div>
+          <div class="rpt-prod-func-tags">
+            {% if p.functional_check_status is defined and p.functional_check_status not in checked_status %}
+              <span class="rpt-prod-tag-chip is-none">확인 전</span>
+            {% elif p_funcs %}
+              {% for fn in p_funcs %}
+                <span class="rpt-prod-tag-chip is-registered">{{ fn }}</span>
+              {% endfor %}
+            {% else %}
+              <span class="rpt-prod-tag-chip is-none">등록 없음</span>
             {% endif %}
           </div>
         </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# 2-2. 겹치는 기능성 (식약처 등록 기준) #}
+  <div style="font-size: 13px; font-weight: 700; color: var(--rpt-purple-text); margin: 16px 0 6px 2px;">겹치는 기능성</div>
+  <p class="rpt-lbl-sub" style="margin-top: 0; margin-bottom: 8px;">2개 이상 제품에 공통으로 등록된 식약처 기능성이에요.</p>
+
+  {% set has_overlap_tag = namespace(found=false) %}
+  {% for g in groups if g.product_ids|length >= 2 %}{% set has_overlap_tag.found = true %}{% endfor %}
+
+  <div class="rpt-card">
+    {# 겹치는 기능성 줄들 (토글로 해당 기능성의 성분 확인 가능) #}
+    {% if has_overlap_tag.found %}
+      {% for g in groups if g.product_ids|length >= 2 %}
+        {% set func_idx = loop.index0 %}
+        <div class="rpt-func-group is-overlap">
+          <button type="button" class="rpt-func-row is-overlap rpt-func-toggle" aria-expanded="false" data-toggle-target="func-detail-overlap-{{ func_idx }}">
+            <div class="rpt-func-left">
+              <span>{{ g.function_name }}</span>
+              <span class="rpt-func-chevron" aria-hidden="true">▾</span>
+            </div>
+            <div class="rpt-func-mid">
+              {% for pid in g.product_ids %}
+                {% set rec = products|selectattr('product.product_id', 'equalto', pid)|first %}
+                {% if rec %}{{ ui.category_name(rec.product.category)|trim }}{% if not loop.last %} · {% endif %}{% endif %}
+              {% endfor %}
+            </div>
+            <div class="rpt-overlap-badge">겹쳐요</div>
+          </button>
+          <div id="func-detail-overlap-{{ func_idx }}" class="rpt-func-dropdown" hidden>
+            <div class="rpt-func-dropdown-inner">
+              {% set ing_rendered = [] %}
+              {% for ing in g.ingredients|default([]) %}
+                {% if ing.standard_name not in ing_rendered %}
+                  {% set _ = ing_rendered.append(ing.standard_name) %}
+                  <div class="rpt-func-ing-item">
+                    <strong class="rpt-func-ing-name">{{ ing.standard_name }}</strong>
+                  </div>
+                {% endif %}
+              {% endfor %}
+              {% if not ing_rendered %}
+                <div class="rpt-func-ing-empty">해당 기능성에 등록된 성분을 함께 쓰고 있어요.</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div style="padding: 14px 12px; font-size: 13px; color: var(--rpt-subtext); text-align: center;">
+        2개 이상 제품에 겹치는 식약처 기능성이 없어요.
       </div>
-    {% endfor %}
+    {% endif %}
 
     {# 한 제품 기능성 줄들 (토글로 해당 기능성의 성분 확인 가능) #}
     {% for g in groups if g.product_ids|length == 1 %}
@@ -245,6 +293,34 @@
       {% endif %}
     {% endfor %}
   </div>
+
+  {# 2-3. 함께 들어 있는 기능성 성분 #}
+  {% set shared_func_ings = overlap.ingredients|default([]) %}
+  {% if shared_func_ings %}
+  <div class="rpt-section-heading" style="margin-top: var(--space-section);">
+    <h3>함께 들어 있는 기능성 성분</h3>
+    {{ rpt.info_popover_btn('info-func-ing', '기능성 성분 중복이란?', '식약처에 기능성화장품으로 등록되지 않았더라도, 해당 기능성에 쓰이는 고시 성분이 여러 제품에 함께 들어 있는 경우예요.') }}
+  </div>
+  <p class="rpt-lbl-sub">기능성 등록 여부와 상관없이 2개 이상 제품에 함께 들어 있어요.</p>
+  <div class="rpt-card">
+    {% for ing in shared_func_ings %}
+      <div class="rpt-ing-overlap-item">
+        <div class="rpt-ing-overlap-top">
+          <strong class="rpt-ing-overlap-name">{{ ing.standard_name }}</strong>
+          <span class="rpt-ing-overlap-badge">{{ ing.product_ids|length }}개 제품에 함께 듦</span>
+        </div>
+        <div class="rpt-ing-overlap-prods">
+          {% for rname in ing.raw_names|default([]) %}
+            {% set rec = products|selectattr('product.product_id', 'equalto', rname.product_id)|first %}
+            {% if rec %}
+              <span><strong>{{ ui.category_name(rec.product.category)|trim }}</strong>({{ rname.raw_ingredient_name }})</span>{% if not loop.last %} · {% endif %}
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
 
   {# 12-18 추가: 성분 표기 한눈에 보기 (알레르기 유발 성분·향료·오일류). 줄 = 항목, 칸 = 루틴 제품(단계 순서).
      루틴 결과에는 이 값이 저장돼 있지 않아서, 화면을 열 때 제품 정보 API(/api/products/{id})에서 읽어 채워요. #}

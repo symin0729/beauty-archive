@@ -18,7 +18,8 @@
 /* 가상 키보드 활성화 시 모바일 하단 탭 및 고정 액션바 숨김 (공통 정책) */
 @media (max-width: 899px) {
   body.keyboard-open .bottom-tab,
-  body.keyboard-open .bottom-action-bar {
+  body.keyboard-open .bottom-action-bar,
+  body.keyboard-open .bottom-tab-fade {
     display: none !important;
   }
 }

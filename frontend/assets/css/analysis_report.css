@@ -797,3 +797,100 @@ body.rpt-sheet-locked {
 .rpt-lbl-note { margin: 10px 0 0; font-size: 11.5px; color: var(--rpt-subtext); line-height: 1.55; }
 .rpt-lbl-mark.is-x { color: #CBD2DE; font-size: 13px; }
 .rpt-lbl-cell:has(.is-o) { background: var(--rpt-bg-info) !important; }
+
+/* ===== 제품별 기능성 현황 & 함께 든 기능성 성분 ===== */
+.rpt-prod-func-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rpt-prod-func-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background-color: #FAFAFA;
+  border-radius: 12px;
+  gap: 12px;
+}
+.rpt-prod-func-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.rpt-prod-func-cat {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--rpt-purple-text);
+}
+.rpt-prod-func-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rpt-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rpt-prod-func-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+.rpt-prod-tag-chip {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background-color: var(--rpt-bg-notice);
+  color: var(--rpt-subtext);
+}
+.rpt-prod-tag-chip.is-registered {
+  background-color: #EDE9FE;
+  color: #6D28D9;
+}
+.rpt-prod-tag-chip.is-none {
+  background-color: #F3F4F6;
+  color: #9CA3AF;
+  font-weight: 500;
+}
+
+/* 함께 들어 있는 기능성 성분 카드 */
+.rpt-ing-overlap-item {
+  padding: 12px 14px;
+  background-color: #FFFFFF;
+  border: 1px solid var(--rpt-border-light);
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+.rpt-ing-overlap-item:last-child {
+  margin-bottom: 0;
+}
+.rpt-ing-overlap-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.rpt-ing-overlap-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--rpt-purple-text);
+}
+.rpt-ing-overlap-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: #4B5563;
+  background-color: #F3F4F6;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.rpt-ing-overlap-prods {
+  font-size: 12.5px;
+  color: var(--rpt-subtext);
+  line-height: 1.4;
+}
+

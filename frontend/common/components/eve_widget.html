@@ -214,7 +214,7 @@
 @keyframes eve-nudge{0%,100%{transform:translateX(0)}30%{transform:translateX(-4px)}60%{transform:translateX(4px)}}
 
 /* ===== 플로팅 구슬 래퍼 & 버튼 (대화창 닫힘: transform 분리) ===== */
-.eve-w .eve-float-wrap{position:fixed; right:14px; bottom:calc(var(--tab-height, 60px) + 22px + env(safe-area-inset-bottom, 0px)); z-index:900; display:flex; flex-direction:column; align-items:center; opacity:1; pointer-events:auto; transform:translateY(0); transition:transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease; will-change:transform, opacity}
+.eve-w .eve-float-wrap{position:fixed; right:16px; bottom:calc(var(--tab-height, 60px) + 34px + env(safe-area-inset-bottom, 0px)); z-index:900; display:flex; flex-direction:column; align-items:center; opacity:1; pointer-events:auto; transform:translateY(0); transition:transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease; will-change:transform, opacity}
 body.tab-bar-hidden .eve-w .eve-float-wrap,
 html.tab-bar-hidden .eve-w .eve-float-wrap,
 body[data-tab-hidden="true"] .eve-w .eve-float-wrap,
@@ -469,24 +469,23 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 .eve-w .status-card[data-tone="blue"] .dots{display:none}
 .eve-w .status-card.is-nudge{animation:eve-nudge .35s ease}
 
-/* 하단 불투명 본체 + 블러 페이드 오버레이 (Q1~Q3 칩·입력창·안내문 아래 완벽 가림) */
+/* 하단 투명 유리 블러 페이드 오버레이 (입력창·하단 경계 끝부분만 얇게 사라지는 글래스모피즘 효과) */
 .eve-w .eve-bottom-fade {
   position: absolute;
   bottom: 0; left: 0; right: 0;
-  height: 165px; /* Q1~Q3 위쪽까지 넉넉하게 */
+  height: 84px; /* 기존 165px 대비 절반으로 축소하여 Q1/Q2 칩 위로 겹치지 않음 */
   z-index: 10;
   pointer-events: none;
   background: linear-gradient(
     to top,
-    var(--eve-bg) 0%,
-    var(--eve-bg) 52%,
-    rgba(248, 246, 249, 0.85) 72%,
+    rgba(248, 246, 249, 0.78) 0%,
+    rgba(248, 246, 249, 0.45) 42%,
     rgba(248, 246, 249, 0) 100%
   );
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  mask-image: linear-gradient(to top, #000 0%, #000 58%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 58%, transparent 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  mask-image: linear-gradient(to top, #000 0%, #000 35%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 35%, transparent 100%);
 }
 
 /* 추천 질문 칩 + 하단 캡슐 입력바 (오버레이) */
@@ -624,7 +623,7 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 
 /* ===== 선제 말풍선 툴팁 ===== */
 .eve-w .eve-tooltip{
-  position:fixed; right:14px; bottom:calc(var(--tab-height, 56px) + 84px); z-index:899;
+  position:fixed; right:16px; bottom:calc(var(--tab-height, 60px) + 96px); z-index:899;
   display:inline-flex; align-items:center; gap:8px;
   max-width:min(300px, calc(100vw - 32px));
   padding:9px 8px 9px 12px; border-radius:18px;

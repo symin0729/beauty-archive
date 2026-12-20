@@ -955,7 +955,7 @@ html[data-tab-hidden="true"] .bottom-tab,
 }
 
 .eve-w .eve-float-wrap {
-  bottom: calc(var(--tab-height, 60px) + 22px + env(safe-area-inset-bottom, 0px)) !important;
+  bottom: calc(var(--tab-height, 60px) + 34px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
 /* 탭바 숨김 시 우측 하단 이브 플로팅 구슬 연동 (화면 아래로 완전히 퇴장) */
@@ -5132,31 +5132,35 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
   width: auto !important;
   min-width: 0 !important;
   max-width: none !important;
-  height: 34px !important;
-  min-height: 34px !important;
+  height: 32px !important;
+  min-height: 32px !important;
   display: inline-flex !important;
   align-items: center !important;
-  padding: 3px !important;
-  border-radius: 999px !important;
+  padding: 2px !important;
+  border-radius: 9999px !important;
   background-color: #ECEEF2 !important;
   border: none !important;
   margin: 0 !important;
   box-sizing: border-box !important;
   gap: 2px !important;
+  overflow: hidden !important;
 }
 
 .search-mode-pill {
   flex: 0 0 auto !important;
   width: auto !important;
-  min-width: 0 !important;
+  aspect-ratio: auto !important;
+  min-width: 52px !important;
   max-width: none !important;
   height: 28px !important;
   min-height: 28px !important;
-  padding: 0 12px !important;
+  max-height: 28px !important;
+  padding: 0 16px !important;
   font-size: 12px !important;
+  font-weight: 600 !important;
   line-height: 28px !important;
   white-space: nowrap !important;
-  border-radius: 999px !important;
+  border-radius: 9999px !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -5171,21 +5175,21 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
 
 .search-mode-pill[data-mode="product"].active,
 .search-mode-pill.active {
-  background-color: #FDA4A8;
-  color: #18181B;
-  font-weight: 700;
-  box-shadow: none;
+  background-color: #FDA4A8 !important;
+  color: #18181B !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
 }
 
 .search-mode-pill[data-mode="ingredient"].active {
-  background-color: #7EA2E8;
-  color: #18181B;
-  font-weight: 700;
-  box-shadow: none;
+  background-color: #BFDBFE !important;
+  color: #18181B !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
 }
 
 .search-mode-pill:hover:not(.active) {
-  color: #18181B;
+  color: #18181B !important;
 }
 
 .product-search-panel {
@@ -7824,7 +7828,7 @@ input[type="search"]::-ms-reveal {
 .btn-scroll-top {
   position: fixed;
   left: 16px;
-  bottom: calc(var(--tab-height, 60px) + 22px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--tab-height, 60px) + 34px + env(safe-area-inset-bottom, 0px));
   z-index: 890;
   width: 42px;
   height: 42px;
@@ -7883,7 +7887,7 @@ html[data-tab-hidden="true"] .btn-scroll-top.is-visible,
 @media (max-width: 480px) {
   .btn-scroll-top {
     left: 16px;
-    bottom: calc(var(--tab-height, 60px) + 22px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--tab-height, 60px) + 34px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -9258,29 +9262,35 @@ html[data-tab-hidden="true"] .btn-scroll-top.is-visible,
 .search-mode-segmented-control {
   flex-shrink: 0 !important;
   width: auto !important;
-  height: 34px !important;
+  height: 32px !important;
+  min-height: 32px !important;
   display: inline-flex !important;
   align-items: center !important;
-  padding: 3px !important;
-  border-radius: 999px !important;
+  padding: 2px !important;
+  border-radius: 9999px !important;
   background-color: #ECEEF2 !important;
   border: none !important;
   margin: 0 !important;
   box-sizing: border-box !important;
   gap: 2px !important;
+  overflow: hidden !important;
 }
 
 .inline-toggle-btn,
 .search-mode-pill {
   flex: 0 0 auto !important;
   width: auto !important;
-  min-width: 0 !important;
+  aspect-ratio: auto !important;
+  min-width: 52px !important;
   height: 28px !important;
-  padding: 0 12px !important;
+  min-height: 28px !important;
+  max-height: 28px !important;
+  padding: 0 16px !important;
   font-size: 12px !important;
+  font-weight: 600 !important;
   line-height: 28px !important;
   white-space: nowrap !important;
-  border-radius: 999px !important;
+  border-radius: 9999px !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -9314,7 +9324,7 @@ html[data-tab-hidden="true"] .btn-scroll-top.is-visible,
 .inline-toggle-btn.btn-toggle-ingredient.active,
 .inline-toggle-btn[data-mode="ingredient"].active,
 .search-mode-pill[data-mode="ingredient"].active {
-  background-color: #7EA2E8 !important;
+  background-color: #BFDBFE !important;
   color: #18181B !important;
   font-weight: 700 !important;
   box-shadow: none !important;
@@ -9838,6 +9848,26 @@ html[data-tab-hidden="true"] .bottom-tab,
   background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.82) 55%, rgba(255, 255, 255, 0.97) 100%) !important;
   pointer-events: none !important;
   z-index: 98 !important;
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  will-change: opacity, transform;
+}
+
+/* 탭바 숨김 시 하단 페이드 오버레이 동기화 숨김 (제품 카드/본문 가림 완전 차단) */
+body.tab-bar-hidden .bottom-tab-fade,
+html.tab-bar-hidden .bottom-tab-fade,
+body[data-tab-hidden="true"] .bottom-tab-fade,
+html[data-tab-hidden="true"] .bottom-tab-fade,
+body.tab-bar--hidden .bottom-tab-fade,
+html.tab-bar--hidden .bottom-tab-fade,
+.bottom-tab-fade.is-hidden,
+.bottom-tab-fade.is-tab-hidden,
+.bottom-tab-fade.tab-bar-hidden {
+  opacity: 0 !important;
+  transform: translateY(100%) !important;
+  pointer-events: none !important;
+  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 @media (min-width: 900px) {
@@ -9848,7 +9878,7 @@ html[data-tab-hidden="true"] .bottom-tab,
 
 .eve-w .eve-float-wrap,
 .btn-scroll-top {
-  bottom: calc(var(--tab-height, 60px) + 22px + env(safe-area-inset-bottom, 0px)) !important;
+  bottom: calc(var(--tab-height, 60px) + 34px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
 .page,
@@ -9991,7 +10021,7 @@ body:has(#product-search-form) .page-header,
   display: flex !important;
   align-items: center !important;
   gap: 8px !important;
-  padding: 0 6px 0 16px !important;
+  padding: 0 8px 0 16px !important;
   overflow: hidden !important;
   box-sizing: border-box !important;
   border-radius: 999px !important;
@@ -10084,29 +10114,35 @@ body:has(#product-search-form) .page-header,
   min-width: 0 !important;
   max-width: none !important;
   flex: 0 0 auto !important;
-  height: 34px !important;
+  height: 32px !important;
+  min-height: 32px !important;
   display: inline-flex !important;
   align-items: center !important;
-  padding: 3px !important;
-  border-radius: 999px !important;
-  background: #F1F5F9 !important;
+  padding: 2px !important;
+  border-radius: 9999px !important;
+  background: #ECEEF2 !important;
   box-sizing: border-box !important;
   gap: 2px !important;
   margin: 0 !important;
+  overflow: hidden !important;
 }
 
 .inline-toggle-btn {
   flex: 0 0 auto !important;
   width: auto !important;
-  min-width: 0 !important;
+  aspect-ratio: auto !important;
+  min-width: 52px !important;
   max-width: none !important;
   height: 28px !important;
-  padding: 0 12px !important;
+  min-height: 28px !important;
+  max-height: 28px !important;
+  padding: 0 16px !important;
   font-size: 12px !important;
   font-weight: 600 !important;
+  line-height: 28px !important;
   color: #64748B !important;
   white-space: nowrap !important;
-  border-radius: 999px !important;
+  border-radius: 9999px !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -10123,7 +10159,7 @@ body:has(#product-search-form) .page-header,
   background-color: #FDA4A8 !important;
   color: #18181B !important;
   font-weight: 700 !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+  box-shadow: none !important;
 }
 
 .inline-toggle-btn.btn-toggle-ingredient.active,
@@ -10131,7 +10167,7 @@ body:has(#product-search-form) .page-header,
   background-color: #BFDBFE !important;
   color: #18181B !important;
   font-weight: 700 !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+  box-shadow: none !important;
 }
 
 /* 브라우저 기본 search cancel 버튼 제거 (커스텀 btn-search-clear 버튼과 중복 방지) */
