@@ -57,7 +57,9 @@
   .app-shell { display: grid; grid-template-columns: minmax(220px, 1fr) auto; grid-template-rows: 72px auto 1fr; align-content: start; min-height: 100dvh; max-width: 1280px; margin-inline: auto; background: transparent; }
   .app-shell .brand-strip { display: flex; position: static; grid-column: 1; grid-row: 1; width: auto; height: 72px; min-height: 72px; padding: 0 32px; background: #FFFFFF; }
 
-  .app-shell .bottom-tab { display: flex; position: static; grid-column: 2; grid-row: 1; transform: none; width: auto; height: 72px; padding: 0 32px 0 0; border: 0; background: #FFFFFF; flex-direction: row; justify-content: flex-end; align-items: stretch; gap: 20px; }
+  .app-shell .bottom-tab,
+  body.tab-bar-hidden .app-shell .bottom-tab,
+  body.tab-bar-hidden .bottom-tab { display: flex; position: static; grid-column: 2; grid-row: 1; left: auto; right: auto; margin: 0; transform: none !important; transition: none !important; width: auto; height: 72px; padding: 0 32px 0 0; border: 0; background: #FFFFFF; flex-direction: row; justify-content: flex-end; align-items: stretch; gap: 20px; }
   /* PC 상단 브랜드와 탭 아래의 구분선 제거 */
   .app-shell .brand-strip,
   .app-shell .bottom-tab { box-shadow: none; border-bottom: none; }

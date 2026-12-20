@@ -127,14 +127,34 @@ def _facts_block(facts: dict) -> str:
     return text if len(text) <= MAX_FACTS_CHARS else text[:MAX_FACTS_CHARS] + "…(생략)"
 
 
-def render(item: dict, message: str, **kw) -> GeminiReply:
+def _format_history_block(history: list[dict] | None) -> str:
+    if not history:
+        return ""
+    lines = []
+    for h in history:
+        if not isinstance(h, dict):
+            continue
+        role = "사용자" if h.get("role") == "user" else "이브"
+        text = str(h.get("text", "")).strip().replace("\n", " ")
+        if text:
+            lines.append(f"- {role}: {text}")
+    if not lines:
+        return ""
+    return "<RECENT_CHAT_HISTORY>\n" + "\n".join(lines) + "\n</RECENT_CHAT_HISTORY>\n"
+
+
+def render(item: dict, message: str, *, history: list[dict] | None = None, page: str | None = None, **kw) -> GeminiReply:
     """2단계 렌더러: 도구 결과(facts) → 해요체 문장."""
+    page_tag = f"<CURRENT_PAGE>{page}</CURRENT_PAGE>\n" if page else ""
+    hist_tag = _format_history_block(history)
     user = (
+        f"{page_tag}"
         f"<ANSWER_CLASS>{item.get('answer_class')}</ANSWER_CLASS>\n"
         f"<INTENT>{item.get('intent')}</INTENT>\n"
         f"<MUST_SAY>{json.dumps(item.get('must_say') or [], ensure_ascii=False)}</MUST_SAY>\n"
         f"<FACT_SHEET_JSON>\n{_facts_block(item.get('facts') or {})}\n</FACT_SHEET_JSON>\n"
         f"<REFERENCE_ANSWER>\n{item.get('answer', '')}\n</REFERENCE_ANSWER>\n"
+        f"{hist_tag}"
         f"<USER_MESSAGE>{message}</USER_MESSAGE>"
     )
     return _call(prompt("system_render.md"), user, json_output=False, max_tokens=1024, **kw)
@@ -143,9 +163,11 @@ def render(item: dict, message: str, **kw) -> GeminiReply:
 ROUTER_TOOLS = ("search_my_vanity", "get_product_ingredients", "compare_products", "navigate_to", "none")
 
 
-def route(message: str, *, has_screen_product: bool, **kw) -> tuple[dict, GeminiReply]:
+def route(message: str, *, has_screen_product: bool, history: list[dict] | None = None, page: str | None = None, **kw) -> tuple[dict, GeminiReply]:
     """1단계 라우터: 키워드가 못 잡은 질문의 도구 고르기. {"tool", "args"}."""
-    user = f"<HAS_SCREEN_PRODUCT>{str(has_screen_product).lower()}</HAS_SCREEN_PRODUCT>\n<USER_MESSAGE>{message}</USER_MESSAGE>"
+    page_tag = f"<CURRENT_PAGE>{page}</CURRENT_PAGE>\n" if page else ""
+    hist_tag = _format_history_block(history)
+    user = f"{page_tag}<HAS_SCREEN_PRODUCT>{str(has_screen_product).lower()}</HAS_SCREEN_PRODUCT>\n{hist_tag}<USER_MESSAGE>{message}</USER_MESSAGE>"
     reply = _call(prompt("eve_tool_router.md"), user, json_output=True, max_tokens=512, **kw)
     try:
         choice = json.loads(reply.text)
