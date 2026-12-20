@@ -376,14 +376,8 @@
     flex-direction: column;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    background-color: #F8F9FE;
-    background-image: 
-      radial-gradient(circle at 10% 12%, rgba(254, 224, 241, 0.75) 0%, rgba(254, 224, 241, 0) 48%),
-      radial-gradient(circle at 92% 42%, rgba(214, 227, 254, 0.7) 0%, rgba(214, 227, 254, 0) 44%),
-      radial-gradient(circle at 10% 84%, rgba(243, 235, 253, 0.65) 0%, rgba(243, 235, 253, 0) 42%),
-      radial-gradient(circle at 88% 94%, rgba(220, 229, 254, 0.8) 0%, rgba(220, 229, 254, 0) 44%),
-      linear-gradient(180deg, #FFFFFF 0%, #FAF8FD 26%, #F2F4FD 66%, #E4E9FB 100%);
-    background-repeat: no-repeat;
+    background-color: transparent;
+    background-image: none;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.35s ease;
@@ -677,7 +671,7 @@
     height: 100dvh;
     /* 화면 밖 레이어의 초점 이동이 로그인 화면을 가로로 밀지 않게 해요. */
     overflow: clip;
-    background-color: var(--color-bg-page, #FAF8F5);
+    background-color: transparent;
   }
 
   /* 화면 레이어 공통 */
@@ -686,7 +680,7 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    background-color: var(--color-bg-page, #FAF8F5);
+    background-color: transparent;
   }
 
   /* 1. 로딩 화면 */
@@ -1004,7 +998,7 @@
     flex-direction: column;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    background-color: var(--color-bg-page, #FAF8F5);
+    background-color: transparent;
     transform: translateX(100%);
     transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
     opacity: 0;

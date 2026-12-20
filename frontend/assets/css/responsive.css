@@ -1,5 +1,5 @@
 /* 모바일과 PC의 공통 화면 틀. 시작 화면의 소셜 로그인 스타일은 변경하지 않는다. */
-.app-body { background: var(--color-bg-page); }
+.app-body { background: transparent; }
 .app-shell { width: 100%; max-width: none; border: 0; }
 .app-shell .page { width: 100%; min-width: 0; padding: 20px var(--page-px) calc(92px + env(safe-area-inset-bottom, 0px)); }
 .app-shell .brand-strip { padding-inline: var(--page-px); height: var(--header-h); min-height: var(--header-h); }
@@ -10,7 +10,7 @@
 .app-shell.no-bottom-space > .page { padding-bottom: 32px; }
 .app-shell .page-description { margin-bottom: var(--space-section); font-size: 14px; }
 .app-shell-detail .brand-strip { display: none !important; }
-.app-shell-detail .page-header { min-height: var(--header-h); height: var(--header-h); position: sticky; top: 0; z-index: 70; background: #FFFFFF; }
+.app-shell-detail .page-header { min-height: var(--header-h); height: var(--header-h); position: sticky; top: 0; z-index: 70; background: transparent; }
 .app-shell-detail .header-title { font-size: 18px; }
 .app-shell .bottom-tab, .app-shell .bottom-action-bar { max-width: none; }
 .app-shell .bottom-action-bar { padding-inline: 20px; }
@@ -53,13 +53,13 @@
 
 /* PC는 흰 상단 바의 브랜드·탭과 넓은 본문을 사용한다. */
 @media (min-width: 900px) {
-  .app-body { background: #FFFFFF; }
+  .app-body { background: transparent; }
   .app-shell { display: grid; grid-template-columns: minmax(220px, 1fr) auto; grid-template-rows: 72px auto 1fr; align-content: start; min-height: 100dvh; max-width: 1280px; margin-inline: auto; background: transparent; }
-  .app-shell .brand-strip { display: flex; position: static; grid-column: 1; grid-row: 1; width: auto; height: 72px; min-height: 72px; padding: 0 32px; background: #FFFFFF; }
+  .app-shell .brand-strip { display: flex; position: static; grid-column: 1; grid-row: 1; width: auto; height: 72px; min-height: 72px; padding: 0 32px; background: transparent; }
 
   .app-shell .bottom-tab,
   body.tab-bar-hidden .app-shell .bottom-tab,
-  body.tab-bar-hidden .bottom-tab { display: flex; position: static; grid-column: 2; grid-row: 1; left: auto; right: auto; margin: 0; transform: none !important; transition: none !important; width: auto; height: 72px; padding: 0 32px 0 0; border: 0; background: #FFFFFF; flex-direction: row; justify-content: flex-end; align-items: stretch; gap: 20px; }
+  body.tab-bar-hidden .bottom-tab { display: flex; position: static; grid-column: 2; grid-row: 1; left: auto; right: auto; margin: 0; transform: none !important; transition: none !important; width: auto; height: 72px; padding: 0 32px 0 0; border: 0; background: transparent; flex-direction: row; justify-content: flex-end; align-items: stretch; gap: 20px; }
   /* PC 상단 브랜드와 탭 아래의 구분선 제거 */
   .app-shell .brand-strip,
   .app-shell .bottom-tab { box-shadow: none; border-bottom: none; }

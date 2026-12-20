@@ -8,29 +8,40 @@
 
 body {
   font-family: var(--font-family);
-  background-color: var(--color-bg-body);
+  background-color: transparent !important;
   color: var(--color-text);
   line-height: 1.5;
   word-break: keep-all;
   -webkit-font-smoothing: antialiased;
 }
 
+/* 앱 전체 공통 파스텔 배경 레이어 (iOS Safari 고정 & 스크롤 늘어남 방지) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url('/static/img/bg/app_pastel_bg.png') center / cover no-repeat;
+  pointer-events: none;
+}
+
 .page-container {
   max-width: 480px;
   min-height: 100dvh;
   margin: 0 auto;
-  background-color: var(--color-bg-page);
+  background-color: transparent !important;
   display: flex;
   flex-direction: column;
   position: relative;
   box-shadow: none;
-  border-inline: 1px solid var(--color-border);
+  border-inline: none;
 }
 
 .page,
 .page-content {
   flex: 1;
   padding: 20px var(--page-px) calc(84px + env(safe-area-inset-bottom, 0px));
+  background: transparent;
 }
 
 .page.no-bottom-space,
@@ -46,7 +57,7 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 0 var(--page-px);
-  background: #FFFFFF;
+  background: transparent !important;
   border-bottom: none !important;
   box-shadow: none !important;
   position: relative;
@@ -229,7 +240,7 @@ button:active,
   border-radius: 10px;
   padding: 0 14px;
   font-size: var(--font-size-body);
-  background-color: var(--color-card);
+  background-color: #FFFFFF;
   color: var(--color-text);
   font-family: var(--font-family);
 }
@@ -734,7 +745,7 @@ summary {
   position: static;
   min-height: 0;
   padding: 26px 24px 0;
-  background: var(--color-bg-page);
+  background: transparent !important;
   border: 0;
   justify-content: flex-start;
 }
@@ -5072,7 +5083,7 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
   min-height: var(--header-h);
   height: var(--header-h);
   padding: 0 var(--page-px);
-  background: #FFFFFF;
+  background: transparent !important;
 }
 
 .app-shell-detail:has(#product-search-form) .header-title,
@@ -9072,7 +9083,11 @@ html[data-tab-hidden="true"] .btn-scroll-top.is-visible,
 .screen-profile .page-header,
 .screen-compare .brand-strip,
 .screen-compare .page-header,
-.page-header-root {
+.page-header-root,
+.brand-strip,
+.brand-strip-home,
+.app-shell .brand-strip,
+.app-shell .page-header {
   background: transparent !important;
 }
 
