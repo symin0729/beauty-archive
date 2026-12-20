@@ -2245,8 +2245,7 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
   }
 }
 
-/* ==========================================================================
-   공통 여백 및 유틸리티 클래스
+/* ===================================================================   공통 여백 및 유틸리티 클래스
    ========================================================================== */
 .u-mt-0 {
   margin-top: 0 !important;
@@ -2324,8 +2323,7 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
   display: none !important;
 }
 
-/* ==========================================================================
-   컴포넌트별 정리 클래스
+/* ===================================================================   컴포넌트별 정리 클래스
    ========================================================================== */
 
 /* 1. 로그인 안내 (login_guide.html) */
@@ -5529,13 +5527,13 @@ input[type="search"]::-ms-reveal {
 
 .category-chip {
   flex-shrink: 0;
-  padding: 0 14px !important;
-  border-radius: 20px;
-  font-size: 13px;
-  font-weight: 500;
-  background: #FFFFFF;
-  color: #4B5563;
-  border: 1px solid var(--color-border);
+  padding: 0 12px !important;
+  border-radius: 9999px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  background: #FFFFFF !important;
+  color: #475569 !important;
+  border: 1px solid #E2E8F0 !important;
   cursor: pointer;
   min-height: 32px !important;
   height: 32px !important;
@@ -5544,20 +5542,23 @@ input[type="search"]::-ms-reveal {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
 .category-chip:hover {
-  border-color: #CBD5E1;
-  background: #F8FAFC;
+  border-color: #CBD5E1 !important;
+  background: #F8FAFC !important;
+  color: #1E293B !important;
 }
 
 .category-chip.active {
-  background: #EEF2FA;
-  color: var(--color-action);
-  border-color: var(--color-action);
-  font-weight: 600;
+  background: #111827 !important;
+  color: #FFFFFF !important;
+  border-color: #111827 !important;
+  font-weight: 700 !important;
 }
 
 /* ── 3. 실시간 자동완성 추천 드롭다운 패널 ── */
@@ -5904,26 +5905,6 @@ input[type="search"]::-ms-reveal {
   margin-bottom: 4px;
 }
 
-.pill-exact-match {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 10px;
-  font-weight: 700;
-  color: #356AE6;
-  background: #EFF6FF;
-  border: 1px solid #BFDBFE;
-  border-radius: 4px;
-  padding: 1px 5px;
-  line-height: 1.2;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.pill-exact-match svg {
-  flex-shrink: 0;
-}
-
 .grid-card-brand {
   font-size: 11px;
   color: #64748B;
@@ -6014,6 +5995,7 @@ input[type="search"]::-ms-reveal {
   padding: 3px 7px;
   font-size: 11px;
   font-weight: 600;
+  white-space: nowrap;
   color: #2563EB;
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(219, 234, 254, 0.9);
@@ -6962,8 +6944,7 @@ input[type="search"]::-ms-reveal {
   }
 }
 
-/* ==========================================================================
-   성분 아카이브 (Ingredient Archive: S-09, S-10) 스타일
+/* ===================================================================   성분 아카이브 (Ingredient Archive: S-09, S-10) 스타일
    ========================================================================== */
 
 /* 1. 컨테이너 & 헤더 영역 */
@@ -7052,39 +7033,56 @@ input[type="search"]::-ms-reveal {
 }
 
 .ingredient-chip-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 2px 0;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 4px 0 !important;
+  overflow-x: auto !important;
+  white-space: nowrap !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+.ingredient-chip-bar::-webkit-scrollbar {
+  display: none !important;
 }
 
 .ingredient-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 16px;
-  font-size: 14px;
-  font-weight: 500;
-  border-radius: 20px;
-  text-decoration: none;
-  white-space: nowrap;
-  background-color: #FFFFFF;
-  color: #334155;
-  border: 1px solid #CBD5E1;
-  transition: all 0.15s ease;
-  min-height: 38px;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  padding: 0 12px !important;
+  border-radius: 9999px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: #475569 !important;
+  background-color: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  cursor: pointer !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
+  user-select: none !important;
+  box-sizing: border-box !important;
 }
 
 .ingredient-chip:hover {
-  border-color: #94A3B8;
-  background-color: #F8FAFC;
+  border-color: #CBD5E1 !important;
+  background-color: #F8FAFC !important;
+  color: #1E293B !important;
 }
 
 .ingredient-chip.active {
-  background-color: #1E3A8A;
-  color: #FFFFFF;
-  border-color: #1E3A8A;
-  font-weight: 600;
+  background-color: #111827 !important;
+  color: #FFFFFF !important;
+  border-color: #111827 !important;
+  font-weight: 700 !important;
 }
 
 /* 4. 초기 상태 / 검색 결과 없음 / 등록 없음 안내 카드 */
@@ -7451,12 +7449,16 @@ input[type="search"]::-ms-reveal {
   border-radius: 8px;
   cursor: pointer;
   height: auto;
-  min-height: 28px;
+  min-height: 36px;
 }
 
 .aliases-collapsed-list {
   margin-top: 6px;
   width: 100%;
+}
+
+.aliases-collapsed-list.hidden {
+  display: none;
 }
 
 .alias-pill-list {
@@ -8342,13 +8344,79 @@ html[data-tab-hidden="true"] .btn-scroll-top.is-visible,
   margin: 8px 0 12px;
 }
 
-.compare-owned-tabs .routine-tab {
-  flex: 0 0 auto;
-  min-height: 48px;
-  border: 0;
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
+/* 보유 제품 및 검색 결과 카테고리 필터 탭: 탐색 탭 필터 칩 규격과 통일 */
+.owned-category-tabs,
+.vanity-category-tabs,
+.compare-owned-tabs,
+.compare-result-tabs {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  overflow-x: auto !important;
+  white-space: nowrap !important;
+  padding: 4px 0 !important;
+  margin: 10px 0 !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  -webkit-overflow-scrolling: touch !important;
+  grid-template-columns: none !important;
+}
+
+.owned-category-tabs::-webkit-scrollbar,
+.vanity-category-tabs::-webkit-scrollbar,
+.compare-owned-tabs::-webkit-scrollbar,
+.compare-result-tabs::-webkit-scrollbar {
+  display: none !important;
+}
+
+.owned-category-tabs .routine-tab,
+.vanity-category-tabs .routine-tab,
+.compare-owned-tabs .routine-tab,
+.compare-result-tabs .routine-tab {
+  flex: 0 0 auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  padding: 0 12px !important;
+  border-radius: 9999px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: #475569 !important;
+  background-color: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
+  box-shadow: none !important;
+  width: auto !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.owned-category-tabs .routine-tab:hover,
+.vanity-category-tabs .routine-tab:hover,
+.compare-owned-tabs .routine-tab:hover,
+.compare-result-tabs .routine-tab:hover {
+  background-color: #F8FAFC !important;
+  border-color: #CBD5E1 !important;
+  color: #1E293B !important;
+}
+
+.owned-category-tabs .routine-tab.active,
+.vanity-category-tabs .routine-tab.active,
+.compare-owned-tabs .routine-tab.active,
+.compare-result-tabs .routine-tab.active {
+  background-color: #111827 !important;
+  border-color: #111827 !important;
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
 }
 
 #compare-owned-row .compare-owned-item[hidden] {
@@ -8874,8 +8942,7 @@ html[data-tab-hidden="true"] .btn-scroll-top.is-visible,
   margin-top: 4px;
 }
 
-/* ==========================================================================
-   올리브영 스타일 1줄 Sticky 필터·정렬 칩 바
+/* ===================================================================   올리브영 스타일 1줄 Sticky 필터·정렬 칩 바
    ========================================================================== */
 .sticky-filter-bar {
   position: sticky;
@@ -9165,8 +9232,7 @@ html[data-tab-hidden="true"] .btn-scroll-top.is-visible,
   border-radius: 8px;
 }
 
-/* ==========================================================================
-   Screen-Level Background Policy
+/* ===================================================================   Screen-Level Background Policy
    - 4 Main Landing Screens (Home, Vanity, Analysis, My Archive): Soft Pastel Gradient
    - 1 Main Landing Screen (Explore): Pure White (#FFFFFF)
    - All Subpages & Secondary Functional Screens: Pure White (#FFFFFF)
@@ -10010,8 +10076,7 @@ html[data-tab-hidden="true"] .bottom-tab,
   letter-spacing: -0.3px !important;
 }
 
-/* ==========================================================================
-   2026-12-20 홈·탐색·검색 7대 UI 디테일 완성 개선
+/* ===================================================================   2026-12-20 홈·탐색·검색 7대 UI 디테일 완성 개선
    ========================================================================== */
 
 /* 1. 하단 플로팅 알약 탭바 아래 고정 페이드 오버레이 및 플로팅 여백 */
@@ -10354,3 +10419,24 @@ input[type="search"]::-webkit-search-decoration {
   display: none !important;
 }
 
+/* 이브 구슬(약 72px)이 마지막 버튼을 가리지 않게 하단 여백 추가 */
+.app-shell .page { padding-bottom: calc(92px + 72px) !important; }
+
+/* 탐색 검색창 - 성분 아카이브 간격 */
+.explore-page-wrap .explore-home { margin-top: 24px; }
+
+/* 시연 화면 터치 영역 44px (12-20) */
+.btn-compact-add { min-height: 44px; }
+.search-mode-pill { min-height: 36px; }
+.analysis-subnav { gap: 8px; }
+.analysis-subnav-btn { min-height: 44px; }
+.track-b-paper-link { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* 보이는 크기는 그대로 두고 누르는 칸만 넓히기 */
+.btn-search-action { position: relative; }
+.btn-explore-compare::after,
+.btn-search-action::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+}

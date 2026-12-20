@@ -357,12 +357,6 @@
             <div class="grid-card-content">
               <div class="grid-card-brand-row">
                 <span class="grid-card-brand">{{ p.brand }}</span>
-                {% if loop.first and q %}
-                <span class="pill-exact-match">
-                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                  검색 일치
-                </span>
-                {% endif %}
               </div>
               <a href="/products/{{ p.product_id }}{% if current_url %}?back_url={{ current_url|urlencode }}{% endif %}" class="grid-card-name-link" data-detail-link>
                 <h4 class="grid-card-name">{{ p.product_name }}</h4>
