@@ -517,6 +517,101 @@ def unconfirmable_item(message: str) -> dict | None:
 
 
 HELP_RE = re.compile(r"할\s*줄\s*아는\s*게\s*뭐|할\s*줄\s*알아|뭐\s*할\s*수\s*있|어떤\s*거\s*할\s*수\s*있|무슨\s*기능|어떤\s*기능|도움말|사용법|너\s*(?:누구|는\s*뭐|가\s*뭐)|자기소개|이브(?:는|가)?\s*뭐(?:야|야\?|임|인가요)")
+IDENTITY_RE = re.compile(r"gemini|제미나이|api\s*연결|인공지능|ai\s*(?:야|인가|니|맞아|냐)|챗봇|모델이\s*뭐|어떤\s*모델|너\s*(?:누구|정체)", re.IGNORECASE)
+
+
+def identity_item() -> dict:
+    """모델·정체성 질문에 대한 친절한 자기소개 및 이브 핵심 기능 안내."""
+    answer_text = (
+        "안녕하세요! 저는 뷰티 아카이브의 이브예요.\n"
+        "Gemini 기반으로 화장대 제품 성분 분석과 비교를 도와드리고 있어요.\n\n"
+        "이브의 핵심 기능 3가지:\n"
+        "• 내 화장대 성분 찾기: 내 화장대 제품 중 특정 성분이 든 제품을 찾아요.\n"
+        "• 제품 성분·안전성 확인: 향료·알레르기·주의 성분 표기를 전성분 기준으로 확인해요.\n"
+        "• 제품 비교: 보고 있는 제품과 내 화장대 제품의 겹치는 성분을 비교해요.\n\n"
+        "특정 제품 구매를 추천하지 않으며, 전성분 표기 사실만을 안내해요. 궁금한 제품이나 성분을 아래 추천 질문처럼 물어보세요!"
+    )
+    return {
+        "answer": answer_text,
+        "answer_class": "factual",
+        "intent": "capabilities",
+        "states": {"pink": "이브가 도와드릴 수 있는 기능을 알려 드릴게요.", "purple": "자기소개 확인 중..."},
+        "facts": {"capabilities": ["내 화장대 성분 찾기", "제품 성분 표기 확인", "제품 비교"]},
+        "actions": [
+            {"type": "pick_product", "key": "product_pick", "label": "내 제품 중에 나이아신아마이드 든 거 있어?"},
+            {"type": "pick_product", "key": "product_pick", "label": "지루성 피부염이나 임산부도 써도 돼?"},
+            {"type": "pick_product", "key": "product_pick", "label": "이 제품이랑 내 화장대 제품 뭐가 겹쳐?"},
+        ],
+        "limits": [LIMIT_BASE],
+    }
+
+
+def _josa_eun_neun(word: str) -> str:
+    """단어 끝 글자의 받침 유무에 따라 은/는을 붙여요."""
+    if not word:
+        return ""
+    last_char = word[-1]
+    if "가" <= last_char <= "힣":
+        has_batchim = (ord(last_char) - 0xAC00) % 28 > 0
+        return f"{word}{'은' if has_batchim else '는'}"
+    return f"{word}(은)는"
+
+
+def ingredient_purpose_item(db, ingredient_id: int, standard_name: str) -> dict:
+    """성분 정의·역할 질문을 DB의 식약처 기능성 고시(track_a) 및 일반 태그(track_b) 사실에 기반해 설명해요."""
+    from backend.features.ingredients import service as ing_service
+
+    try:
+        detail = ing_service.get_ingredient_detail(db, ingredient_id)
+        ing = detail.get("ingredient", {})
+        track_a = [t.get("function_name") for t in detail.get("track_a") or [] if t.get("function_name")]
+        track_b = [t.get("function_name") for t in detail.get("track_b") or [] if t.get("function_name")]
+        count = ing.get("product_count", 0)
+    except Exception:
+        track_a, track_b, count = [], [], 0
+
+    subject = _josa_eun_neun(standard_name)
+    lines = []
+
+    # 기능성 고시 설명 매핑
+    func_labels = []
+    for f in track_a:
+        if "여드름" in f:
+            func_labels.append("여드름성 피부 완화")
+        else:
+            func_labels.append(f)
+
+    if func_labels:
+        lines.append(f"{subject} 식약처 고시 **{'·'.join(func_labels)} 기능성 성분**이에요.")
+
+    if track_b:
+        if "각질" in track_b and standard_name == "살리실릭애씨드":
+            lines.append("BHA 성분으로 **각질·피지 관리**에 주로 쓰여요.")
+        else:
+            lines.append(f"**{'·'.join(track_b)} 관리**에 주로 쓰여요.")
+
+    if not lines:
+        lines.append(f"{subject} 뷰티 아카이브에 등록된 성분이에요.")
+
+    if count > 0:
+        lines.append(f"뷰티 아카이브에 등록된 {count:,}개 제품에 함유되어 있어요.")
+
+    answer_text = "\n".join(lines)
+
+    return {
+        "answer": answer_text,
+        "answer_class": "factual",
+        "intent": "ingredient_purpose",
+        "facts": {
+            "ingredient": standard_name,
+            "ingredient_id": ingredient_id,
+            "functional_tags": track_a,
+            "general_tags": track_b,
+            "product_count": count,
+        },
+        "actions": navigate_to.action("ingredient_dictionary", {"ingredient_id": ingredient_id}),
+        "limits": [LIMIT_BASE],
+    }
 
 
 def help_item() -> dict:
@@ -553,6 +648,8 @@ def keyword_item(message, db, user_id, product_id, compare_product_id, target_pr
     unconfirmable = unconfirmable_item(message)
     if unconfirmable is not None:
         return unconfirmable
+    if IDENTITY_RE.search(message):
+        return identity_item()
     if HELP_RE.search(message):
         return help_item()
     if not compare_product_id and not target_product_id:
@@ -560,14 +657,7 @@ def keyword_item(message, db, user_id, product_id, compare_product_id, target_pr
         if re.search(r"뭐야|무엇|어떤\s*성분|어떤거|이란|뜻|역할|배합\s*목적", message):
             found = search_my_vanity.find_ingredient_in_text(db, message)
             if found:
-                return {
-                    "answer": "현재 등록된 자료에 배합 목적이 없어 성분의 역할은 확인할 수 없어요.",
-                    "answer_class": "cannot_confirm",
-                    "intent": "ingredient_purpose",
-                    "facts": {"ingredient": found[1], "ingredient_id": found[0]},
-                    "actions": navigate_to.action("ingredient_dictionary", {"ingredient_id": found[0]}),
-                    "limits": [LIMIT_BASE],
-                }
+                return ingredient_purpose_item(db, found[0], found[1])
         # 대화 기억 없이 성분 이름만으로 이전 조회 목적을 임의 확정하지 않아요.
         if len(message.split()) == 1:
             token = search_my_vanity._key(message.rstrip("?？!."))
@@ -716,6 +806,8 @@ def answer(message: str, conversation_id: str | None, db: Session | None = None,
         except TypeError:
             item, model = router_item(effective_message, db, user_id, product_id, history=history, page=page, deadline=deadline)
     if item is None:  # 실제 조회가 실패했을 때 시연 데이터로 답하지 않아요.
+        if IDENTITY_RE.search(effective_message):
+            return _pack(identity_item(), "template", conversation_id, started)
         if HELP_RE.search(effective_message):
             return _pack(help_item(), "template", conversation_id, started)
         fallback = {**OUT_OF_SCOPE, "answer": "조회할 대상과 내용을 확인하지 못했어요. 성분 이름과 '화장대에서 찾기' 또는 '제품의 성분 순서 확인'처럼 원하는 내용을 함께 적어 주세요."}

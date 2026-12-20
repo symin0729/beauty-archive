@@ -240,8 +240,9 @@ def test_recommendation_guardrail_option_a(ingredient_session, message):
 ])
 def test_ingredient_definition_routing(ingredient_session, message):
     res = service.answer(message, None, db=ingredient_session)
-    assert res["answer_class"] == "cannot_confirm"
-    assert "배합 목적" in res["answer"]
+    assert res["answer_class"] == "factual"
+    assert res["intent"] == "ingredient_purpose"
+    assert "살리실" in res["answer"]
     assert "확인하지 못했어요" not in res["answer"]  # 제품 미발견 오류가 아님
     assert len(res["actions"]) == 1
     assert res["actions"][0]["key"] == "ingredient_dictionary"
