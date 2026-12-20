@@ -123,7 +123,7 @@ def test_template_product_name_ask_back_and_q4(monkeypatch):
     labels = {a["product_id"]: a["label"] for a in ask["actions"]}
     assert labels[1095].endswith("100ml") and labels[1624].endswith("50ml")
     picked = client.post("/api/eve/chat", json={"message": "달바 비타 캡슐 세럼 오일 있어?", "target_product_id": 1095}).json()
-    assert picked["answer_class"] == "factual" and "오일 13개" in picked["answer"] and "실리콘 0개" in picked["answer"]
+    assert picked["answer_class"] == "factual" and "오일 성분이 13개 있어요" in picked["answer"] and "실리콘은 0개" in picked["answer"]
     q4 = client.post("/api/eve/chat", json={"message": "바다포도 앰플 향료 있어?"}).json()
     assert q4["answer_class"] == "cannot_confirm" and q4["facts"] == {"found": False}
     assert "확인하지 못했어요" in q4["answer"] and q4["actions"] == []

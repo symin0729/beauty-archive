@@ -127,6 +127,7 @@ def run(db: Session, product_id: int) -> dict:
         "allergens": allergens,
         "allergen_count": len(allergens),
         "oil_count": len(oils.get("oil") or []),
+        "oil_names": list(oils.get("oil") or [])[:3],  # 결론 문장의 예시 이름 (팀 리뷰 1·20번: 개수·이름)
         "essential_oil_count": len(oils.get("essential_oil") or []),
         "silicone_count": len(oils.get("silicone") or []),
         "functional_tags": [t["function_name"] for t in f["functional_tags"] or []],
