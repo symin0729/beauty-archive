@@ -8,16 +8,7 @@
 {% block content %}
 <div class="home-container home-v3-container">
   
-  {# 1. 히어로 헤드라인 (SVG 헤드라인 규격, 고정 날짜 및 금지어 배제) #}
-  <header class="home-hero-headline" aria-label="홈 요약 헤드라인">
-    <p class="home-hero-date-badge" id="home-today-date">오늘 · 내 화장대 스냅샷</p>
-    <h1 class="home-hero-title">
-      오늘 내 피부에 올릴<br>
-      성분 밸런스, <span class="hero-title-accent">문제없을까요?</span>
-    </h1>
-  </header>
-
-  {# 2. 공통 인라인 토글 검색창 (홈 본문) #}
+  {# 1. 공통 인라인 토글 검색창 (홈 상단 - 탐색/검색 화면과 Y축 일치) #}
   <div class="search-box-container home-search-pill-wrap">
     <div class="integrated-search-field home-integrated-search-field" id="home-search-pill">
       <a href="/search?purpose=explore&amp;focus=1" class="search-field-main-link" aria-label="제품 또는 성분 검색 화면으로 이동">
@@ -35,6 +26,15 @@
       </div>
     </div>
   </div>
+
+  {# 2. 히어로 헤드라인 (SVG 헤드라인 규격, 고정 날짜 및 금지어 배제) #}
+  <header class="home-hero-headline" aria-label="홈 요약 헤드라인">
+    <p class="home-hero-date-badge" id="home-today-date">오늘 · 내 화장대 스냅샷</p>
+    <h1 class="home-hero-title">
+      오늘 내 피부에 올릴<br>
+      성분 밸런스, <span class="hero-title-accent">문제없을까요?</span>
+    </h1>
+  </header>
 
   {% if has_products %}
   {# 3. 벤토 대시보드 그리드 (기능성 5축 밸런스 + 성분 겹침 / 알레르기 유발 고시 성분) #}

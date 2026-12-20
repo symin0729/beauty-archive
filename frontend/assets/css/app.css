@@ -5284,25 +5284,31 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
 }
 
 [data-search-mode="product"] .integrated-search-field:focus-within,
-[data-search-mode="product"] .integrated-search-field.has-query {
-  background: #F4F3F9;
-  border-color: #F08A92;
-  box-shadow: none;
+[data-search-mode="product"] .integrated-search-field.has-query,
+[data-search-mode="product"] .search-input-wrapper:focus-within,
+[data-search-mode="product"] .home-integrated-search-field:focus-within,
+[data-search-mode="product"] .explore-search-pill:focus-within {
+  background: #FFFFFF !important;
+  border-color: #FDA4A8 !important;
+  box-shadow: 0 0 0 3px rgba(253, 164, 168, 0.35) !important;
 }
 
 [data-search-mode="product"] .integrated-search-field input[type="search"] {
-  caret-color: #F08A92;
+  caret-color: #F43F5E !important;
 }
 
 [data-search-mode="ingredient"] .integrated-search-field:focus-within,
-[data-search-mode="ingredient"] .integrated-search-field.has-query {
-  background: #F4F3F9;
-  border-color: #6F95E6;
-  box-shadow: none;
+[data-search-mode="ingredient"] .integrated-search-field.has-query,
+[data-search-mode="ingredient"] .search-input-wrapper:focus-within,
+[data-search-mode="ingredient"] .home-integrated-search-field:focus-within,
+[data-search-mode="ingredient"] .explore-search-pill:focus-within {
+  background: #FFFFFF !important;
+  border-color: #93C5FD !important;
+  box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.35) !important;
 }
 
 [data-search-mode="ingredient"] .integrated-search-field input[type="search"] {
-  caret-color: #6F95E6;
+  caret-color: #3B82F6 !important;
 }
 
 .search-placeholder-text {
@@ -6172,29 +6178,60 @@ input[type="search"]::-ms-reveal {
 }
 
 .btn-delete-recent {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  min-height: 15px !important;
+  max-width: 15px !important;
+  max-height: 15px !important;
+  flex: 0 0 15px !important;
   background: transparent !important;
   background-color: transparent !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
+  border-radius: 50% !important;
   -webkit-appearance: none;
   appearance: none;
-  padding: 0;
-  margin: 0;
-  width: 14px;
-  height: 14px;
-  color: #9CA3AF;
+  padding: 0 !important;
+  margin: 0 !important;
   cursor: pointer;
-  transition: color 0.15s, opacity 0.15s;
+  flex-shrink: 0;
+  line-height: 0 !important;
+  transition: transform 0.1s ease, opacity 0.15s ease;
 }
 
-.btn-delete-recent:hover {
-  color: #4B5563;
-  background: transparent !important;
-  opacity: 0.7;
+.btn-delete-recent .btn-del-circle {
+  fill: #E2E8F0;
+  transition: fill 0.15s ease;
+}
+
+.btn-delete-recent .btn-del-x {
+  stroke: #64748B;
+  transition: stroke 0.15s ease;
+}
+
+.btn-delete-recent:hover .btn-del-circle {
+  fill: #CBD5E1;
+}
+
+.btn-delete-recent:hover .btn-del-x {
+  stroke: #1E293B;
+}
+
+.btn-delete-recent:active {
+  transform: scale(0.9);
+}
+
+.btn-delete-recent svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  pointer-events: none;
 }
 
 .recent-empty-hint {
@@ -6390,30 +6427,60 @@ input[type="search"]::-ms-reveal {
 }
 
 .btn-delete-recent {
-  width: 14px;
-  height: 14px;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  min-height: 15px !important;
+  max-width: 15px !important;
+  max-height: 15px !important;
+  flex: 0 0 15px !important;
   background: transparent !important;
   background-color: transparent !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
+  border-radius: 50% !important;
   -webkit-appearance: none;
   appearance: none;
-  padding: 0;
-  margin: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: #64748B;
+  padding: 0 !important;
+  margin: 0 !important;
   cursor: pointer;
   flex-shrink: 0;
-  transition: opacity 0.15s ease;
+  line-height: 0 !important;
+  transition: transform 0.1s ease, opacity 0.15s ease;
 }
 
-.btn-delete-recent:hover {
-  background: transparent !important;
-  background-color: transparent !important;
-  opacity: 0.65;
+.btn-delete-recent .btn-del-circle {
+  fill: #E2E8F0;
+  transition: fill 0.15s ease;
+}
+
+.btn-delete-recent .btn-del-x {
+  stroke: #64748B;
+  transition: stroke 0.15s ease;
+}
+
+.btn-delete-recent:hover .btn-del-circle {
+  fill: #CBD5E1;
+}
+
+.btn-delete-recent:hover .btn-del-x {
+  stroke: #1E293B;
+}
+
+.btn-delete-recent:active {
+  transform: scale(0.9);
+}
+
+.btn-delete-recent svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  pointer-events: none;
 }
 
 /* ── 2열 인기 검색어 섹션 (화면설계서 8-6, 모바일 전용 검색) ── */
@@ -9173,7 +9240,7 @@ html[data-tab-hidden="true"] .btn-scroll-top.is-visible,
 .home-search-pill-wrap,
 .home-search-pill-wrapper {
   width: 100% !important;
-  margin: 4px 0 !important;
+  margin: 0 !important;
 }
 
 .home-integrated-search-field,
@@ -10003,14 +10070,14 @@ body:has(#product-search-form) .page-header,
 }
 
 .home-hero-headline {
-  margin-top: 0 !important;
+  margin-top: 6px !important;
   margin-bottom: 4px !important;
   line-height: 1.32 !important;
 }
 
 .home-search-pill-wrap {
-  margin-top: 4px !important;
-  margin-bottom: 16px !important;
+  margin-top: 0 !important;
+  margin-bottom: 12px !important;
 }
 
 /* 7. 공통 검색창 인라인 [제품 | 성분] 토글 및 🔍↔× 버튼 규격 */

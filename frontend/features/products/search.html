@@ -936,8 +936,9 @@
       delBtn.className = 'btn-delete-recent';
       delBtn.setAttribute('aria-label', term + ' 삭제');
       delBtn.innerHTML = `
-        <svg viewBox="0 0 10 10" aria-hidden="true" width="7" height="7" fill="none">
-          <path d="M2.5 2.5L7.5 7.5M7.5 2.5L2.5 7.5" stroke="#64748B" stroke-width="1.5" stroke-linecap="round"/>
+        <svg viewBox="0 0 16 16" aria-hidden="true" width="15" height="15" fill="none">
+          <circle cx="8" cy="8" r="7.5" fill="#E2E8F0" class="btn-del-circle"/>
+          <path d="M5.25 5.25L10.75 10.75M10.75 5.25L5.25 10.75" stroke="#64748B" stroke-width="1.4" stroke-linecap="round" class="btn-del-x"/>
         </svg>
       `;
       delBtn.addEventListener('click', function (e) {
