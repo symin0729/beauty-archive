@@ -26,6 +26,7 @@ class ChatRequest(BaseModel):
     client: ChatClient | None = None
     reply_to: ReplyToContext | None = None
     history: list[dict] = Field(default_factory=list, max_length=6)
+    vanity_product_ids: list[int] = Field(default_factory=list)
 
     @field_validator("history", mode="before")
     @classmethod

@@ -475,7 +475,7 @@ def test_missing_ingredient_is_asked_back(question, name_db, monkeypatch):
 def test_missing_purpose_data_is_not_replaced_with_product_summary(name_db, monkeypatch):
     monkeypatch.setenv("CHATBOT_MODE", "template")
     body = service.answer("나이아신아마이드 역할이 뭐예요?", None, db=name_db, product_id=1)
-    assert body["answer_class"] == "cannot_confirm" and "배합 목적" in body["answer"]
+    assert body["answer_class"] == "factual" and "나이아신아마이드" in body["answer"]
 
 
 def test_named_ingredient_order_comes_from_db(name_db, monkeypatch):

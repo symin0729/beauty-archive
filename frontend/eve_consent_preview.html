@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>이브 AI 이용 동의 & 대화창 전체 플로우 시뮬레이터</title>
+  <style>
+    /* 뷰티 아카이브 디자인 시스템 토큰 */
+    :root {
+      --primary: #2563EB;
+      --primary-hover: #1D4ED8;
+      --primary-disabled: #D1D5DB;
+      --text-main: #18181B;
+      --text-sub: #71717A;
+      --text-muted: #A1A1AA;
+      --bg-page: #FAF9FD;
+      --bg-card: #FFFFFF;
+      --border-color: #ECEAF4;
+      
+      --page-px: 16px;
+      --header-h: 56px;
+      --space-section: 20px;
+      --space-block: 10px;
+      --space-tight: 4px;
+      --space-card: 14px;
+      --gap-card: 10px;
+      
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --radius-sheet: 28px;
+      --radius-full: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #1E1B2E;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 40px 0 20px 0;
+    }
+
+    /* 상단 옵션 스위치 툴바 */
+    .preview-toolbar {
+      margin-bottom: 16px;
+      background: #2D293E;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 999px;
+      padding: 6px 14px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      color: #FFFFFF;
+      font-size: 12px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .btn-tool {
+      background: rgba(255,255,255,0.12);
+      border: none;
+      color: #FFFFFF;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 11.5px;
+      font-weight: 500;
+      transition: background 0.15s;
+    }
+    .btn-tool:hover {
+      background: rgba(255,255,255,0.22);
+    }
+    .btn-tool.active {
+      background: var(--primary);
+      font-weight: 700;
+    }
+    .btn-tool-reset {
+      background: #EF4444;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+    .btn-tool-reset:hover {
+      background: #DC2626;
+    }
+
+    /* 모바일 프레임 시뮬레이터 */
+    .mobile-simulator {
+      width: 100%;
+      max-width: 390px;
+      height: 800px;
+      background: #FAF9FD;
+      border-radius: 44px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 10px #38344A;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 시뮬레이터 상단 헤더 */
+    .sim-top-nav {
+      height: var(--header-h);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-color);
+      background: #FFFFFF;
+      z-index: 5;
+    }
+    .sim-logo {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sim-logo span {
+      color: var(--primary);
+    }
+
+    /* 가상 홈 화면 콘텐츠 */
+    .sim-content {
+      flex: 1;
+      padding: 20px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .sim-banner {
+      background: linear-gradient(135deg, #8B5CF6 0%, #C084FC 100%);
+      border-radius: 18px;
+      padding: 20px;
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sim-banner-title {
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .sim-banner-desc {
+      font-size: 12px;
+      opacity: 0.9;
+      line-height: 1.4;
+    }
+    .sim-card {
+      background: #FFFFFF;
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sim-card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .sim-card-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      background: #F8F7FC;
+      border-radius: 10px;
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    /* 하단 탭 바 */
+    .sim-bottom-tab {
+      height: 60px;
+      background: #FFFFFF;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 10px;
+      z-index: 10;
+    }
+    .sim-tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .sim-tab-item.active {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    /* ========================================================== */
+    /* 플로팅 구슬 위젯 버튼                                      */
+    /* ========================================================== */
+    .sim-eve-float {
+      position: absolute;
+      right: 18px;
+      bottom: 76px;
+      z-index: 50;
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .sim-eve-orb {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #FFDCE6 0%, #FFAEC6 60%, #F472B6 100%);
+      box-shadow: 0 8px 20px rgba(244, 114, 182, 0.45);
+      animation: simOrbFloat 3s ease-in-out infinite alternate;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .sim-orb-eyes {
+      display: flex;
+      gap: 12px;
+    }
+    .sim-orb-eye {
+      width: 4px;
+      height: 12px;
+      background: #18181B;
+      border-radius: 3px;
+    }
+    .sim-orb-badge {
+      position: absolute;
+      bottom: -6px;
+      background: #18181B;
+      color: #FFFFFF;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    }
+    @keyframes simOrbFloat {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-6px); }
+    }
+
+    /* ========================================================== */
+    /* [완성 시안] 이브 AI 이용 동의 바텀시트                     */
+    /* ========================================================== */
+    .eve-consent-backdrop {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 14, 23, 0.48);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .eve-consent-backdrop.is-active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .eve-consent-sheet {
+      background: #FFFFFF;
+      border-top-left-radius: var(--radius-sheet);
+      border-top-right-radius: var(--radius-sheet);
+      padding: 10px 18px 24px 18px;
+      box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.16);
+      transform: translateY(100%);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      max-height: 92%;
+      overflow-y: auto;
+    }
+    .eve-consent-backdrop.is-active .eve-consent-sheet {
+      transform: translateY(0);
+    }
+
+    /* 상단 드래그 핸들 */
+    .sheet-handle-wrap {
+      width: 100%;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .sheet-handle {
+      width: 42px;
+      height: 4.5px;
+      background: #E2E8F0;
+      border-radius: var(--radius-full);
+    }
+
+    /* 이브 마스코트 이미지 & 뱃지 */
+    .eve-mascot-box {
+      margin-top: 4px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .eve-mascot-img-wrap {
+      width: 64px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: orbFloat 3s ease-in-out infinite alternate;
+      filter: drop-shadow(0 8px 14px rgba(244, 114, 182, 0.42));
+    }
+    .eve-mascot-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .eve-mascot-gif-circle {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #FDF2F8;
+      box-shadow: 0 8px 16px rgba(244, 114, 182, 0.4);
+      animation: orbFloat 3s ease-in-out infinite alternate;
+    }
+    .eve-mascot-gif-circle img {
+      width: 120px;
+      height: auto;
+      object-fit: cover;
+      transform: scale(1.22);
+    }
+
+    @keyframes orbFloat {
+      0% { transform: translateY(0px) scale(1); }
+      100% { transform: translateY(-4px) scale(1.02); }
+    }
+    
+    .eve-badge-pill {
+      margin-top: -8px;
+      background: #1F2120;
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 800;
+      height: 22px;
+      min-width: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 10px;
+      border-radius: var(--radius-full);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      z-index: 2;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      box-sizing: border-box;
+    }
+      letter-spacing: -0.2px;
+    }
+
+    .sheet-title {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--text-main);
+      text-align: center;
+      letter-spacing: -0.5px;
+      margin-bottom: 5px;
+    }
+    .sheet-subtitle {
+      font-size: 13px;
+      color: var(--text-sub);
+      text-align: center;
+      line-height: 1.4;
+      margin-bottom: 16px;
+      letter-spacing: -0.2px;
+    }
+
+    /* 3대 정보 카드 컨테이너 */
+    .info-cards-group {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: var(--gap-card);
+      margin-bottom: 14px;
+    }
+    .info-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+    }
+    .info-card--purple {
+      background: #F5F3FF;
+      border: 1px solid #ECE7FF;
+    }
+    .info-card--purple .card-icon-box {
+      color: #8B5CF6;
+    }
+    .info-card--blue {
+      background: #EFF6FF;
+      border: 1px solid #DBEAFE;
+    }
+    .info-card--blue .card-icon-box {
+      color: #3B82F6;
+    }
+    .info-card--pink {
+      background: #FFF1F2;
+      border: 1px solid #FFE4E6;
+    }
+    .info-card--pink .card-icon-box {
+      color: #F43F5E;
+    }
+
+    .card-icon-box {
+      width: 38px;
+      height: 38px;
+      background: #FFFFFF;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+    .card-icon-box svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .card-text-box {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .card-item-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.3px;
+    }
+    .card-item-desc {
+      font-size: 12px;
+      color: var(--text-sub);
+      line-height: 1.4;
+      letter-spacing: -0.35px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 동의 체크박스 카드 */
+    .consent-check-card {
+      width: 100%;
+      box-sizing: border-box;
+      background: #FFFFFF;
+      border: 1.5px solid #E2E8F0;
+      border-radius: var(--radius-md, 14px);
+      padding: 6px 12px;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 10px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .consent-check-card.is-checked {
+      border-color: var(--primary);
+      background: #F8FAFC;
+    }
+
+    .check-label-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      user-select: none;
+      flex: 1;
+      min-width: 0;
+    }
+    .custom-check-input {
+      display: none;
+    }
+    .custom-check-box {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1.6px solid #CBD5E1;
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+    .custom-check-input:checked + .custom-check-box {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+    .custom-check-box svg {
+      display: none;
+      width: 11px;
+      height: 11px;
+      color: #FFFFFF;
+    }
+    .custom-check-input:checked + .custom-check-box svg {
+      display: block;
+    }
+
+    .check-label-text {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      letter-spacing: -0.45px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .check-badge-req {
+      color: var(--primary);
+      font-weight: 700;
+      margin-right: 2px;
+    }
+
+    .btn-detail-link {
+      background: none;
+      border: none;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 2px 2px;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      font-weight: 500;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .btn-detail-link:hover {
+      color: var(--text-main);
+    }
+
+    /* 하단 액션 버튼 영역 */
+    .sheet-bottom-actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-submit-main {
+      width: 100%;
+      height: 50px;
+      border-radius: var(--radius-md);
+      background: var(--primary);
+      color: #FFFFFF !important;
+      font-size: 15.5px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(37, 99, 235, 0.28);
+      transition: all 0.2s ease;
+      letter-spacing: -0.3px;
+    }
+    .btn-submit-main:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+    .btn-submit-main:disabled {
+      background: var(--primary-disabled);
+      color: #FFFFFF !important;
+      box-shadow: none;
+      cursor: not-allowed;
+      opacity: 0.85;
+    }
+
+    .btn-sub-dismiss {
+      background: none;
+      border: none;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      transition: color 0.2s ease;
+    }
+    .btn-sub-dismiss:hover {
+      color: var(--text-sub);
+    }
+
+    /* 자세히 보기 모달 */
+    .detail-modal-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .detail-modal-layer.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .detail-modal-content {
+      background: #FFFFFF;
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      width: 100%;
+      max-height: 80%;
+      overflow-y: auto;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    .detail-modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--text-main);
+    }
+    .detail-modal-body {
+      font-size: 12.5px;
+      color: var(--text-sub);
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+    .btn-modal-close {
+      width: 100%;
+      height: 42px;
+      background: #F4F3F9;
+      color: var(--text-main);
+      font-weight: 600;
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+    }
+
+    /* ========================================================== */
+    /* 가상 대화창 (채팅 윈도우)                                   */
+    /* ========================================================== */
+    .sim-chat-window {
+      position: absolute;
+      inset: 0;
+      background: #F8F6F9;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      transform: translateY(100%);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .sim-chat-window.is-open {
+      transform: translateY(0);
+    }
+    .sim-chat-header {
+      height: 60px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-color);
+      background: #FFFFFF;
+    }
+    .sim-chat-title {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sim-chat-body {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .sim-bubble-eve {
+      background: #FFFFFF;
+      padding: 12px 14px;
+      border-radius: 16px;
+      border-top-left-radius: 4px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-main);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      max-width: 85%;
+    }
+    .sim-chat-footer {
+      padding: 12px 16px;
+      background: #FFFFFF;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      gap: 8px;
+    }
+    .sim-chat-input {
+      flex: 1;
+      height: 42px;
+      border: 1px solid #E2E8F0;
+      border-radius: 999px;
+      padding: 0 16px;
+      font-size: 13px;
+      outline: none;
+    }
+    .sim-chat-send {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #18181B;
+      color: #FFFFFF;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 비교 테스트 툴바 -->
+  <div class="preview-toolbar">
+    <span>마스코트:</span>
+    <button class="btn-tool active" id="btnTypePng" onclick="setMascotType('png')">3D PNG</button>
+    <button class="btn-tool" id="btnTypeGifBlink" onclick="setMascotType('gif_blink')">GIF(깜박임)</button>
+    <button class="btn-tool" id="btnTypeGifSmile" onclick="setMascotType('gif_smile')">GIF(눈웃음)</button>
+    <span style="margin-left:8px; opacity:0.5;">|</span>
+    <button class="btn-tool btn-tool-reset" onclick="resetConsentState()">⚡ 동의 상태 초기화</button>
+  </div>
+
+  <div class="mobile-simulator">
+    <!-- 가상 상단 바 -->
+    <div class="sim-top-nav">
+      <div class="sim-logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" color="#8B5CF6"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/></svg>
+        <span>Beauty</span>Archive
+      </div>
+      <button class="btn-tool" onclick="handleOrbClick()" style="background:#8B5CF6; font-size:11px;">구슬 터치 시뮬</button>
+    </div>
+
+    <!-- 가상 콘텐츠 -->
+    <div class="sim-content">
+      <div class="sim-banner">
+        <div class="sim-banner-title">✨ 이브와 함께하는 맞춤 뷰티 케어</div>
+        <div class="sim-banner-desc">우측 하단의 이브 구슬을 터치해 보세요.<br>처음 실행 시 동의 바텀시트가 열리고, 동의 후에는 대화창이 바로 열려요!</div>
+      </div>
+
+      <div class="sim-card">
+        <div class="sim-card-title">내 화장대 제품</div>
+        <div class="sim-card-item">🧴 넘버즈인 3번 결광가득 에센스 토너</div>
+        <div class="sim-card-item">💧 토리든 다이브인 저분자 히알루론산 세럼</div>
+        <div class="sim-card-item">🌿 아누아 어성초 77 진정 토너</div>
+      </div>
+    </div>
+
+    <!-- 플로팅 이브 구슬 버튼 -->
+    <button class="sim-eve-float" id="simEveFloat" onclick="handleOrbClick()" aria-label="이브 대화창 열기">
+      <div class="sim-eve-orb">
+        <div class="sim-orb-eyes">
+          <div class="sim-orb-eye"></div>
+          <div class="sim-orb-eye"></div>
+        </div>
+        <div class="sim-orb-badge">이브</div>
+      </div>
+    </button>
+
+    <!-- 가상 하단 탭 바 -->
+    <div class="sim-bottom-tab">
+      <div class="sim-tab-item active">🏠 홈</div>
+      <div class="sim-tab-item">💄 화장대</div>
+      <div class="sim-tab-item">🔍 탐색</div>
+      <div class="sim-tab-item">👤 마이</div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- [완성 시안] 이브 AI 이용 및 데이터 전송 동의 바텀시트              -->
+    <!-- ======================================================== -->
+    <div class="eve-consent-backdrop" id="eveConsentBackdrop" onclick="handleBackdropClick(event)">
+      <div class="eve-consent-sheet" onclick="event.stopPropagation()">
+        
+        <!-- 1. 상단 드래그 핸들 -->
+        <div class="sheet-handle-wrap" onclick="toggleSheet(false)">
+          <div class="sheet-handle"></div>
+        </div>
+
+        <!-- 2. 이브 마스코트 영역 -->
+        <div class="eve-mascot-box">
+          <div class="eve-mascot-img-wrap" id="mascotPngWrap">
+            <img src="assets/img/eve/eve_mascot_consent.png" alt="이브 마스코트" class="eve-mascot-img">
+          </div>
+          <div class="eve-mascot-gif-circle" id="mascotGifWrap" style="display: none;">
+            <img id="mascotGifImg" src="assets/img/eve/핑크 부유 눈깜박임.gif" alt="움직이는 이브">
+          </div>
+          <span class="eve-badge-pill">이브</span>
+        </div>
+
+        <!-- 3. 타이틀 및 부제 -->
+        <h2 class="sheet-title">뷰티 메이트 이브와 대화해 볼까요?</h2>
+        <p class="sheet-subtitle">전성분·화장대 기준 맞춤 상담을 시작하기 전 확인해 주세요.</p>
+
+        <!-- 4. 3대 핵심 정보 안내 카드 -->
+        <div class="info-cards-group">
+          <div class="info-card info-card--purple">
+            <div class="card-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2l4 4-2.5 2.5-4-4L14 2z"/>
+                <path d="M11.5 4.5l-7 7a3 3 0 0 0 0 4.24l1.76 1.76a3 3 0 0 0 4.24 0l7-7-6-6z"/>
+                <path d="M4 20l2-2"/>
+              </svg>
+            </div>
+            <div class="card-text-box">
+              <h3 class="card-item-title">맞춤 루틴·성분 분석</h3>
+              <p class="card-item-desc">내 화장대 제품과 전성분을 바탕으로 비교·추천해요.</p>
+            </div>
+          </div>
+
+          <div class="info-card info-card--blue">
+            <div class="card-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <circle cx="12" cy="11" r="1.5" fill="currentColor"/>
+                <path d="M12 12.5v2.5"/>
+              </svg>
+            </div>
+            <div class="card-text-box">
+              <h3 class="card-item-title">안전한 AI 모델 전송</h3>
+              <p class="card-item-desc">질문과 성분 데이터는 응답 생성 목적으로만 처리돼요.</p>
+            </div>
+          </div>
+
+          <div class="info-card info-card--pink">
+            <div class="card-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+            </div>
+            <div class="card-text-box">
+              <h3 class="card-item-title">비의료 정보 안내</h3>
+              <p class="card-item-desc">의학적 진단이 아니며, 피부 질환은 전문의와 상담하세요.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. 동의 체크박스 카드 -->
+        <div class="consent-check-card" id="consentCard">
+          <label class="check-label-left">
+            <input type="checkbox" id="eveAiConsentCheck" class="custom-check-input" onchange="handleConsentCheck(this)">
+            <span class="custom-check-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </span>
+            <span class="check-label-text"><span class="check-badge-req">[필수]</span> AI 서비스 이용 및 데이터 전송 동의</span>
+          </label>
+          <button type="button" class="btn-detail-link" onclick="openDetailModal()">
+            <span>자세히</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+
+        <!-- 6. 액션 버튼 영역 -->
+        <div class="sheet-bottom-actions">
+          <button type="button" id="btnEveStart" class="btn-submit-main" disabled onclick="submitEveConsent()">
+            동의하고 대화 시작하기
+          </button>
+          
+          <button type="button" id="btnDismissSub" class="btn-sub-dismiss" onclick="toggleSheet(false)">
+            다음에 할게요
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 자세히 보기 상세 팝업 모달 -->
+    <div class="detail-modal-layer" id="detailModal">
+      <div class="detail-modal-content">
+        <h3 class="detail-modal-title">AI 서비스 이용 및 국외 이전 안내</h3>
+        <div class="detail-modal-body">
+          <p><strong>1. 이전받는 자 및 이전 국가</strong><br>OpenAI Inc., Google LLC (미국)</p>
+          <p style="margin-top: 8px;"><strong>2. 이전되는 항목</strong><br>사용자 질문 내용, 화장대 등록 제품명 및 성분 정보, 피부 타입(선택)</p>
+          <p style="margin-top: 8px;"><strong>3. 이전 목적 및 보유 기간</strong><br>생성형 AI 기반 뷰티 성분 분석 및 답변 제공 목적에 한하며, 답변 생성 완료 후 별도 마케팅이나 AI 모델 학습에 사용되지 않고 파기됩니다.</p>
+        </div>
+        <button type="button" class="btn-modal-close" onclick="closeDetailModal()">확인</button>
+      </div>
+    </div>
+
+    <!-- 가상 챗봇 대화창 -->
+    <div class="sim-chat-window" id="simChatWindow">
+      <div class="sim-chat-header">
+        <div class="sim-chat-title">
+          <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#F472B6;"></span>
+          뷰티 메이트 이브
+        </div>
+        <button class="btn-tool" onclick="toggleChat(false)" style="background:#E2E8F0; color:#18181B;">닫기 ✕</button>
+      </div>
+      <div class="sim-chat-body">
+        <div class="sim-bubble-eve">
+          안녕하세요! 뷰티 아카이브의 이브예요 ✨<br>내 화장대 제품 성분 분석부터 루틴 추천까지 무엇이든 물어보세요!
+        </div>
+      </div>
+      <div class="sim-chat-footer">
+        <input type="text" class="sim-chat-input" placeholder="이브에게 질문해 보세요...">
+        <button class="sim-chat-send">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function handleOrbClick() {
+      var hasConsent = localStorage.getItem('eve_ai_consent') === 'true';
+      if (!hasConsent) {
+        toggleSheet(true);
+      } else {
+        toggleChat(true);
+      }
+    }
+
+    function toggleSheet(show) {
+      var sheet = document.getElementById('eveConsentBackdrop');
+      if (show) {
+        sheet.classList.add('is-active');
+      } else {
+        sheet.classList.remove('is-active');
+      }
+    }
+
+    function toggleChat(show) {
+      var chat = document.getElementById('simChatWindow');
+      if (show) {
+        chat.classList.add('is-open');
+      } else {
+        chat.classList.remove('is-open');
+      }
+    }
+
+    function handleBackdropClick(e) {
+      if (e.target.id === 'eveConsentBackdrop') {
+        toggleSheet(false);
+      }
+    }
+
+    function handleConsentCheck(el) {
+      var btn = document.getElementById('btnEveStart');
+      var card = document.getElementById('consentCard');
+      btn.disabled = !el.checked;
+      if (el.checked) {
+        card.classList.add('is-checked');
+      } else {
+        card.classList.remove('is-checked');
+      }
+    }
+
+    function submitEveConsent() {
+      localStorage.setItem('eve_ai_consent', 'true');
+      toggleSheet(false);
+      setTimeout(function () {
+        toggleChat(true);
+      }, 200);
+    }
+
+    function resetConsentState() {
+      localStorage.removeItem('eve_ai_consent');
+      var check = document.getElementById('eveAiConsentCheck');
+      if (check) check.checked = false;
+      var btn = document.getElementById('btnEveStart');
+      if (btn) btn.disabled = true;
+      var card = document.getElementById('consentCard');
+      if (card) card.classList.remove('is-checked');
+      toggleChat(false);
+      toggleSheet(false);
+      alert('⚡ 동의 상태가 초기화되었어요! 이제 구슬을 터치하면 첫 사용자처럼 동의 바텀시트가 열려요.');
+    }
+
+    function openDetailModal() {
+      document.getElementById('detailModal').classList.add('is-open');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.remove('is-open');
+    }
+
+    function setMascotType(type) {
+      document.getElementById('btnTypePng').classList.remove('active');
+      document.getElementById('btnTypeGifBlink').classList.remove('active');
+      document.getElementById('btnTypeGifSmile').classList.remove('active');
+
+      var pngWrap = document.getElementById('mascotPngWrap');
+      var gifWrap = document.getElementById('mascotGifWrap');
+      var gifImg = document.getElementById('mascotGifImg');
+
+      if (type === 'png') {
+        document.getElementById('btnTypePng').classList.add('active');
+        pngWrap.style.display = 'flex';
+        gifWrap.style.display = 'none';
+      } else if (type === 'gif_blink') {
+        document.getElementById('btnTypeGifBlink').classList.add('active');
+        pngWrap.style.display = 'none';
+        gifWrap.style.display = 'flex';
+        gifImg.src = 'assets/img/eve/핑크 부유 눈깜박임.gif';
+      } else if (type === 'gif_smile') {
+        document.getElementById('btnTypeGifSmile').classList.add('active');
+        pngWrap.style.display = 'none';
+        gifWrap.style.display = 'flex';
+        gifImg.src = 'assets/img/eve/핑크 눈웃음 gif.gif';
+      }
+    }
+  </script>
+</body>
+</html>

@@ -76,7 +76,7 @@ def _dedupe_same_ingredients(db: Session, found: list[dict], prefer: set[int]) -
 
 
 def resolve(db: Session, message: str, product_id: int | None, target_product_id: int | None,
-            user_id: int | None = None) -> dict:
+            user_id: int | None = None, *, vanity_product_ids: list[int] | None = None) -> dict:
     """어떤 제품인지 정한다. {"product_id", "source"} 또는 {"candidates"} 또는 {"found": False}.
 
     source: picked(되묻기에서 고름) · name(질문 속 제품명) · screen(보고 있는 화면 제품).
@@ -85,7 +85,10 @@ def resolve(db: Session, message: str, product_id: int | None, target_product_id
         return {"product_id": target_product_id, "source": "picked"}
     found = find_products_by_name(db, message)
     if found is not None:
-        vanity, _ = search_my_vanity.vanity_product_ids(db, user_id)
+        try:
+            vanity, _ = search_my_vanity.vanity_product_ids(db, user_id, vanity_product_ids)
+        except TypeError:
+            vanity, _ = search_my_vanity.vanity_product_ids(db, user_id)
         prefer = set(vanity) | ({product_id} if product_id is not None else set())
         found = _dedupe_same_ingredients(db, found, prefer)
         mine = [p for p in found if p["product_id"] in prefer]

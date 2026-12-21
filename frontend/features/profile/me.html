@@ -126,7 +126,7 @@
   {# 4. 개인정보 및 계정 #}
   
   <div class="me-list-group">
-    <a class="me-list-item" href="/privacy">
+    <a class="me-list-item" href="/privacy?from=me&amp;back_url=/me">
       <span class="me-list-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
       </span>
@@ -165,20 +165,7 @@
     </form>
   </div>
 
-  {# 5. 비회원 임시 보관 안내 #}
-  {% if user_type != 'member' %}
-  <div class="me-guest-notice">
-    <div class="me-guest-notice-icon" aria-hidden="true">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-      </svg>
-    </div>
-    <p class="me-guest-notice-text">
-      현재 기기 브라우저에 임시 보관 중이에요. 브라우저 쿠키를 삭제하면 저장된 화장대와 기록이 사라질 수 있어요.
-      <a href="/auth/login-guide?return_to=/me" class="me-guest-notice-link">로그인하기</a>
-    </p>
-  </div>
-  {% endif %}
+
 
   <div class="me-footer-new">
     Beauty Archive

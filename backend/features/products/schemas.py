@@ -104,3 +104,26 @@ class ProductDetail(ProductFacts):
     """4-2 = ProductFacts + 지금 사용자의 화장대에 있는지"""
 
     in_vanity: bool
+
+
+class ProductRegistrationRequestIn(BaseModel):
+    """제품 등록 요청 입력"""
+
+    brand: str
+    product_name: str
+    category: str
+    product_url: str | None = None
+    comment: str | None = None
+
+
+class ProductRegistrationRequestOut(BaseModel):
+    """제품 등록 요청 응답"""
+
+    request_id: int
+    brand: str
+    product_name: str
+    category: str
+    product_url: str | None = None
+    comment: str | None = None
+    status: str
+    created_at: str

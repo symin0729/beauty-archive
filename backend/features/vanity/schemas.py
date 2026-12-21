@@ -14,6 +14,7 @@ class Routine(BaseModel):
     routine_type: str
     steps: list[RoutineStep]
     count: int
+    title: str | None = None
 
 
 class OwnedItem(BaseModel):
@@ -26,11 +27,29 @@ class OtherGroup(BaseModel):
     items: list[OwnedItem]
 
 
+class VanityItemDetail(BaseModel):
+    product: ProductSummary
+    added_at: str
+    opened_at: str | None = None
+    expiration_date: str | None = None
+    rating: int | None = None
+    user_notes: str | None = None
+    season: str | None = None
+    is_stored: bool = False
+    routine_types: list[str] = []
+    routine_labels: list[str] = []
+    d_day: int | None = None
+    d_day_label: str | None = None
+    status_code: str = "unassigned"
+    status_label: str = "미지정"
+
+
 class Vanity(BaseModel):
     """4-3"""
 
     routines: list[Routine]
     other_products: list[OtherGroup]
+    owned_items: list[VanityItemDetail] = []
     vanity_count: int
 
 

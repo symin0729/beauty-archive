@@ -23,7 +23,7 @@ def test_home_compare_cta_direct_link(guest_client):
     assert res.status_code == 200
     html = res.text
     assert 'class="btn-hero-compare"' in html
-    assert 'href="/search?purpose=compare"' in html
+    assert 'href="/search?purpose=compare' in html
     assert 'href="/analysis#compare" class="btn-hero-compare"' not in html
     assert 'class="btn-hero-compare" href="/analysis#compare"' not in html
 
