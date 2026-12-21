@@ -1,7 +1,9 @@
 """profile 기능의 화면 주소 (공통규칙 3.2, API 명세서 5장).
 
-- `GET /`               S-00 시작 화면. 이미 시작한 사람(쿠키 있음)은 `/vanity`로 보낸다.
-- `POST /start`         동의 확인 → 비회원 사용자·쿠키 만들기 → `/profile`로 이동.
+- `GET /`               S-00 시작 화면. 이미 시작한 사람(쿠키 있음)은 `/home`으로 보낸다.
+                        `?intro=1`이면 쿠키가 있어도 시작 화면을 보여 준다 (발표 시연용, 2026-12-21).
+- `POST /start`         동의 확인 → 비회원 사용자·쿠키 만들기 → `/home`으로 이동.
+                        이미 시작한 사람이면 새로 만들지 않고 지금 계정 그대로 `/home`으로 간다.
 - `GET /profile`        S-00-1 프로필 입력·수정 화면.
 - `POST /profile`       저장 → `/vanity`로 이동. 빠진 값이 있으면 같은 화면에 안내 문구.
 - `POST /profile/reset` 초기화 → `/profile`로 이동.
@@ -61,8 +63,13 @@ def _start_page(request: Request, errors: dict[str, str], status_code: int = 200
 
 
 @router.get("/")
-def start_page(request: Request, user_id: int | None = Depends(get_current_user_id)) -> Response:
-    if user_id is not None:
+def start_page(
+    request: Request,
+    intro: str | None = None,
+    user_id: int | None = Depends(get_current_user_id),
+) -> Response:
+    # intro=1: 이미 시작한 사람도 소개·동의 화면을 다시 본다 (발표 시연용). 계정은 바뀌지 않는다.
+    if user_id is not None and intro != "1":
         return RedirectResponse("/home", status_code=303)  # 다시 온 사람은 홈 (H-6)
     return _start_page(request, errors={})
 
@@ -78,6 +85,11 @@ def start(
     if errors:
         # 체크가 빠지면 같은 화면에 안내 문구 (API 명세서 5-1)
         return _start_page(request, errors, status_code=422)
+
+    # 이미 동의하고 시작한 사람(비회원·회원)은 새 비회원을 만들지 않는다.
+    # 새로 만들면 쿠키가 바뀌어 담아 둔 화장대가 사라진 것처럼 보인다 (2026-12-21).
+    if get_current_user_id(request, db) is not None:
+        return RedirectResponse("/home", status_code=303)
 
     token = service.create_guest(db)
     response = RedirectResponse("/home", status_code=303)  # 동의 후 홈 (H-6). 프로필 저장 후는 /vanity 그대로
