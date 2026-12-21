@@ -607,7 +607,6 @@
   <div class="vanity-tray-inner">
     <div class="vanity-tray-left">
       <span class="vanity-tray-count"><strong id="pick-tray-count">0</strong>개 선택됨</span>
-      <button type="button" class="btn-clear-tray" id="btn-clear-tray" aria-label="선택한 제품 전체 초기화">초기화</button>
     </div>
     <div class="pick-tray-list" id="pick-tray-list"></div>
     <div class="vanity-tray-right">
@@ -1606,20 +1605,12 @@
         b.textContent = on ? '✓ 골랐어요' : '+ 화장대에 추가';
       });
     };
-    // 트레이의 실제 높이를 따라가서 이브를 등록 바 바로 위에 둬요.
-    const updateTrayHeight = function () {
-      if (pickTray.hidden) return;
-      document.documentElement.style.setProperty('--vanity-tray-height', pickTray.getBoundingClientRect().height + 'px');
-    };
-    if (typeof ResizeObserver !== 'undefined') {
-      const trayObserver = new ResizeObserver(updateTrayHeight);
-      trayObserver.observe(pickTray);
-    }
-    window.addEventListener('resize', updateTrayHeight);
     const paintTray = function () {
       pickTray.hidden = picks.length === 0;
-      requestAnimationFrame(updateTrayHeight);
-      pickCount.textContent = String(picks.length);
+      pickCount.textContent = picks.length + '개';
+      if (pickSubmit) {
+        pickSubmit.textContent = picks.length ? picks.length + '개 등록하기' : '등록하기';
+      }
       pickList.replaceChildren();
       // 고른 제품 미니 카드: 사진 + 브랜드 + 이름(두 줄) + ×
       picks.forEach(function (p) {
@@ -1676,7 +1667,6 @@
     const btnCloseConfirmSheet = document.getElementById('btn-close-confirm-sheet');
     const btnFindMore = document.getElementById('btn-find-more-products');
     const btnBatchRegister = document.getElementById('btn-submit-batch-register');
-    const btnClearTray = document.getElementById('btn-clear-tray');
 
     const openConfirmSheet = function () {
       if (!confirmSheetBackdrop || !confirmSheetList) return;
@@ -1746,15 +1736,7 @@
         confirmSheetList.appendChild(itemRow);
       });
 
-      if (btnClearTray) {
-      btnClearTray.addEventListener('click', function () {
-        picks = [];
-        paint();
-        closeConfirmSheet();
-      });
-    }
-
-    if (btnBatchRegister) {
+      if (btnBatchRegister) {
         btnBatchRegister.textContent = picks.length + '개 화장대에 등록하기';
       }
       confirmSheetBackdrop.hidden = false;
