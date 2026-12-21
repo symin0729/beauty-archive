@@ -78,7 +78,7 @@
             </button>
             <div class="aliases-collapsed-list hidden" id="aliases-collapsed-list">
               <ul class="alias-pill-list">
-                {% for a in aliases %}
+                {% for a in aliases[1:] %}
                 <li class="alias-pill">{{ a }}</li>
                 {% endfor %}
               </ul>
@@ -322,7 +322,7 @@
         if (isHidden) {
           aliasesList.classList.remove('hidden');
           toggleAliasesBtn.setAttribute('aria-expanded', 'true');
-          toggleAliasesBtn.querySelector('.btn-text').textContent = '다른 이름 닫기 -';
+          toggleAliasesBtn.querySelector('.btn-text').textContent = '다른 이름 보기 -';
         } else {
           aliasesList.classList.add('hidden');
           toggleAliasesBtn.setAttribute('aria-expanded', 'false');
