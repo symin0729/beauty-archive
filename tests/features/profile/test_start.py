@@ -70,3 +70,31 @@ def test_unknown_cookie_is_treated_as_new(client):
     client.cookies.set(GUEST_COOKIE, "unknown-token")
     res = client.get("/", follow_redirects=False)
     assert res.status_code == 200
+
+
+def test_intro_shows_start_even_for_returning_user(client):
+    """발표 시연: ?intro=1이면 쿠키가 있어도 소개·동의 화면을 보여 준다."""
+    client.post("/start", data={"agree_terms": "on", "age_confirmed": "on"}, follow_redirects=False)
+    res = client.get("/?intro=1", follow_redirects=False)
+    assert res.status_code == 200
+
+
+def test_start_again_keeps_same_guest(client, db_session):
+    """이미 시작한 사람이 다시 동의해도 새 비회원을 만들지 않고 쿠키도 그대로 둔다."""
+    first = client.post("/start", data={"agree_terms": "on", "age_confirmed": "on"}, follow_redirects=False)
+    cookie_before = first.cookies[GUEST_COOKIE]
+
+    again = client.post("/start", data={"agree_terms": "on", "age_confirmed": "on"}, follow_redirects=False)
+    assert again.status_code == 303
+    assert again.headers["location"] == "/home"
+    assert GUEST_COOKIE not in again.cookies  # 쿠키를 바꾸지 않음
+    assert client.cookies[GUEST_COOKIE] == cookie_before
+    assert len(_users(db_session)) == 1
+
+
+def test_start_again_still_needs_checks(client, db_session):
+    """다시 시작할 때도 동의 체크가 빠지면 안내 문구를 보여 준다."""
+    client.post("/start", data={"agree_terms": "on", "age_confirmed": "on"}, follow_redirects=False)
+    res = client.post("/start", data={"agree_terms": "on"}, follow_redirects=False)
+    assert res.status_code == 422
+    assert len(_users(db_session)) == 1
