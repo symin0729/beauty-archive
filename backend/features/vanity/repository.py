@@ -96,19 +96,26 @@ def insert_vanity(db: Session, user_id: int, product_id: int, added_at: str) -> 
     )
 
 
-def put_routine_item(db: Session, user_id: int, routine_type: str, category: str, product_id: int, added_at: str) -> None:
-    """그 단계에 제품을 넣는다. 있던 제품은 루틴에서만 빠진다 (화장대에는 남음)."""
-    db.execute(
-        text("DELETE FROM user_routine_item WHERE user_id = :u AND routine_type = :r AND category = :c"),
-        {"u": user_id, "r": routine_type, "c": category},
-    )
-    db.execute(
-        text(
-            "INSERT INTO user_routine_item (user_id, routine_type, category, product_id, added_at) "
-            "VALUES (:u, :r, :c, :p, :t)"
-        ),
-        {"u": user_id, "r": routine_type, "c": category, "p": product_id, "t": added_at},
-    )
+def put_routine_item(db: Session, user_id: int, routine_type: str, category: str, product_id: int, added_at: str, replace: bool = False) -> None:
+    """그 단계에 제품을 넣는다. replace=True이면 기존 단계 제품을 교체하고, 기본(False)이면 한 단계 내 복수 제품으로 추가한다."""
+    if replace:
+        db.execute(
+            text("DELETE FROM user_routine_item WHERE user_id = :u AND routine_type = :r AND category = :c"),
+            {"u": user_id, "r": routine_type, "c": category},
+        )
+    # 중복 삽입 방지
+    existing = db.execute(
+        text("SELECT 1 FROM user_routine_item WHERE user_id = :u AND routine_type = :r AND category = :c AND product_id = :p"),
+        {"u": user_id, "r": routine_type, "c": category, "p": product_id},
+    ).first()
+    if not existing:
+        db.execute(
+            text(
+                "INSERT INTO user_routine_item (user_id, routine_type, category, product_id, added_at) "
+                "VALUES (:u, :r, :c, :p, :t)"
+            ),
+            {"u": user_id, "r": routine_type, "c": category, "p": product_id, "t": added_at},
+        )
 
 
 def delete_routine_item(db: Session, user_id: int, routine_type: str, product_id: int) -> int:

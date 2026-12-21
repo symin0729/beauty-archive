@@ -132,6 +132,18 @@
 - [x] 내 화장대 상세 관리(개봉일·유통기한·평점·메모) 및 Flow A~D 구현 (12-21)
 - [x] 미등록 제품 검색 시 빈 상태 CTA 및 등록 요청 플로우(Screen 1, 2, 3) 구현 (12-21)
 - [x] 화장대 상세 관리 및 제품 등록 요청 산출물 보고서 작성: [`frontend/docs/화장대상세관리_미등록제품등록요청_v1.0.md`](../../frontend/docs/화장대상세관리_미등록제품등록요청_v1.0.md) (12-21)
+- [x] 카테고리 탐색 2번 시안(Edge-to-Edge 풀폭 2단·직각 사이드바) 적용 및 '최근 본' 탭 실시간 연동 구현 (12-21):
+  - [x] 외곽 박스 테두리 제거 및 서브탭 직하단 풀폭(Edge-to-Edge) 2단 레이아웃 전환
+  - [x] 좌측 사이드바 직각 네모 정돈(`border-radius: 0`) 및 좌우 패널 세로선/파란 세로바/사이드바 배지 제거
+  - [x] 우측 DB 전 대분류 섹션 연속 스크롤, 36×36 파스텔 라운드 사각 아이콘 헤더 및 순수 파란 텍스트 `보유 N` 배치
+  - [x] 제품 상세(`/products/{id}`) 진입 시 `localStorage`('recent_viewed_products') 자동 기록 및 중복 제거
+  - [x] '최근 본' 탭 실시간 2열 모바일 카드 렌더링, 전체 N개 카운터, 개별/전체 삭제 및 빈 상태 안내 연동
+  - [x] 회귀 테스트 검증 완료 (전체 554개 중 553 통과, 1 스킵)
+- [x] 루틴 스키마 `day`/`night` 전환, 추가 루틴(`sub1`/`sub2`) 동적 확장 및 한 단계 내 복수 제품 등록 UI/UX 구현 (12-21):
+  - [x] 기본 루틴을 `day`(아침 루틴)·`night`(저녁 루틴) 2개로 기본화하고, 사용자 생성 시에만 `sub1`·`sub2`(최대 2개) 동적 탭 확장
+  - [x] 한 단계 내 복수 제품 등록(`(user_id, routine_type, category, product_id)`) 및 기존 제품 보존(`replace=False`) 지원
+  - [x] 화장대 루틴 화면 복수 제품 리스트 렌더링, 단계별 `N개` 카운트 뱃지, 개별 제품 `제거` 및 단계 상단 `+ 추가` 버튼 배치
+  - [x] 전체 회귀 테스트 검증 완료 (전체 554개 중 553 통과, 1 스킵)
 
 
 ---
@@ -197,6 +209,7 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 번호 | 날짜 | 받는 사람 | 요청 | 상태 |
 |---|---|---|---|---|
+| H-11 | 12-21 | M | M-30 이브 UI 연결 점검(상세 성분 질문, 비교 되묻기 버튼, 주의 안내, 오프라인 오류, 탭바 연동 및 터치 영역) 완료 공유 및 M-30 상태 '끝남' 갱신 요청 | 기다림 |
 | H-10 | 12-15 | J, M | product 테이블 및 products.csv에 기획/프로모션 수식어가 제거된 순수 상품명(clean_name) 컬럼 추가 및 데이터 적재 요청 | 끝남 |
 | H-9 | 12-14 | M | 태그 B 표시 결정(planning/06) 5장 결정 기록 H 4개 모두 👍 찬성 완료 공유 및 M 확인 요청 | 끝남 |
 | H-8 | 12-14 | M | 홈 화면 성분 아카이브 연동을 위한 성분 조회 라우트(GET /ingredients, GET /ingredients/{id}) 신설 및 홈 템플릿 context 연계 요청 | 끝남 |
@@ -207,6 +220,19 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 | H-3 | 12-12 | M | 화면설계서 v3.6 반영에 따른 공통규칙(4.3·부록 A) 및 API 명세서(5장)의 S-00 온보딩 2단계 분리 플로우 설명 동기화 요청 | 끝남 |
 | H-2 | 12-12 | M | M-7(동의 체크박스 2종 및 처리방침 ⑤ 쿠키 추가) 반영 완료 확인 및 M-7 상태 '끝남' 갱신 요청 | 끝남 |
 | H-1 | 12-11 | M | 화면설계서 v3.3·API 명세서 v1.8·공통규칙의 화면 연결 기록 확인 및 추가된 분석·비교 서버 코드 검토 (문서 동기화 완료) | 끝남 |
+
+### H-11 자세히
+
+1. **배경 및 점검 내용**:
+   - M님이 요청하신 **M-30 이브 UI 연결 및 위젯 수정 확인** 6가지 점검 항목을 모바일/폰 크기 및 전체 환경에서 검증 완료했습니다.
+   - ① **제품 상세 성분 질문**: 보고 있는 제품명 및 전성분 기반 답변 정상 출력.
+   - ② **비교 되묻기 버튼**: 화장대 제품 선택 버튼 노출 및 클릭 시 사용자 원질문(`lastQ`)과 `compare_product_id` 정상 전달.
+   - ③ **비교 화면 이동**: 화이트리스트 검증을 통과한 내부 비교 경로(`/compare/{id}`)로 정상 이동.
+   - ④ **주의/민감 질문**: 임산부/질환 등 주의 질문 시 판단 불가 및 전문의 상담 필수 안내 최우선 노출.
+   - ⑤ **오프라인/오류 처리**: 네트워크 또는 서버 오류 시 mock 답변으로 속이지 않고 표준 오류 안내 문구 정상 표시.
+   - ⑥ **터치 영역 및 UI/UX**: 56px 플로팅 구슬, 터치 타깃 영역 확보, 탭바 숨김 연동 완전 퇴장 애니메이션 등 이상 없음.
+2. **M (백엔드 담당자) 요청 사항**:
+   - 프론트엔드 UI 및 위젯 연동 점검이 이상 없이 완료되었으므로, M 문서 요청함에서 **M-30 상태를 '끝남'으로 변경** 부탁드립니다.
 
 ### H-10 자세히
 
@@ -351,6 +377,8 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 날짜 | 작업명 | 수정 파일 | 주요 변경 내용 | 테스트 결과 | Git 상태 | 다른 담당자가 알아야 할 사항 |
 |---|---|---|---|---|---|---|
+| 12-21 | M-30 이브 UI 연결 점검 및 위젯 동작 검증 완료 (상세 성분 질문, 비교 되묻기 버튼, 주의 질문 분기, 오프라인 오류 처리, 탭바 연동 및 터치 영역 이상 없음) | `frontend/common/components/eve_widget.html`<br>`docs/team/H_프론트엔드.md` | • M-30 6대 점검 항목(제품 상세 성분 질문, 비교 되묻기 버튼 lastQ 보존, 내부 비교 URL 정규식 검증, 주의 질문 안내, 오프라인 오류 처리, 48×48px 터치 영역 및 탭바 숨김 퇴장 연동) 전체 검증 완료.<br>• 챗봇 및 위젯 연동 관련 테스트 100% 통과.<br>• M에게 H-11(M-30 처리 완료 및 끝남 갱신) 요청 전달. | 수동 및 pytest 검증 완료 | 작업 완료 | **M**: M-30 UI 점검 이상 없음 확인 및 M 요청함 M-30 '끝남' 갱신 요청 |
+| 12-21 | 이브(EVE) 3D 캐릭터 에셋 교체, 무한 부유 모션(1사이클 크로스페이드 루프) 및 대화 상태 전환 타이밍 최적화 | `frontend/assets/img/eve/*`<br>`frontend/common/components/eve_widget.html`<br>`frontend/eve_motion_preview.html` | • 기존 인위적 SVG 눈 대신 고품질 3D 렌더링 GIF/에셋(8종)으로 교체 및 타이트 줌(135%) 마스킹 적용.<br>• 부유 모션 프레임 정밀 Y축 추적 및 루프 연결부 4프레임 크로스페이드(Seamless Blend) 처리로 무한 반복 시 뚝 끊김/위치 점프 현상 100% 제거.<br>• 질문-분석-답변-복귀 대화 라이프사이클 전환 타이밍(분석 1.6s 유지, 답변완료 6.0s 연장, 입력창 포커스 시 즉시 핑크 복귀) 고도화.<br>• 비교 시뮬레이터(eve_motion_preview.html) 제작 및 시각적 검증 완료. | 수동 및 뷰포트/시뮬레이터 검증 완료 | PR 생성 | **공통**: 이브(EVE) 3D 캐릭터 에셋 교체 및 무한 루프 모션/대화 타이밍 최적화 완료 |
 | 12-21 | CI Playwright 조건부 스킵 및 챗봇 위젯 연결 단위 테스트 격리 DB 픽스처 보완 | `tests/test_header_and_search_sync.py`<br>`tests/features/chatbot/test_widget_connection.py`<br>`backend/features/vanity/schemas.py`<br>`tests/features/vanity/test_vanity_e2e_flows.py` | • **CI Playwright 조건부 스킵**: CI(GitHub Actions) 환경에서 Playwright 미설치로 인한 `ModuleNotFoundError` 방지를 위해 `pytest.importorskip("playwright.sync_api")` 선언 추가.<br>• **챗봇 위젯 단위 테스트 DB 픽스처 격리**: `test_unauthenticated_vanity_product_ids_fallback_in_service`에서 로컬 DB 의존성(`SessionLocal`) 대신 `db_session` 픽스처 및 테스트 성분/제품 시딩 적용하여 CI SQLite 환경에서도 100% 독립 실행 보장.<br>• **루틴 스키마 및 E2E 테스트 보강**: 루틴 모델 스키마(`Routine.title`) 및 커스텀 루틴 E2E 테스트(`test_flow_e_custom_routine_and_sub2`) 보강.<br>• **전체 회귀 테스트**: 전체 546개 테스트 100% 통과 (545 passed, 1 skipped). | `pytest` 545개 통과 (1 skipped) | PR 생성 (#138) | **공통**: CI Playwright 조건부 스킵 및 챗봇 위젯 연결 테스트 격리 보완 완료 |
 | 12-21 | 제품 등록 요청 완료 화면 UI 디테일 개선 (하단 액션바 투명화, 이브 위젯 숨김, 390px 최적화) 및 화장대 새 루틴 생성 모달 반영 | `frontend/features/products/request_complete.html`<br>`frontend/assets/css/app.css`<br>`frontend/base.html`<br>`frontend/features/vanity/vanity.html` | • **제품 등록 요청 완료 화면 UI 정돈**: 하단 고정 액션바 가로 구분선 및 불투명 흰 박스 제거(`background: transparent; border-top: none;`), 플로팅 알약 탭바 상단 여백 연계 정돈.<br>• **이브 위젯 겹침 해소**: 상단 대형 EVE 마스코트와의 시각적 중복 및 안내 텍스트 가림 방지를 위해 완료 화면에서 우측 하단 플로팅 이브 위젯 숨김 처리.<br>• **390px 모바일 가독성**: 안내 박스 텍스트 줄바꿈(`word-break: keep-all;`) 및 안전 여백 최적화.<br>• **화장대 새 루틴 생성 모달**: 새 루틴 추가 바텀시트 모달 및 루틴 탭 연동 반영.<br>• 전체 545개 회귀 테스트 100% 통과 (544 passed, 1 skipped). | `pytest` 544개 통과 (1 skipped) | 커밋 완료 | **공통**: 제품 등록 요청 완료 화면 UI 정돈 및 화장대 새 루틴 생성 모달 연동 완료 |
 | 12-21 | 내 화장대 상세 관리(개봉일·유통기한·평점·메모) 및 미등록 제품 등록 요청 플로우 구현 | `backend/common/schema.sql`<br>`backend/common/schema_postgres.sql`<br>`backend/features/products/pages.py`<br>`backend/features/products/routes.py`<br>`backend/features/vanity/routes.py`<br>`backend/features/vanity/schemas.py`<br>`backend/features/vanity/service.py`<br>`frontend/features/products/request.html`<br>`frontend/features/products/request_complete.html`<br>`frontend/features/vanity/detail.html`<br>`frontend/features/products/search.html`<br>`frontend/features/vanity/vanity.html`<br>`frontend/assets/css/app.css`<br>`frontend/base.html`<br>`tests/features/products/test_product_request.py`<br>`tests/features/vanity/test_vanity_e2e_flows.py`<br>`frontend/docs/화장대상세관리_미등록제품등록요청_v1.0.md` | • **내 화장대 상세 관리**: 화장대 보유 제품 클릭 시 상세 화면(`/vanity/products/{id}`) 진입, 개봉일·유통기한·평점·나만의 메모·계절·보관 상태 수정(`PATCH`) 및 삭제(`DELETE`) 지원.<br>• **미등록 제품 등록 요청**: 검색 결과 0건 빈 상태에서 `+ 제품 등록 요청하기` CTA 제공, 사전 입력(`pre-fill`) 요청 폼(`/products/request`) 및 완료 화면(`/products/request/complete`) 구현.<br>• **단일 진실 공급원 및 회귀 검증**: 루틴 연동 및 스키마 확장 반영, 전체 545개 회귀 테스트 100% 통과 (544 passed, 1 skipped). | `pytest` 544개 통과 (1 skipped) | PR 생성 (#138) | **공통**: 화장대 상세 관리 및 미등록 제품 등록 요청 플로우 구현 완료 |
@@ -513,3 +541,5 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 | 12-20 | 전체 페이지 공통 간격 토큰(6종) 통일, 헤더·검색창 표준 규격화 및 UI/UX 규칙 영구 문서화, 탭바 숨김 시 이브 구슬 완전 퇴장 처리 | `docs/team/H_프론트엔드.md`<br>`frontend/docs/UI간격_단일고정토큰통일및디자인시스템규칙반영_v1.0.md`<br>`frontend/assets/css/app.css`<br>`frontend/common/components/eve_widget.html` | • **공통 간격 토큰 통일**: 홈·탐색·검색·화장대·분석·마이 아카이브에 `:root` 6대 단일 고정 토큰(`--page-px: 16px`, `--header-h: 56px`, `--space-section: 24px`, `--space-block: 12px`, `--space-tight: 4px`, `--space-card: 16px`, `--gap-card: 12px`) 정의 및 일괄 적용.<br>• **헤더 및 검색창 일치화**: 홈 헤더 우측 상단 🔍 검색 버튼 신설, 탐색 헤더 중복 돋보기 제거, 탐색 ↔ 검색창 스타일(44px, border-radius 999px) 100% 일치화.<br>• **검색 뒤로가기 버그 수정**: `history.back()` 및 앱 내부 복귀 fallback 로직 적용.<br>• **UI/UX 규칙 영구 문서화**: `CLAUDE.md`, `docs/01_공통규칙.md`, `docs/planning/02_screen-design.md`에 단일 고정값 원칙 반영.<br>• **이브 위젯 연동**: 스크롤 시 탭바 숨김과 연동하여 이브 플로팅 구슬 및 툴팁이 화면 아래로 완전 퇴장(`translateY(calc(100% + 80px))` + `opacity: 0`)하도록 개선.<br>• 전체 회귀 테스트 518개 100% 통과 (517 passed, 1 skipped). | `.\.venv\Scripts\pytest` (517 통과) | 커밋 완료 | **공통**: 전체 페이지 공통 간격 토큰 통일 및 UI/UX 디자인 시스템 규칙 영구 명문화 완료 |
 | 12-20 | 이브 구슬 여백 조정, 알레르기 라벨 스타일 통일 및 공통 검색창 인라인 토글/아이콘 개선 | `frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css`<br>`frontend/base.html`<br>`frontend/common/components/eve_widget.html`<br>`frontend/features/home/home.html`<br>`frontend/features/products/explore.html`<br>`frontend/features/products/search.html` | • **이브 구슬 ↔ 하단 탭바 여백 확보**: `.eve-float-wrap` 및 `.btn-scroll-top` 바닥 위치를 `calc(var(--tab-height, 60px) + 22px + env(safe-area-inset-bottom, 0px))`로 상향 조정하고 모바일 본문 padding-bottom을 확장하여 최하단 컨텐츠 가림 방지.<br>• **홈 벤토 알레르기 라벨 박스 제거**: 우측 하단 카드의 `.badge-allergen` 배경 박스/테두리를 제거하고 '조합 체크'와 동일한 순수 텍스트 라벨 스타일(10px, bold 700)로 통일.<br>• **공통 검색창 인라인 토글 및 🔍↔× 액션 정돈**: 내부 구조를 `[input] → [🔍 ↔ ×] → [인라인 제품|성분 토글]` 순으로 재배치, 모바일(360~390px) 토글 삐져나옴 및 원형 깨짐 오버라이드 제거, 모드별 파스텔 활성 색상 및 진회색 🔍 아이콘 고정, × 클릭 시 즉각 검색어 클리어/포커스 유지 구현.<br>• 전체 회귀 테스트 518개 100% 통과 (518 passed, 1 skipped). | `.\.venv\Scripts\pytest` (518 통과) | 커밋 완료 | **공통**: 이브 플로팅 여백, 홈 벤토 알레르기 라벨 및 공통 검색창 인라인 토글/액션 개선 완료 |
 | 12-20 | 발표 슬라이드 HTML/CSS 제작 표준 수립 및 Q&A 부록 슬라이드(1920×1080) 완성 | `docs/planning/SLIDE_DESIGN_GUIDE.md`<br>`docs/planning/slide_popular_ranking.html`<br>`docs/planning/slide_popular_ranking.png` | • **슬라이드 제작 표준화**: AI 이미지 생성기의 텍스트 직접 그리기 전면 중단, HTML/CSS 기반 1920×1080 고정 캔버스 레이아웃 및 Headless 렌더링 검수 파이프라인(`SLIDE_DESIGN_GUIDE.md`) 확립.<br>• **Q&A 부록 슬라이드 완성**: 01 벤치마킹(올리브영·AWS 공식 출처 표기), 02 사용자 행동 가중치(내부 설계안), 03 구현 파이프라인(7일 집계 vs 시간감쇠) 3단 그리드 구축 및 내부 불필요 여백 제거 완료.<br>• 수정 가능한 HTML 및 고해상도 PNG 파일 동시 납품. | 브라우저 1920×1080 시각 검수 통과 | 작업 완료 | **공통**: 발표 슬라이드 HTML/CSS 파이프라인 수립 및 인기 제품 산정 Q&A 슬라이드 납품 완료 |
+| 12-21 | 카테고리 탐색 2번 시안(Edge-to-Edge 풀폭 2단·직각 사이드바·세로선/배지 제거) 적용 및 '최근 본' 탭 실시간 연동 구현 | `frontend/features/products/categories.html`<br>`frontend/features/products/detail.html`<br>`frontend/assets/css/app.css`<br>`tests/features/products/test_categories.py` | • **카테고리 탐색 2번 시안 완성**: 외곽 박스 테두리 제거 및 풀폭(Edge-to-Edge) 2단 구조 적용, 사이드바 직각 네모 정돈(`border-radius: 0`) 및 좌우 패널 세로선/파란 세로바/사이드바 배지 제거.<br>• **우측 연속 스크롤 & 양방향 연동**: DB 전 대분류 연속 스크롤, 36×36 파스텔 라운드 사각 아이콘 헤더 및 순수 파란 텍스트 `보유 N` 배치.<br>• **최근 본 제품 탭 실시간 연동**: 제품 상세(`/products/{id}`) 진입 시 `localStorage` 자동 기록(중복 제거 및 최신순 정렬), 2열 모바일 카드 실시간 렌더링, 개별/전체 삭제 및 빈 상태 안내 연동.<br>• 전체 554개 회귀 테스트 100% 통과 (553 passed, 1 skipped). | `pytest` 553개 통과 (1 skipped) | 커밋 완료 | **공통**: 카테고리 탐색 2번 시안 적용 및 최근 본 제품 실시간 연동 완료 |
+| 12-21 | 루틴 스키마 `day`/`night` 기본 전환, 추가 루틴(`sub1`/`sub2`) 동적 확장 및 한 단계 내 복수 제품 등록 지원 | `frontend/features/vanity/vanity.html`<br>`frontend/assets/css/app.css`<br>`backend/features/vanity/*`<br>`backend/common/schema*.sql`<br>`tests/features/vanity/*` | • **기본/추가 루틴 분리**: 기본 루틴 슬롯을 `day`(아침 루틴)·`night`(저녁 루틴) 2개로 기본화하고, 사용자 생성 시에만 `sub1`·`sub2`(최대 2개 추가)가 동적으로 탭에 확장되도록 UI 및 세그먼트 제어 구현.<br>• **한 단계 내 복수 제품 등록**: `user_routine_item` PK 확장 및 `replace=False` 지원으로 토너/앰플 등 한 단계 내 여러 제품 동시 등록 지원.<br>• **화장대 루틴 UI 개선**: 단계별 `N개` 카운트 뱃지 표기, 복수 제품 리스트 렌더링, 개별 제품별 `제거` 및 단계 헤더 `+ 추가` 버튼 배치.<br>• 전체 554개 회귀 테스트 100% 통과 (553 passed, 1 skipped). | `pytest` 553개 통과 (1 skipped) | 작업 완료 | **공통**: 기본 루틴(day/night) 및 복수 제품 등록 지원 완료 |

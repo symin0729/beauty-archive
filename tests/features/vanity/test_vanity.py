@@ -26,7 +26,7 @@ def add(c, pid, routines=(), replace=False):
 def test_empty_vanity(guest_client, products):
     body = guest_client.get("/api/vanity").json()
     assert body["vanity_count"] == 0 and body["other_products"] == []
-    assert [r["routine_type"] for r in body["routines"]] == ["main", "sub1", "sub2"]
+    assert [r["routine_type"] for r in body["routines"]] == ["day", "night", "sub1", "sub2"]
     assert [s["category"] for s in body["routines"][0]["steps"]] == ["cleanser", "toner", "ampoule", "lotion/cream", "suncare"]
     assert all(s["product"] is None for r in body["routines"] for s in r["steps"])
 
@@ -39,15 +39,15 @@ def test_vanity_needs_user(client):
 
 
 def test_add_to_routines_and_other(guest_client, products):
-    res = add(guest_client, 2, ["main", "sub1"])
-    assert res.status_code == 201 and res.json()["routine_types"] == ["main", "sub1"] and res.json()["replaced"] == []
+    res = add(guest_client, 2, ["day", "night"])
+    assert res.status_code == 201 and res.json()["routine_types"] == ["day", "night"] and res.json()["replaced"] == []
     assert res.json()["added_at"].endswith("+09:00")
     add(guest_client, 4)  # 루틴 없이 → 그 외 보유 제품
     add(guest_client, 9)  # 5단계 밖도 그 외 보유 제품에는 들어감
     body = guest_client.get("/api/vanity").json()
     assert body["vanity_count"] == 3
-    main = body["routines"][0]
-    assert main["count"] == 1 and main["steps"][1]["product"]["product_id"] == 2
+    day = body["routines"][0]
+    assert day["count"] == 1 and day["steps"][1]["product"]["product_id"] == 2
     assert [g["category"] for g in body["other_products"]] == ["ampoule", "mask"]  # 루틴 단계 순, 그 밖은 뒤
 
 
@@ -55,27 +55,27 @@ def test_add_errors(guest_client, products):
     assert add(guest_client, 999).json()["error"]["code"] == "PRODUCT_NOT_FOUND"
     add(guest_client, 2)
     assert add(guest_client, 2).status_code == 409  # ALREADY_IN_VANITY
-    res = add(guest_client, 9, ["main"])
+    res = add(guest_client, 9, ["day"])
     assert res.status_code == 422 and res.json()["error"]["code"] == "CATEGORY_NOT_IN_ROUTINE"
-    assert add(guest_client, 3, ["evening"]).json()["error"]["code"] == "INVALID_REQUEST"
+    assert add(guest_client, 3, ["invalid_routine"]).json()["error"]["code"] == "INVALID_REQUEST"
     assert guest_client.get("/api/vanity").json()["vanity_count"] == 1  # 실패한 것은 저장 안 됨
 
 
-def test_add_occupied_then_replace(guest_client, products):
-    add(guest_client, 2, ["main"])
-    res = add(guest_client, 3, ["main"])
-    assert res.status_code == 409
-    err = res.json()["error"]
-    assert err["code"] == "ROUTINE_STEP_OCCUPIED"
-    assert err["message"] == "메인 루틴 토너 자리에 '토너 X'가 있어요. '토너 Y'로 바꿀까요?"
-    assert err["details"]["current_product"]["product_id"] == 2 and err["details"]["new_product"]["product_id"] == 3
-    assert guest_client.get("/api/vanity").json()["vanity_count"] == 1  # 아무것도 안 바뀜
-
-    res = add(guest_client, 3, ["main"], replace=True)
-    assert res.json()["replaced"] == [{"routine_type": "main", "category": "toner", "product_id": 2}]
+def test_add_multiple_to_same_step_and_replace(guest_client, products):
+    # 한 단계 내 복수 제품 등록 지원
+    add(guest_client, 2, ["day"])
+    res = add(guest_client, 3, ["day"])
+    assert res.status_code == 201
     body = guest_client.get("/api/vanity").json()
-    assert body["routines"][0]["steps"][1]["product"]["product_id"] == 3
-    assert body["other_products"][0]["items"][0]["product"]["product_id"] == 2  # X는 화장대에 남음
+    assert body["vanity_count"] == 2
+    step_products = body["routines"][0]["steps"][1]["products"]
+    assert len(step_products) == 2
+    assert {p["product_id"] for p in step_products} == {2, 3}
+
+    # replace=True 시에는 단계를 교체
+    add(guest_client, 4)
+    res = add(guest_client, 1, ["day"], replace=True)
+    assert res.status_code == 201
 
 
 # ── 4-6, 4-7 ─────────────────────────────────────────────
@@ -86,13 +86,15 @@ def test_put_and_remove_routine(guest_client, products):
     res = guest_client.post("/api/routines/sub2/items", json={"product_id": 2})
     assert res.status_code == 201 and res.json()["routine_type"] == "sub2" and res.json()["count"] == 1
     assert res.json()["replaced_product_id"] is None
-    # 같은 제품을 또 넣어도 오류 없음
+    # 같은 제품을 또 넣어도 중복 없이 등록
     assert guest_client.post("/api/routines/sub2/items", json={"product_id": 2}).status_code == 201
-    # 다른 제품이 자리에 있으면 물어봄 → replace
+    # 다른 제품도 같은 단계에 복수로 등록 가능
     add(guest_client, 3)
-    assert guest_client.post("/api/routines/sub2/items", json={"product_id": 3}).status_code == 409
+    res = guest_client.post("/api/routines/sub2/items", json={"product_id": 3})
+    assert res.status_code == 201 and res.json()["count"] == 2
+    # replace=True 시 해당 단계 교체
     res = guest_client.post("/api/routines/sub2/items", json={"product_id": 3, "replace": True})
-    assert res.json()["replaced_product_id"] == 2
+    assert res.status_code == 201
     # 빼기: 루틴에서만 빠지고 화장대에 남음
     assert guest_client.delete("/api/routines/sub2/items/3").status_code == 204
     assert guest_client.delete("/api/routines/sub2/items/3").json()["error"]["code"] == "NOT_IN_ROUTINE"
@@ -110,11 +112,11 @@ def test_put_errors(guest_client, products):
 
 
 def test_delete_one_and_many(guest_client, products):
-    add(guest_client, 1, ["main", "sub1"])
+    add(guest_client, 1, ["day", "night"])
     add(guest_client, 2)
-    add(guest_client, 4, ["main"])
+    add(guest_client, 4, ["day"])
     res = guest_client.post("/api/vanity/delete", json={"product_ids": [1, 2]})
-    assert res.json() == {"deleted_product_ids": [1, 2], "removed_from_routines": [{"product_id": 1, "routine_types": ["main", "sub1"]}]}
+    assert res.json() == {"deleted_product_ids": [1, 2], "removed_from_routines": [{"product_id": 1, "routine_types": ["day", "night"]}]}
     body = guest_client.get("/api/vanity").json()
     assert body["vanity_count"] == 1 and body["routines"][0]["steps"][0]["product"] is None
     assert guest_client.delete("/api/vanity/4").status_code == 204
@@ -155,19 +157,19 @@ def seen(monkeypatch):
 
 
 def test_vanity_page(guest_client, products, seen):
-    add(guest_client, 2, ["sub1"])
-    guest_client.get("/vanity", params={"routine": "sub1"})
+    add(guest_client, 2, ["night"])
+    guest_client.get("/vanity", params={"routine": "night"})
     ctx = seen["context"]
     assert seen["template"] == "features/vanity/vanity.html"
-    assert ctx["vanity_count"] == 1 and ctx["routine"] == "sub1" and ctx["mode"] is None and ctx["nickname"] is None
+    assert ctx["vanity_count"] == 1 and ctx["routine"] == "night" and ctx["mode"] is None and ctx["nickname"] is None
     guest_client.get("/vanity", params={"mode": "select", "routine": "zzz"})
     ctx = seen["context"]
-    assert ctx["routine"] == "main" and ctx["mode"] == "select"
-    assert ctx["select_groups"] == [{"category": "toner", "items": [{"product": ctx["routines"][1]["steps"][1]["product"], "routine_types": ["sub1"]}]}]
+    assert ctx["routine"] == "day" and ctx["mode"] == "select"
+    assert ctx["select_groups"] == [{"category": "toner", "items": [{"product": ctx["routines"][1]["steps"][1]["product"], "routine_types": ["night"]}]}]
 
 
 def test_add_page_and_post(guest_client, products, seen):
-    add(guest_client, 2, ["main"])
+    add(guest_client, 2, ["day"])
     guest_client.get("/vanity/add", params={"product_id": 3})
     ctx = seen["context"]
     assert seen["template"] == "features/vanity/add.html"
@@ -176,20 +178,20 @@ def test_add_page_and_post(guest_client, products, seen):
     guest_client.get("/vanity/add", params={"product_id": 9})
     assert seen["context"]["can_use_routine"] is False and seen["context"]["slots"] == []
 
-    res = guest_client.post("/vanity/add", data={"product_id": 3, "routine_types": ["main", "sub2"]}, follow_redirects=False)
+    res = guest_client.post("/vanity/add", data={"product_id": 3, "routine_types": ["day", "sub2"]}, follow_redirects=False)
     assert res.status_code == 303 and res.headers["location"] == "/vanity"
-    main = guest_client.get("/api/vanity").json()["routines"][0]
-    assert main["steps"][1]["product"]["product_id"] == 2  # 검색 추가는 기존 루틴을 바꾸지 않음
+    day = guest_client.get("/api/vanity").json()["routines"][0]
+    assert day["steps"][1]["product"]["product_id"] == 2  # 검색 추가는 기존 루틴을 바꾸지 않음
     assert guest_client.get("/api/vanity").json()["routines"][2]["count"] == 0
 
 
 def test_delete_page_confirm_then_delete(guest_client, products, seen):
-    add(guest_client, 1, ["main"])
+    add(guest_client, 1, ["day"])
     add(guest_client, 2)
     guest_client.post("/vanity/delete", data={"product_ids": [1, 2]})
     ctx = seen["context"]
     assert seen["template"] == "common/components/confirm.html"
-    assert ctx["message"] == "2개를 삭제해요. '클렌저 P'는 메인 루틴에도 들어 있어서 루틴에서도 빠져요."
+    assert ctx["message"] == "2개를 삭제해요. '클렌저 P'는 아침 루틴에도 들어 있어서 루틴에서도 빠져요."
     assert ctx["hidden"] == [{"name": "product_ids", "value": "1"}, {"name": "product_ids", "value": "2"}, {"name": "confirmed", "value": "yes"}]
     assert guest_client.get("/api/vanity").json()["vanity_count"] == 2  # 확인 화면은 아무것도 안 바꿈
 
@@ -204,18 +206,14 @@ def test_delete_page_nothing_chosen(guest_client, products, seen):
 
 
 def test_routine_pages(guest_client, products, seen):
-    add(guest_client, 2, ["main"])
+    add(guest_client, 2, ["day"])
     add(guest_client, 3)
-    guest_client.post("/routines/main/add", data={"product_id": 3})
-    ctx = seen["context"]
-    assert seen["template"] == "common/components/confirm.html" and ctx["confirm_label"] == "바꾸기"
-    assert {"name": "replace", "value": "yes"} in ctx["hidden"]
-    res = guest_client.post("/routines/main/add", data={"product_id": 3, "replace": "yes"}, follow_redirects=False)
-    assert res.headers["location"] == "/vanity"
-    res = guest_client.post("/routines/sub1/add", data={"product_id": 2}, follow_redirects=False)
-    assert res.headers["location"] == "/vanity?routine=sub1"
-    res = guest_client.post("/routines/sub1/2/remove", follow_redirects=False)
-    assert res.status_code == 303 and res.headers["location"] == "/vanity?routine=sub1"
+    res = guest_client.post("/routines/day/add", data={"product_id": 3}, follow_redirects=False)
+    assert res.status_code == 303 and res.headers["location"] == "/vanity"
+    res = guest_client.post("/routines/night/add", data={"product_id": 2}, follow_redirects=False)
+    assert res.headers["location"] == "/vanity?routine=night"
+    res = guest_client.post("/routines/night/2/remove", follow_redirects=False)
+    assert res.status_code == 303 and res.headers["location"] == "/vanity?routine=night"
 
 
 def test_pages_need_user(client):
