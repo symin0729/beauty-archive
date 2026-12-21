@@ -540,47 +540,45 @@
     </div>
 
     <div class="rpt-card">
-      {# 각 항목별 값 추출 #}
-      {% set fa_ings = col_a.ingredients|selectattr('is_functional_ingredient')|map(attribute='raw_ingredient_name')|unique|list %}
-      {% set fb_ings = col_b.ingredients|selectattr('is_functional_ingredient')|map(attribute='raw_ingredient_name')|unique|list %}
-      {% set fa_str = fa_ings|join(', ') if fa_ings else '없어요' %}
-      {% set fb_str = fb_ings|join(', ') if fb_ings else '없어요' %}
-
-      {% set fra_str = '있어요' if col_a.fragrance_status == 'listed' else '없어요' %}
-      {% set frb_str = '있어요' if col_b.fragrance_status == 'listed' else '없어요' %}
-
-      {% macro fmt_oil(col) %}
-        {% set o = col.oil_ingredients or {} %}
-        {% set lines = [] %}
-        {% for x in o.get('oil', []) %}{% set _ = lines.append(x) %}{% endfor %}
-        {% for x in o.get('solubilizer', []) %}{% set _ = lines.append('가용화제 ' ~ x) %}{% endfor %}
-        {{ lines|join(', ') if lines else '없어요' }}
-      {% endmacro %}
-      {% set oil_a = fmt_oil(col_a)|trim %}
-      {% set oil_b = fmt_oil(col_b)|trim %}
-
-      {% set alg_a = col_a.allergens|map(attribute='allergen_name')|join(', ') if col_a.allergens else '없어요' %}
-      {% set alg_b = col_b.allergens|map(attribute='allergen_name')|join(', ') if col_b.allergens else '없어요' %}
-
-      {% macro fmt_silicone(col) %}
-        {% set o = col.oil_ingredients or {} %}
-        {% set lines = [] %}
-        {% for x in o.get('essential_oil', []) %}{% set _ = lines.append(x) %}{% endfor %}
-        {% for x in o.get('silicone', []) %}{% set _ = lines.append(x) %}{% endfor %}
-        {{ lines|join(', ') if lines else '없어요' }}
-      {% endmacro %}
-      {% set es_a = fmt_silicone(col_a)|trim %}
-      {% set es_b = fmt_silicone(col_b)|trim %}
-
-      {# 달라지는 항목 표출 #}
+      {# 확인된 표기와 정보 부족을 구분해요. #}
+      {% macro fmt_functional(col) -%}
+        {% if not col.ingredients %}정보 부족{% else %}
+          {% set names = col.ingredients|selectattr('is_functional_ingredient')|map(attribute='raw_ingredient_name')|unique|list %}
+          {{ names|join(', ') if names else '표기 없음' }}
+        {% endif %}
+      {%- endmacro %}
+      {% macro fmt_oil(col, keys) -%}
+        {% if col.oil_ingredients is not defined or col.oil_ingredients is none %}정보 부족{% else %}
+          {% set lines = [] %}
+          {% for key in keys %}
+            {% for name in col.oil_ingredients.get(key, []) %}
+              {% set _ = lines.append(('가용화제 ' if key == 'solubilizer' else '') ~ name) %}
+            {% endfor %}
+          {% endfor %}
+          {{ lines|join(', ') if lines else '표기 없음' }}
+        {% endif %}
+      {%- endmacro %}
+      {% macro fmt_allergens(col) -%}
+        {% if not col.ingredients %}정보 부족{% else %}
+          {{ col.allergens|map(attribute='allergen_name')|join(', ') if col.allergens else '표기 없음' }}
+        {% endif %}
+      {%- endmacro %}
+      {% set fa_str = fmt_functional(col_a)|trim %}
+      {% set fb_str = fmt_functional(col_b)|trim %}
+      {% set fra_str = {'listed': '표기 있음', 'not_listed': '표기 없음'}.get(col_a.fragrance_status, '정보 부족') %}
+      {% set frb_str = {'listed': '표기 있음', 'not_listed': '표기 없음'}.get(col_b.fragrance_status, '정보 부족') %}
+      {% set oil_a = fmt_oil(col_a, ['oil', 'solubilizer'])|trim %}
+      {% set oil_b = fmt_oil(col_b, ['oil', 'solubilizer'])|trim %}
+      {% set es_a = fmt_oil(col_a, ['essential_oil', 'silicone'])|trim %}
+      {% set es_b = fmt_oil(col_b, ['essential_oil', 'silicone'])|trim %}
+      {% set alg_a = fmt_allergens(col_a)|trim %}
+      {% set alg_b = fmt_allergens(col_b)|trim %}
       {% set diff_items = [] %}
       {% set same_items = [] %}
-
-      {% if fa_str != fb_str %}{% set _ = diff_items.append(('기능성 성분', fa_str, fb_str)) %}{% else %}{% set _ = same_items.append('기능성 성분 ' ~ ('없어요' if fa_str == '없어요' else '같아요')) %}{% endif %}
-      {% if fra_str != frb_str %}{% set _ = diff_items.append(('향료', fra_str, frb_str)) %}{% else %}{% set _ = same_items.append('향료 ' ~ fra_str) %}{% endif %}
-      {% if oil_a != oil_b %}{% set _ = diff_items.append(('오일류', oil_a, oil_b)) %}{% else %}{% set _ = same_items.append('오일류 ' ~ ('없어요' if oil_a == '없어요' else '같아요')) %}{% endif %}
-      {% if alg_a != alg_b %}{% set _ = diff_items.append(('알레르기 유발 성분', alg_a, alg_b)) %}{% else %}{% set _ = same_items.append('알레르기 유발 성분 ' ~ ('없어요' if alg_a == '없어요' else '같아요')) %}{% endif %}
-      {% if es_a != es_b %}{% set _ = diff_items.append(('에센셜 오일·실리콘', es_a, es_b)) %}{% else %}{% set _ = same_items.append('에센셜 오일·실리콘 ' ~ ('없어요' if es_a == '없어요' else '같아요')) %}{% endif %}
+      {% for label, a, b in [('기능성 성분', fa_str, fb_str), ('향료', fra_str, frb_str), ('오일류', oil_a, oil_b), ('알레르기 유발 성분', alg_a, alg_b), ('에센셜 오일·실리콘', es_a, es_b)] %}
+        {% if a != b %}{% set _ = diff_items.append((label, a, b)) %}
+        {% else %}{% set _ = same_items.append(label ~ ' ' ~ (a if a in ['표기 없음', '표기 있음', '정보 부족'] else '표기 같아요')) %}{% endif %}
+      {% endfor %}
 
       {% if diff_items %}{{ rpt.diff_rows(diff_items, '지금', '바꾸면', '', 'is-new') }}{% endif %}
 
@@ -596,6 +594,8 @@
       {% endif %}
 
     </div>
+
+    <p class="muted">전성분 표기 기준이에요. 알레르기 유발 성분은 일정 함량 이하면 표기되지 않을 수 있어요.</p>
 
     {# 더 보기 줄 #}
     <div class="rpt-more-list">
@@ -746,9 +746,10 @@
 
           {# 출처 #}
           <div style="font-size: 12px; color: var(--rpt-subtext); border-top: 1px solid var(--rpt-border-light); padding-top: 12px;">
-            {% if p.source and p.source.source_url %}
-              <a href="{{ p.source.source_url }}" target="_blank" rel="noopener noreferrer" style="color: var(--rpt-primary); font-weight: 600; text-decoration: none;">원문 보기 ↗</a>
-              {% if p.source.accessed_at or p.functional_checked_at %} · {{ p.source.accessed_at or p.functional_checked_at }} 확인{% endif %}
+            {% set source = p.source if p.source is defined else (product_sources|default({})).get(p.product.product_id) %}
+            {% if source and source.source_url %}
+              <a href="{{ source.source_url }}" target="_blank" rel="noopener noreferrer" style="color: var(--rpt-primary); font-weight: 600; text-decoration: none;">{{ '원문 보기' if p.source is defined else '현재 제품 정보 원문 보기' }} ↗</a>
+              {% if source.accessed_at or p.functional_checked_at %} · {{ source.accessed_at or p.functional_checked_at }} 확인{% endif %}
             {% else %}
               출처 정보가 아직 없어요.
             {% endif %}

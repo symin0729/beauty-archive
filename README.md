@@ -76,6 +76,14 @@ python data/scripts/build_db.py
 
 ## 서버 켜기
 
+이미 로컬 DB가 있는데 최신 화면에서 `opened_at` 열이나 루틴 이름 관련 오류가 나면, DB를 지우지 않고 아래 명령으로 구조를 갱신해요.
+
+```bash
+python data/scripts/update_local_db.py
+```
+
+변경 전 같은 폴더에 `beauty_archive.before-update-날짜.db` 백업을 만들고 기존 제품·화장대·루틴·분석 기록을 보존해요. 이미 최신 구조면 아무것도 바꾸지 않아요. 이 명령은 개발용 SQLite 파일 전용이며 Supabase에는 실행하지 않아요.
+
 가상환경을 켠 상태에서:
 
 ```bash

@@ -12857,7 +12857,6 @@ body:has(.product-request-complete-page) .eve-w,
 :root {
   --tab-gap: 10px;
   --bar-lift: calc(var(--tab-height) + var(--tab-gap) + var(--gap-card));
-  --bar-eve-space: 72px;
 }
 .product-detail-actions { gap: var(--space-8); }
 .product-detail-section { padding: var(--space-card); margin-bottom: var(--space-section); }
@@ -12887,12 +12886,11 @@ body.tab-bar-hidden .ar-actions,
 body.tab-bar-hidden .vanity-pick-tray {
   padding-bottom: calc(var(--gap-card) + env(safe-area-inset-bottom)) !important;
 }
-/* 버튼 묶음 오른쪽에 이브 구슬 자리를 확보해요. */
 .bottom-action-bar.with-tab,
 .ar-actions,
 .vanity-pick-tray {
   padding-left: max(var(--page-px), calc((100% - 480px) / 2)) !important;
-  padding-right: max(calc(var(--page-px) + var(--bar-eve-space)), calc((100% - 480px) / 2)) !important;
+  padding-right: max(var(--page-px), calc((100% - 480px) / 2)) !important;
 }
 body:has(.bottom-action-bar.with-tab:not([hidden])) .page,
 body:has(.ar-actions) .page,
@@ -12911,4 +12909,61 @@ body:has(.ar-actions) .bottom-tab-fade { display: none !important; }
 .product-detail-layout { gap: 0; }
 .product-detail-hero { margin-bottom: var(--space-section); }
 .product-detail-layout > .product-detail-section:last-child { margin-bottom: 0; }
-.vanity-select-mode-container .bottom-action-bar { padding-right: calc(var(--page-px) + var(--bar-eve-space)); }
+
+/* 12-21 J 2차 — H님 확인 부탁 */
+.btn-pill-ghost {
+  position: relative;
+  height: 28px; padding: 0 12px; border-radius: 9999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap;
+  color: #475569; background: #FFFFFF; border: 1px solid #E2E8F0;
+  text-decoration: none;
+}
+.btn-pill-ghost:visited { color: #475569; }
+.btn-pill-ghost:hover { background: #F8FAFC; border-color: #CBD5E1; color: #1E293B; }
+.btn-pill-ghost::after { content: ""; position: absolute; inset: -8px -2px; } /* 누르는 칸 44px */
+/* 1차에서 넣은 48px 칸 규칙은 알약 모양과 안 맞아서 덮어씀 */
+.vanity-edit-link { min-width: 0; min-height: 0; }
+
+.vanity-select-toolbar { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin-bottom: var(--space-8); }
+.vanity-select-notice { background: var(--color-box-notice); border-radius: var(--radius-btn); padding: var(--space-8) var(--gap-card); font-size: 12.5px; color: #64748B; margin: 0 0 var(--gap-card); }
+.vanity-select-card { display: flex !important; align-items: center !important; gap: var(--gap-card) !important; padding: var(--space-8) var(--gap-card) !important; cursor: pointer; }
+.vanity-select-input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.vanity-select-check { width: 22px; height: 22px; min-width: 22px; border-radius: 50%; border: 1.5px solid #CBD5E1; background: #fff; display: inline-flex; align-items: center; justify-content: center; transition: background-color .15s, border-color .15s; }
+.vanity-select-card:has(.vanity-select-input:checked) { border-color: var(--color-action) !important; background-color: #F5F8FF !important; }
+.vanity-select-card:has(.vanity-select-input:checked) .vanity-select-check { background: var(--color-action); border-color: var(--color-action); }
+.vanity-select-card:has(.vanity-select-input:checked) .vanity-select-check::after { content: ""; width: 6px; height: 11px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px); }
+.vanity-select-input:focus-visible + .vanity-select-check { outline: 2px solid var(--color-action); outline-offset: 2px; }
+.vanity-select-list { margin-bottom: 0; }
+.btn-danger { background: var(--color-danger); color: #fff; border: 0; min-height: var(--btn-height); border-radius: var(--radius-btn); font-weight: 600; }
+.btn-danger:disabled { background: var(--color-disabled-btn); color: #fff; }
+
+.confirm-sheet-backdrop { position: fixed; inset: 0; background-color: rgba(15, 23, 42, 0.42); z-index: 1000; display: flex; align-items: flex-end; justify-content: center; animation: fadeIn 0.2s ease-out; }
+.confirm-sheet-backdrop[hidden] { display: none !important; }
+.confirm-sheet { width: 100%; max-width: var(--screen-max-width, 420px); background-color: #FFFFFF; border-radius: 24px 24px 0 0; padding: 12px 20px 28px; max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.12); animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+.confirm-sheet h3 { font-size: 17.5px; font-weight: 700; color: #0F172A; margin: 0 0 var(--space-8); }
+.confirm-sheet p { font-size: 13px; color: #64748B; margin: 0 0 var(--gap-card); }
+.confirm-sheet-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); margin-top: var(--space-section); }
+.confirm-sheet-item-list { display: flex; flex-direction: column; gap: var(--space-8); margin-bottom: var(--space-8); }
+.confirm-sheet-item { display: flex; align-items: center; gap: var(--gap-card); padding: var(--space-8) var(--gap-card); background: #F8FAFC; border-radius: 12px; }
+.confirm-sheet-item img { width: 36px; height: 36px; object-fit: contain; border-radius: 6px; }
+.confirm-sheet-item span { font-size: 13px; font-weight: 500; color: #1E293B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.confirm-sheet-more { font-size: 12.5px; color: #64748B; text-align: center; margin-top: var(--space-tight); }
+
+/* 하단 액션 바 / 트레이가 떴을 때 이브 구슬 숨김 */
+body:has(.vanity-pick-tray:not([hidden])) .eve-w .eve-float-wrap,
+body:has(.bottom-action-bar.with-tab:not([hidden])) .eve-w .eve-float-wrap,
+body:has(.ar-actions) .eve-w .eve-float-wrap {
+  opacity: 0 !important;
+  transform: translateY(calc(100% + 80px)) !important;
+  pointer-events: none !important;
+  transition: opacity .2s ease, transform .2s ease !important;
+}
+
+/* 담기 트레이 레이아웃 및 터치 영역 */
+.vanity-pick-tray .vanity-tray-inner { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+.vanity-pick-tray .pick-tray-list { mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent); }
+.vanity-pick-tray [data-unpick] { position: relative; }
+.vanity-pick-tray [data-unpick]::after { content: ""; position: absolute; inset: -10px; }
+
+

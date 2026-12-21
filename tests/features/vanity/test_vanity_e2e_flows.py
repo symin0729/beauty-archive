@@ -8,7 +8,49 @@
 """
 
 import pytest
+from html.parser import HTMLParser
 from sqlalchemy import text
+
+
+@pytest.mark.parametrize("routines", [["day"], ["night"], ["day", "night", "sub1"], ["sub1"]])
+def test_ac19_note_save_preserves_existing_routine_assignments(guest_client, vanity_catalog, routines):
+    """QA-01: 화면에 표시된 배정 그대로 메모만 저장해도 기존 루틴이 유지돼요."""
+    assert guest_client.post('/api/vanity', json={'product_id': 2, 'routine_types': routines}).status_code == 201
+
+    class CheckedInputs(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.values = {}
+
+        def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
+            if tag == 'input' and attrs.get('type') == 'checkbox' and 'checked' in attrs:
+                self.values[attrs.get('name')] = attrs.get('value', 'on')
+
+    form = CheckedInputs()
+    form.feed(guest_client.get('/vanity/products/2').text)
+    assert ('is_morning' in form.values) == ('day' in routines)
+    assert ('is_night' in form.values) == ('night' in routines)
+    response = guest_client.post('/vanity/products/2/update', data={**form.values, 'user_notes': 'QA 저장 확인', 'rating': 4})
+    assert response.status_code == 200
+    item = guest_client.get('/api/vanity').json()['owned_items'][0]
+    assert set(item['routine_types']) == set(routines)
+    assert item['user_notes'] == 'QA 저장 확인' and item['rating'] == 4
+
+
+def test_ac19_legacy_main_assignment_is_not_duplicated_on_save(guest_client, vanity_catalog, db_session):
+    """예전 main 루틴도 아침으로 표시하고 두 번 저장해도 중복되지 않아요."""
+    guest_client.post('/api/vanity', json={'product_id': 2})
+    with db_session() as db:
+        uid = db.execute(text('SELECT user_id FROM app_user')).scalar_one()
+        db.execute(text("INSERT INTO user_routine_item VALUES (:uid,'main','toner',2,'now')"), {'uid': uid})
+        db.commit()
+    assert 'name="is_morning" value="1" checked' in guest_client.get('/vanity/products/2').text
+    for _ in range(2):
+        assert guest_client.post('/vanity/products/2/update', data={'is_morning': '1', 'user_notes': '이전 루틴 유지'}).status_code == 200
+    body = guest_client.get('/api/vanity').json()
+    day = next(r for r in body['routines'] if r['routine_type'] == 'day')
+    assert day['count'] == 1
 
 
 @pytest.fixture

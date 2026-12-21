@@ -110,9 +110,11 @@
             <span class="step-product-brand">{{ p.brand_name }}</span>
             <div class="step-product-status">
               {% if p.fragrance_status == 'listed' %}
-                <span class="status-fragrance">향료 성분 포함</span>
+                <span class="status-fragrance">향료 표기 있음</span>
+              {% elif p.fragrance_status == 'not_listed' %}
+                <span class="status-clean">향료 표기 없음</span>
               {% else %}
-                <span class="status-clean">주의 성분 없음</span>
+                <span class="status-clean">향료 정보 확인 전</span>
               {% endif %}
             </div>
           </a>

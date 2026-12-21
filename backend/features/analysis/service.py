@@ -122,6 +122,9 @@ def overlap_report(facts: list[dict], verified_tags: set[tuple[int, str]] | None
                                         for i in fact["ingredients"]] if fact["ingredients_raw"] else [],
                         # 태그가 없을 때 "등록 없음"(확인함)과 "확인 전"을 나눠 보여 주는 데 쓴다 (공통규칙 1.5)
                         "functional_check_status": fact.get("functional_check_status"),
+                        # 분석 당시의 제품 출처를 결과와 함께 보존해요.
+                        "source": fact.get("source"),
+                        "functional_checked_at": fact.get("functional_checked_at"),
                         # 기능성 번호 → 식약처 보고번호·심사 품목번호 (화면의 "✓ 등록" 근거. API 응답에는 안 나감)
                         "report_nos": {t["function_id"]: t["mfds_report_nos"] for t in fact.get("functional_tags", [])
                                        if t.get("mfds_report_nos")},
