@@ -49,3 +49,20 @@ def get_product(
     facts = service.get_product_facts(db, product_id)
     facts["in_vanity"] = product_id in vanity_service.product_ids(db, user_id)
     return facts
+
+
+@router.post("/request", response_model=ProductRegistrationRequestOut, summary="미등록 제품 등록 요청")
+def request_product_registration(
+    body: ProductRegistrationRequestIn,
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+):
+    return service.submit_registration_request(
+        db,
+        user_id=user_id,
+        brand=body.brand,
+        product_name=body.product_name,
+        category=body.category,
+        product_url=body.product_url,
+        comment=body.comment,
+    )

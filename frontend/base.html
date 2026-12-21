@@ -461,7 +461,7 @@
       }
     })();
   </script>
-  {% if show_bottom_tab %}{% include "common/components/eve_widget.html" %}{% endif %}
+  {% if show_bottom_tab and not hide_eve_widget %}{% include "common/components/eve_widget.html" %}{% endif %}
   <script src="{{ url_for('static', path='js/analytics.js') }}?v=20261218"></script>
   {% block scripts %}{% endblock %}
 </body>

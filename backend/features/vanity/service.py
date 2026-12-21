@@ -67,7 +67,7 @@ def _routine_map(db: Session, user_id: int) -> dict[str, dict[str, int]]:
 
 def _routine(routine_type: str, steps: dict[str, int], cards: dict[int, dict]) -> dict:
     """4-3 routines 한 개: 5단계 항상, 빈 단계는 product: null."""
-    title = "아침 루틴" if routine_type == "main" else ("저녁 루틴" if routine_type == "sub1" else ROUTINE_LABELS.get(routine_type, routine_type))
+    title = "아침 루틴" if routine_type == "main" else ("저녁 루틴" if routine_type == "sub1" else ("주말 진정" if routine_type == "sub2" else ROUTINE_LABELS.get(routine_type, routine_type)))
     return {
         "routine_type": routine_type,
         "title": title,
@@ -81,8 +81,12 @@ def get_vanity(db: Session, user_id: int) -> dict:
     owned = repository.select_vanity(db, user_id)  # 최근 추가 순
     pids = [o["product_id"] for o in owned]
     cards = {c["product_id"]: c for c in products_service.get_summaries(db, pids)}
-    routines = _routine_map(db, user_id)
-    in_routine_map = routines_of(db, user_id)
+    routine_items = repository.select_routine_items(db, user_id)
+    routines: dict[str, dict[str, int]] = {rt: {} for rt in ROUTINE_TYPES}
+    in_routine_map: dict[int, list[str]] = {}
+    for item in routine_items:
+        routines[item["routine_type"]][item["category"]] = item["product_id"]
+        in_routine_map.setdefault(item["product_id"], []).append(item["routine_type"])
 
     # 전체 보유 제품 목록 (메타데이터 및 루틴 배정 상태 포함)
     owned_items = []
@@ -134,16 +138,25 @@ def get_vanity(db: Session, user_id: int) -> dict:
         owned_items.append(item_data)
         groups.setdefault(card["category"], []).append(item_data)
 
-    order = [c for c in ROUTINE_STEPS if c in groups] + [c for c in groups if c not in ROUTINE_STEPS]
+    # other_products: 어떤 루틴에도 들어있지 않은 제품 (카테고리별 순서 유지, 기존 API/테스트 호환)
+    in_routine_pids = set(in_routine_map.keys())
+    groups_not_in_routine: dict[str, list[dict]] = {}
+    for o in owned:
+        pid = o["product_id"]
+        card = cards.get(pid)
+        if card is None or pid in in_routine_pids:
+            continue
+        groups_not_in_routine.setdefault(card["category"], []).append({
+            "product": card,
+            "added_at": o["added_at"],
+        })
 
-    # 오직 2개 기본 루틴(아침 루틴, 저녁 루틴)을 1차적으로 제공
-    default_routines = [_routine(rt, routines[rt], cards) for rt in ("main", "sub1")]
+    order_not_in_routine = [c for c in ROUTINE_STEPS if c in groups_not_in_routine] + [c for c in groups_not_in_routine if c not in ROUTINE_STEPS]
 
     return {
-        "routines": default_routines,
-        "all_routines": [_routine(rt, routines[rt], cards) for rt in ROUTINE_TYPES],
+        "routines": [_routine(rt, routines[rt], cards) for rt in ROUTINE_TYPES],
         "owned_items": owned_items,
-        "other_products": [{"category": c, "items": groups[c]} for c in order],
+        "other_products": [{"category": c, "items": groups_not_in_routine[c]} for c in order_not_in_routine],
         "vanity_count": len(owned),
     }
 

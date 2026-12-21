@@ -171,9 +171,15 @@ CREATE TABLE user_profile (
 );
 
 CREATE TABLE user_vanity_product (
-    user_id     INTEGER NOT NULL REFERENCES app_user(user_id) ON DELETE CASCADE,
-    product_id  INTEGER NOT NULL REFERENCES product(product_id),
-    added_at    TEXT NOT NULL,
+    user_id          INTEGER NOT NULL REFERENCES app_user(user_id) ON DELETE CASCADE,
+    product_id       INTEGER NOT NULL REFERENCES product(product_id),
+    added_at         TEXT NOT NULL,
+    opened_at        TEXT,
+    expiration_date  TEXT,
+    rating           INTEGER,
+    user_notes       TEXT,
+    season           TEXT,
+    is_stored        INTEGER DEFAULT 0,
     PRIMARY KEY (user_id, product_id)  -- 같은 제품 두 번 추가 불가 (ALREADY_IN_VANITY)
 );
 

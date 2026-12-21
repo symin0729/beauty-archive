@@ -326,14 +326,14 @@ def test_search_filter_and_empty_state_reset(guest_client):
     assert '가격 낮은순' in html_filtered
     assert 'class="sticky-chip active"' in html_filtered  # ampoule category active
 
-    # 2. 결과가 0건인 조합 시 빈 상태 및 필터 초기화 버튼 검증
+    # 2. 결과가 0건인 조합 시 빈 상태 및 제품 등록 요청 CTA 버튼 검증 (Screen 1 스펙)
     res_empty = guest_client.get('/search?purpose=explore&q=존재하지않는화장품검색어xyz999')
     assert res_empty.status_code == 200
     html_empty = res_empty.text
-    assert '조건에 맞는 제품이 없어요.' in html_empty
-    assert '검색어나 필터 조건을 변경해 보세요.' in html_empty
-    assert '필터 초기화' in html_empty
-    assert 'class="btn btn-secondary btn-sm empty-state-reset-btn"' in html_empty
+    assert '찾는 제품이 아직 등록되지 않았어요.' in html_empty
+    assert '검색어를 확인하거나 다른 카테고리를 선택해 보세요.' in html_empty
+    assert '+ 제품 등록 요청하기' in html_empty
+    assert '/products/request' in html_empty
 
 
 def test_api_products_sorting_and_filtering(guest_client, db_session):

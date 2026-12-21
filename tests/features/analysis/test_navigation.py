@@ -79,7 +79,7 @@ def test_search_add_then_manage_routines_on_vanity(guest_client, db_session):
     assert all(routine['count'] == 0 for routine in data['routines'])
     assert guest_client.post('/routines/main/add', data={'product_id': 1}, follow_redirects=False).status_code == 303
     page = guest_client.get('/vanity').text
-    assert '보유 제품' in page and '서브 1에 넣기' in page
+    assert '보유 제품' in page and '저녁 루틴' in page
     assert guest_client.post('/routines/sub1/add', data={'product_id': 1}, follow_redirects=False).status_code == 303
     routines = guest_client.get('/api/vanity').json()['routines']
     assert routines[0]['count'] == 1 and routines[1]['count'] == 1

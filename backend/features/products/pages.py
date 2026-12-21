@@ -12,10 +12,10 @@
 
 import calendar
 from datetime import datetime
-from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
-from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import Response
+from fastapi import APIRouter, Depends, Form, Query, Request
+from fastapi.responses import RedirectResponse, Response
 from sqlalchemy.orm import Session
 
 from backend.common.auth import require_user_id
@@ -33,6 +33,8 @@ SEARCH_TEMPLATE = "features/products/search.html"
 EXPLORE_TEMPLATE = "features/products/explore.html"
 HOME_TEMPLATE = "features/home/home.html"
 DETAIL_TEMPLATE = "features/products/detail.html"
+REQUEST_TEMPLATE = "features/products/request.html"
+REQUEST_COMPLETE_TEMPLATE = "features/products/request_complete.html"
 PURPOSES = ("vanity", "replace", "compare", "explore")
 HOME_INGREDIENT_SIZE = 4  # 홈 검색 결과 위에 보여 주는 성분 수 (S9)
 HOME_PRODUCT_INGREDIENT_LIMIT = 10  # 홈 검색 제품 결과에 쓰는 성분 수 (많은 제품에 든 순서, 12-14 실제 DB로 정함)
@@ -284,6 +286,110 @@ def explore_page(
         "functional": functional,
         "allergen_free": allergen_free,
     })
+
+
+@router.get("/products/request")
+def product_registration_request_page(
+    request: Request,
+    q: str | None = None,
+    category: str | None = None,
+    back_url: str | None = None,
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Screen 2: 제품 등록 요청 폼 화면."""
+    safe_back_url = back_url if _is_safe_internal_url(back_url) else "/search?purpose=explore"
+    valid_category = category if category in CATEGORY_LABELS else ""
+    categories = [{"value": k, "label": v} for k, v in CATEGORY_LABELS.items()]
+
+    initial_product_name = q.strip() if q else ""
+    initial_brand = ""
+
+    context = {
+        "categories": categories,
+        "initial_brand": initial_brand,
+        "initial_product_name": initial_product_name,
+        "initial_category": valid_category,
+        "back_url": safe_back_url,
+    }
+    return render(request, REQUEST_TEMPLATE, context)
+
+
+@router.post("/products/request")
+def product_registration_request_submit_page(
+    request: Request,
+    brand: str = Form(...),
+    product_name: str = Form(...),
+    category: str = Form(...),
+    product_url: str | None = Form(None),
+    comment: str | None = Form(None),
+    back_url: str | None = Form(None),
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    """HTML 폼 POST 제출 지원 (JavaScript 비활성 또는 fallback용)."""
+    safe_back_url = back_url if _is_safe_internal_url(back_url) else "/search?purpose=explore"
+    req = service.submit_registration_request(
+        db,
+        user_id=user_id,
+        brand=brand,
+        product_name=product_name,
+        category=category,
+        product_url=product_url,
+        comment=comment,
+    )
+    complete_url = f"/products/request/complete?request_id={req['request_id']}&back_url={quote(safe_back_url, safe='')}"
+    return RedirectResponse(complete_url, status_code=303)
+
+
+@router.get("/products/request/complete")
+def product_registration_complete_page(
+    request: Request,
+    request_id: int | None = None,
+    brand: str | None = None,
+    product_name: str | None = None,
+    category: str | None = None,
+    back_url: str | None = None,
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Screen 3: 제품 등록 요청 완료 화면."""
+    req_data = None
+    if request_id:
+        try:
+            req = service.get_registration_request(db, request_id, user_id=user_id)
+            if req:
+                req_data = {
+                    "brand": req["brand"],
+                    "product_name": req["product_name"],
+                    "category": req["category"],
+                    "category_label": CATEGORY_LABELS.get(req["category"], req["category"]),
+                }
+        except Exception:
+            req_data = None
+
+    if not req_data and brand and product_name and category:
+        req_data = {
+            "brand": brand,
+            "product_name": product_name,
+            "category": category,
+            "category_label": CATEGORY_LABELS.get(category, category),
+        }
+
+    if not req_data:
+        req_data = {
+            "brand": "",
+            "product_name": "",
+            "category": "",
+            "category_label": "",
+        }
+
+    safe_back_url = back_url if _is_safe_internal_url(back_url) else "/search?purpose=explore"
+    context = {
+        "request_data": req_data,
+        "back_url": safe_back_url,
+    }
+    return render(request, REQUEST_COMPLETE_TEMPLATE, context)
 
 
 @router.get("/products/{product_id}")

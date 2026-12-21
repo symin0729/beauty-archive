@@ -1,0 +1,254 @@
+{# S-01-2 내 화장대 제품 상세 및 관리 (12.svg) #}
+{% extends "base.html" %}{% import "common/_macros.html" as ui %}
+{% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'vanity' %}
+{% set p = product.product if (product is defined and product.product is defined) else (product if (product is defined and product.product_name is defined) else none) %}
+{% set v = vanity_data|default({}) %}
+{% set back_url = back_url|default('/vanity', true) %}
+{% block title %}{{ p.product_name if p else '화장대 제품 상세' }} — Beauty Archive{% endblock %}
+{% block page_title %}제품 상세 관리{% endblock %}
+
+{% block content %}
+{% if p %}
+<div class="vanity-detail-container">
+  {% if request.query_params.get('saved') == '1' %}
+  <div class="notice-box notice-success u-mb-16" role="status">
+    <span>제품 정보를 성공적으로 저장했어요.</span>
+  </div>
+  {% endif %}
+
+  {# 1. 상단 제품 요약 카드 #}
+  <section class="card vanity-detail-hero">
+    <div class="vanity-detail-hero-body">
+      <img src="{{ p.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" alt="{{ p.product_name }}" class="vanity-detail-hero-img" onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'">
+      <div class="vanity-detail-hero-info">
+        <span class="vanity-detail-brand">{{ p.brand }}</span>
+        <h2 class="vanity-detail-name">{{ p.clean_name or p.product_name }}</h2>
+        <div class="vanity-detail-meta">
+          <span class="pill pill-category">{{ ui.category_name(p.category) }}</span>
+          {% if p.volume %}<span class="muted text-small">{{ p.volume }}</span>{% endif %}
+          {% if p.price %}<span class="vanity-detail-price">{{ '{:,}'.format(p.price|int) }}원</span>{% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# 2. 화장대 관리 폼 (메모, 별점, 기한, 루틴, 계절, 보관) #}
+  <form method="post" action="/vanity/products/{{ p.product_id }}/update" id="vanity-detail-form" class="vanity-detail-form">
+    {# A. 나만의 사용 메모 #}
+    <section class="card vanity-detail-section">
+      <div class="section-heading">
+        <h3>나만의 사용 메모</h3>
+      </div>
+      <div class="form-group">
+        <label for="user_notes" class="sr-only">사용 메모</label>
+        <textarea id="user_notes" name="user_notes" rows="3" class="form-input vanity-textarea" placeholder="제형, 발림성, 피부 반응, 사용 팁 등을 자유롭게 적어보세요.">{{ v.get('user_notes') or '' }}</textarea>
+      </div>
+    </section>
+
+    {# B. 만족도 평가 (5스타) #}
+    <section class="card vanity-detail-section">
+      <div class="section-heading">
+        <h3>만족도 평가</h3>
+        <span class="muted text-small" id="rating-text">{{ (v.get('rating') ~ '점') if v.get('rating') else '미평가' }}</span>
+      </div>
+      <div class="star-rating-wrap" role="radiogroup" aria-label="만족도 별점">
+        {% set current_rating = v.get('rating') or 0 %}
+        <input type="hidden" name="rating" id="input-rating" value="{{ current_rating }}">
+        <div class="star-rating-stars">
+          {% for score in range(1, 6) %}
+          <button type="button" class="star-btn {{ 'filled' if score <= current_rating else '' }}" data-score="{{ score }}" aria-label="{{ score }}점">★</button>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    {# C. 개봉일 및 사용기한 관리 #}
+    <section class="card vanity-detail-section">
+      <div class="section-heading">
+        <h3>개봉일 및 유통기한</h3>
+        {% if d_day_label %}
+        <span class="pill pill-dday {{ 'dday-urgent' if d_day is not none and d_day <= 30 and d_day >= 0 else '' }}">{{ d_day_label }}</span>
+        {% endif %}
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="opened_at" class="form-label">개봉일</label>
+          <input type="date" id="opened_at" name="opened_at" value="{{ v.get('opened_at') or '' }}" class="form-input">
+        </div>
+        <div class="form-group">
+          <label for="expiration_date" class="form-label">사용기한</label>
+          <input type="date" id="expiration_date" name="expiration_date" value="{{ v.get('expiration_date') or '' }}" class="form-input">
+        </div>
+      </div>
+    </section>
+
+    {# D. 루틴 배정 #}
+    <section class="card vanity-detail-section">
+      <div class="section-heading">
+        <h3>루틴 배정</h3>
+      </div>
+      <p class="text-small muted u-mb-12">이 제품을 사용할 루틴을 선택해 주세요. (중복 선택 가능)</p>
+      <div class="routine-toggle-group">
+        <label class="routine-toggle-card {{ 'checked' if is_morning else '' }}">
+          <input type="checkbox" name="is_morning" value="1" {% if is_morning %}checked{% endif %}>
+          <div class="routine-toggle-content">
+            <strong>아침 루틴</strong>
+            <span class="muted text-small">{{ ui.category_name(p.category) }} 단계에 배정</span>
+          </div>
+        </label>
+        <label class="routine-toggle-card {{ 'checked' if is_night else '' }}">
+          <input type="checkbox" name="is_night" value="1" {% if is_night %}checked{% endif %}>
+          <div class="routine-toggle-content">
+            <strong>저녁 루틴</strong>
+            <span class="muted text-small">{{ ui.category_name(p.category) }} 단계에 배정</span>
+          </div>
+        </label>
+      </div>
+    </section>
+
+    {# E. 추천 계절 / 사용 계절 #}
+    <section class="card vanity-detail-section">
+      <div class="section-heading">
+        <h3>사용 계절</h3>
+      </div>
+      <input type="hidden" name="season" id="input-season" value="{{ v.get('season') or 'all' }}">
+      <div class="season-chips-group" role="radiogroup" aria-label="사용 계절">
+        {% set cur_season = v.get('season') or 'all' %}
+        {% set seasons = [('spring', '봄'), ('summer', '여름'), ('autumn', '가을'), ('winter', '겨울'), ('all', '사계절')] %}
+        {% for s_code, s_label in seasons %}
+        <button type="button" class="season-chip {{ 'active' if cur_season == s_code else '' }}" data-season="{{ s_code }}">{{ s_label }}</button>
+        {% endfor %}
+      </div>
+    </section>
+
+    {# F. 보관 상태 토글 #}
+    <section class="card vanity-detail-section">
+      <div class="section-heading">
+        <h3>보관 상태</h3>
+      </div>
+      <input type="hidden" name="is_stored" id="input-is-stored" value="{{ '1' if v.get('is_stored') else '0' }}">
+      <div class="storage-state-toggle">
+        <button type="button" class="storage-toggle-btn {{ 'active' if not v.get('is_stored') else '' }}" data-stored="0">사용중</button>
+        <button type="button" class="storage-toggle-btn {{ 'active' if v.get('is_stored') else '' }}" data-stored="1">보관중</button>
+      </div>
+    </section>
+
+    {# G. 저장 및 삭제 버튼 #}
+    <div class="vanity-detail-form-actions">
+      <button type="submit" class="btn btn-primary btn-block btn-lg">저장하기</button>
+    </div>
+  </form>
+
+  {# H. 화장대 삭제 버튼 #}
+  <form method="post" action="/vanity/delete" class="u-mt-12" onsubmit="return confirm('이 제품을 화장대에서 삭제할까요? 모든 루틴에서도 함께 빠져요.');">
+    <input type="hidden" name="product_ids" value="{{ p.product_id }}">
+    <input type="hidden" name="confirmed" value="yes">
+    <button type="submit" class="btn btn-secondary btn-block btn-danger-outline">화장대에서 삭제</button>
+  </form>
+
+  {# I. 제품 전성분 및 기능성 정보 요약 #}
+  {% set funcs = product.functional_tags if product.functional_tags is defined else [] %}
+  {% if funcs and funcs|length > 0 %}
+  <section class="card vanity-detail-section u-mt-16">
+    <div class="section-heading">
+      <h3>보고된 기능성 정보</h3>
+      <span class="pill pill-success">식약처 고시</span>
+    </div>
+    <ul class="functional-tag-list">
+      {% for tag in funcs %}
+      <li class="functional-tag-item">
+        <strong>{{ tag.function_name }}</strong>
+        {% if tag.ingredient_names %}
+        <span class="muted text-small">({{ tag.ingredient_names|join(', ') }})</span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% set ing_items = product.ingredients if product.ingredients is defined else [] %}
+  {% set ing_raw = product.ingredients_raw if product.ingredients_raw is defined else '' %}
+  <section class="card vanity-detail-section u-mt-16">
+    <div class="section-heading">
+      <h3>전성분 ({{ ing_items|length if ing_items else (ing_raw.split(',')|length if ing_raw else 0) }}개)</h3>
+    </div>
+    {% if ing_items and ing_items|length > 0 %}
+    <ol class="ingredients-list ingredients-list-compact">
+      {% for item in ing_items %}
+      <li class="ingredient-item">
+        <span class="ingredient-order">{{ item.ingredient_order }}</span>
+        <span class="ingredient-name">{{ item.raw_ingredient_name }}</span>
+      </li>
+      {% endfor %}
+    </ol>
+    {% elif ing_raw %}
+    <p class="ingredients-raw text-small">{{ ing_raw }}</p>
+    {% else %}
+    <p class="text-small muted">등록된 전성분 정보가 없어요.</p>
+    {% endif %}
+  </section>
+</div>
+{% else %}
+<div class="empty-state">
+  <img src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="" class="empty-state-symbol">
+  <p>제품 정보를 찾을 수 없어요.</p>
+  <a href="/vanity" class="btn btn-primary u-mt-16">화장대로 돌아가기</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  // 별점 인터랙션
+  var starBtns = document.querySelectorAll('.star-btn');
+  var inputRating = document.getElementById('input-rating');
+  var ratingText = document.getElementById('rating-text');
+
+  starBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var score = parseInt(this.getAttribute('data-score'), 10);
+      if (inputRating.value == score) {
+        score = 0; // 토글 해제
+      }
+      inputRating.value = score;
+      if (ratingText) ratingText.textContent = score ? score + '점' : '미평가';
+      starBtns.forEach(function (s) {
+        var sScore = parseInt(s.getAttribute('data-score'), 10);
+        s.classList.toggle('filled', sScore <= score);
+      });
+    });
+  });
+
+  // 계절 칩 선택
+  var seasonChips = document.querySelectorAll('.season-chip');
+  var inputSeason = document.getElementById('input-season');
+  seasonChips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      seasonChips.forEach(function (c) { c.classList.remove('active'); });
+      this.classList.add('active');
+      if (inputSeason) inputSeason.value = this.getAttribute('data-season');
+    });
+  });
+
+  // 보관 상태 토글
+  var storageBtns = document.querySelectorAll('.storage-toggle-btn');
+  var inputStored = document.getElementById('input-is-stored');
+  storageBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      storageBtns.forEach(function (b) { b.classList.remove('active'); });
+      this.classList.add('active');
+      if (inputStored) inputStored.value = this.getAttribute('data-stored');
+    });
+  });
+
+  // 루틴 토글 카드 UI 동기화
+  document.querySelectorAll('.routine-toggle-card input[type="checkbox"]').forEach(function (cb) {
+    cb.addEventListener('change', function () {
+      this.closest('.routine-toggle-card').classList.toggle('checked', this.checked);
+    });
+  });
+})();
+</script>
+{% endblock %}
