@@ -43,9 +43,9 @@
       {% endif %}
       <div class="detail-vanity-slot" id="detail-vanity-slot" data-product-id="{{ p.product_id }}">
         {% if in_vanity %}
-          <div class="vanity-registered-group" style="display: flex; gap: 8px; width: 100%;">
-            <span class="pill pill-in-vanity" style="flex: 1; text-align: center; padding: 10px 0;">내 화장대에 있어요</span>
-            <button type="button" class="btn btn-secondary btn-sm btn-detail-remove-vanity" data-remove-from-vanity data-product-id="{{ p.product_id }}" style="white-space: nowrap;">삭제</button>
+          <div class="vanity-registered-group">
+            <span class="pill pill-in-vanity">내 화장대에 있어요</span>
+            <button type="button" class="btn btn-secondary btn-sm btn-detail-remove-vanity" data-remove-from-vanity data-product-id="{{ p.product_id }}">삭제</button>
           </div>
         {% else %}
           <form method="post" action="/vanity/add" class="product-detail-add-form" id="detail-vanity-form">
@@ -365,9 +365,9 @@
   function renderInVanityState(productId) {
     if (!vanitySlot) return;
     vanitySlot.innerHTML = `
-      <div class="vanity-registered-group" style="display: flex; gap: 8px; width: 100%;">
-        <span class="pill pill-in-vanity" style="flex: 1; text-align: center; padding: 10px 0;">내 화장대에 있어요</span>
-        <button type="button" class="btn btn-secondary btn-sm btn-detail-remove-vanity" data-remove-from-vanity data-product-id="${productId}" style="white-space: nowrap;">삭제</button>
+      <div class="vanity-registered-group">
+        <span class="pill pill-in-vanity">내 화장대에 있어요</span>
+        <button type="button" class="btn btn-secondary btn-sm btn-detail-remove-vanity" data-remove-from-vanity data-product-id="${productId}">삭제</button>
       </div>
     `;
   }
@@ -507,12 +507,12 @@
       const KEY = 'recent_viewed_products';
       const item = {
         product_id: {{ p.product_id }},
-        brand: {{ p.brand|tojson if p.brand else '""' }},
-        clean_name: {{ (p.clean_name or p.product_name)|tojson if (p.clean_name or p.product_name) else '""' }},
-        product_name: {{ p.product_name|tojson if p.product_name else '""' }},
-        image_url: {{ p.image_url|tojson if p.image_url else '""' }},
-        category: {{ p.category|tojson if p.category else '""' }},
-        volume: {{ p.volume|tojson if p.volume else '""' }},
+        brand: {{ (p.brand or '')|tojson }},
+        clean_name: {{ (p.clean_name or p.product_name or '')|tojson }},
+        product_name: {{ (p.product_name or '')|tojson }},
+        image_url: {{ (p.image_url or '')|tojson }},
+        category: {{ (p.category or '')|tojson }},
+        volume: {{ (p.volume or '')|tojson }},
         price: {{ p.price|tojson if (p.price is defined and p.price is not none) else 'null' }},
         viewed_at: Date.now()
       };
