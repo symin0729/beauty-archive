@@ -577,7 +577,7 @@ def unconfirmable_item(message: str) -> dict | None:
     return None
 
 
-HELP_RE = re.compile(r"할\s*줄\s*아는\s*게\s*뭐|할\s*줄\s*알아|뭐\s*할\s*수\s*있|어떤\s*거\s*할\s*수\s*있|무슨\s*기능|어떤\s*기능|도움말|사용법|너\s*(?:누구|는\s*뭐|가\s*뭐)|자기소개|이브(?:는|가)?\s*뭐(?:야|야\?|임|인가요)")
+HELP_RE = re.compile(r"할\s*줄\s*아는\s*게\s*뭐|할\s*줄\s*알아|뭐\s*할\s*수\s*있|어떤\s*거\s*할\s*수\s*있|무슨\s*기능|어떤\s*기능|도움말|사용법|너\s*(?:누구|는\s*뭐|가\s*뭐)|자기소개|이브(?:는|가)?\s*뭐(?:야|야\?|임|인가요)|(?:무엇|뭐|뭘|무얼|어떤\s*걸?)\s*(?:을|를)?\s*도와|도와\s*(?:줄|줘|주실|드릴|드려|주는)\s*(?:수\s*)?(?:있|게|거|것)|어떤\s*도움|도움\s*(?:을|이)?\s*(?:줄|받을|될)\s*수|할\s*수\s*있는\s*(?:게|거|것|일)|무슨\s*일\s*(?:을|해|할)|기능\s*(?:이|은)?\s*(?:뭐|알려|소개)|뭐\s*하는\s*(?:애|거|챗봇|봇)|사용\s*방법|어떻게\s*(?:써|사용)")
 IDENTITY_RE = re.compile(r"gemini|제미나이|api\s*연결|인공지능|ai\s*(?:야|인가|니|맞아|냐)|챗봇|모델이\s*뭐|어떤\s*모델|너\s*(?:누구|정체)", re.IGNORECASE)
 
 
@@ -681,13 +681,12 @@ def help_item() -> dict:
     자기소개를 묻는 질문이라 인사 한 줄은 예외로 허용해요(명세서 §3.9). 금지어 '안전'은 쓰지 않아요.
     """
     answer_text = (
-        "안녕하세요, 뷰티 아카이브의 이브예요.\n"
-        "화장대 제품과 성분 분석을 도와드려요.\n\n"
-        "이브의 핵심 기능 3가지:\n"
+        "이브는 화장대 제품과 성분 확인을 도와드려요.\n\n"
         "• 내 화장대 성분 찾기: 내 화장대 제품 중 특정 성분이 든 제품을 찾아요.\n"
         "• 제품 성분 표기 확인: 향료·알레르기·주의 성분 표기를 전성분 기준으로 확인해요.\n"
-        "• 제품 비교: 보고 있는 제품과 내 화장대 제품의 겹치는 성분을 비교해요.\n\n"
-        "특정 제품 구매를 추천하지 않으며, 전성분 표기 사실만을 안내해요. 아래 추천 질문 버튼을 눌러 확인해 보세요."
+        "• 제품 비교: 화장대 제품 두 개를 골라 겹치는 성분과 기능성을 비교해요.\n"
+        "• 화면 안내: 루틴 분석·검색 같은 화면 위치를 알려 드려요.\n\n"
+        "특정 제품 구매는 추천하지 않고, 전성분 표기 사실만 안내해요. 아래 추천 질문을 눌러 보세요."
     )
     return {
         "answer": answer_text,
@@ -878,6 +877,27 @@ def live_render(item: dict, message: str, db, user_id, *, history: list[dict] | 
     return item, "template", reply.model
 
 
+EMPTY_VANITY_MARK = "화장대에 담긴 제품이 없어요"
+# "담았어", "화장대에 담았는데 왜 안돼?"처럼 제품을 담고 돌아왔다는 말
+ADDED_BACK_RE = re.compile(r"(?:담았|넣었|추가했|등록했|저장했)")
+
+
+def resume_after_add(message: str, history: list[dict] | None) -> str | None:
+    """빈 화장대 안내 뒤에 '담았어'라고 하면, 그 안내 직전 사용자 질문을 다시 물어봐요."""
+    if not history or not ADDED_BACK_RE.search(message) or len(message) > 40:
+        return None
+    for i in range(len(history) - 1, -1, -1):
+        h = history[i] or {}
+        if h.get("role") == "assistant" and EMPTY_VANITY_MARK in (h.get("text") or ""):
+            for j in range(i - 1, -1, -1):
+                prev = history[j] or {}
+                text_ = (prev.get("text") or "").strip()
+                if prev.get("role") == "user" and text_ and not ADDED_BACK_RE.search(text_):
+                    return text_
+            return None
+    return None
+
+
 def answer(message: str, conversation_id: str | None, db: Session | None = None, user_id: int | None = None,
            product_id: int | None = None, compare_product_id: int | None = None,
            target_product_id: int | None = None, reply_to: dict | None = None,
@@ -890,6 +910,9 @@ def answer(message: str, conversation_id: str | None, db: Session | None = None,
     deadline = started + gemini_client.REQUEST_BUDGET_SECONDS
     mode = chatbot_mode()
     effective_message = message
+    resumed = resume_after_add(message, history)
+    if resumed is not None:
+        effective_message = resumed  # 제품을 담고 돌아왔으니 처음 질문(예: 비교)을 다시 실행해요
     if reply_to and isinstance(reply_to, dict) and reply_to.get("text_preview"):
         preview = reply_to["text_preview"][:50].replace("\n", " ")
         effective_message = f"[참고: '{preview}'] {message}"
