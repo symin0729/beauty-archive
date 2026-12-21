@@ -345,3 +345,16 @@ def test_unknown_product_name_still_not_found(monkeypatch):
     monkeypatch.setattr(get_product_ingredients, "find_products_by_name", lambda db, m: None)
     item = service.keyword_item("바다포도 앰플 향료 있어?", None, None, None, None, None)
     assert item["intent"] == "product_lookup_fail"
+
+
+@pytest.mark.parametrize("message", ["안녕", "안녕하세요", "안녕하세요!", "이브야 안녕", "하이", "반가워요~", "Hello"])
+def test_greeting_answers_with_hello(message):
+    """인사만 하면 명세서 인사말로 답해요 (AI 문장화 없이 고정 문장)."""
+    item = service.keyword_item(message, None, None, None, None, None)
+    assert item["intent"] == "greeting" and item["answer"] == service.GREETING_ANSWER
+
+
+@pytest.mark.parametrize("message", ["안녕 이 제품 오일 있어?", "하이드로제네이티드레시틴 뭐야?", "안녕하세요 비교해줘"])
+def test_greeting_with_question_is_not_greeting(message):
+    """인사 뒤에 질문이 붙거나 '하이'로 시작하는 성분명은 인사로 보지 않아요."""
+    assert not service.GREETING_RE.match(message)

@@ -704,8 +704,21 @@ def help_item() -> dict:
     }
 
 
+# 12-21: 인사만 한 메시지 ("안녕", "이브야 안녕하세요!")는 명세서 §2.5 인사말로 답해요.
+GREETING_RE = re.compile(r"^(?:이브(?:야|님)?[\s,~!]*)?(?:안녕(?:하세요|하십니까|이브|ㅎㅎ)?|하이|헬로|반가워(?:요)?|반갑습니다|hi|hello|hey)(?:[\s,~!?.ㅎㅋ^]*(?:이브(?:야|님)?)?)*[\s~!?.ㅎㅋ^]*$", re.IGNORECASE)
+GREETING_ANSWER = "안녕하세요, 뷰티 아카이브의 이브예요. 화장대 제품·전성분·비교에 대해 물어보세요."
+
+
+def greeting_item() -> dict:
+    return {"answer": GREETING_ANSWER, "answer_class": "factual", "intent": "greeting",
+            "states": {"pink": "반가워요!", "purple": "인사 준비 중..."},
+            "facts": {}, "actions": [], "limits": []}
+
+
 def keyword_item(message, db, user_id, product_id, compare_product_id, target_product_id, *, vanity_product_ids: list[int] | None = None) -> dict | None:
     """키워드 라우팅 (§5.4 v2.0 라우팅 A의 1단계). 못 잡으면 None."""
+    if GREETING_RE.match(message.strip()):
+        return greeting_item()
     unconfirmable = unconfirmable_item(message)
     if unconfirmable is not None:
         return unconfirmable
@@ -804,7 +817,7 @@ def clean_rendered_answer(text: str) -> str:
 
 def live_render(item: dict, message: str, db, user_id, *, history: list[dict] | None = None, page: str | None = None, deadline: float | None = None) -> tuple[dict, str, str | None]:
     """Gemini 문장화 → output_guard. 통과하면 (Gemini 문장, live), 아니면 (템플릿, template)."""
-    if item.get("answer_class") not in RENDER_CLASSES or item.get("intent") in ("navigation", "capabilities", "help", "out_of_scope"):
+    if item.get("answer_class") not in RENDER_CLASSES or item.get("intent") in ("navigation", "capabilities", "help", "out_of_scope", "greeting"):
         return item, "template", None
     if deadline is not None and time.perf_counter() >= deadline:
         return item, "template", None
