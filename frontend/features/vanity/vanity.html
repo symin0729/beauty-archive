@@ -7,40 +7,80 @@
 {% set back_url = '/vanity' if is_select_mode else none %}
 {% set is_root_page = not is_select_mode %}
 {% block title %}내 화장대 — Beauty Archive{% endblock %}
-{% block page_title %}{{ '선택 삭제' if is_select_mode else '내 화장대' }}{% endblock %}
+{% block page_title %}{{ '보유 제품 편집' if is_select_mode else '내 화장대' }}{% endblock %}
 
 {% block content %}
 {% if is_select_mode %}
-{# ── 선택 삭제 모드 ── #}
+{# ── 보유 제품 편집 모드 ── #}
 <div class="vanity-select-mode-container">
-  <a href="/vanity" class="btn-text vanity-edit-link">취소</a>
-  <p class="page-description">삭제한 제품은 모든 루틴에서도 함께 빠져요.</p>
+  <div class="vanity-select-toolbar">
+    <span class="vanity-owned-count"><strong class="vanity-count-num" id="select-count">0</strong>개 선택됨</span>
+    <button type="button" class="btn-pill-ghost" id="select-all-btn">전체 선택</button>
+  </div>
+  <p class="vanity-select-notice">삭제하면 아침·저녁 루틴에서도 함께 빠져요.</p>
   {% if errors and errors.product_ids %}<p class="form-error" role="alert">{{ errors.product_ids }}</p>{% endif %}
   <form method="post" action="/vanity/delete" id="select-delete-form">
+    <input type="hidden" name="confirmed" value="yes">
     <div class="vanity-select-list">
       {% for item in owned_items|default([]) %}
-      <label class="card vanity-select-card">
-        <input type="checkbox" name="product_ids" value="{{ item.product.product_id }}" aria-label="{{ item.product.product_name }} 삭제 선택">
-        <div class="vanity-select-card-body">
-          <img src="{{ item.product.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" alt="" class="vanity-card-thumb" onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'">
-          <div class="vanity-card-info">
-            <span class="vanity-card-brand">{{ item.product.brand }}</span>
-            <strong class="vanity-card-name">{{ item.product.clean_name or item.product.product_name }}</strong>
-            <div class="vanity-card-meta">
-              <span class="muted">{{ ui.category_name(item.product.category) }}</span>
-              {% if item.routine_labels %}
-              <span class="vanity-badge-routine">{{ item.routine_labels|join('+') }}</span>
-              {% endif %}
-            </div>
+      {% set p = item.product %}
+      <label class="card vanity-item-card vanity-select-card">
+        <input type="checkbox" name="product_ids" value="{{ p.product_id }}" class="vanity-select-input" aria-label="{{ p.product_name }} 삭제 선택" data-name="{{ p.clean_name or p.product_name }}" data-thumb="{{ p.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}">
+        <span class="vanity-select-check" aria-hidden="true"></span>
+        <div class="vanity-card-thumb-wrap">
+          <img src="{{ p.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" alt="{{ p.product_name }}" class="vanity-card-img" loading="lazy" onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'">
+        </div>
+        <div class="vanity-card-details">
+          <span class="vanity-card-meta-top">{{ p.brand }} · {{ ui.category_name(p.category) }}</span>
+          <h4 class="vanity-card-title">{{ p.clean_name or p.product_name }}</h4>
+          <div class="vanity-card-meta-bottom">
+            {% if p.category == 'suncare' %}
+              {% set sun_parts = [] %}
+              {% if p.spf_pa %}{% set _ = sun_parts.append(p.spf_pa) %}{% elif 'SPF' in p.product_name or 'PA' in p.product_name %}{% set _ = sun_parts.append('SPF50+ PA++++') %}{% endif %}
+              {% if p.volume %}{% set _ = sun_parts.append(p.volume) %}{% endif %}
+              <span>{{ sun_parts|join(' · ') if sun_parts else (p.volume or '용량 미등록') }}</span>
+            {% else %}
+              <span>{{ p.volume or '용량 미등록' }}</span>
+            {% endif %}
           </div>
+        </div>
+        <div class="vanity-card-right">
+          {% if item.is_stored %}
+          <span class="vanity-badge badge-stored">보관중</span>
+          {% elif item.routine_labels %}
+            {% if '아침' in item.routine_labels and '저녁' in item.routine_labels %}
+            <span class="vanity-badge badge-both">아침·저녁</span>
+            {% elif '아침' in item.routine_labels %}
+            <span class="vanity-badge badge-morning">아침</span>
+            {% elif '저녁' in item.routine_labels %}
+            <span class="vanity-badge badge-night">저녁</span>
+            {% else %}
+            <span class="vanity-badge badge-routine">{{ item.routine_labels|join('·') }}</span>
+            {% endif %}
+          {% else %}
+          <span class="vanity-badge badge-unassigned">미지정</span>
+          {% endif %}
         </div>
       </label>
       {% endfor %}
     </div>
-    <div class="bottom-action-bar">
-      <button type="submit" class="btn btn-primary btn-block" id="delete-count">선택한 제품 삭제</button>
+    <div class="bottom-action-bar vanity-select-bar">
+      <button type="button" class="btn btn-danger btn-block" id="delete-open" disabled>삭제하기</button>
     </div>
   </form>
+
+  <div class="confirm-sheet-backdrop" id="delete-sheet" hidden>
+    <div class="confirm-sheet" role="dialog" aria-modal="true" aria-labelledby="delete-sheet-title">
+      <div class="create-routine-sheet-handle" aria-hidden="true"></div>
+      <h3 id="delete-sheet-title"><span id="delete-sheet-count">1</span>개 제품을 삭제할까요?</h3>
+      <p>화장대와 아침·저녁 루틴에서 모두 빠져요.</p>
+      <div class="confirm-sheet-item-list" id="delete-sheet-list"></div>
+      <div class="confirm-sheet-row2">
+        <button type="button" class="btn btn-secondary" id="delete-cancel">취소</button>
+        <button type="submit" form="select-delete-form" class="btn btn-danger">삭제</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 {% else %}
@@ -689,15 +729,76 @@
     }
   });
 
-  // 7. 선택 삭제 카운트 바인딩
-  var selectDeleteForm = document.getElementById('select-delete-form');
-  var deleteCountBtn = document.getElementById('delete-count');
-  if (selectDeleteForm && deleteCountBtn) {
-    selectDeleteForm.addEventListener('change', function () {
-      var n = selectDeleteForm.querySelectorAll('input[name="product_ids"]:checked').length;
-      deleteCountBtn.textContent = n ? n + '개 제품 삭제' : '선택한 제품 삭제';
-    });
-  }
+  // 7. 보유 제품 편집 (선택 모드) 동기화 및 바텀시트
+  (function () {
+    var form = document.getElementById('select-delete-form');
+    if (!form) return;
+    var inputs = Array.prototype.slice.call(form.querySelectorAll('.vanity-select-input'));
+    var countEl = document.getElementById('select-count');
+    var openBtn = document.getElementById('delete-open');
+    var allBtn = document.getElementById('select-all-btn');
+    var sheet = document.getElementById('delete-sheet');
+    function sync() {
+      var n = inputs.filter(function (i) { return i.checked; }).length;
+      if (countEl) countEl.textContent = n;
+      if (openBtn) {
+        openBtn.disabled = n === 0;
+        openBtn.textContent = n ? n + '개 삭제하기' : '삭제하기';
+      }
+      if (allBtn) {
+        allBtn.textContent = (n === inputs.length && n > 0) ? '선택 해제' : '전체 선택';
+      }
+    }
+    inputs.forEach(function (i) { i.addEventListener('change', sync); });
+    if (allBtn) {
+      allBtn.addEventListener('click', function () {
+        var on = !inputs.every(function (i) { return i.checked; });
+        inputs.forEach(function (i) { i.checked = on; });
+        sync();
+      });
+    }
+    if (openBtn && sheet) {
+      openBtn.addEventListener('click', function () {
+        var picked = inputs.filter(function (i) { return i.checked; });
+        var sheetCountEl = document.getElementById('delete-sheet-count');
+        if (sheetCountEl) sheetCountEl.textContent = picked.length;
+        var listEl = document.getElementById('delete-sheet-list');
+        if (listEl) {
+          listEl.innerHTML = '';
+          picked.slice(0, 3).forEach(function (input) {
+            var item = document.createElement('div');
+            item.className = 'confirm-sheet-item';
+            var img = document.createElement('img');
+            img.src = input.getAttribute('data-thumb') || '/static/img/brand/symbol/beauty-archive_symbol.svg';
+            img.alt = '';
+            img.onerror = function () { this.src = '/static/img/brand/symbol/beauty-archive_symbol.svg'; };
+            var name = document.createElement('span');
+            name.textContent = input.getAttribute('data-name') || '';
+            item.appendChild(img);
+            item.appendChild(name);
+            listEl.appendChild(item);
+          });
+          if (picked.length > 3) {
+            var more = document.createElement('div');
+            more.className = 'confirm-sheet-more';
+            more.textContent = '외 ' + (picked.length - 3) + '개';
+            listEl.appendChild(more);
+          }
+        }
+        sheet.hidden = false;
+      });
+    }
+    var cancelBtn = document.getElementById('delete-cancel');
+    if (cancelBtn && sheet) {
+      cancelBtn.addEventListener('click', function () { sheet.hidden = true; });
+    }
+    if (sheet) {
+      sheet.addEventListener('click', function (e) {
+        if (e.target === sheet) sheet.hidden = true;
+      });
+    }
+    sync();
+  })();
 })();
 </script>
 {% endblock %}

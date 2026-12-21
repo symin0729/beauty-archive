@@ -12928,3 +12928,29 @@ body:has(.ar-actions) .bottom-tab-fade { display: none !important; }
 /* 1차에서 넣은 48px 칸 규칙은 알약 모양과 안 맞아서 덮어씀 */
 .vanity-edit-link { min-width: 0; min-height: 0; }
 
+.vanity-select-toolbar { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin-bottom: var(--space-8); }
+.vanity-select-notice { background: var(--color-box-notice); border-radius: var(--radius-btn); padding: var(--space-8) var(--gap-card); font-size: 12.5px; color: #64748B; margin: 0 0 var(--gap-card); }
+.vanity-select-card { display: flex !important; align-items: center !important; gap: var(--gap-card) !important; padding: var(--space-8) var(--gap-card) !important; cursor: pointer; }
+.vanity-select-input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.vanity-select-check { width: 22px; height: 22px; min-width: 22px; border-radius: 50%; border: 1.5px solid #CBD5E1; background: #fff; display: inline-flex; align-items: center; justify-content: center; transition: background-color .15s, border-color .15s; }
+.vanity-select-card:has(.vanity-select-input:checked) { border-color: var(--color-action) !important; background-color: #F5F8FF !important; }
+.vanity-select-card:has(.vanity-select-input:checked) .vanity-select-check { background: var(--color-action); border-color: var(--color-action); }
+.vanity-select-card:has(.vanity-select-input:checked) .vanity-select-check::after { content: ""; width: 6px; height: 11px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px); }
+.vanity-select-input:focus-visible + .vanity-select-check { outline: 2px solid var(--color-action); outline-offset: 2px; }
+.vanity-select-list { margin-bottom: 0; }
+.btn-danger { background: var(--color-danger); color: #fff; border: 0; min-height: var(--btn-height); border-radius: var(--radius-btn); font-weight: 600; }
+.btn-danger:disabled { background: var(--color-disabled-btn); color: #fff; }
+
+.confirm-sheet-backdrop { position: fixed; inset: 0; background-color: rgba(15, 23, 42, 0.42); z-index: 1000; display: flex; align-items: flex-end; justify-content: center; animation: fadeIn 0.2s ease-out; }
+.confirm-sheet-backdrop[hidden] { display: none !important; }
+.confirm-sheet { width: 100%; max-width: var(--screen-max-width, 420px); background-color: #FFFFFF; border-radius: 24px 24px 0 0; padding: 12px 20px 28px; max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.12); animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+.confirm-sheet h3 { font-size: 17.5px; font-weight: 700; color: #0F172A; margin: 0 0 var(--space-8); }
+.confirm-sheet p { font-size: 13px; color: #64748B; margin: 0 0 var(--gap-card); }
+.confirm-sheet-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); margin-top: var(--space-section); }
+.confirm-sheet-item-list { display: flex; flex-direction: column; gap: var(--space-8); margin-bottom: var(--space-8); }
+.confirm-sheet-item { display: flex; align-items: center; gap: var(--gap-card); padding: var(--space-8) var(--gap-card); background: #F8FAFC; border-radius: 12px; }
+.confirm-sheet-item img { width: 36px; height: 36px; object-fit: contain; border-radius: 6px; }
+.confirm-sheet-item span { font-size: 13px; font-weight: 500; color: #1E293B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.confirm-sheet-more { font-size: 12.5px; color: #64748B; text-align: center; margin-top: var(--space-tight); }
+
+
