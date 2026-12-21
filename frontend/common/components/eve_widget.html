@@ -397,7 +397,7 @@ body:has(.ar-actions) .eve-w .eve-float{bottom:136px}
 body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 
 /* ===== 대화창 (데모 폰 화면 그대로) ===== */
-.eve-w .chat, .eve-w .eve-chat-window, .eve-w .eve-body{position:fixed; z-index:900; right:24px; bottom:24px; width:424px; height:min(860px, calc(100vh - 48px));
+.eve-w .chat, .eve-w .eve-chat-window, .eve-w .eve-body{position:fixed; z-index:900; right:24px; bottom:24px; width:424px; height:min(860px, calc(100dvh - 48px));
   border-radius:46px; background:var(--eve-bg); border:1px solid var(--line-2); box-shadow:0 0 0 10px rgba(31,33,32,.035), var(--shadow-lg);
   overflow:hidden}
 .eve-w .chat[hidden], .eve-w .eve-chat-window[hidden]{display:none}
@@ -436,7 +436,7 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 .eve-w .chat__header-left{display:flex; justify-content:flex-start; align-items:center; padding-top:4px}
 .eve-w .chat__center{position:relative; display:flex; flex-direction:column; align-items:center; z-index:2}
 .eve-w .chat__actions{display:flex; justify-content:flex-end; align-items:center; gap:6px; padding-top:4px}
-.eve-w .icon-btn{flex:0 0 38px; width:38px; height:38px; min-width:38px; min-height:38px; max-width:38px; max-height:38px; aspect-ratio:1/1; border-radius:50%; display:grid; place-items:center; border:1px solid rgba(31,33,32,0.06); background:#FFFFFF; color:var(--ink); box-shadow:0 2px 8px rgba(31,33,32,0.06); transition:transform .15s ease, background .2s; padding:0; box-sizing:border-box; pointer-events:auto}
+.eve-w .icon-btn{flex:0 0 40px; width:40px; height:40px; min-width:40px; min-height:40px; max-width:40px; max-height:40px; aspect-ratio:1/1; border-radius:50%; display:grid; place-items:center; border:1px solid rgba(31,33,32,0.06); background:#FFFFFF; color:var(--ink); box-shadow:0 2px 8px rgba(31,33,32,0.06); transition:transform .15s ease, background .2s; padding:0; box-sizing:border-box; pointer-events:auto}
 .eve-w .icon-btn svg{display:block; flex:none; pointer-events:none}
 .eve-w .icon-btn:hover{transform:translateY(-1px)}
 .eve-w .icon-btn:active{transform:scale(.95)}
