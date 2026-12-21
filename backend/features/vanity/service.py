@@ -222,8 +222,8 @@ def get_vanity_product_detail(db: Session, user_id: int, product_id: int) -> dic
         "in_vanity": v_data is not None,
         "vanity_data": v_data,
         "routine_types": rts,
-        "is_morning": "main" in rts,
-        "is_night": "sub1" in rts,
+        "is_morning": any(normalize_routine_type(rt) == "day" for rt in rts),
+        "is_night": "night" in rts,
         "d_day": d_day,
         "d_day_label": d_day_label,
     }
@@ -268,6 +268,7 @@ def update_vanity_product_detail(
     if category in ROUTINE_STEPS:
         # 아침 루틴 (day)
         if is_morning:
+            repository.delete_routine_item(db, user_id, "main", product_id)
             repository.put_routine_item(db, user_id, "day", category, product_id, now)
         else:
             repository.delete_routine_item(db, user_id, "day", product_id)
@@ -278,7 +279,6 @@ def update_vanity_product_detail(
             repository.put_routine_item(db, user_id, "night", category, product_id, now)
         else:
             repository.delete_routine_item(db, user_id, "night", product_id)
-            repository.delete_routine_item(db, user_id, "sub1", product_id)
 
     db.commit()
     return get_vanity_product_detail(db, user_id, product_id)

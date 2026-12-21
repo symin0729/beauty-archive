@@ -290,7 +290,8 @@ def test_sticky_filter_chip_bar_visibility_and_integration(guest_client):
     assert '미백' in html
     assert '주름개선' in html
     assert '자외선차단' in html
-    assert '알레르기 안심' in html
+    assert '알레르기 표기 없음' in html
+    assert '알레르기 안심' not in html
 
     # 4. AND 조건 유지: 칩 링크에 q=세럼이 포함되어 있는지 검증
     assert 'q=%EC%84%B8%EB%9F%BC' in html or 'q=세럼' in html

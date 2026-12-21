@@ -33,6 +33,8 @@ def test_login_guide_page(client):
     assert "피부 프로필은 회원 전용 기능이에요" in res.text
     assert "/auth/login/kakao?return_to=/profile" in res.text
     assert "화장대로 돌아가기" in res.text
+    assert 'href="/vanity" class="btn-back-vanity"' in res.text
+    assert 'href="/profile"' not in res.text
 
 
 def test_inplace_upgrade_preserves_id_and_data(client, db_session):

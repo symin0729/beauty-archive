@@ -125,22 +125,22 @@ def home_page(
             for t in prod_tags:
                 fname = t.get("function_name", "")
                 tag_set.add(fname)
-                if "미백" in fname:
+                if t.get("function_id") == "FT01":
                     has_whitening = True
-                if "주름" in fname:
+                if t.get("function_id") == "FT02":
                     has_wrinkle = True
-                if "자외선" in fname or t.get("spf") is not None:
+                if t.get("function_id") == "FT03":
                     has_uv = True
-                if "여드름" in fname:
+                if t.get("function_id") == "FT04":
                     has_acne = True
-
-            # 2. 전성분 기반 장벽/보습/여드름 성분 보강 판정 (판테놀, 세라마이드, 시카/병풀, 살리실산 등)
-            for ing in fact.get("ingredients", []):
-                iname = ing.get("raw_ingredient_name", "")
-                if any(k in iname for k in ("세라마이드", "판테놀", "엑토인", "병풀", "시카", "마데카소사이드")):
+                if t.get("function_id") == "FT05":
                     has_barrier = True
-                if any(k in iname for k in ("살리실산", "BHA", "티트리", "징크피씨에이")):
-                    has_acne = True
+
+            # 루틴 카드도 제품 사실 정보의 향료 확인 상태를 그대로 사용해요.
+            for step in active_steps:
+                for card in step.get("products") or [step.get("product")]:
+                    if card and card["product_id"] == fact["product"]["product_id"]:
+                        card["fragrance_status"] = fact.get("fragrance_status", "unknown")
 
             if has_whitening:
                 functional_balance["whitening"]["count"] += 1
@@ -157,7 +157,7 @@ def home_page(
         total_p = max(len(step_pids) if step_pids else vanity_count, len(target_pids), 1)
         for k in functional_balance:
             c = functional_balance[k]["count"]
-            # 루틴/화장대 제품 중 해당 기능성/장벽 성분을 가진 제품 비율 (게이지 퍼센트)
+            # 제품에 등록된 트랙 A 기능성만 세고 전성분으로 추정하지 않아요.
             functional_balance[k]["pct"] = min(int((c / total_p) * 100), 100) if c > 0 else 0
 
         # 실제 기능성 중복(조합) 분석 연동
@@ -521,7 +521,7 @@ def categories_page(
         {"code": "FT01", "name": "미백 기능성", "url": "/explore?functional=FT01"},
         {"code": "FT02", "name": "주름개선 기능성", "url": "/explore?functional=FT02"},
         {"code": "FT03", "name": "자외선차단 기능성", "url": "/explore?functional=FT03"},
-        {"code": "allergen_free", "name": "알레르기 안심", "url": "/explore?allergen_free=1"},
+        {"code": "allergen_free", "name": "알레르기 표기 없음", "url": "/explore?allergen_free=1"},
     ]
 
     return render(request, CATEGORIES_TEMPLATE, {

@@ -67,7 +67,7 @@ def test_home_header_and_5_axis_balance_with_4_products(guest_client, db_session
     # 주름: 1개 (25%) -> 1개 라벨 & width: 25%
     # 자외선: 1개 (25%) -> 1개 라벨 & width: 25%
     # 여드름: 0개 (0%) -> 0개 라벨 (count-zero) & bar-fill 부재
-    # 장벽: 3개 (75%) -> 3개 라벨 & width: 75%
+    # 장벽: 고시 기능성 FT05가 없으므로 성분만으로 추정하지 않아요.
     assert "기능성 5축 밸런스" in html
     assert "내 화장대 · 4개" in html
 
@@ -88,8 +88,25 @@ def test_home_header_and_5_axis_balance_with_4_products(guest_client, db_session
     assert '<span class="bento-bar-count count-zero">0개</span>' in html
 
     # 장벽
-    assert 'bar-fill-barrier" style="width: 75%;"' in html
-    assert '<span class="bento-bar-count count-active">3개</span>' in html
+    assert 'bar-fill-barrier' not in html
+
+
+def test_ac17_home_counts_registered_barrier_without_ingredient_guess(guest_client, db_session):
+    """QA-02: 장벽 FT05와 여드름 FT04만 세고 성분명으로 가산하지 않아요."""
+    with db_session() as db:
+        db.execute(text("INSERT INTO product (product_id,goods_no,product_name,brand,category,functional_check_status,ingredients_raw) VALUES "
+                        "(91,'qa91','고시 장벽 제품','QA','toner','registered','정제수'),"
+                        "(92,'qa92','성분 표기 제품','QA','ampoule','not_registered','판테놀, 티트리')"))
+        db.execute(text("INSERT INTO ingredient (ingredient_id,standard_name) VALUES (91,'판테놀'),(92,'티트리')"))
+        db.execute(text("INSERT INTO product_ingredient VALUES (92,1,'판테놀',91,'mapped'),(92,2,'티트리',92,'mapped')"))
+        db.execute(text("INSERT INTO functional_cosmetics_claim (product_id,functional_category_id,api_efficacy_text,is_estimated,mapping_status,verification_status,taxonomy_version) "
+                        "VALUES (91,'FT05','피부장벽 기능 회복',0,'mapped','verified','1.0')"))
+        db.commit()
+    for pid in (91, 92):
+        assert guest_client.post('/api/vanity', json={'product_id': pid, 'routine_types': ['day']}).status_code == 201
+    html = guest_client.get('/home').text
+    assert 'bar-fill-barrier" style="width: 50%;"' in html
+    assert 'bar-fill-acne' not in html
 
 
 def test_search_results_no_exact_match_badge(guest_client, db_session):
