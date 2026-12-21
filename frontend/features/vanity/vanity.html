@@ -295,7 +295,7 @@
 {% endif %}
 
 {# ==================== 새 루틴 추가 바텀시트 모달 (Frame-7.svg) ==================== #}
-<div id="modal-create-routine" class="create-routine-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="create-routine-title" hidden>
+<div id="modal-create-routine" class="create-routine-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="create-routine-title" aria-hidden="true" hidden>
   <div class="create-routine-sheet">
     <div class="create-routine-sheet-handle" aria-hidden="true"></div>
     <div class="create-routine-sheet-head">
@@ -494,6 +494,7 @@
   function openCreateRoutineModal() {
     if (createRoutineModal) {
       createRoutineModal.hidden = false;
+      createRoutineModal.setAttribute('aria-hidden', 'false');
       if (inputRoutineName) inputRoutineName.focus();
     }
   }
@@ -501,6 +502,7 @@
   function closeCreateRoutineModal() {
     if (createRoutineModal) {
       createRoutineModal.hidden = true;
+      createRoutineModal.setAttribute('aria-hidden', 'true');
     }
   }
 

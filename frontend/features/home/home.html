@@ -49,8 +49,11 @@
           <div class="bento-bar-row">
             <span class="bento-bar-label">{{ item.label }}</span>
             <div class="bento-bar-track">
+              {% if item.count > 0 %}
               <div class="bento-bar-fill bar-fill-{{ key }}" style="width: {{ item.pct }}%;"></div>
+              {% endif %}
             </div>
+            <span class="bento-bar-count {{ 'count-zero' if item.count == 0 else 'count-active' }}">{{ item.count }}개</span>
           </div>
           {% endfor %}
         </div>

@@ -33,7 +33,7 @@ DETAIL_TEMPLATE = "features/vanity/detail.html"
 
 
 def _vanity_url(routine_type: str | None = None) -> str:
-    return f"/vanity?routine={routine_type}" if routine_type and routine_type != "main" else "/vanity"
+    return f"/vanity?routine={routine_type}" if routine_type and routine_type not in ("day", "main") else "/vanity"
 
 
 # ── S-01 내 화장대 ─────────────────────────────────────────
@@ -48,7 +48,7 @@ def _vanity_page(
     context = {
         **data,
         "nickname": profile_service.get_profile(db, user_id)["nickname"],
-        "routine": routine if routine in ROUTINE_TYPES else "main",
+        "routine": routine if routine in ROUTINE_TYPES else "day",
         "mode": "select" if mode == "select" else None,
         "errors": errors,
     }
@@ -65,7 +65,9 @@ def _select_groups(db: Session, user_id: int, data: dict) -> list[dict]:
     cards: dict[int, dict] = {}
     for routine in data["routines"]:
         for step in routine["steps"]:
-            if step["product"]:
+            for p in step.get("products", []):
+                cards[p["product_id"]] = p
+            if step.get("product"):
                 cards[step["product"]["product_id"]] = step["product"]
     for group in data["other_products"]:
         for item in group["items"]:

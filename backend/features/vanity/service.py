@@ -57,22 +57,65 @@ def product_ids(db: Session, user_id: int | None) -> list[int]:
 # ── 읽기 ─────────────────────────────────────────────────
 
 
-def _routine_map(db: Session, user_id: int) -> dict[str, dict[str, int]]:
-    """{routine_type: {category: product_id}}"""
-    result: dict[str, dict[str, int]] = {rt: {} for rt in ROUTINE_TYPES}
+def normalize_routine_type(rt: str) -> str:
+    """루틴 타입 표준화: main/morning -> day."""
+    if rt in ("main", "morning", "day"):
+        return "day"
+    return rt
+
+
+def _routine_items_map(db: Session, user_id: int) -> dict[str, dict[str, list[int]]]:
+    """{routine_type: {category: [product_id, ...]}}"""
+    result: dict[str, dict[str, list[int]]] = {rt: {} for rt in ROUTINE_TYPES}
+    result["main"] = {}
     for item in repository.select_routine_items(db, user_id):
-        result[item["routine_type"]][item["category"]] = item["product_id"]
+        rt = normalize_routine_type(item["routine_type"])
+        if rt not in result:
+            result[rt] = {}
+        result[rt].setdefault(item["category"], []).append(item["product_id"])
+        if rt == "day":
+            result["main"].setdefault(item["category"], []).append(item["product_id"])
     return result
 
 
-def _routine(routine_type: str, steps: dict[str, int], cards: dict[int, dict]) -> dict:
-    """4-3 routines 한 개: 5단계 항상, 빈 단계는 product: null."""
-    title = "아침 루틴" if routine_type == "main" else ("저녁 루틴" if routine_type == "sub1" else ("주말 진정" if routine_type == "sub2" else ROUTINE_LABELS.get(routine_type, routine_type)))
+def _routine_map(db: Session, user_id: int) -> dict[str, dict[str, int]]:
+    """{routine_type: {category: product_id}} (단일 제품 호환용)"""
+    items_map = _routine_items_map(db, user_id)
+    return {rt: {cat: pids[0] for cat, pids in cats.items() if pids} for rt, cats in items_map.items()}
+
+
+def _routine(routine_type: str, step_items: dict[str, list[int]] | dict[str, int], cards: dict[int, dict]) -> dict:
+    """4-3 routines 한 개: 5단계 항상, 각 단계마다 products 목록과 단일 product(하위 호환) 제공."""
+    title = (
+        "아침 루틴" if routine_type in ("day", "main")
+        else ("저녁 루틴" if routine_type == "night"
+        else ("추가 루틴 1" if routine_type == "sub1"
+        else ("추가 루틴 2" if routine_type == "sub2"
+        else ROUTINE_LABELS.get(routine_type, routine_type))))
+    )
+    steps = []
+    total_count = 0
+    for c in ROUTINE_STEPS:
+        raw = step_items.get(c, [])
+        if isinstance(raw, int):
+            pids = [raw]
+        elif isinstance(raw, list):
+            pids = raw
+        else:
+            pids = []
+        prods = [cards[pid] for pid in pids if pid in cards]
+        total_count += len(prods)
+        steps.append({
+            "category": c,
+            "products": prods,
+            "product": prods[0] if prods else None,
+            "count": len(prods),
+        })
     return {
         "routine_type": routine_type,
         "title": title,
-        "steps": [{"category": c, "product": cards.get(steps[c]) if c in steps else None} for c in ROUTINE_STEPS],
-        "count": len(steps),
+        "steps": steps,
+        "count": total_count,
     }
 
 
@@ -82,11 +125,14 @@ def get_vanity(db: Session, user_id: int) -> dict:
     pids = [o["product_id"] for o in owned]
     cards = {c["product_id"]: c for c in products_service.get_summaries(db, pids)}
     routine_items = repository.select_routine_items(db, user_id)
-    routines: dict[str, dict[str, int]] = {rt: {} for rt in ROUTINE_TYPES}
+    routines: dict[str, dict[str, list[int]]] = {rt: {} for rt in ROUTINE_TYPES}
     in_routine_map: dict[int, list[str]] = {}
     for item in routine_items:
-        routines[item["routine_type"]][item["category"]] = item["product_id"]
-        in_routine_map.setdefault(item["product_id"], []).append(item["routine_type"])
+        rt = normalize_routine_type(item["routine_type"])
+        if rt not in routines:
+            routines[rt] = {}
+        routines[rt].setdefault(item["category"], []).append(item["product_id"])
+        in_routine_map.setdefault(item["product_id"], []).append(rt)
 
     # 전체 보유 제품 목록 (메타데이터 및 루틴 배정 상태 포함)
     owned_items = []
@@ -101,12 +147,14 @@ def get_vanity(db: Session, user_id: int) -> dict:
 
         # 루틴 라벨
         rt_labels = []
-        if "main" in rts:
+        if "day" in rts or "main" in rts:
             rt_labels.append("아침")
-        if "sub1" in rts:
+        if "night" in rts:
             rt_labels.append("저녁")
-        if "sub2" in rts and "sub2" not in rt_labels:
-            rt_labels.append("서브2")
+        if "sub1" in rts and "추가1" not in rt_labels:
+            rt_labels.append("추가1")
+        if "sub2" in rts and "추가2" not in rt_labels:
+            rt_labels.append("추가2")
 
         is_stored = bool(o.get("is_stored"))
         if is_stored:
@@ -154,7 +202,7 @@ def get_vanity(db: Session, user_id: int) -> dict:
     order_not_in_routine = [c for c in ROUTINE_STEPS if c in groups_not_in_routine] + [c for c in groups_not_in_routine if c not in ROUTINE_STEPS]
 
     return {
-        "routines": [_routine(rt, routines[rt], cards) for rt in ROUTINE_TYPES],
+        "routines": [_routine(rt, routines.get(rt, {}), cards) for rt in ROUTINE_TYPES],
         "owned_items": owned_items,
         "other_products": [{"category": c, "items": groups_not_in_routine[c]} for c in order_not_in_routine],
         "vanity_count": len(owned),
@@ -218,16 +266,18 @@ def update_vanity_product_detail(
 
     # 루틴 배정 동기화 (카테고리가 루틴 단계에 해당할 때)
     if category in ROUTINE_STEPS:
-        # 아침 루틴 (main)
+        # 아침 루틴 (day)
         if is_morning:
-            repository.put_routine_item(db, user_id, "main", category, product_id, now)
+            repository.put_routine_item(db, user_id, "day", category, product_id, now)
         else:
+            repository.delete_routine_item(db, user_id, "day", product_id)
             repository.delete_routine_item(db, user_id, "main", product_id)
 
-        # 저녁 루틴 (sub1)
+        # 저녁 루틴 (night)
         if is_night:
-            repository.put_routine_item(db, user_id, "sub1", category, product_id, now)
+            repository.put_routine_item(db, user_id, "night", category, product_id, now)
         else:
+            repository.delete_routine_item(db, user_id, "night", product_id)
             repository.delete_routine_item(db, user_id, "sub1", product_id)
 
     db.commit()
@@ -248,15 +298,11 @@ def add_products_batch(
     for item in items:
         pid = int(item["product_id"])
         rts = item.get("routine_types", [])
-        # 표준화: morning -> main, night -> sub1
         norm_rts = []
         for rt in rts:
-            if rt in ("morning", "main") and "main" not in norm_rts:
-                norm_rts.append("main")
-            elif rt in ("night", "sub1") and "sub1" not in norm_rts:
-                norm_rts.append("sub1")
-            elif rt == "sub2" and "sub2" not in norm_rts:
-                norm_rts.append("sub2")
+            n = normalize_routine_type(rt)
+            if n in ROUTINE_TYPES and n not in norm_rts:
+                norm_rts.append(n)
 
         product = _product(db, pid)
         category = product["category"]
@@ -279,9 +325,12 @@ def add_products_batch(
 def routines_of(db: Session, user_id: int) -> dict[int, list[str]]:
     """{product_id: [그 제품이 들어 있는 루틴]} (선택 삭제 화면·확인 문구용)."""
     result: dict[int, list[str]] = {}
-    for rt, steps in _routine_map(db, user_id).items():
-        for pid in steps.values():
-            result.setdefault(pid, []).append(rt)
+    items_map = _routine_items_map(db, user_id)
+    for rt in ROUTINE_TYPES:
+        for pids in items_map.get(rt, {}).values():
+            for pid in pids:
+                if rt not in result.setdefault(pid, []):
+                    result[pid].append(rt)
     return result
 
 
@@ -296,8 +345,9 @@ def _product(db: Session, product_id: int) -> dict:
 
 
 def _check_routine_type(routine_type: str) -> None:
-    if routine_type not in ROUTINE_TYPES:
-        raise AppError("INVALID_REQUEST", message="루틴은 메인, 서브 1, 서브 2 중에서 골라 주세요.")
+    norm = normalize_routine_type(routine_type)
+    if norm not in ROUTINE_TYPES and norm != "main":
+        raise AppError("INVALID_REQUEST", message="루틴은 아침, 저녁, 추가 루틴 중에서 골라 주세요.")
 
 
 def _occupied(db: Session, routine_type: str, category: str, current_id: int, new: dict) -> AppError:
@@ -331,28 +381,20 @@ def add_product(db: Session, user_id: int, product_id: int, routine_types: list[
         raise AppError("ALREADY_IN_VANITY")
     chosen = []
     for rt in routine_types:
-        _check_routine_type(rt)
-        if rt not in chosen:
-            chosen.append(rt)
+        norm_rt = normalize_routine_type(rt)
+        _check_routine_type(norm_rt)
+        if norm_rt not in chosen:
+            chosen.append(norm_rt)
     category = product["category"]
     if chosen and category not in ROUTINE_STEPS:
         raise AppError("CATEGORY_NOT_IN_ROUTINE")
 
-    routines = _routine_map(db, user_id)
-    replaced = []
-    for rt in chosen:
-        current = routines[rt].get(category)
-        if current is not None:
-            if not replace:
-                raise _occupied(db, rt, category, current, product)
-            replaced.append({"routine_type": rt, "category": category, "product_id": current})
-
     now = now_iso()
     repository.insert_vanity(db, user_id, product_id, now)
     for rt in chosen:
-        repository.put_routine_item(db, user_id, rt, category, product_id, now)
+        repository.put_routine_item(db, user_id, rt, category, product_id, now, replace=replace)
     db.commit()
-    return {"product": product, "added_at": now, "routine_types": chosen, "replaced": replaced}
+    return {"product": product, "added_at": now, "routine_types": routine_types, "replaced": []}
 
 
 def delete_products(db: Session, user_id: int, product_ids_: list[int]) -> dict:
@@ -376,7 +418,7 @@ def delete_message(db: Session, user_id: int, product_ids_: list[int]) -> str:
     cards = {c["product_id"]: c for c in products_service.get_summaries(db, ids)}
     in_routines = routines_of(db, user_id)
     notes = [
-        f"'{cards[pid]['product_name']}'는 {'·'.join(ROUTINE_LABELS[rt] for rt in in_routines[pid])}에도"
+        f"'{cards[pid]['product_name']}'는 {'·'.join(ROUTINE_LABELS.get(rt, rt) for rt in in_routines[pid])}에도"
         for pid in ids
         if pid in in_routines and pid in cards
     ]
@@ -387,36 +429,38 @@ def delete_message(db: Session, user_id: int, product_ids_: list[int]) -> str:
 
 
 def put_in_routine(db: Session, user_id: int, routine_type: str, product_id: int, replace: bool = False) -> dict:
-    """4-6 루틴에 넣기. 응답: 그 루틴 한 개 + replaced_product_id."""
-    _check_routine_type(routine_type)
+    """4-6 루틴에 넣기. 한 단계에 복수 제품 등록 지원."""
+    norm_rt = normalize_routine_type(routine_type)
+    _check_routine_type(norm_rt)
     if product_id not in repository.select_product_ids(db, user_id):
         raise AppError("NOT_IN_VANITY")
     product = _product(db, product_id)
     category = product["category"]
     if category not in ROUTINE_STEPS:
         raise AppError("CATEGORY_NOT_IN_ROUTINE")
-    current = _routine_map(db, user_id)[routine_type].get(category)
-    replaced_id = None
-    if current != product_id:  # 같은 제품이 이미 있으면 그대로
-        if current is not None:
-            if not replace:
-                raise _occupied(db, routine_type, category, current, product)
-            replaced_id = current
-        repository.put_routine_item(db, user_id, routine_type, category, product_id, now_iso())
-        db.commit()
-    return {**get_routine(db, user_id, routine_type), "replaced_product_id": replaced_id}
+    
+    repository.put_routine_item(db, user_id, norm_rt, category, product_id, now_iso(), replace=replace)
+    db.commit()
+    return {**get_routine(db, user_id, norm_rt), "replaced_product_id": None}
 
 
 def get_routine(db: Session, user_id: int, routine_type: str) -> dict:
     """4-3 routines 한 개."""
-    steps = _routine_map(db, user_id)[routine_type]
-    cards = {c["product_id"]: c for c in products_service.get_summaries(db, list(steps.values()))}
-    return _routine(routine_type, steps, cards)
+    norm_rt = normalize_routine_type(routine_type)
+    items_map = _routine_items_map(db, user_id).get(norm_rt, {})
+    all_pids = [pid for pids in items_map.values() for pid in pids]
+    cards = {c["product_id"]: c for c in products_service.get_summaries(db, all_pids)}
+    return _routine(norm_rt, items_map, cards)
 
 
 def remove_from_routine(db: Session, user_id: int, routine_type: str, product_id: int) -> None:
     """4-7 고른 루틴에서만 뺀다. 화장대와 다른 루틴에는 남는다."""
-    _check_routine_type(routine_type)
-    if repository.delete_routine_item(db, user_id, routine_type, product_id) == 0:
+    norm_rt = normalize_routine_type(routine_type)
+    _check_routine_type(norm_rt)
+    deleted = repository.delete_routine_item(db, user_id, norm_rt, product_id)
+    if deleted == 0 and norm_rt in ("day", "night"):
+        legacy_alias = "main" if norm_rt == "day" else "sub1"
+        deleted = repository.delete_routine_item(db, user_id, legacy_alias, product_id)
+    if deleted == 0:
         raise AppError("NOT_IN_ROUTINE")
     db.commit()

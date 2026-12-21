@@ -36,9 +36,9 @@ def test_home_header_layout(guest_client):
     header_html = html[header_start:header_end]
     assert '/static/img/brand/symbol/beauty-archive_symbol.svg' not in header_html
 
-    # 4. 홈 헤더 우측 루틴 전환 버튼 확인
-    assert 'class="home-top-routine-pill"' in html
-    assert '오늘 루틴' in html
+    # 4. 홈 헤더 우측 '오늘 루틴' 알약 버튼 제거 및 중앙 정렬 확인
+    assert 'class="home-top-routine-pill"' not in html
+    assert '오늘 루틴' not in html
 
     # 5. CSS 내 헤더 사양 및 중앙 정렬 토큰 검증
     from pathlib import Path

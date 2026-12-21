@@ -499,6 +499,39 @@
       }
     });
   });
+
+  // 5. 최근 본 제품 로컬스토리지 자동 기록 (동일 상품 중복 제거 및 최신순 정렬)
+  {% if p and p.product_id %}
+  (function saveRecentViewedProduct() {
+    try {
+      const KEY = 'recent_viewed_products';
+      const item = {
+        product_id: {{ p.product_id }},
+        brand: {{ p.brand|tojson if p.brand else '""' }},
+        clean_name: {{ (p.clean_name or p.product_name)|tojson if (p.clean_name or p.product_name) else '""' }},
+        product_name: {{ p.product_name|tojson if p.product_name else '""' }},
+        image_url: {{ p.image_url|tojson if p.image_url else '""' }},
+        category: {{ p.category|tojson if p.category else '""' }},
+        volume: {{ p.volume|tojson if p.volume else '""' }},
+        price: {{ p.price|tojson if (p.price is defined and p.price is not none) else 'null' }},
+        viewed_at: Date.now()
+      };
+      let list = [];
+      try {
+        const raw = localStorage.getItem(KEY) || localStorage.getItem('recent_products');
+        if (raw) list = JSON.parse(raw);
+        if (!Array.isArray(list)) list = [];
+      } catch (e) {
+        list = [];
+      }
+      list = list.filter(function(x) { return x && (x.product_id !== item.product_id && x.id !== item.product_id); });
+      list.unshift(item);
+      if (list.length > 50) list = list.slice(0, 50);
+      localStorage.setItem(KEY, JSON.stringify(list));
+      localStorage.setItem('recent_products', JSON.stringify(list));
+    } catch (err) {}
+  })();
+  {% endif %}
 })();
 </script>
 {% endblock %}

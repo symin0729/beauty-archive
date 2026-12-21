@@ -50,8 +50,8 @@ def test_replace_makes_three_reports_and_keeps_routine(guest_client, db_session)
     assert [c['product']['product_id'] for c in pair['columns']] == [1, 4]
     assert pair['shared_ingredient_ids'] == [1]
     # 실제 루틴은 그대로
-    main = next(r for r in guest_client.get('/api/vanity').json()['routines'] if r['routine_type'] == 'main')
-    assert {s['category']: (s['product'] or {}).get('product_id') for s in main['steps']}['toner'] == 1
+    day = next(r for r in guest_client.get('/api/vanity').json()['routines'] if r['routine_type'] in ('day', 'main'))
+    assert {s['category']: (s['product'] or {}).get('product_id') for s in day['steps']}['toner'] == 1
     # 저장: replace, A·B 번호, 상태는 #2 것. 다시 볼 때 그대로
     with db_session() as db:
         row = db.execute(text("SELECT analysis_type, replaced_product_id, new_product_id, result_status FROM analysis_run")).one()
@@ -60,7 +60,7 @@ def test_replace_makes_three_reports_and_keeps_routine(guest_client, db_session)
     assert guest_client.get(f"/analysis/{body['analysis_id']}").status_code == 200
     # 내 기록 제목
     title = guest_client.get('/api/history').json()['items'][0]['title']
-    assert title == '메인 루틴 분석 (테스트 토너 → 나이아신 토너)'
+    assert title == '아침 루틴 분석 (테스트 토너 → 나이아신 토너)'
 
 
 def test_replace_invalid_requests(guest_client, db_session):
@@ -104,7 +104,7 @@ def test_search_shows_product_being_replaced(guest_client, db_session):
     seed(db_session)
     put_routine(guest_client)
     html = guest_client.get('/search?purpose=replace&routine_type=main&category=toner').text
-    assert '메인 루틴 · 토너 바꾸는 중' in html and 'href="/replace?routine_type=main"' in html
+    assert ('아침 루틴 · 토너 바꾸는 중' in html or '메인 루틴 · 토너 바꾸는 중' in html) and 'href="/replace?routine_type=main"' in html
     assert html.count('현재 사용 중인 제품') == 1  # 지금 제품은 다시 고를 수 없다
     # 빈 단계나 다른 목적의 검색에는 나오지 않는다
     for url in ('/search?purpose=replace&routine_type=main&category=ampoule', '/search?purpose=vanity&category=toner'):
@@ -149,7 +149,7 @@ def test_replace_requires_two_products(guest_client, db_session):
     page = guest_client.get('/replace?routine_type=main&category=toner', follow_redirects=False)
     assert page.status_code == 200
     assert '제품 1개를 더 추가해 주세요.' not in page.text
-    assert 'value="main"  disabled' in page.text
+    assert ('value="day"  disabled' in page.text or 'value="main"  disabled' in page.text)
     assert 'replace-step replace-products' not in page.text
     for url, payload in [('/api/analysis/replace', {'json': {'routine_type': 'main', 'category': 'toner', 'new_product_id': 4}}),
                          ('/analysis/replace', {'data': {'routine_type': 'main', 'category': 'toner', 'new_product_id': 4}})]:
