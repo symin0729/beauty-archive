@@ -114,15 +114,20 @@ def test_gemini_client_prompt_history_and_page(monkeypatch):
     assert reply.text == "답변"
 
 
-def test_unauthenticated_vanity_product_ids_fallback_in_service(monkeypatch):
+def test_unauthenticated_vanity_product_ids_fallback_in_service(db_session, monkeypatch):
     """비로그인 상태에서 세션 DB가 비어 있어도 vanity_product_ids가 넘어오면 그 ID로 화장대 조회."""
-    from backend.common.db import SessionLocal
+    from sqlalchemy import text
     from backend.features.chatbot.tools import search_my_vanity
     from backend.features.chatbot import service
 
     monkeypatch.setenv("CHATBOT_MODE", "template")
 
-    with SessionLocal() as db:
+    with db_session() as db:
+        db.execute(text("INSERT OR IGNORE INTO ingredient (ingredient_id, standard_name) VALUES (1, '나이아신아마이드')"))
+        db.execute(text("INSERT OR IGNORE INTO product (product_id, goods_no, product_name, brand, category, functional_check_status) VALUES (124, 'G124', '제품A', '브랜드A', '크림', 'registered'), (15, 'G15', '제품B', '브랜드B', '토너', 'registered')"))
+        db.execute(text("INSERT OR IGNORE INTO product_ingredient (product_id, ingredient_order, raw_ingredient_name, ingredient_id, mapping_status) VALUES (124, 1, '나이아신아마이드', 1, 'mapped')"))
+        db.commit()
+
         # 1. 비로그인 + vanity_product_ids 없음 -> VANITY_EMPTY
         res_empty = service.answer("내 화장대에 나이아신아마이드 든 거 찾아줘", None, db=db, user_id=None, vanity_product_ids=[])
         assert res_empty["facts"]["vanity_count"] == 0
