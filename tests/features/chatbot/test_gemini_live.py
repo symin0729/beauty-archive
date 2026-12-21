@@ -595,3 +595,47 @@ def test_eval_variants_keep_separate_labels_and_restore_runtime(monkeypatch):
     assert seen == ["MINIMAL","LOW"]
     import os
     assert os.environ["CHATBOT_MODE"]=="template" and os.environ["GEMINI_MODEL"]=="before-test"
+
+
+# 12-21: 후속 질문 "그거 내 화장대에 있어?" — 앞 대화에서 확인된 성분만 받아요
+def _route_to(ingredient):
+    return lambda m, **kw: ({"tool": "search_my_vanity", "args": {"ingredient": ingredient}},
+                            gemini_client.GeminiReply(text="{}", model="gemini-test"))
+
+
+@requires_real_db
+def test_follow_up_uses_ingredient_from_history(live, monkeypatch):
+    db, _ = live
+    monkeypatch.setattr(gemini_client, "route", _route_to("나이아신아마이드"))
+    fake_render(monkeypatch, "가짜 문장 99개")  # 검사 실패 → 템플릿 답
+    history = [{"role": "user", "text": "나이아신아마이드가 뭐야?"}, {"role": "assistant", "text": "피부 톤을 …"}]
+    body = service.answer("그거 내 화장대에 있어?", None, db=db, history=history)
+    assert body["facts"]["matched_products"] == 6
+    assert body["answer"].startswith("앞에서 말씀하신 나이아신아마이드로 찾아봤어요.")
+
+
+@requires_real_db
+def test_follow_up_rejects_ingredient_not_in_history(live, monkeypatch):
+    db, _ = live
+    monkeypatch.setattr(gemini_client, "route", _route_to("레티놀"))  # 모델이 앞 대화와 다른 성분을 고름
+    history = [{"role": "user", "text": "나이아신아마이드가 뭐야?"}]
+    body = service.answer("그거 내 화장대에 있어?", None, db=db, history=history)
+    assert body["answer_class"] == "ask_back" and "matched_products" not in body["facts"]
+
+
+@requires_real_db
+def test_follow_up_asks_back_when_two_ingredients(live, monkeypatch):
+    db, _ = live
+    monkeypatch.setattr(gemini_client, "route", _route_to("판테놀"))
+    history = [{"role": "user", "text": "나이아신아마이드랑 판테놀 차이가 뭐야?"}]
+    body = service.answer("그거 내 화장대에 있어?", None, db=db, history=history)
+    assert body["answer_class"] == "ask_back"
+    assert "나이아신아마이드" in body["answer"] and "판테놀" in body["answer"]
+
+
+@requires_real_db
+def test_follow_up_without_history_keeps_asking(live, monkeypatch):
+    db, _ = live
+    monkeypatch.setattr(gemini_client, "route", _route_to("나이아신아마이드"))
+    body = service.answer("그거 내 화장대에 있어?", None, db=db, history=[])
+    assert body["answer_class"] == "ask_back"
