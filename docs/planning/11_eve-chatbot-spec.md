@@ -976,7 +976,7 @@ function setEveOpen(open) {
 **Stop Line (12/19 22:00) 판정**
 - 통과: 질문 전송 후 **2~3초 내** 정상 출력 → 라이브 시연 채택.
 - 미달: API 키 오류·CORS·**5초 이상 지연** → 즉시 `CHATBOT_MODE=mock` 전환, `eve_demo_mock_v1.json`으로 시연.
-- 판정 기록: `docs/reports/chatbot_mvp_test_log.md`에 질문별 응답시간·성공·mode·모델 기록.
+- 판정 기록: `docs/reports/05_eve-forbidden-word-json-test-log.md`에 질문별 응답시간·성공·mode·모델 기록.
 
 **데모 화장대가 바뀌었을 때 재계산 SQL(예시)**
 
@@ -1305,7 +1305,7 @@ ANALYSIS_JSON:
 | ☐ | `backend/features/chatbot/validators/output_guard.py` | 금지어·must_say·숫자 검증 최소판(§8.8) | 서영 | .py | 12/19 21:00 |
 | ☐ | `tests/features/chatbot/test_chatbot_mvp.py` | 정상·타임아웃·오류 시 mock 폴백 | 서영 | .py | 12/19 21:00 |
 | ☐ | EVE 위젯 HTML/CSS/JS (3색 상태, 질문 칩, 이동 버튼) | 우측 하단 EVE + 대화창 | 지현·준형 | .html/.css/.js | 12/19 21:00 |
-| ☐ | `docs/reports/chatbot_mvp_test_log.md` | 질문별 응답시간·성공·mode·모델 기록 | 서영·준형 | .md | 12/19 22:00 |
+| ☐ | `docs/reports/05_eve-forbidden-word-json-test-log.md` | 질문별 응답시간·성공·mode·모델 기록 | 서영·준형 | .md | 12/19 22:00 |
 | ☐ | 발표 슬라이드 1장(챗봇 아키텍처) + 시연 대본 | 룰엔진·Gemini Flash·검증 3층, RAG는 로드맵 | 준형 | .pptx/.md | 12/21 16:00 |
 | ☐ | 시연용 화면 녹화(mp4) 백업 | 화면 먹통 대비 | 준형 | .mp4 | 12/21 16:00 |
 
@@ -1316,7 +1316,7 @@ ANALYSIS_JSON:
 **Stop Line (12/19 22:00)**
 - 통과: 질문 전송 후 **2~3초 내** 정상 출력 → 라이브 시연 채택.
 - 미달: API 키 오류·CORS·**5초 이상 지연** → 즉시 `CHATBOT_MODE=mock` 전환, 사전문답 JSON으로 시연.
-- 판정 기록은 `docs/reports/chatbot_mvp_test_log.md`에 남긴다.
+- 판정 기록은 `docs/reports/05_eve-forbidden-word-json-test-log.md`에 남긴다.
 - 전환은 코드 배포 없이 환경변수(`CHATBOT_MODE=mock`)로 한다. 프론트는 `GET /api/health`의 `chatbot_mode`를 저하 시 대체 표시할 수 있다.
 
 **D-1 문구 동기화안 (`docs/01_공통규칙.md`·PRD v5.6 변경 이력용 — 챗봇 MVP 포함 확정 반영)**
@@ -1642,7 +1642,7 @@ key = sha256(product_id | capture_id | data_version | rule_version | taxonomy_ve
 **모델 선택 시험** `[v2.0 기준 확정 · 첫 시험 결과는 결정 보고서 2-6]`
 
 - **후보**(2026-12-19 공식 문서 재확인): `gemini-3.5-flash-lite`($0.30/$2.50) · `gemini-3.8-flash`(최신 Flash, 2026-09-02 GA, $0.75/$3.75 → 2027-01-01부터 $1.50/$7.50). `gemini-3.7-flash`는 2026-10-08 지원 종료(3.8로 자동 연결)라 제외. 이 절 위 표의 3.6 Flash는 구세대라 제외.
-- **시험 질문**: J 원본 `tests/features/chatbot/golden_set_qa.csv` 30문항과 M 실행 조건 `tools/eve_eval/golden_v1.json`을 번호로 연결해요. 15번은 발표 후 RAG 문항이라 제외해 현재 29문항을 실행해요. 실제 키워드 미처리 문항만 ⑤ 분모에 넣으며, 코드가 바뀌면 그 문항 수가 달라질 수 있어요. 1·2차 시험 결과·후속 수정은 [결정 보고서 2-6·2-7](../reports/EVE_CHATBOT_STEP1_DECISIONS_REPORT.md)에 기록했어요.
+- **시험 질문**: J 원본 `tests/features/chatbot/golden_set_qa.csv` 30문항과 M 실행 조건 `tools/eve_eval/golden_v1.json`을 번호로 연결해요. 15번은 발표 후 RAG 문항이라 제외해 현재 29문항을 실행해요. 실제 키워드 미처리 문항만 ⑤ 분모에 넣으며, 코드가 바뀌면 그 문항 수가 달라질 수 있어요. 1·2차 시험 결과·후속 수정은 [결정 보고서 2-6·2-7](../reports/06_eve-step1-decisions.md)에 기록했어요.
 - **실행**: `python tools/eve_eval/run_eval.py --models gemini-3.5-flash-lite gemini-3.8-flash` → `tools/eve_eval/results/<시각>/summary.md`(①②③⑤ 자동), `blind_answers.csv`(④ 팀 채점표, 모델 이름 가림), `key.csv`. 결과 폴더는 저장소에 올리지 않음.
 - **사람 채점 공통 원본**: [팀 답변 채점 공통 기준](12_eve-answer-review-guide.md)을 따라 H·J·M이 독립 채점해요. ④는 문장화 대상의 자연스러움·이해도 전체 평균이며, 전체 문항의 사실·질문 적합성·필수 안내는 별도 검토해요. 중대한 오류·확인 보류는 평균과 별개로 최종 합격을 보류해요.
 - **통과선** (모두 만족해야 통과):
@@ -1656,7 +1656,7 @@ key = sha256(product_id | capture_id | data_version | rule_version | taxonomy_ve
 | ⑤ | Gemini 라우팅 정확도(키워드가 못 잡은 질문) | ≥ 90% 맞는 도구 | 자동 |
 
 - **고르는 법**: 둘 다 통과하면 ④ 점수가 높은 쪽(같으면 빠른 쪽), 하나만 통과하면 그 모델, 둘 다 실패하면 프롬프트를 고쳐 다시 시험. 비용은 지원받는 전제라 기준에서 뺌(단 3.8 Flash는 2027-01-01 가격 2배를 지원 범위와 함께 확인).
-- **결과 기록**: 이 자리와 보고서(`reports/EVE_CHATBOT_STEP1_DECISIONS_REPORT.md`)에 모델별 ①~⑤ 표로 남기고 `GEMINI_MODEL`을 확정.
+- **결과 기록**: 이 자리와 보고서(`reports/06_eve-step1-decisions.md`)에 모델별 ①~⑤ 표로 남기고 `GEMINI_MODEL`을 확정.
 - **2차 실행 결과(2026-12-19)**: Lite는 ①23/23·②0건·③p95 1.93초·⑤7/7로 자동 통과, Flash는 ①20/23·②0건·③p95 4.08초·⑤7/7로 미달이에요. ④는 미실시이며 성분 오인 등 내용 오류가 남아 모델 확정은 보류해요. 상세 조건·1차 비교·내용 검토는 결정 보고서 2-7에 있어요.
 
 | 모델 | ① 통과율 | ② 위반 | ③ p95 | ④ 채점 | ⑤ 라우팅 | 결과 |
@@ -1785,7 +1785,7 @@ tests/features/chatbot/
 data/mock/
   eve_demo_mock_v1.json        # §3.6 고정 Mock (Stop Line 실패 시)
 docs/planning/chatbot/
-  00_mvp-scope.md · 02_api-spec.md(추가) · reports/chatbot_mvp_test_log.md
+  00_mvp-scope.md · 02_api-spec.md(추가) · reports/05_eve-forbidden-word-json-test-log.md
 ```
 
 - 기능 플래그(환경변수): `CHATBOT_MODE=off|mock|live`, `CHATBOT_ENGINE_MODE=a|b`(A안 도구호출 / B안 해설), `RAG_ENABLED=false`, `LLM_DAILY_LIMIT`, `GEMINI_API_KEY`, `GCP_PROJECT`, `GCP_LOCATION`.
@@ -3139,17 +3139,17 @@ FACT_SHEET:
 
 **4차 추론 수준 비교 결과 (2026-12-19)**
 
-**최신 6차(2026-12-20):** 리뷰 반영 코드·프롬프트로 Lite MINIMAL·온도 0.1·40문항을 실행했어요. 검사 24/24·라우팅 8/8·기대 분류 40/40·p95 1.33초·API 32/32 오류 0건으로 자동 기준 통과예요. 4번 제품명·27번 병용 판단 한계·35/37번 상담 1회를 실제 답변에서 확인했어요. [새 재채점표](../reports/04_eve-round6-answer-scorecard.xlsx)에 실제 답변을 넣었고 사람·AI 새 점수는 아직이에요. 5차 사람 3.91·통합 3.95는 유지해요. 상세는 개발 보고서 부록 K예요.
+**최신 6차(2026-12-20):** 리뷰 반영 코드·프롬프트로 Lite MINIMAL·온도 0.1·40문항을 실행했어요. 검사 24/24·라우팅 8/8·기대 분류 40/40·p95 1.33초·API 32/32 오류 0건으로 자동 기준 통과예요. 4번 제품명·27번 병용 판단 한계·35/37번 상담 1회를 실제 답변에서 확인했어요. [새 재채점표](../reports/11_eve-round6-answer-scorecard.xlsx)에 실제 답변을 넣었고 사람·AI 새 점수는 아직이에요. 5차 사람 3.91·통합 3.95는 유지해요. 상세는 개발 보고서 부록 K예요.
 
-**실제 API·AHC 브라우저 인계 확인(2026-12-20):** 현재 기본 `CHATBOT_MODE`는 미설정·잘못된 값 모두 live예요. 위젯 기본은 `/api/eve/chat`을 호출하고 API 실패를 시연 JSON으로 바꾸지 않아요. 명시적 mock 시연과 서버 template 대체 처리는 유지해요. AHC 634·567의 실제 화장대 2/2·공통 성분 7개·선택 후 저장된 비교 화면 이동 검증을 전달받았고, 여기서는 파일 대조·전체 자동 검사 490개 통과/1개 제외를 확인했어요. [검증 기록](../reports/03_eve-ui-connection-verification.md)에서 관찰 출처·미확인 범위를 구분해요. 수정 후 유료 재시험·재채점 완료를 뜻하지 않아요.
+**실제 API·AHC 브라우저 인계 확인(2026-12-20):** 현재 기본 `CHATBOT_MODE`는 미설정·잘못된 값 모두 live예요. 위젯 기본은 `/api/eve/chat`을 호출하고 API 실패를 시연 JSON으로 바꾸지 않아요. 명시적 mock 시연과 서버 template 대체 처리는 유지해요. AHC 634·567의 실제 화장대 2/2·공통 성분 7개·선택 후 저장된 비교 화면 이동 검증을 전달받았고, 여기서는 파일 대조·전체 자동 검사 490개 통과/1개 제외를 확인했어요. [검증 기록](../reports/10_eve-ui-connection-verification.md)에서 관찰 출처·미확인 범위를 구분해요. 수정 후 유료 재시험·재채점 완료를 뜻하지 않아요.
 
 **로컬 흐름 추가 확인(2026-12-20):** 격리 DB·template 모드로 HTTP 대화 12건과 이동 URL GET 200을 확인했어요. 제품 검색 위치 질문도 기존 검색 화면 이동으로 연결했어요. 관련 검사 32개 통과, 실제 브라우저 클릭은 권한 없어 미실시예요.
 
 **2026-12-20 리뷰 반영 후 구현:** 제품 단일 조회·비교에 제품명 포함 기준 문장을 필수로 넣고 기능성 조회의 등록 목록도 필수화해요. 4번은 넘버즈인, 비교는 달바·넘버즈인으로 대상이 달라 DB 불일치가 아님을 확인했어요. 주의 답변은 질문 맥락별 판단 한계 문장을 먼저 필수로 넣고 상담 안내는 ‘사용 여부는 전문의·약사 또는 브랜드 고객센터로 확인해 주세요.’로 통일해요. 병용 질문은 단일 제품의 레티놀 유무로 대신 답하지 않으며, 알레르기 사실을 안내하는 답변에는 표시 기준을 유지해요. 생성 답변의 필수 문구 누락은 코드 답변으로 전환하고, 이미 생성한 판단 한계의 위치·동일 상담 문구 중복만 정리해요. 단일 성분 후보는 ‘혹시 ○○을/를 말씀하셨나요?’로 되물어요. 전체 검사 485개 통과·1개 제외, 수정 후 유료 시험·재채점은 아직이에요. 기존 문구 예시·시험 점수는 당시 기록이며 현재 동작은 이 보충과 팀 리뷰 보고서 6장을 기준으로 봐요.
 
-**2026-12-20 팀 채점 수신:** 사용자 요청으로 P와 별도 M 파일의 Claude(AI)를 추가 평가에 포함했어요. 통합 H·J·P·M·Claude의 240개 점수는 948/240 = 3.95점, 사람 H·J·P·M의 192개 점수는 751/192 = 3.911458…점이에요. 기존 ④ 사람 평균과 AI 포함 통합 평균을 구분하며 둘 다 4.0 미만이므로 최종 합격은 보류해요. 기능성 안내 불일치·27번 병용 질문·주의 안내 반복을 우선 검토해요. [팀 채점 결과](../reports/02_eve-team-review-summary.md)를 봐요.
+**2026-12-20 팀 채점 수신:** 사용자 요청으로 P와 별도 M 파일의 Claude(AI)를 추가 평가에 포함했어요. 통합 H·J·P·M·Claude의 240개 점수는 948/240 = 3.95점, 사람 H·J·P·M의 192개 점수는 751/192 = 3.911458…점이에요. 기존 ④ 사람 평균과 AI 포함 통합 평균을 구분하며 둘 다 4.0 미만이므로 최종 합격은 보류해요. 기능성 안내 불일치·27번 병용 질문·주의 안내 반복을 우선 검토해요. [팀 채점 결과](../reports/09_eve-team-review-summary.md)를 봐요.
 
-**최신 5차 재시험:** 36·37번 분류 수정·H M-29가 포함된 커밋 `88c3953`에서 Lite MINIMAL·온도 0.1·40문항을 단일 실행했어요. 검사 24/24, 라우팅 8/8, 기대 분류 40/40, p95 1.65초, 호출 32회·오류 0건으로 자동 기준을 통과했어요. 36·37번이 키워드 처리돼 라우팅 분모가 줄었어요. [실제 답변 채점 파일](../reports/01_eve-final-answer-scorecard.xlsx)을 준비했으며 24문항은 점수·의견, 나머지 16문항은 의견만 받아요. 팀 채점·실제 UI 점검은 아직이에요. 상세는 보고서 부록 I예요. 아래 4차 수치는 당시 기록으로 유지해요.
+**최신 5차 재시험:** 36·37번 분류 수정·H M-29가 포함된 커밋 `88c3953`에서 Lite MINIMAL·온도 0.1·40문항을 단일 실행했어요. 검사 24/24, 라우팅 8/8, 기대 분류 40/40, p95 1.65초, 호출 32회·오류 0건으로 자동 기준을 통과했어요. 36·37번이 키워드 처리돼 라우팅 분모가 줄었어요. [실제 답변 채점 파일](../reports/08_eve-final-answer-scorecard.xlsx)을 준비했으며 24문항은 점수·의견, 나머지 16문항은 의견만 받아요. 팀 채점·실제 UI 점검은 아직이에요. 상세는 보고서 부록 I예요. 아래 4차 수치는 당시 기록으로 유지해요.
 
 - 같은 Lite 모델·Temperature 0.1·40문항에서 MINIMAL과 LOW를 시험 호출별로 비교했어요. MINIMAL은 검사 23/24·p95 1.94초, LOW는 24/24·2.40초이며 도구 선택은 둘 다 10/10이에요. 답변 분류는 둘 다 38/40으로 36·37번 서버 분류 문제가 남았어요.
 - 기본 MINIMAL은 유지해요. 설정별 단일 실행이므로 설정 효과를 확정하지 않고 코드 분류 보완·팀 채점·UI 점검을 이어가요. 시험 설정별 결과와 토큰 메타데이터를 구분해 기록하며 시험 후 평소 설정과 훅을 복구해요. 상세는 결정 보고서 부록 H예요.
@@ -4550,7 +4550,7 @@ python3 work/beauty-archive/analysis/validate_formulation_5step.py
 - [ ] `tests/features/chatbot/test_chatbot_mvp.py` — 정상 3문항(Q1~Q3) + Q4 + 타임아웃(5s)·Gemini 429/5xx·검증 실패 시 template/mock 폴백.
 - [ ] `tests/features/chatbot/test_output_guard.py` — 금지어(부정문·공백 우회 포함)·must_say·cannot_confirm·숫자 위반 단위 테스트.
 - [ ] `CHATBOT_MODE=live|mock|template|off` 환경변수 스위치, `LLM_DAILY_LIMIT`, `.env`/Secret Manager에만 키.
-- [ ] 22:00 전까지 `docs/reports/chatbot_mvp_test_log.md`에 질문별 응답시간(2~3초 목표)·성공·mode·model 기록 → **Stop Line 판정**(미달 시 `CHATBOT_MODE=mock` 전환).
+- [ ] 22:00 전까지 `docs/reports/05_eve-forbidden-word-json-test-log.md`에 질문별 응답시간(2~3초 목표)·성공·mode·model 기록 → **Stop Line 판정**(미달 시 `CHATBOT_MODE=mock` 전환).
 
 **2일차(12/21, 16:00 코드 프리즈)**
 - [ ] 승격 조건(`gemini-3.8-flash`)·FactSheet 캐시·레이트 리밋(세션 20/분, 데모 5/분) 최종 점검. **모델명·가격은 배포 시 공식 페이지에서 최종 확인**(§5.4).
@@ -4574,7 +4574,7 @@ python3 work/beauty-archive/analysis/validate_formulation_5step.py
   - [ ] **채팅창 레이아웃**: 상단 반투명 블러 헤더(좌 원형 메뉴/추천 질문 버튼 · 중앙 이브 구슬+`이브` 배지 · 우 초기화/닫기) · 이브 응답 좌측 둥근 카드(`#1F2120` 텍스트) · 사용자 질문 우측 핑크 카드 · 퍼플 진행 상태 카드 · 하단 캡슐 입력바(`+` · `이브에게 물어보세요` · `↑`).
   - [ ] 모바일 360px 폭: 배지가 다른 버튼·콘텐츠를 가리지 않음.
 - [ ] **골든셋**: §8.10 30문항 + 시연 Q1~Q4를 `tests/features/chatbot/golden_set_qa.csv` 초안으로 정리(발표 후 확장).
-- [ ] **회귀 검증 스크립트**: §8.9 `verify_sample_banned_words.py` 실행 — 샘플 응답·Mock JSON 금지어 0건, JSON 파싱 성공 로그를 `docs/reports/chatbot_mvp_test_log.md`에 첨부.
+- [ ] **회귀 검증 스크립트**: §8.9 `verify_sample_banned_words.py` 실행 — 샘플 응답·Mock JSON 금지어 0건, JSON 파싱 성공 로그를 `docs/reports/05_eve-forbidden-word-json-test-log.md`에 첨부.
 
 ### 10.3 이준형 (프론트·기획) — 즉시 실행 체크리스트
 
@@ -4596,7 +4596,7 @@ python3 work/beauty-archive/analysis/validate_formulation_5step.py
 | 12/19 17:00 | API 계약 확정(`/api/eve/chat` = `/api/chat`) | `docs/02_api-spec.md` | 서영 |
 | 12/19 18:00 | 시연 FactSheet·Mock JSON 확정(§3.6) | `data/mock/eve_demo_mock_v1.json` | 준형·서영 |
 | 12/19 21:00 | 백엔드·프롬프트·검증기·위젯 완료 | 코드·테스트 | 서영·지현·준형 |
-| **12/19 22:00** | **Stop Line 판정**: 2~3초 내 정상 응답 → live / 5초 초과·오류 → mock | `docs/reports/chatbot_mvp_test_log.md` | 서영·준형 |
+| **12/19 22:00** | **Stop Line 판정**: 2~3초 내 정상 응답 → live / 5초 초과·오류 → mock | `docs/reports/05_eve-forbidden-word-json-test-log.md` | 서영·준형 |
 | 12/21 16:00 | 코드 프리즈·발표자료·대본·녹화 백업 | 슬라이드·대본·mp4 | 준형 |
 | 12/22 | 발표(이브(EVE) — 최종 발표·MVP 포함 확정 기능) | — | 팀 |
 | 발표 후 1주 | D-2~D-10 결정, 공통규칙 개정 반영, 룰북 저장소 편입 | 문서 | 팀 |
@@ -4636,7 +4636,7 @@ python3 work/beauty-archive/analysis/validate_formulation_5step.py
 - `backend/features/chatbot/{routes.py, schemas.py, service.py}`, `llm/gemini_client.py`, `tools/{search_my_vanity.py, get_product_ingredients.py, compare_products.py, navigate_to.py}`, `engine/{constants,normalize,matcher,formulation,claims,overlap,boundaries,wording}.py`, `prompts/{eve_tool_router.md, system_render.md, eve_explain.md, vision_ocr.md}`, `validators/output_guard.py`
 - `data/mock/eve_demo_mock_v1.json`
 - `tests/features/chatbot/{test_*.py, golden_set_qa.csv}`
-- `docs/planning/chatbot/00_mvp-scope.md`, `docs/reports/chatbot_mvp_test_log.md`
+- `docs/planning/chatbot/00_mvp-scope.md`, `docs/reports/05_eve-forbidden-word-json-test-log.md`
 - `scripts/verify_sample_banned_words.py`(§8.9), `scripts/load_v9_to_postgres.py`(§6.7)
 - EVE(이브) 위젯: `templates/partials/eve_widget.html`, `static/css/eve.css`, `static/js/eve.js`
 

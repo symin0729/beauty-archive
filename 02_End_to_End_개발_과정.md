@@ -27,7 +27,7 @@
 3. **코드 및 배포 이력**:
    - GitHub 커밋 및 PR 이력 (PR #1 ~ #100+ 및 기능별 브랜치 이력)
    - `docs/04_vercel-supabase-guide.md` (클라우드 배포 및 마이그레이션 이력)
-   - `docs/reports/UI_UX_FEATURE_FEEDBACK_AND_RECOMMENDATION_REPORT.md` (1차 UT 및 감사 보고서)
+   - `docs/reports/04_ui-ux-feature-feedback.md` (1차 UT 및 감사 보고서)
 
 ---
 
