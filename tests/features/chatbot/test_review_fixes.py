@@ -300,7 +300,8 @@ def test_answer_uses_base_product_as_compare_base(monkeypatch):
 @pytest.mark.parametrize("message", [
     "DB에 없는 신제품인데 전성분 확인해줘",
     "여기에 없는 제품 성분 알려줘",
-    "새로 나온 쿠션 성분 확인해줘",
+    "등록 안 된 제품인데 성분 알려줘",
+    "검색해도 안 나오는 제품 성분 확인해줘",
 ])
 def test_not_in_db_question_does_not_use_current_product(monkeypatch, message):
     """제품 화면에서 물어도 '없는 제품' 질문은 보고 있는 제품으로 답하지 않아요."""
@@ -313,3 +314,34 @@ def test_not_in_db_question_does_not_use_current_product(monkeypatch, message):
     from backend.features.chatbot.validators import output_guard
     assert output_guard.validate_output(item["answer"], answer_class=item["answer_class"], facts=item["facts"],
                                         must_say=item["must_say"]).ok
+
+
+@pytest.mark.parametrize("message", [
+    "향료 없는 제품 있어?",
+    "알레르기 없는 제품 찾아줘",
+    "오일 없는 제품이야?",
+    "이 제품 신제품이야?",
+    "새로 나온 제품이야?",
+    "실리콘 없는 제품 추천해줘",
+    "내 화장대에 없는 제품이랑 비교해줘",
+])
+def test_ordinary_questions_are_not_treated_as_missing_product(message):
+    """'없는 제품'·'신제품'이 들어간 평범한 질문을 DB에 없는 제품 질문으로 잡지 않아요 (12-21 리허설)."""
+    assert not service.NOT_IN_DB_RE.search(message)
+
+
+def test_this_product_without_screen_asks_vanity_pick(monkeypatch):
+    """'이 제품'인데 보고 있는 제품이 없으면 확인 불가 대신 화장대 제품을 골라 달라고 해요 (12-21 리허설)."""
+    _fake_vanity(monkeypatch, [1095, 1775])
+    monkeypatch.setattr(get_product_ingredients, "find_products_by_name", lambda db, m: None)
+    item = service.keyword_item("이 제품에 오일 성분이 있나요?", None, None, None, None, None)
+    assert item["answer_class"] == "ask_back"
+    assert [(a["type"], a["product_id"]) for a in item["actions"]] == [("pick_product", 1095), ("pick_product", 1775)]
+
+
+def test_unknown_product_name_still_not_found(monkeypatch):
+    """제품 이름을 적었는데 DB에 없으면 지금처럼 확인 불가로 답해요."""
+    _fake_vanity(monkeypatch, [1095])
+    monkeypatch.setattr(get_product_ingredients, "find_products_by_name", lambda db, m: None)
+    item = service.keyword_item("바다포도 앰플 향료 있어?", None, None, None, None, None)
+    assert item["intent"] == "product_lookup_fail"

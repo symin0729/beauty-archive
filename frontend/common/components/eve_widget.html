@@ -1899,9 +1899,11 @@ body.sheet-open .eve-w .eve-tooltip{
   }
 
   /* ---- 답 가져오기: Mock 또는 API ---- */
-  function currentProductId() { var m = location.pathname.match(/^\/products\/(\d+)/); return m ? Number(m[1]) : null; }
+  // 12-21: 화장대 상세(/vanity/products/{id})도 보고 있는 제품으로 봐요
+  function currentProductId() { var m = location.pathname.match(/^\/(?:vanity\/)?products\/(\d+)/); return m ? Number(m[1]) : null; }
   function getCurrentPageName() {
     var p = (typeof location !== 'undefined' && location.pathname) || '';
+    if (/^\/vanity\/products\/\d+/.test(p)) return 'product_detail';
     if (/^\/vanity/.test(p)) return 'vanity';
     if (/^\/products\/\d+/.test(p)) return 'product_detail';
     if (/^\/ingredients\/\d+/.test(p)) return 'ingredient_detail';
