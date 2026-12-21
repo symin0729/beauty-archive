@@ -3,7 +3,7 @@
 > 관리·작성: M · 기록일: 2026-12-20
 > 근거: 사용자가 전달한 GPT 앱 브라우저 작업 기록 + 현재 작업 파일 대조 + 로컬 자동 검사
 > 상태: AHC 화면 흐름 검증 결과 수신, 코드·자동 검사 재확인 완료 / 수정 후 실모델 성능 재시험·재채점은 미완료
-> 연결: [개발·시험 보고서](EVE_CHATBOT_STEP1_DECISIONS_REPORT.md) · [팀 채점 결과](02_eve-team-review-summary.md) · [이브 명세서](../planning/11_eve-chatbot-spec.md)
+> 연결: [개발·시험 보고서](06_eve-step1-decisions.md) · [팀 채점 결과](09_eve-team-review-summary.md) · [이브 명세서](../planning/11_eve-chatbot-spec.md)
 
 ## 1. 해결한 문제
 
