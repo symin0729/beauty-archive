@@ -42,7 +42,7 @@
   .cc-product { padding: 6px 4px; border-radius: 8px; min-height: 56px; }
   .cc-product img { width: 28px; height: 32px; }
   .cc-letter { width: 20px; height: 20px; font-size: 11px; }
-  .cc-product small { font-size: 10px; }
+  .cc-product small { font-size: 11px; }
   .cc-product strong { font-size: 11px; }
 }
 @media (max-width: 599px) {
@@ -128,7 +128,7 @@
   .cc-functional-table .cc-col-group { width: 14px; }
   .cc-functional-table .cc-col-sub { width: 44px; }
   .cc-functional-table .cc-th-category { width: 58px; }
-  .cc-functional-table .cc-th-group { width: 14px; padding: 4px 1px; font-size: 10px; }
+  .cc-functional-table .cc-th-group { width: 14px; padding: 4px 1px; font-size: 11px; }
   .cc-functional-table .cc-th-sub { width: 44px; padding: 6px 2px; font-size: 11px; }
   .cc-functional-table th, .cc-functional-table td { padding: 8px 2px; font-size: 11.5px; }
 }

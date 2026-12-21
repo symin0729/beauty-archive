@@ -156,7 +156,33 @@ def compare_ask_item(db: Session, user_id: int | None, product_id: int, *, vanit
         "intent": "product_compare",
         "states": {"pink": "두 제품을 나란히 놓고 볼게요.", "purple": "화장대 제품을 불러오는 중..."},
         "facts": {"a": product_id, "candidates": ids},
-        "actions": [{"type": "pick_compare", "key": "compare_pick", "product_id": i, "label": names.get(i, str(i))}
+        "actions": [{"type": "pick_compare", "key": "compare_pick", "product_id": i, "base_product_id": product_id,
+                     "label": names.get(i, str(i))}
+                    for i in ids][:MAX_ACTIONS],
+        "limits": [],
+    }
+
+
+def compare_base_ask_item(db: Session, user_id: int | None, *, vanity_product_ids: list[int] | None = None) -> dict:
+    """12-21: 제품 화면 밖에서 비교를 물으면 기준 제품부터 화장대에서 고르게 해요 (두 번 고르기)."""
+    try:
+        ids, _ = search_my_vanity.vanity_product_ids(db, user_id, vanity_product_ids)
+    except TypeError:
+        ids, _ = search_my_vanity.vanity_product_ids(db, user_id)
+    if not ids:
+        return vanity_empty_item()
+    if len(ids) < 2:
+        return {"answer": "비교하려면 화장대에 제품이 2개 이상 있어야 해요. 제품을 하나 더 담은 뒤 다시 물어봐 주세요.",
+                "answer_class": "ask_back", "intent": "product_compare", "facts": {"candidates": ids},
+                "actions": navigate_to.action("search"), "limits": []}
+    names = search_my_vanity.product_names(db, ids)
+    return {
+        "answer": "어떤 제품을 기준으로 비교할까요? 먼저 화장대에서 하나를 골라 주세요.",
+        "answer_class": "ask_back",
+        "intent": "product_compare",
+        "states": {"pink": "두 제품을 나란히 놓고 볼게요.", "purple": "화장대 제품을 불러오는 중..."},
+        "facts": {"candidates": ids, "step": "base"},
+        "actions": [{"type": "pick_compare_base", "key": "compare_base_pick", "product_id": i, "label": names.get(i, str(i))}
                     for i in ids][:MAX_ACTIONS],
         "limits": [],
     }
@@ -213,7 +239,20 @@ PRODUCT_Q_RE = re.compile(r"향료|향|알레르기|오일|실리콘|기능성|�
 MUST_SAY = "사용 여부는 전문의·약사 또는 브랜드 고객센터로 확인해 주세요."
 COMBINATION_RE = re.compile(r"같이(?:써|쓰|사용|발라|바르)|함께(?:써|쓰|사용|발라|바르)")
 ALLERGEN_LIMIT = "참고로, 알레르기 유발 성분은 씻어내는 제품은 0.01%, 씻어내지 않는 제품은 0.001%를 넘을 때만 이름이 표시돼요."
-NOT_FOUND_ANSWER = "이브가 찾아봤는데, 그 제품은 뷰티 아카이브 DB에서 확인하지 못했어요. 제품명과 브랜드를 다시 확인해 주세요."
+NOT_FOUND_ANSWER = ("이브가 찾아봤는데, 그 제품은 뷰티 아카이브 DB에서 확인하지 못했어요.\n\n"
+                    "• 브랜드와 제품명을 함께 적어 다시 물어봐 주세요.\n"
+                    "• 검색 화면에서 찾아보고, 없으면 제품 등록 요청을 보내 주세요.\n\n"
+                    "등록되지 않은 제품의 전성분은 이브가 짐작해서 알려 드리지 않아요.")
+NOT_FOUND_MUST_SAY = "그 제품은 뷰티 아카이브 DB에서 확인하지 못했어요."
+# "DB에 없는 신제품" 같은 질문은 보고 있는 화면 제품으로 바꿔 답하지 않아요 (12-21 시연 리허설).
+NOT_IN_DB_RE = re.compile(r"(?:DB|디비|데이터베이스|사이트|여기)에\s*없|등록\s*(?:안\s*된|되지\s*않은|안된)|없는\s*제품|신제품|새로\s*나온|출시된\s*지", re.IGNORECASE)
+
+
+def not_found_item() -> dict:
+    return {"answer": NOT_FOUND_ANSWER, "answer_class": "cannot_confirm", "intent": "product_lookup_fail",
+            "states": {"pink": "어떤 제품인지 확인해 볼게요.", "purple": "제품 DB 검색 중..."},
+            "facts": {"found": False}, "actions": navigate_to.action("search"), "limits": [],
+            "must_say": [NOT_FOUND_MUST_SAY]}
 
 
 def _fragrance_line(r: dict) -> str:
@@ -419,9 +458,7 @@ def product_question_item(db: Session, message: str, product_id: int | None, tar
                 "limits": []}
     r = get_product_ingredients.run(db, who["product_id"]) if "product_id" in who else {"ok": True, "found": False}
     if not r.get("found"):
-        return {"answer": NOT_FOUND_ANSWER, "answer_class": "cannot_confirm", "intent": "product_lookup_fail",
-                "states": {"pink": "어떤 제품인지 확인해 볼게요.", "purple": "제품 DB 검색 중..."},
-                "facts": {"found": False}, "actions": [], "limits": []}
+        return not_found_item()
     if not r["ok"]:
         return compare_error_item(r["error_code"])
     if order_question:
@@ -460,8 +497,7 @@ def navigation_item(message: str) -> dict | None:
 
 def _compare_flow(db, user_id, product_id, compare_product_id, *, vanity_product_ids: list[int] | None = None) -> dict:
     if product_id is None:
-        return {"answer": "비교할 제품 화면에서 다시 물어봐 주세요. 보고 있는 제품을 기준으로 비교해요.",
-                "answer_class": "ask_back", "intent": "product_compare", "facts": {}, "actions": [], "limits": []}
+        return compare_base_ask_item(db, user_id, vanity_product_ids=vanity_product_ids)
     if compare_product_id is None:
         return compare_ask_item(db, user_id, product_id, vanity_product_ids=vanity_product_ids)
     result = compare_products.run(db, user_id, product_id, compare_product_id)
@@ -670,6 +706,8 @@ def keyword_item(message, db, user_id, product_id, compare_product_id, target_pr
         nav = navigation_item(message)
         if nav:
             return nav
+    if not compare_product_id and not target_product_id and NOT_IN_DB_RE.search(message):
+        return not_found_item()
     if compare_product_id or COMPARE_RE.search(message):
         return _compare_flow(db, user_id, product_id, compare_product_id, vanity_product_ids=vanity_product_ids)
     if "화장대" in message or "내 제품" in message or "제품 중" in message:
@@ -782,9 +820,12 @@ def live_render(item: dict, message: str, db, user_id, *, history: list[dict] | 
 def answer(message: str, conversation_id: str | None, db: Session | None = None, user_id: int | None = None,
            product_id: int | None = None, compare_product_id: int | None = None,
            target_product_id: int | None = None, reply_to: dict | None = None,
+           base_product_id: int | None = None,
            history: list[dict] | None = None, page: str | None = None,
            vanity_product_ids: list[int] | None = None) -> dict:
     started = time.perf_counter()
+    if product_id is None and base_product_id is not None:
+        product_id = base_product_id  # 제품 화면 밖 비교: 먼저 고른 기준 제품을 보고 있는 제품처럼 써요
     deadline = started + gemini_client.REQUEST_BUDGET_SECONDS
     mode = chatbot_mode()
     effective_message = message

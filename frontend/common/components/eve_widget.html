@@ -397,7 +397,7 @@ body:has(.ar-actions) .eve-w .eve-float{bottom:136px}
 body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 
 /* ===== 대화창 (데모 폰 화면 그대로) ===== */
-.eve-w .chat, .eve-w .eve-chat-window, .eve-w .eve-body{position:fixed; z-index:900; right:24px; bottom:24px; width:424px; height:min(860px, calc(100vh - 48px));
+.eve-w .chat, .eve-w .eve-chat-window, .eve-w .eve-body{position:fixed; z-index:900; right:24px; bottom:24px; width:424px; height:min(860px, calc(100dvh - 48px));
   border-radius:46px; background:var(--eve-bg); border:1px solid var(--line-2); box-shadow:0 0 0 10px rgba(31,33,32,.035), var(--shadow-lg);
   overflow:hidden}
 .eve-w .chat[hidden], .eve-w .eve-chat-window[hidden]{display:none}
@@ -436,7 +436,7 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 .eve-w .chat__header-left{display:flex; justify-content:flex-start; align-items:center; padding-top:4px}
 .eve-w .chat__center{position:relative; display:flex; flex-direction:column; align-items:center; z-index:2}
 .eve-w .chat__actions{display:flex; justify-content:flex-end; align-items:center; gap:6px; padding-top:4px}
-.eve-w .icon-btn{flex:0 0 38px; width:38px; height:38px; min-width:38px; min-height:38px; max-width:38px; max-height:38px; aspect-ratio:1/1; border-radius:50%; display:grid; place-items:center; border:1px solid rgba(31,33,32,0.06); background:#FFFFFF; color:var(--ink); box-shadow:0 2px 8px rgba(31,33,32,0.06); transition:transform .15s ease, background .2s; padding:0; box-sizing:border-box; pointer-events:auto}
+.eve-w .icon-btn{flex:0 0 40px; width:40px; height:40px; min-width:40px; min-height:40px; max-width:40px; max-height:40px; aspect-ratio:1/1; border-radius:50%; display:grid; place-items:center; border:1px solid rgba(31,33,32,0.06); background:#FFFFFF; color:var(--ink); box-shadow:0 2px 8px rgba(31,33,32,0.06); transition:transform .15s ease, background .2s; padding:0; box-sizing:border-box; pointer-events:auto}
 .eve-w .icon-btn svg{display:block; flex:none; pointer-events:none}
 .eve-w .icon-btn:hover{transform:translateY(-1px)}
 .eve-w .icon-btn:active{transform:scale(.95)}
@@ -504,12 +504,13 @@ body:has(.eve-w) #main-content::after{content:""; display:block; height:72px}
 .eve-w .eve-retry-btn{display:inline-flex; align-items:center; gap:5px; margin-top:8px; padding:6px 12px; border-radius:10px; border:1px solid rgba(240,138,174,0.4); background:var(--pink-soft); color:var(--pink-ink); font-size:11.5px; font-weight:700; font-family:inherit; cursor:pointer; transition:background .15s, transform .15s}
 .eve-w .eve-retry-btn:hover{background:#FFE2EB; transform:translateY(-0.5px)}
 .eve-w .eve-retry-btn:active{transform:scale(0.96)}
-.eve-w .bubble{position:relative; width:fit-content; max-width:100%; padding:12px 16px 13px; font-size:14.5px; line-height:1.48; letter-spacing:-.012em; word-break:keep-all; border-radius:18px; -webkit-user-select:none; user-select:none}
-.eve-w .bubble p, .eve-w .bubble .eve-para{margin:0; line-height:1.48; white-space:pre-line}
+.eve-w .bubble{position:relative; width:fit-content; max-width:100%; padding:12px 16px 13px; font-size:15px; line-height:1.6; letter-spacing:0; word-break:keep-all; border-radius:18px; -webkit-user-select:none; user-select:none}
+.eve-w .bubble p, .eve-w .bubble .eve-para{margin:0; line-height:1.6; white-space:pre-line}
 .eve-w .bubble p strong, .eve-w .bubble .eve-para strong{color:#111213; font-weight:700}
-.eve-w .eve-para + .eve-para{margin-top:10px}
-.eve-w .eve-list-item{display:flex; align-items:baseline; gap:6px; margin-top:5px; line-height:1.48}
-.eve-w .eve-text-block{display:block; margin-top:6px; line-height:1.48}
+.eve-w .eve-para + .eve-para{margin-top:14px}
+.eve-w .bubble--answer .eve-para:first-child:not(:only-child){font-weight:600; color:#111213}  /* 12-21 가독성: 여러 문단 답의 첫 문장 강조 */
+.eve-w .eve-list-item{display:flex; align-items:baseline; gap:8px; margin-top:8px; line-height:1.55}
+.eve-w .eve-text-block{display:block; margin-top:8px; line-height:1.6}
 .eve-w .eve-bullet{color:var(--pink-strong); font-weight:800; font-size:12px; flex:none; line-height:1}
 .eve-w .bubble--eve{background:#FFFFFF; color:var(--ink); border:1px solid rgba(31,33,32,.08); border-bottom-left-radius:6px; box-shadow:0 2px 8px rgba(31,33,32,.04)}
 .eve-w .bubble--user{background:linear-gradient(135deg, var(--bubble-user-1) 0%, var(--bubble-user-2) 100%); color:var(--bubble-user-ink); border-bottom-right-radius:6px; box-shadow:0 6px 16px rgba(240,138,174,.22)}
@@ -1656,7 +1657,7 @@ body.sheet-open .eve-w .eve-tooltip{
   function getPickActions(res) {
     var actions = (res && res.actions) ? res.actions : [];
     return actions.filter(function (a) {
-      return a && (a.type === 'pick_compare' || a.type === 'pick_product' || a.key === 'compare_pick' || a.key === 'product_pick');
+      return a && (a.type === 'pick_compare' || a.type === 'pick_compare_base' || a.type === 'pick_product' || a.key === 'compare_pick' || a.key === 'compare_base_pick' || a.key === 'product_pick');
     });
   }
   function navOf(res) {
@@ -1664,7 +1665,7 @@ body.sheet-open .eve-w .eve-tooltip{
     for (var i = 0; i < actions.length; i++) {
       var a = actions[i];
       if (!a) continue;
-      if (a.type === 'pick_compare' || a.type === 'pick_product' || a.key === 'compare_pick' || a.key === 'product_pick') {
+      if (a.type === 'pick_compare' || a.type === 'pick_compare_base' || a.type === 'pick_product' || a.key === 'compare_pick' || a.key === 'compare_base_pick' || a.key === 'product_pick') {
         continue;
       }
       if (a.type === 'navigate' && NAV_PATHS[a.key] && NAV_PATHS[a.key].test(a.url || '')) {
@@ -1778,8 +1779,9 @@ body.sheet-open .eve-w .eve-tooltip{
       picks.forEach(function (p) {
         var type = p.type || p.key || 'pick_compare';
         var pId = p.product_id != null ? p.product_id : '';
+        var baseId = p.base_product_id != null ? p.base_product_id : '';
         var label = p.label || '제품 선택';
-        html += '<button type="button" class="eve-action-btn" data-action-type="' + esc(type) + '" data-product-id="' + esc(pId) + '" data-label="' + esc(label) + '" data-last-q="' + esc(lastQ || '') + '">' +
+        html += '<button type="button" class="eve-action-btn" data-action-type="' + esc(type) + '" data-product-id="' + esc(pId) + '" data-base-product-id="' + esc(baseId) + '" data-label="' + esc(label) + '" data-last-q="' + esc(lastQ || '') + '">' +
           '<span class="eve-action-btn__icon">🧴</span>' +
           '<span class="eve-action-btn__label">' + esc(label) + '</span>' +
           '<span class="eve-action-btn__arrow" aria-hidden="true">→</span>' +
@@ -1962,6 +1964,7 @@ body.sheet-open .eve-w .eve-tooltip{
     if (extraParams) {
       if (extraParams.compare_product_id != null) bodyData.compare_product_id = extraParams.compare_product_id;
       if (extraParams.target_product_id != null) bodyData.target_product_id = extraParams.target_product_id;
+      if (extraParams.base_product_id != null) bodyData.base_product_id = extraParams.base_product_id;
     }
     return fetch(EVE_CONFIG.apiUrl, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: c.signal,
@@ -2543,8 +2546,11 @@ body.sheet-open .eve-w .eve-tooltip{
     var label = btn.dataset.label || '';
     var lastQ = (btn.dataset.lastQ || '').trim() || label;
     var extra = {};
-    if (type === 'pick_compare' || type === 'compare_pick') {
+    if (type === 'pick_compare_base' || type === 'compare_base_pick') {
+      extra.base_product_id = pId;  // 제품 화면 밖 비교: 기준 제품 먼저 고르기
+    } else if (type === 'pick_compare' || type === 'compare_pick') {
       extra.compare_product_id = pId;
+      if (btn.dataset.baseProductId) extra.base_product_id = Number(btn.dataset.baseProductId);
     } else if (type === 'pick_product' || type === 'product_pick') {
       extra.target_product_id = pId;
     }

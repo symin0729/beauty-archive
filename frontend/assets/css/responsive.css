@@ -361,7 +361,7 @@ button.pill-in-vanity { border: 0; font-family: inherit; cursor: pointer; }
 .empty-slot-cta { color: #356AE6; font-weight: 600; font-size: 13px; }
 .slot-sheet-backdrop { position: fixed; inset: 0; z-index: 1100; display: flex; align-items: flex-end; justify-content: center; background: rgba(15, 23, 42, .45); }
 .slot-sheet-backdrop[hidden] { display: none; }
-.slot-sheet { width: 100%; max-width: 480px; max-height: 75vh; overflow: auto; padding: 10px 20px calc(20px + env(safe-area-inset-bottom, 0px)); background: #FFFFFF; border-radius: 20px 20px 0 0; }
+.slot-sheet { width: 100%; max-width: 480px; max-height: 75dvh; overflow: auto; overscroll-behavior: contain; padding: 10px 20px calc(20px + env(safe-area-inset-bottom, 0px)); background: #FFFFFF; border-radius: 20px 20px 0 0; }
 .slot-sheet-handle { width: 40px; height: 4px; margin: 0 auto 10px; border-radius: 2px; background: #DDE1E8; }
 .slot-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .slot-sheet-head h3 { margin: 0; font-size: 17px; }
