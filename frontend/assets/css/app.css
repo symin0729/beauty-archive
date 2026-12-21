@@ -10656,6 +10656,7 @@ input[type="search"]::-webkit-search-decoration {
   font-size: 13.5px;
   font-weight: 500;
   color: #0F172A;
+  white-space: nowrap;
 }
 
 .vanity-count-num {
@@ -10682,6 +10683,7 @@ input[type="search"]::-webkit-search-decoration {
   align-items: center !important;
   justify-content: center !important;
   box-shadow: none !important;
+  white-space: nowrap !important;
 }
 
 .vanity-link-select-delete {
@@ -10922,6 +10924,7 @@ input[type="search"]::-webkit-search-decoration {
   font-weight: 700;
   cursor: pointer;
   transition: all 0.15s ease;
+  white-space: nowrap;
 }
 
 .btn-routine-add-pill:hover {
@@ -10934,6 +10937,7 @@ input[type="search"]::-webkit-search-decoration {
   font-size: 11.5px;
   font-weight: 700;
   color: #64748B;
+  white-space: nowrap;
 }
 
 .btn-routine-add-extra {
@@ -11201,6 +11205,7 @@ input[type="search"]::-webkit-search-decoration {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
 .routine-step-count-badge {
@@ -11215,6 +11220,7 @@ input[type="search"]::-webkit-search-decoration {
   font-size: 11px;
   font-weight: 600;
   line-height: 1;
+  white-space: nowrap;
 }
 
 .routine-slot-products-list {
@@ -11227,12 +11233,14 @@ input[type="search"]::-webkit-search-decoration {
   font-size: 13.5px;
   font-weight: 700;
   color: #0F172A;
+  white-space: nowrap;
 }
 
 .routine-step-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .routine-remove-form {
@@ -11250,6 +11258,7 @@ input[type="search"]::-webkit-search-decoration {
   padding: 2px 4px;
   text-decoration: none;
   line-height: 1;
+  white-space: nowrap;
 }
 .btn-step-text-action:hover {
   color: #0F172A;
