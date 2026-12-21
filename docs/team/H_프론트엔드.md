@@ -209,7 +209,7 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 번호 | 날짜 | 받는 사람 | 요청 | 상태 |
 |---|---|---|---|---|
-| H-11 | 12-21 | M | M-30 이브 UI 연결 점검(상세 성분 질문, 비교 되묻기 버튼, 주의 안내, 오프라인 오류, 탭바 연동 및 터치 영역) 완료 공유 및 M-30 상태 '끝남' 갱신 요청 | 기다림 |
+| H-11 | 12-21 | M | M-30 이브 UI 연결 점검(상세 성분 질문, 비교 되묻기 버튼, 주의 안내, 오프라인 오류, 탭바 연동 및 터치 영역) 완료 공유 및 M-30 상태 '끝남' 갱신 요청 | 끝남 |
 | H-10 | 12-15 | J, M | product 테이블 및 products.csv에 기획/프로모션 수식어가 제거된 순수 상품명(clean_name) 컬럼 추가 및 데이터 적재 요청 | 끝남 |
 | H-9 | 12-14 | M | 태그 B 표시 결정(planning/06) 5장 결정 기록 H 4개 모두 👍 찬성 완료 공유 및 M 확인 요청 | 끝남 |
 | H-8 | 12-14 | M | 홈 화면 성분 아카이브 연동을 위한 성분 조회 라우트(GET /ingredients, GET /ingredients/{id}) 신설 및 홈 템플릿 context 연계 요청 | 끝남 |
@@ -377,6 +377,8 @@ API가 아직 없으면 가짜 데이터로 보여주고 주석으로 표시해 
 
 | 날짜 | 작업명 | 수정 파일 | 주요 변경 내용 | 테스트 결과 | Git 상태 | 다른 담당자가 알아야 할 사항 |
 |---|---|---|---|---|---|---|
+| 12-21 | M-26 처리: 미사용 검색 시안 SVG 6개 삭제 | `frontend/assets/search-reference/*`<br>`docs/team/H_프론트엔드.md` | 저장소 및 배포 사이트에서 사용되지 않는 레퍼런스 시안 SVG 6개 삭제 완료 | 파일 삭제 완료 | 작업 완료 | **M**: M-26 처리 완료 (검색 시안 SVG 6개 삭제) |
+| 12-21 | H-11 요청 처리 완료 확인 및 요청함 상태 '끝남' 정리 | `docs/team/H_프론트엔드.md` | M의 H-11 처리(M-30 끝남 갱신) 확인 후 H 요청함에서 H-11 상태를 '끝남'으로 변경 | 문서 확인 완료 | 작업 완료 | 없음 |
 | 12-21 | Android Material Design 3 기준 모바일 UI/UX 전수 점검 및 360×800/390×844 뷰포트 규격·타이포그래피·터치영역 통일 | `frontend/assets/css/app.css`<br>`frontend/assets/css/responsive.css`<br>`frontend/assets/css/analysis_report.css`<br>`frontend/assets/css/comparison_cards.css`<br>`frontend/common/components/eve_widget.html`<br>`docs/team/H_프론트엔드.md` | • **M3 타이포그래피 스케일 통일**: `:root`에 8단계 타이포 토큰 정의, 10px 미만 과소 폰트 제거, 탭 라벨(11.5px), 제품 카드명(14px), 브랜드/메타(12px), 배지/태그(11.5px) 일괄 상향.<br>• **4/8dp 그리드 & 터치 영역 보장**: 좌우 끝 여백 `--page-px: 16px`, 헤더 56px, 서브탭 44px, 섹션 24px, 카드 패딩 16px 고정 및 아이콘 버튼 터치 영역 40×40px 이상(최소 44~48dp) 확보.<br>• **뷰포트/스크롤 안정화**: 모바일 주소창 출렁임 방지 `100vh` → `100dvh` 전면 교체(카테고리 2단 분할, 바텀시트, 이브 채팅창), `html, body { overflow-x: hidden; }` 가로 흔들림 차단 및 바텀시트/사이드바/채팅창 `overscroll-behavior: contain;` 배경 스크롤 간섭 방지.<br>• **1줄 유지 및 회귀 검증**: 360px에서도 칩/배지/버튼 2줄 꺾임 방지 및 557개 전체 회귀 테스트 100% 통과 (556 passed, 1 skipped). | `pytest` 556개 통과 (1 skipped) | PR 생성 | **공통**: 16시 코드 프리즈 대비 Android M3 기준 모바일 10개 화면 UI/UX 전수 점검 및 뷰포트/타이포그래피 보완 완료 |
 | 12-21 | 코드 프리즈 및 최종 시연 대비 전 화면·유저플로우·UI 일관성 전수 점검 및 360px 텍스트 줄바꿈 방지 가드 적용 | `frontend/assets/css/app.css`<br>`data/scripts/postgres_db.py`<br>`docs/team/H_프론트엔드.md` | • **8대 핵심 유저플로우 전수 점검**: 온보딩/로그인, 카테고리 탐색 4개 서브탭, 탐색·검색·결과, 내 화장대 및 단일 루틴 카드, 분석 2개 서브탭, 제품 등록 요청 완료, 이브 챗봇, 마이 아카이브 및 뒤로가기/라우팅 이상 없음 확인.<br>• **UI 일관성 및 뷰포트 규격 검증**: 390×844 및 360×800 기준 헤더/서브탭 Y좌표(44px) 일치, 필터 칩 바 sticky, 하단 플로팅 탭바 및 이브 구슬 겹침 방지 확인.<br>• **360px 텍스트 줄바꿈 방지 가드**: 화장대 보유수(`.vanity-owned-count`), 액션 버튼(`.btn-vanity-add`, `.btn-routine-add-pill`, `.btn-step-text-action`), 루틴 시간/단계 배지(`.routine-time-badge`, `.routine-step-count-badge`, `.routine-step-title`)에 `white-space: nowrap;` 및 `min-width: 0;` 적용.<br>• **최신본 병합 및 회귀 검증**: `origin/develop` 최신본 안전 병합 및 전체 557개 회귀 테스트 100% 통과 (556 passed, 1 skipped). | `pytest` 556개 통과 (1 skipped) | PR 생성 | **공통**: 코드 프리즈 전 전수 점검 완료 및 360px UI 줄바꿈 안전 가드 반영 완료 |
 | 12-21 | M-30 이브 UI 연결 점검 및 위젯 동작 검증 완료 (상세 성분 질문, 비교 되묻기 버튼, 주의 질문 분기, 오프라인 오류 처리, 탭바 연동 및 터치 영역 이상 없음) | `frontend/common/components/eve_widget.html`<br>`docs/team/H_프론트엔드.md` | • M-30 6대 점검 항목(제품 상세 성분 질문, 비교 되묻기 버튼 lastQ 보존, 내부 비교 URL 정규식 검증, 주의 질문 안내, 오프라인 오류 처리, 48×48px 터치 영역 및 탭바 숨김 퇴장 연동) 전체 검증 완료.<br>• 챗봇 및 위젯 연동 관련 테스트 100% 통과.<br>• M에게 H-11(M-30 처리 완료 및 끝남 갱신) 요청 전달. | 수동 및 pytest 검증 완료 | 작업 완료 | **M**: M-30 UI 점검 이상 없음 확인 및 M 요청함 M-30 '끝남' 갱신 요청 |
