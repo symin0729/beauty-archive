@@ -21,6 +21,7 @@ class ChatRequest(BaseModel):
     routine_ids: list[int] | None = Field(default=None, max_length=20)
     target_product_id: int | None = None  # v1.6: 제품 되묻기에서 사용자가 고른 제품
     compare_product_id: int | None = None  # v1.4: 되묻기에서 사용자가 고른 비교 상대 제품
+    base_product_id: int | None = None  # 12-21: 제품 화면 밖에서 비교할 때 먼저 고른 기준 제품
     skin_type: str | None = None
     conversation_id: str | None = None
     client: ChatClient | None = None
