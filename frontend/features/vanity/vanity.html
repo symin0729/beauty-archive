@@ -2,7 +2,7 @@
 {% extends "base.html" %}{% import "common/_macros.html" as ui %}
 {% set is_select_mode = mode|default('') == 'select' %}
 {% set active_subtab = request.query_params.get('tab', 'owned') if not is_select_mode else 'owned' %}
-{% set current_routine_type = routine|default('main', true) %}
+{% set current_routine_type = 'day' if (routine|default('day', true) in ['day', 'main']) else routine %}
 {% set show_header = true %}{% set show_bottom_tab = not is_select_mode %}{% set active_tab = 'vanity' %}{% set has_bottom_action = is_select_mode and vanity_count > 0 %}
 {% set back_url = '/vanity' if is_select_mode else none %}
 {% set is_root_page = not is_select_mode %}
@@ -156,20 +156,24 @@
   <section id="vanity-panel-routine" class="vanity-subpanel" role="tabpanel" aria-labelledby="tab-btn-routine" {% if active_subtab != 'routine' %}hidden{% endif %}>
     {# 1. 아침 루틴 / 저녁 루틴 / 커스텀 루틴 세그먼트 토글 (슬림형: 36~38px, padding 3px, 연회색 트랙) #}
     <div class="routine-segmented-control" role="tablist" aria-label="루틴 선택">
-      <button type="button" role="tab" class="routine-seg-btn {{ 'active' if current_routine_type == 'main' else '' }}" id="seg-btn-morning" data-routine-type="main" aria-selected="{{ 'true' if current_routine_type == 'main' else 'false' }}">아침 루틴</button>
-      <button type="button" role="tab" class="routine-seg-btn {{ 'active' if current_routine_type == 'sub1' else '' }}" id="seg-btn-night" data-routine-type="sub1" aria-selected="{{ 'true' if current_routine_type == 'sub1' else 'false' }}">저녁 루틴</button>
-      <button type="button" role="tab" class="routine-seg-btn {{ 'active' if current_routine_type == 'sub2' else '' }}" id="seg-btn-custom" data-routine-type="sub2" aria-selected="{{ 'true' if current_routine_type == 'sub2' else 'false' }}" {% if current_routine_type != 'sub2' %}hidden{% endif %}>주말 진정</button>
+      <button type="button" role="tab" class="routine-seg-btn {{ 'active' if current_routine_type in ['day', 'main'] else '' }}" id="seg-btn-day" data-routine-type="day" aria-selected="{{ 'true' if current_routine_type in ['day', 'main'] else 'false' }}">아침 루틴</button>
+      <button type="button" role="tab" class="routine-seg-btn {{ 'active' if current_routine_type == 'night' else '' }}" id="seg-btn-night" data-routine-type="night" aria-selected="{{ 'true' if current_routine_type == 'night' else 'false' }}">저녁 루틴</button>
+      {% for r in routines if r.routine_type in ['sub1', 'sub2'] %}
+      {% set sub_active = current_routine_type == r.routine_type %}
+      {% set sub_has_items = r.count > 0 %}
+      <button type="button" role="tab" class="routine-seg-btn {{ 'active' if sub_active else '' }}" id="seg-btn-{{ r.routine_type }}" data-routine-type="{{ r.routine_type }}" aria-selected="{{ 'true' if sub_active else 'false' }}" {% if not sub_has_items and not sub_active %}hidden{% endif %}>{{ r.title or ('추가 루틴 1' if r.routine_type == 'sub1' else ('주말 진정' if r.routine_type == 'sub2' else '추가 루틴 2')) }}</button>
+      {% endfor %}
     </div>
 
     {# 2. 토글 바로 아래 좌측 [+ 루틴 추가] 알약 버튼 및 우측 루틴 계열 안내 뱃지 (Frame8.svg) #}
     <div class="routine-subhead-row">
       <button type="button" class="btn-routine-add-pill" id="btn-open-create-routine" aria-haspopup="dialog" aria-controls="modal-create-routine">+ 루틴 추가</button>
-      <span class="routine-time-badge" id="routine-time-badge">전용 루틴 · 저녁 계열</span>
+      <span class="routine-time-badge" id="routine-time-badge">{{ '전용 루틴 · 저녁 계열' if current_routine_type in ['sub1', 'sub2'] else ('기본 루틴 · 아침 계열' if current_routine_type in ['day', 'main'] else '기본 루틴 · 저녁 계열') }}</span>
     </div>
 
-    {% for r in routines %}
+    {% for r in routines if r.routine_type in ['day', 'night', 'sub1', 'sub2'] %}
     {% set r_type = r.routine_type %}
-    {% set r_name = '아침 루틴' if r_type == 'main' else ('저녁 루틴' if r_type == 'sub1' else (r.title or '주말 진정')) %}
+    {% set r_name = '아침 루틴' if r_type in ['day', 'main'] else ('저녁 루틴' if r_type == 'night' else (r.title or ('추가 루틴 1' if r_type == 'sub1' else '추가 루틴 2'))) %}
     <div class="routine-steps-container" id="routine-block-{{ r_type }}" {% if r_type != current_routine_type %}hidden{% endif %}>
       
       {# 3. 하나의 흰색 라운드 카드 안에 모든 단계를 얇은 구분선으로 묶는 단일 카드 연속 구조 #}
@@ -177,38 +181,48 @@
         {% for step in r.steps %}
         {% set cat = step.category %}
         {% set cat_slug = cat|replace('/', '-') %}
-        {% set p = step.product %}
+        {% set prods = step.products if step.products else ([step.product] if step.product else []) %}
+        {% set has_prods = prods|length > 0 %}
         {% set step_num = loop.index %}
         
-        <div class="routine-step-row {{ 'slot-filled' if p else 'slot-empty' }}">
-          {# 단계 헤더: 굵은 검정 글씨 (1. 클렌저) + 등록 시 우측 상단 변경/제거 텍스트 버튼 #}
+        <div class="routine-step-row {{ 'slot-filled' if has_prods else 'slot-empty' }}">
+          {# 단계 헤더: 굵은 검정 글씨 (1. 클렌저) + N개 뱃지 + 등록 시 우측 상단 + 추가 텍스트 버튼 #}
           <div class="routine-step-row-header">
-            <span class="routine-step-title">{{ step_num }}. {{ ui.category_name(cat) }}</span>
-            {% if p %}
+            <div class="routine-step-title-wrap">
+              <span class="routine-step-title">{{ step_num }}. {{ ui.category_name(cat) }}</span>
+              {% if prods|length > 1 %}
+              <span class="routine-step-count-badge">{{ prods|length }}개</span>
+              {% endif %}
+            </div>
+            {% if has_prods %}
             <div class="routine-step-actions">
-              <button type="button" class="btn-step-text-action btn-step-change" data-open-sheet="{{ cat_slug }}" data-routine="{{ r_type }}" aria-label="{{ ui.category_name(cat) }} 제품 변경">변경</button>
-              <form action="/routines/{{ r_type }}/{{ p.product_id }}/remove" method="post" class="routine-remove-form">
-                <button type="submit" class="btn-step-text-action btn-step-remove" aria-label="{{ p.product_name }} 루틴에서 빼기">제거</button>
-              </form>
+              <button type="button" class="btn-step-text-action btn-step-add" data-open-sheet="{{ cat_slug }}" data-routine="{{ r_type }}" aria-label="{{ ui.category_name(cat) }} 제품 추가">+ 추가</button>
             </div>
             {% endif %}
           </div>
 
-          {% if p %}
-          {# 채워진 슬롯 #}
-          <div class="routine-slot-body">
-            <div class="routine-slot-thumb-wrap">
-              <img src="{{ p.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" alt="{{ p.product_name }}" class="routine-slot-thumb" onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'">
+          {% if has_prods %}
+          {# 채워진 슬롯: 한 단계 내 복수 제품 리스트 지원 #}
+          <div class="routine-slot-products-list">
+            {% for p in prods %}
+            <div class="routine-slot-body">
+              <div class="routine-slot-thumb-wrap">
+                <img src="{{ p.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" alt="{{ p.product_name }}" class="routine-slot-thumb" onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'">
+              </div>
+              <div class="routine-slot-info">
+                <span class="routine-slot-brand">{{ p.brand }}</span>
+                <a href="/vanity/products/{{ p.product_id }}?back_url=/vanity?tab=routine" class="routine-slot-name-link">
+                  <h4 class="routine-slot-name">{{ p.clean_name or p.product_name }}</h4>
+                </a>
+                {% if p.volume %}
+                <span class="routine-slot-meta">{{ p.volume }}</span>
+                {% endif %}
+              </div>
+              <form action="/routines/{{ r_type }}/{{ p.product_id }}/remove" method="post" class="routine-remove-form">
+                <button type="submit" class="btn-step-text-action btn-step-remove" aria-label="{{ p.product_name }} 루틴에서 빼기">제거</button>
+              </form>
             </div>
-            <div class="routine-slot-info">
-              <span class="routine-slot-brand">{{ p.brand }}</span>
-              <a href="/vanity/products/{{ p.product_id }}?back_url=/vanity?tab=routine" class="routine-slot-name-link">
-                <h4 class="routine-slot-name">{{ p.clean_name or p.product_name }}</h4>
-              </a>
-              {% if p.volume %}
-              <span class="routine-slot-meta">{{ p.volume }}</span>
-              {% endif %}
-            </div>
+            {% endfor %}
           </div>
           {% else %}
           {# 빈 슬롯: 점선 테두리 가로 박스 #}
@@ -295,7 +309,7 @@
 {% endif %}
 
 {# ==================== 새 루틴 추가 바텀시트 모달 (Frame-7.svg) ==================== #}
-<div id="modal-create-routine" class="create-routine-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="create-routine-title" hidden>
+<div id="modal-create-routine" class="create-routine-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="create-routine-title" aria-hidden="true" hidden>
   <div class="create-routine-sheet">
     <div class="create-routine-sheet-handle" aria-hidden="true"></div>
     <div class="create-routine-sheet-head">
@@ -435,35 +449,45 @@
 
   // 4. 내 루틴 아침/저녁/커스텀 세그먼트 전환
   var segBtns = document.querySelectorAll('[data-routine-type]');
-  var segBtnCustom = document.getElementById('seg-btn-custom');
+  var segBtnSub1 = document.getElementById('seg-btn-sub1');
+  var segBtnSub2 = document.getElementById('seg-btn-sub2');
   var routineTimeBadge = document.getElementById('routine-time-badge');
   var routineBlocks = {
-    main: document.getElementById('routine-block-main'),
+    day: document.getElementById('routine-block-day'),
+    main: document.getElementById('routine-block-day'),
+    night: document.getElementById('routine-block-night'),
     sub1: document.getElementById('routine-block-sub1'),
     sub2: document.getElementById('routine-block-sub2')
   };
 
   function updateRoutineBadge(rType) {
     if (!routineTimeBadge) return;
-    if (rType === 'main') {
+    if (rType === 'day' || rType === 'main') {
       routineTimeBadge.textContent = '기본 루틴 · 아침 계열';
-    } else if (rType === 'sub1') {
+    } else if (rType === 'night') {
       routineTimeBadge.textContent = '기본 루틴 · 저녁 계열';
+    } else if (rType === 'sub1') {
+      var savedTime1 = localStorage.getItem('ba_custom_routine_time_sub1') || '저녁 계열';
+      routineTimeBadge.textContent = '추가 루틴 1 · ' + savedTime1;
     } else {
-      var savedTime = localStorage.getItem('ba_custom_routine_time') || '저녁 계열';
-      routineTimeBadge.textContent = '전용 루틴 · ' + savedTime;
+      var savedTime2 = localStorage.getItem('ba_custom_routine_time_sub2') || '저녁 계열';
+      routineTimeBadge.textContent = '추가 루틴 2 · ' + savedTime2;
     }
   }
 
   function switchRoutine(rType) {
     segBtns.forEach(function (btn) {
-      var isTarget = btn.getAttribute('data-routine-type') === rType;
+      var bType = btn.getAttribute('data-routine-type');
+      var isTarget = (bType === rType) || (rType === 'main' && bType === 'day') || (rType === 'day' && bType === 'main');
       btn.classList.toggle('active', isTarget);
       btn.setAttribute('aria-selected', isTarget ? 'true' : 'false');
     });
-    if (routineBlocks.main) routineBlocks.main.hidden = (rType !== 'main');
-    if (routineBlocks.sub1) routineBlocks.sub1.hidden = (rType !== 'sub1');
-    if (routineBlocks.sub2) routineBlocks.sub2.hidden = (rType !== 'sub2');
+    var targetBlock = routineBlocks[rType] || routineBlocks.day;
+    Object.keys(routineBlocks).forEach(function (k) {
+      if (routineBlocks[k]) {
+        routineBlocks[k].hidden = (routineBlocks[k] !== targetBlock);
+      }
+    });
     updateRoutineBadge(rType);
   }
 
@@ -474,10 +498,15 @@
   });
 
   // 로컬 스토리지에 커스텀 루틴 정보가 있으면 탭 복원
-  var savedRoutineName = localStorage.getItem('ba_custom_routine_name');
-  if (savedRoutineName && segBtnCustom) {
-    segBtnCustom.textContent = savedRoutineName;
-    segBtnCustom.hidden = false;
+  var savedRoutineName1 = localStorage.getItem('ba_custom_routine_name_sub1');
+  if (savedRoutineName1 && segBtnSub1) {
+    segBtnSub1.textContent = savedRoutineName1;
+    segBtnSub1.hidden = false;
+  }
+  var savedRoutineName2 = localStorage.getItem('ba_custom_routine_name_sub2');
+  if (savedRoutineName2 && segBtnSub2) {
+    segBtnSub2.textContent = savedRoutineName2;
+    segBtnSub2.hidden = false;
   }
 
   // 5. 새 루틴 추가 모달 (Frame-7.svg) 제어
@@ -494,6 +523,7 @@
   function openCreateRoutineModal() {
     if (createRoutineModal) {
       createRoutineModal.hidden = false;
+      createRoutineModal.setAttribute('aria-hidden', 'false');
       if (inputRoutineName) inputRoutineName.focus();
     }
   }
@@ -501,6 +531,7 @@
   function closeCreateRoutineModal() {
     if (createRoutineModal) {
       createRoutineModal.hidden = true;
+      createRoutineModal.setAttribute('aria-hidden', 'true');
     }
   }
 
@@ -554,22 +585,32 @@
     });
   });
 
-  // 루틴 만들기 제출 (Frame8.svg 전환)
+  // 루틴 만들기 제출 (sub1, sub2 최대 2개)
   if (btnSubmitCreateRoutine) {
     btnSubmitCreateRoutine.addEventListener('click', function () {
       var rawName = (inputRoutineName ? inputRoutineName.value.trim() : '') || '주말 진정';
       var shortName = rawName.replace(/\s*루틴\s*$/, '').trim() || '주말 진정';
 
-      localStorage.setItem('ba_custom_routine_name', shortName);
-      localStorage.setItem('ba_custom_routine_time', selectedTimeVal);
+      var targetSub = 'sub1';
+      if (segBtnSub1 && !segBtnSub1.hidden && segBtnSub2 && segBtnSub2.hidden) {
+        targetSub = 'sub2';
+      } else if (segBtnSub1 && !segBtnSub1.hidden && segBtnSub2 && !segBtnSub2.hidden) {
+        toast('추가 루틴은 최대 2개까지 생성할 수 있어요.', true);
+        closeCreateRoutineModal();
+        return;
+      }
 
-      if (segBtnCustom) {
-        segBtnCustom.textContent = shortName;
-        segBtnCustom.hidden = false;
+      localStorage.setItem('ba_custom_routine_name_' + targetSub, shortName);
+      localStorage.setItem('ba_custom_routine_time_' + targetSub, selectedTimeVal);
+
+      var targetBtn = targetSub === 'sub1' ? segBtnSub1 : segBtnSub2;
+      if (targetBtn) {
+        targetBtn.textContent = shortName;
+        targetBtn.hidden = false;
       }
 
       closeCreateRoutineModal();
-      switchRoutine('sub2');
+      switchRoutine(targetSub);
       toast(shortName + ' 루틴이 생성되었어요.');
     });
   }

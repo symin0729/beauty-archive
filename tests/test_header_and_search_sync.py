@@ -62,8 +62,7 @@ def test_headers_and_search_synchronization(guest_client):
 
     # 2. Verify Action Buttons
     home_html = pages["home"]["html"]
-    assert 'class="home-top-routine-pill"' in home_html
-    assert 'href="/vanity"' in home_html
+    assert 'class="home-top-routine-pill"' not in home_html
 
     vanity_html = pages["vanity"]["html"]
     assert 'class="mobile-search-link"' in vanity_html

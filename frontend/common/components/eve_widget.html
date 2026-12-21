@@ -249,9 +249,14 @@
   --shadow-lg:0 34px 80px rgba(31,33,32,.16), 0 8px 22px rgba(31,33,32,.07);
   --shadow-md:0 14px 34px rgba(31,33,32,.10), 0 3px 8px rgba(31,33,32,.05);
   --shadow-sm:0 2px 8px rgba(31,33,32,.06);
-  --eve-img-pink:url("{{ url_for('static', path='img/eve/eve_pink.png') }}");
-  --eve-img-purple:url("{{ url_for('static', path='img/eve/eve_purple.png') }}");
-  --eve-img-blue:url("{{ url_for('static', path='img/eve/eve_blue.png') }}");
+  --eve-img-pink:url("{{ url_for('static', path='img/eve/pink_idle.gif') }}");
+  --eve-img-pink-smile:url("{{ url_for('static', path='img/eve/pink_smile.gif') }}");
+  --eve-img-pink-to-purple:url("{{ url_for('static', path='img/eve/pink_to_purple.gif') }}");
+  --eve-img-purple:url("{{ url_for('static', path='img/eve/purple_thinking.gif') }}");
+  --eve-img-purple-to-blue:url("{{ url_for('static', path='img/eve/purple_to_blue.gif') }}");
+  --eve-img-blue:url("{{ url_for('static', path='img/eve/blue_idle.gif') }}");
+  --eve-img-blue-smile:url("{{ url_for('static', path='img/eve/blue_smile.gif') }}");
+  --eve-img-blue-to-pink:url("{{ url_for('static', path='img/eve/blue_to_pink.gif') }}");
   font-family:inherit; color:var(--ink);
 }
 .eve-w *{box-sizing:border-box}
@@ -259,15 +264,26 @@
 .eve-w button,.eve-w input{-webkit-tap-highlight-color:transparent}
 .eve-w .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* ===== 1. EVE ORB COMPONENT (데모 그대로) ===== */
-.eve-w .eve-orb{--eve-size:96px; --eve-bob:6px; --eve-dur:3.6s; position:relative; display:inline-flex; flex-direction:column; align-items:center; width:var(--eve-size); vertical-align:middle; user-select:none; -webkit-user-select:none}
-.eve-w .eve-orb__ball{position:relative; display:block; width:var(--eve-size); height:var(--eve-size); animation:eve-bob var(--eve-dur) ease-in-out infinite; filter:drop-shadow(0 8px 12px rgba(31,33,32,.16)) drop-shadow(0 18px 30px rgba(31,33,32,.10)); will-change:transform; transition:filter .35s ease}
+/* ===== 1. EVE ORB COMPONENT (3D 고화질 모션 GIF 및 타이트 줌 적용) ===== */
+.eve-w .eve-orb{--eve-size:96px; position:relative; display:inline-flex; flex-direction:column; align-items:center; width:var(--eve-size); vertical-align:middle; user-select:none; -webkit-user-select:none}
+.eve-w .eve-orb__ball{position:relative; display:block; width:var(--eve-size); height:var(--eve-size); border-radius:50%; overflow:hidden; filter:drop-shadow(0 8px 14px rgba(31,33,32,.18)) drop-shadow(0 16px 26px rgba(156,128,255,.16)); will-change:transform; transition:filter .35s ease}
 .eve-w .eve-orb__glow{position:absolute; inset:-15%; border-radius:50%; z-index:0; opacity:0; background:radial-gradient(circle at 50% 50%, rgba(169,139,255,.58) 0%, rgba(169,139,255,.24) 42%, rgba(169,139,255,0) 70%); transition:opacity .35s ease, background .35s ease; pointer-events:none}
-.eve-w .eve-orb__img{position:absolute; inset:0; z-index:1; background-repeat:no-repeat; background-position:center; background-size:contain; filter:saturate(1.03)}
-.eve-w .eve-orb[data-state="pink"]   .eve-orb__img{background-image:var(--eve-img-pink)}
-.eve-w .eve-orb[data-state="purple"] .eve-orb__img{background-image:var(--eve-img-purple)}
-.eve-w .eve-orb[data-state="blue"]   .eve-orb__img{background-image:var(--eve-img-blue)}
-.eve-w .eve-orb__face{position:absolute; inset:0; z-index:2; width:100%; height:100%; overflow:visible; pointer-events:none}
+.eve-w .eve-orb__img{position:absolute; inset:0; z-index:1; background-repeat:no-repeat; background-position:center; background-size:cover; transform:scale(1.35); transform-origin:center center; filter:saturate(1.04); transition:background-image 0.2s ease}
+
+/* 상태별 모션 GIF 연결 */
+.eve-w .eve-orb[data-state="pink"]               .eve-orb__img{background-image:var(--eve-img-pink)}
+.eve-w .eve-orb[data-state="pink"][data-face="smile"] .eve-orb__img,
+.eve-w .eve-orb[data-state="pink"]:hover         .eve-orb__img{background-image:var(--eve-img-pink-smile)}
+.eve-w .eve-orb[data-state="pink-to-purple"]      .eve-orb__img{background-image:var(--eve-img-pink-to-purple)}
+.eve-w .eve-orb[data-state="purple"]             .eve-orb__img{background-image:var(--eve-img-purple)}
+.eve-w .eve-orb[data-state="purple-to-blue"]      .eve-orb__img{background-image:var(--eve-img-purple-to-blue)}
+.eve-w .eve-orb[data-state="blue"]               .eve-orb__img{background-image:var(--eve-img-blue)}
+.eve-w .eve-orb[data-state="blue"][data-face="smile"] .eve-orb__img,
+.eve-w .eve-orb[data-state="blue"]:hover         .eve-orb__img{background-image:var(--eve-img-blue-smile)}
+.eve-w .eve-orb[data-state="blue-to-pink"]        .eve-orb__img{background-image:var(--eve-img-blue-to-pink)}
+
+/* 기존 인위적 SVG 눈은 숨김 처리 (GIF 자체에 고품질 3D 눈 내장) */
+.eve-w .eve-orb__face{display:none !important}
 .eve-w .eve-orb__badge{position:relative; z-index:3; margin-top:-8px; display:inline-flex; align-items:center; justify-content:center; gap:4px; text-align:center; height:22px; min-width:44px; padding:0 10px; border-radius:999px; background:#1F2120; color:#FFFFFF; font-size:11px; font-weight:800; letter-spacing:-0.02em; line-height:1; border:1px solid rgba(255,255,255,.14); box-shadow:0 4px 10px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.16); white-space:nowrap; transition:background-color 200ms ease, border-color 200ms ease, color 200ms ease, width 200ms ease, padding 200ms ease; box-sizing:border-box}
 .eve-w .eve-badge-spinner{width:10px; height:10px; border-radius:50%; border:1.5px solid rgba(255,255,255,0.3); border-top-color:#FFFFFF; animation:eve-spin .8s linear infinite; flex:none}
 .eve-w .eve-badge-check{font-size:10px; font-weight:800; line-height:1; flex:none}
@@ -1258,8 +1274,8 @@ body.sheet-open .eve-w .eve-tooltip{
     apiUrl: '/api/eve/chat',           // 서영님 API (명세서 §5.2.2)
     mockUrl: "{{ url_for('static', path='data/eve_demo_mock_v1.json') }}",
     timeoutMs: 12000,                  // 시연 안정성을 위해 12초로 상향
-    pinkMs: 480,                       // 데모: 질문 접수 후 핑크 유지
-    stepMs: 620                        // 데모: 퍼플(조회 중) 최소 시간 (§2.3 최소 400ms 이상)
+    pinkMs: 800,                       // 질문 접수 후 핑크 유지 시간
+    stepMs: 1600                       // 퍼플(조회 중) 최소 시간 (§2.3 최소 400ms 이상)
   };
   /* 이동 버튼: 이 목록에 있는 key만 보여 줘요 (§2.6) */
   // 이동 주소는 서버의 화이트리스트와 같은 내부 경로만 허용해요.
@@ -1440,15 +1456,18 @@ body.sheet-open .eve-w .eve-tooltip{
     el._eveSmileTimer = setTimeout(function () { if (el.dataset.face === 'smile') el.dataset.face = ''; }, ms || 1500);
   }
   var headerBadgeTimer = null;
+  var currentOrbState = 'pink';
+  var orbTransitionTimer = null;
+
   function updateHeaderBadge(state) {
     var badge = headerOrb ? headerOrb.querySelector('.eve-orb__badge') : null;
     if (!badge) return;
     clearTimeout(headerBadgeTimer);
-    if (state === 'purple') {
+    if (state === 'purple' || state === 'pink-to-purple') {
       badge.style.background = '#5B45A8';
       badge.style.borderColor = 'rgba(255,255,255,0.22)';
       badge.innerHTML = '<span class="eve-badge-spinner" aria-hidden="true"></span><span>분석 중…</span>';
-    } else if (state === 'blue') {
+    } else if (state === 'blue' || state === 'purple-to-blue') {
       badge.style.background = '#2C5E9E';
       badge.style.borderColor = 'rgba(255,255,255,0.22)';
       badge.innerHTML = '<span class="eve-badge-check" aria-hidden="true">✓</span><span>확인 완료</span>';
@@ -1456,19 +1475,78 @@ body.sheet-open .eve-w .eve-tooltip{
         if (!busy) {
           setChatOrb('pink');
         }
-      }, 1500);
+      }, 6000);
     } else {
       badge.style.background = '#1F2120';
       badge.style.borderColor = 'rgba(255,255,255,0.14)';
       badge.innerHTML = '이브';
     }
   }
-  function setChatOrb(state) {
-    setOrbState(headerOrb, state);
-    setOrbState(floatOrb, state === 'blue' || state === 'purple' ? state : 'pink');
-    updateHeaderBadge(state);
-    statusEl.textContent = state === 'purple' ? '분석 중…' : (state === 'blue' ? '확인 완료' : '무엇을 찾아볼까요?');
-    messagesEl.setAttribute('aria-busy', state === 'purple' ? 'true' : 'false');
+
+  function setChatOrb(targetState) {
+    if (currentOrbState === targetState) return;
+    clearTimeout(orbTransitionTimer);
+
+    // 1. 핑크 -> 퍼플 (질문 전송 전환)
+    if (currentOrbState === 'pink' && targetState === 'purple') {
+      currentOrbState = 'purple';
+      setOrbState(headerOrb, 'pink-to-purple');
+      setOrbState(floatOrb, 'pink-to-purple');
+      updateHeaderBadge('purple');
+      statusEl.textContent = '분석 중…';
+      messagesEl.setAttribute('aria-busy', 'true');
+      orbTransitionTimer = setTimeout(function () {
+        if (currentOrbState === 'purple') {
+          setOrbState(headerOrb, 'purple');
+          setOrbState(floatOrb, 'purple');
+        }
+      }, 550);
+      return;
+    }
+
+    // 2. 퍼플 -> 블루 (답변 완료 전환)
+    if (currentOrbState === 'purple' && targetState === 'blue') {
+      currentOrbState = 'blue';
+      setOrbState(headerOrb, 'purple-to-blue');
+      setOrbState(floatOrb, 'purple-to-blue');
+      updateHeaderBadge('blue');
+      statusEl.textContent = '확인 완료';
+      messagesEl.setAttribute('aria-busy', 'false');
+      orbTransitionTimer = setTimeout(function () {
+        if (currentOrbState === 'blue') {
+          setOrbState(headerOrb, 'blue');
+          setOrbState(floatOrb, 'blue');
+          smile(headerOrb, 1200);
+          smile(floatOrb, 1200);
+        }
+      }, 550);
+      return;
+    }
+
+    // 3. 블루 -> 핑크 (대화 복귀 전환)
+    if (currentOrbState === 'blue' && targetState === 'pink') {
+      currentOrbState = 'pink';
+      setOrbState(headerOrb, 'blue-to-pink');
+      setOrbState(floatOrb, 'blue-to-pink');
+      updateHeaderBadge('pink');
+      statusEl.textContent = '무엇을 찾아볼까요?';
+      messagesEl.setAttribute('aria-busy', 'false');
+      orbTransitionTimer = setTimeout(function () {
+        if (currentOrbState === 'pink') {
+          setOrbState(headerOrb, 'pink');
+          setOrbState(floatOrb, 'pink');
+        }
+      }, 550);
+      return;
+    }
+
+    // 기본 직접 변경
+    currentOrbState = targetState;
+    setOrbState(headerOrb, targetState);
+    setOrbState(floatOrb, targetState === 'blue' || targetState === 'purple' ? targetState : 'pink');
+    updateHeaderBadge(targetState);
+    statusEl.textContent = targetState === 'purple' ? '분석 중…' : (targetState === 'blue' ? '확인 완료' : '무엇을 찾아볼까요?');
+    messagesEl.setAttribute('aria-busy', targetState === 'purple' ? 'true' : 'false');
   }
 
   /* ---- 자연스러운 JS 랜덤 눈 깜빡임 루프 ---- */
@@ -1928,7 +2006,7 @@ body.sheet-open .eve-w .eve-tooltip{
     (async function () {
       try {
         setChatOrb('pink');
-        await sleep(200);
+        await sleep(250);
         if (my !== runId) return;
         setChatOrb('purple');
         var purpleStart = Date.now();
@@ -1938,8 +2016,8 @@ body.sheet-open .eve-w .eve-tooltip{
         var rawAnswer = typeof res === 'string' ? res : (res && res.answer ? res.answer : '');
         var isAnalysis = isAnalysisResponse(res, rawAnswer);
 
-        // Mock / 단순 안내 응답 포함, 분석 중(퍼플) 상태 최소 1.2초(1200ms) 유지
-        var minPurpleMs = 1200;
+        // Mock / 단순 안내 응답 포함, 분석 중(퍼플) 상태 최소 1.6초(1600ms) 여유 있게 유지
+        var minPurpleMs = 1600;
         var elapsed = Date.now() - purpleStart;
         if (elapsed < minPurpleMs) {
           await sleep(minPurpleMs - elapsed);
@@ -1949,7 +2027,7 @@ body.sheet-open .eve-w .eve-tooltip{
         if (typingNode && typingNode.parentNode) typingNode.remove();
         addNode(fromHTML(answerBubble(res, q)));
         setChatOrb('blue');
-        smile(headerOrb, 450); smile(floatOrb, 450);
+        smile(headerOrb, 1400); smile(floatOrb, 1400);
         if (chat.hidden) setOrbState(floatOrb, 'pink');   /* 대화창이 닫혀 있으면 플로팅 구슬은 대기(핑크) */
         var followUps = getFollowUpChips(q, rawAnswer);
         renderFollowUpChips(followUps);
@@ -2761,9 +2839,14 @@ body.sheet-open .eve-w .eve-tooltip{
     }
     ask(t);
   });
+  inputEl.addEventListener('focus', function () {
+    if (!busy && currentOrbState === 'blue') {
+      setChatOrb('pink');
+    }
+  });
   inputEl.addEventListener('input', function () {
     adjustInputHeight(inputEl);
-    if (!busy && inputEl.value.length && headerOrb.dataset.state !== 'pink') setChatOrb('pink');
+    if (!busy && currentOrbState !== 'pink') setChatOrb('pink');
   });
   inputEl.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') {

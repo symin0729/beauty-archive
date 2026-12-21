@@ -7,7 +7,9 @@ from backend.features.products.schemas import ProductSummary
 
 class RoutineStep(BaseModel):
     category: str
-    product: ProductSummary | None
+    product: ProductSummary | None = None
+    products: list[ProductSummary] = []
+    count: int = 0
 
 
 class Routine(BaseModel):

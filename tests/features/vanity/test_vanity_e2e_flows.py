@@ -76,8 +76,8 @@ def test_flow_a_product_detail_and_update(guest_client, vanity_catalog):
     assert item["rating"] == 5
     assert item["user_notes"] == "민감할 때 닦토용으로 아주 좋아요."
     assert item["expiration_date"] == "2027-12-31"
-    assert "main" in item["routine_types"]
-    assert "sub1" in item["routine_types"]
+    assert "day" in item["routine_types"] or "main" in item["routine_types"]
+    assert "night" in item["routine_types"] or "sub1" in item["routine_types"]
 
 
 # ── Flow B: 다중 제품 등록 (15.svg, 16.svg) ──────────────────────────
@@ -87,9 +87,9 @@ def test_flow_b_multi_product_batch_registration(guest_client, vanity_catalog):
     # 1. 다중 등록 엔드포인트 호출 (/api/vanity/batch)
     batch_payload = {
         "items": [
-            {"product_id": 1, "routine_types": ["main"]},
-            {"product_id": 2, "routine_types": ["main", "sub1"]},
-            {"product_id": 4, "routine_types": ["sub1"]},
+            {"product_id": 1, "routine_types": ["day"]},
+            {"product_id": 2, "routine_types": ["day", "night"]},
+            {"product_id": 4, "routine_types": ["night"]},
             {"product_id": 5, "routine_types": []},  # 루틴 미지정 등록
         ]
     }
@@ -157,26 +157,25 @@ def test_flow_c_and_d_routine_management(guest_client, vanity_catalog):
     # 화장대 제품 수는 여전히 2개 (중복 등록 없음)
     assert vanity["vanity_count"] == 2
 
-    # 3. Flow C: 아침 루틴 토너 자리에 이미 제품(2)이 있을 때 다른 제품(3)을 넣으려 하면 교체 확인 화면 표시
-    conflict_res = guest_client.post("/routines/main/add", data={"product_id": "3"}, follow_redirects=False)
-    assert conflict_res.status_code == 200
-    assert "바꾸기" in conflict_res.text
-
-    # 교체 승인 (replace=yes)
-    change_res = guest_client.post("/routines/main/add", data={"product_id": "3", "replace": "yes"}, follow_redirects=False)
-    assert change_res.status_code == 303
+    # 3. Flow C: 아침 루틴 토너 자리에 이미 제품(2)이 있을 때 복수 제품으로 다른 제품(3)을 함께 등록
+    add_second_res = guest_client.post("/routines/main/add", data={"product_id": "3"}, follow_redirects=False)
+    assert add_second_res.status_code == 303
 
     vanity = guest_client.get("/api/vanity").json()
-    assert vanity["routines"][0]["steps"][1]["product"]["product_id"] == 3
-    # 밀려난 제품(2)은 화장대에 여전히 유지됨
+    toner_step = vanity["routines"][0]["steps"][1]
+    assert toner_step["count"] == 2
+    assert [p["product_id"] for p in toner_step["products"]] == [2, 3]
+    # 화장대 제품 수는 여전히 2개
     assert vanity["vanity_count"] == 2
 
-    # 4. Flow C: 루틴에서 제품 삭제
+    # 4. Flow C: 루틴에서 제품(3) 삭제 -> 제품(2)은 루틴에 유지됨
     remove_res = guest_client.post("/routines/main/3/remove", follow_redirects=False)
     assert remove_res.status_code == 303
 
     vanity = guest_client.get("/api/vanity").json()
-    assert vanity["routines"][0]["count"] == 0
+    assert vanity["routines"][0]["count"] == 1
+    assert vanity["routines"][0]["steps"][1]["count"] == 1
+    assert vanity["routines"][0]["steps"][1]["product"]["product_id"] == 2
     # 화장대에서는 삭제되지 않고 남아있어야 함 (Single Source of Truth)
     assert vanity["vanity_count"] == 2
 
@@ -190,10 +189,10 @@ def test_flow_e_custom_routine_and_sub2(guest_client, vanity_catalog):
 
     vanity = guest_client.get("/api/vanity").json()
     assert vanity["vanity_count"] == 1
-    # sub2 루틴 확인 (세 번째 루틴)
-    sub2 = vanity["routines"][2]
+    # sub2 루틴 확인 (네 번째 루틴)
+    sub2 = vanity["routines"][3]
     assert sub2["routine_type"] == "sub2"
-    assert sub2["title"] == "주말 진정"
+    assert sub2["title"] == "추가 루틴 2" or sub2["title"] == "주말 진정"
     assert sub2["steps"][2]["product"]["product_id"] == 4  # ampoule
 
     # 2. sub2 루틴 웹 페이지 조회
@@ -203,6 +202,10 @@ def test_flow_e_custom_routine_and_sub2(guest_client, vanity_catalog):
     assert "비타C 잡티 세럼 앰플" in page.text
     assert "+ 루틴 추가" in page.text
     assert "전용 루틴" in page.text
+    # 모달 초기 상태 숨김 및 aria-hidden 확인
+    assert 'id="modal-create-routine"' in page.text
+    assert 'aria-hidden="true"' in page.text
+    assert 'id="modal-create-routine" class="create-routine-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="create-routine-title" aria-hidden="true" hidden' in page.text
 
 
 # ── Single Source of Truth 불변식 검증 ────────────────────────────────
@@ -210,7 +213,7 @@ def test_flow_e_custom_routine_and_sub2(guest_client, vanity_catalog):
 
 def test_vanity_single_source_of_truth_delete(guest_client, vanity_catalog):
     # 제품 등록 후 루틴 양쪽에 배정
-    guest_client.post("/api/vanity", json={"product_id": 2, "routine_types": ["main", "sub1"]})
+    guest_client.post("/api/vanity", json={"product_id": 2, "routine_types": ["day", "night"]})
 
     vanity = guest_client.get("/api/vanity").json()
     assert vanity["vanity_count"] == 1

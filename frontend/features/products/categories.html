@@ -1,0 +1,524 @@
+{# S-00-CAT 카테고리 탐색 화면 #}
+{% extends "base.html" %}
+{% import "common/_macros.html" as ui %}
+{% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'explore' %}
+{% set is_root_page = false %}{% set hide_brand_strip = true %}{% set hide_eve_widget = true %}
+{% set show_back = true %}{% set header_search_action = true %}
+{% block title %}카테고리 탐색 — Beauty Archive{% endblock %}
+{% block page_title %}카테고리 탐색{% endblock %}
+
+{% block content %}
+<div class="categories-page-wrap">
+
+  {# 1. 상단 서브탭 (카테고리 | 브랜드 | 성분별 | 최근 본) #}
+  <nav class="analysis-subnav categories-subnav" role="tablist" aria-label="카테고리 탐색 메뉴">
+    <button type="button" role="tab" class="analysis-subnav-btn {{ 'is-active' if active_subtab == 'category' else '' }}" id="cat-tab-category" data-cat-subtab="category" aria-selected="{{ 'true' if active_subtab == 'category' else 'false' }}" aria-controls="panel-category">
+      <span>카테고리</span>
+    </button>
+    <button type="button" role="tab" class="analysis-subnav-btn {{ 'is-active' if active_subtab == 'brand' else '' }}" id="cat-tab-brand" data-cat-subtab="brand" aria-selected="{{ 'true' if active_subtab == 'brand' else 'false' }}" aria-controls="panel-brand">
+      <span>브랜드</span>
+    </button>
+    <button type="button" role="tab" class="analysis-subnav-btn {{ 'is-active' if active_subtab == 'ingredient' else '' }}" id="cat-tab-ingredient" data-cat-subtab="ingredient" aria-selected="{{ 'true' if active_subtab == 'ingredient' else 'false' }}" aria-controls="panel-ingredient">
+      <span>성분별</span>
+    </button>
+    <button type="button" role="tab" class="analysis-subnav-btn {{ 'is-active' if active_subtab == 'recent' else '' }}" id="cat-tab-recent" data-cat-subtab="recent" aria-selected="{{ 'true' if active_subtab == 'recent' else 'false' }}" aria-controls="panel-recent">
+      <span>최근 본</span>
+    </button>
+  </nav>
+
+  {# ==================== 패널 1: 카테고리 (2번 시안 풀폭 2단 + 우측 전체 섹션 연속 스크롤) ==================== #}
+  <section id="panel-category" class="categories-subpanel {{ '' if active_subtab == 'category' else 'hidden' }}" role="tabpanel" aria-labelledby="cat-tab-category" {% if active_subtab != 'category' %}hidden{% endif %}>
+    <div class="category-split-container">
+      
+      {# 좌측 1단계: 대분류 사이드바 (배지 없이 텍스트만 깔끔하게 정렬) #}
+      <aside class="category-sidebar" aria-label="대분류 목록">
+        <ul class="category-sidebar-list" role="tablist" aria-orientation="vertical">
+          {% for group in category_groups %}
+          <li class="category-sidebar-item" role="presentation">
+            <button type="button" role="tab" class="category-sidebar-btn {{ 'is-active' if loop.first else '' }}" data-category-group="{{ group.id }}" id="group-btn-{{ group.id }}" aria-selected="{{ 'true' if loop.first else 'false' }}" aria-controls="section-{{ group.id }}">
+              <span class="group-btn-name">{{ group.name }}</span>
+            </button>
+          </li>
+          {% endfor %}
+        </ul>
+      </aside>
+
+      {# 우측 2단계: 세부 분류 패널 (모든 대분류 섹션이 연속으로 스크롤됨) #}
+      <div class="category-detail-panel" aria-label="세부 카테고리 목록">
+        {% for group in category_groups %}
+        <section id="section-{{ group.id }}" class="category-section-block" data-section-group="{{ group.id }}">
+          
+          {# 섹션 헤더: 파스텔 라운드 사각 아이콘(36x36) + 대분류명 + 순수 파란 텍스트 '보유 N' #}
+          <div class="category-section-header">
+            <div class="category-pastel-icon icon-{{ group.id }}" aria-hidden="true">
+              {% if group.id == 'skincare' %}
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2563EB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 2h4M12 2v4M8 6h8a2 2 0 0 1 2 2v11a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V8a2 2 0 0 1 2-2z"/>
+                <path d="M10 11h4M10 15h4"/>
+              </svg>
+              {% elif group.id == 'cleansing' %}
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#F08A9B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 16a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v2H7v-2z"/>
+                <circle cx="9" cy="7" r="2.5"/>
+                <circle cx="15.5" cy="8.5" r="1.5"/>
+                <circle cx="13" cy="4" r="1"/>
+              </svg>
+              {% elif group.id == 'suncare' %}
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#D97706" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+              </svg>
+              {% else %}
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+              </svg>
+              {% endif %}
+            </div>
+            <h2 class="category-section-title">{{ group.name }}</h2>
+            {% if group.owned_count > 0 %}
+            <span class="category-owned-text text-group" data-owned-group="{{ group.id }}">보유 {{ group.owned_count }}</span>
+            {% else %}
+            <span class="category-owned-text text-group" data-owned-group="{{ group.id }}" hidden></span>
+            {% endif %}
+          </div>
+
+          {# 하위 카테고리 행: 가로줄/알약배지/> 화살표 제거, 왼쪽 카테고리명 + 오른쪽 순수 파란 텍스트 '보유 N' #}
+          <ul class="subcategory-list">
+            {% for sub in group.subcategories %}
+            <li class="subcategory-item">
+              <a href="{{ sub.filter_url }}" class="subcategory-link" data-category-code="{{ sub.code }}">
+                <span class="subcategory-name">{{ sub.name }}</span>
+                {% if sub.owned_count > 0 %}
+                <span class="category-owned-text" data-owned-code="{{ sub.code or 'all' }}">보유 {{ sub.owned_count }}</span>
+                {% else %}
+                <span class="category-owned-text" data-owned-code="{{ sub.code or 'all' }}" hidden></span>
+                {% endif %}
+              </a>
+            </li>
+            {% endfor %}
+          </ul>
+
+          {% if not loop.last %}
+          <hr class="category-section-divider" aria-hidden="true">
+          {% endif %}
+
+        </section>
+        {% endfor %}
+      </div>
+
+    </div>
+  </section>
+
+  {# ==================== 패널 2: 브랜드 ==================== #}
+  <section id="panel-brand" class="categories-subpanel {{ '' if active_subtab == 'brand' else 'hidden' }}" role="tabpanel" aria-labelledby="cat-tab-brand" {% if active_subtab != 'brand' %}hidden{% endif %}>
+    <div class="brand-panel-container">
+      <div class="panel-section-header">
+        <h2 class="panel-section-title">인기 브랜드</h2>
+        <span class="panel-section-desc">자주 찾는 브랜드의 전 제품을 탐색해 보세요.</span>
+      </div>
+
+      <div class="brand-grid">
+        {% for item in brands_list %}
+        <a href="{{ item.search_url }}" class="brand-card" aria-label="{{ item.brand }} 제품 검색">
+          <div class="brand-card-info">
+            <strong class="brand-card-name">{{ item.brand }}</strong>
+            <span class="brand-card-count">{{ item.count }}개 제품</span>
+          </div>
+          {% if item.owned_count > 0 %}
+          <span class="category-owned-text text-brand" data-owned-brand="{{ item.brand }}">보유 {{ item.owned_count }}</span>
+          {% endif %}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  {# ==================== 패널 3: 성분별 ==================== #}
+  <section id="panel-ingredient" class="categories-subpanel {{ '' if active_subtab == 'ingredient' else 'hidden' }}" role="tabpanel" aria-labelledby="cat-tab-ingredient" {% if active_subtab != 'ingredient' %}hidden{% endif %}>
+    <div class="ingredient-panel-container">
+      
+      {# 기능성 퀵 필터 #}
+      <div class="ingredient-section-block">
+        <h2 class="panel-section-title">기능성 / 효능별 탐색</h2>
+        <div class="ingredient-functional-grid">
+          {% for func in functional_chips %}
+          <a href="{{ func.url }}" class="functional-chip-card">
+            <span class="functional-chip-icon" aria-hidden="true">✨</span>
+            <span class="functional-chip-name">{{ func.name }}</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+
+      {# 주요 성분 리스트 #}
+      <div class="ingredient-section-block">
+        <div class="panel-section-header">
+          <h2 class="panel-section-title">주요 성분 아카이브</h2>
+          <span class="panel-section-desc">성분별 효능과 해당 성분이 포함된 제품을 확인하세요.</span>
+        </div>
+        
+        <div class="key-ingredient-list">
+          {% for ing in key_ingredients %}
+          <a href="{{ ing.url }}" class="key-ingredient-item">
+            <span class="key-ingredient-name">{{ ing.name }}</span>
+            <div class="key-ingredient-meta">
+              <span class="key-ingredient-count">{{ ing.count }}개 제품</span>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  {# ==================== 패널 4: 최근 본 ==================== #}
+  <section id="panel-recent" class="categories-subpanel {{ '' if active_subtab == 'recent' else 'hidden' }}" role="tabpanel" aria-labelledby="cat-tab-recent" {% if active_subtab != 'recent' %}hidden{% endif %}>
+    <div class="recent-panel-container">
+      
+      {# 최근 본 목록 헤더 (개수 및 전체 삭제) #}
+      <div id="recent-products-header" class="recent-header-row" hidden>
+        <span class="recent-count-text">전체 <strong id="recent-total-count">0</strong>개</span>
+        <button type="button" class="btn-clear-recent-all" id="btn-clear-recent-all">전체 삭제</button>
+      </div>
+
+      {# 최근 본 목록이 있을 때 렌더링될 영역 #}
+      <div id="recent-products-list" class="recent-products-grid" hidden></div>
+
+      {# 최근 본 목록이 없을 때의 빈 상태 안내 #}
+      <div id="recent-products-empty" class="recent-empty-state">
+        <div class="recent-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <polyline points="12 6 12 12 14 14"/>
+          </svg>
+        </div>
+        <h3 class="recent-empty-title">최근 본 제품이 없어요</h3>
+        <p class="recent-empty-desc">관심 있는 제품을 둘러보고 나만의 뷰티 아카이브를 만들어 보세요.</p>
+        <a href="/explore" class="btn-recent-explore">제품 둘러보기</a>
+      </div>
+
+    </div>
+  </section>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+  // 1. 서브탭 전환 ([카테고리] / [브랜드] / [성분별] / [최근 본])
+  const subtabBtns = document.querySelectorAll('[data-cat-subtab]');
+  const panels = {
+    category: document.getElementById('panel-category'),
+    brand: document.getElementById('panel-brand'),
+    ingredient: document.getElementById('panel-ingredient'),
+    recent: document.getElementById('panel-recent')
+  };
+
+  function switchSubtab(tabName) {
+    if (!panels[tabName]) return;
+
+    subtabBtns.forEach(btn => {
+      const isTarget = btn.getAttribute('data-cat-subtab') === tabName;
+      btn.classList.toggle('is-active', isTarget);
+      btn.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+    });
+
+    Object.keys(panels).forEach(key => {
+      const panel = panels[key];
+      if (panel) {
+        const isTarget = (key === tabName);
+        panel.hidden = !isTarget;
+        panel.classList.toggle('hidden', !isTarget);
+      }
+    });
+
+    const newUrl = new URL(window.location);
+    newUrl.searchParams.set('tab', tabName);
+    window.history.replaceState({}, '', newUrl);
+
+    if (tabName === 'recent') {
+      renderRecentProducts();
+    }
+  }
+
+  subtabBtns.forEach(btn => {
+    btn.addEventListener('click', function() {
+      switchSubtab(this.getAttribute('data-cat-subtab'));
+    });
+  });
+
+  // 2. 대분류 사이드바 클릭 시 우측 해당 섹션으로 부드러운 스크롤 이동
+  const sidebarBtns = document.querySelectorAll('[data-category-group]');
+  const rightPanel = document.querySelector('.category-detail-panel');
+  const sectionBlocks = document.querySelectorAll('.category-section-block');
+  let isClickScrolling = false;
+  let clickTimer = null;
+
+  sidebarBtns.forEach(btn => {
+    btn.addEventListener('click', function() {
+      const groupId = this.getAttribute('data-category-group');
+      const targetSec = document.getElementById('section-' + groupId);
+      if (!targetSec || !rightPanel) return;
+
+      sidebarBtns.forEach(b => {
+        const isTarget = (b === btn);
+        b.classList.toggle('is-active', isTarget);
+        b.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+      });
+
+      isClickScrolling = true;
+      if (clickTimer) clearTimeout(clickTimer);
+
+      const targetTop = targetSec.offsetTop - rightPanel.offsetTop;
+      rightPanel.scrollTo({
+        top: Math.max(0, targetTop),
+        behavior: 'smooth'
+      });
+
+      clickTimer = setTimeout(() => {
+        isClickScrolling = false;
+      }, 400);
+    });
+  });
+
+  // 3. 우측 패널 직접 스크롤 시 보이는 섹션에 맞춰 좌측 활성 탭 연동
+  if (rightPanel && sectionBlocks.length > 0) {
+    rightPanel.addEventListener('scroll', function() {
+      if (isClickScrolling) return;
+
+      const panelScrollTop = rightPanel.scrollTop;
+      const panelOffset = rightPanel.offsetTop;
+      let activeGroupId = '';
+
+      sectionBlocks.forEach(sec => {
+        const secTop = sec.offsetTop - panelOffset;
+        if (panelScrollTop >= secTop - 40) {
+          activeGroupId = sec.getAttribute('data-section-group');
+        }
+      });
+
+      if (activeGroupId) {
+        sidebarBtns.forEach(b => {
+          const isTarget = (b.getAttribute('data-category-group') === activeGroupId);
+          b.classList.toggle('is-active', isTarget);
+          b.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+        });
+      }
+    }, { passive: true });
+  }
+
+  // 4. 슬라이드 아웃 닫기 전환 (뒤로가기 버튼 클릭 시)
+  const backBtn = document.querySelector('.header-back, [data-history-back]');
+  if (backBtn) {
+    backBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      const pageWrap = document.querySelector('.categories-page-wrap');
+      if (pageWrap) {
+        pageWrap.classList.add('slide-out');
+        setTimeout(() => {
+          if (window.history.length > 1 && document.referrer.includes(window.location.host)) {
+            window.history.back();
+          } else {
+            window.location.href = '/home';
+          }
+        }, 220);
+      } else {
+        window.history.back();
+      }
+    });
+  }
+
+  // 5. 비로그인 유저 localStorage 보유 현황 동기화 지원
+  function syncGuestVanityCounts() {
+    try {
+      const raw = localStorage.getItem('beauty_archive_vanity') || localStorage.getItem('vanity_products');
+      if (!raw) return;
+      const products = JSON.parse(raw);
+      if (!Array.isArray(products) || products.length === 0) return;
+
+      const counts = {
+        cleanser: 0,
+        toner: 0,
+        ampoule: 0,
+        'lotion/cream': 0,
+        suncare: 0,
+        all: products.length
+      };
+
+      products.forEach(p => {
+        const cat = p.category;
+        if (cat && counts[cat] !== undefined) {
+          counts[cat]++;
+        }
+      });
+
+      const groupCounts = {
+        skincare: counts.toner + counts.ampoule + counts['lotion/cream'],
+        cleansing: counts.cleanser,
+        suncare: counts.suncare,
+        all: counts.all
+      };
+
+      // 대분류 텍스트 갱신
+      document.querySelectorAll('[data-owned-group]').forEach(el => {
+        const gid = el.getAttribute('data-owned-group');
+        const c = groupCounts[gid] || 0;
+        if (c > 0) {
+          el.textContent = '보유 ' + c;
+          el.hidden = false;
+        } else {
+          el.hidden = true;
+          el.textContent = '';
+        }
+      });
+
+      // 세부분류 텍스트 갱신
+      document.querySelectorAll('[data-owned-code]').forEach(el => {
+        const code = el.getAttribute('data-owned-code');
+        const c = code === 'all' ? groupCounts.all : (counts[code] || 0);
+        if (c > 0) {
+          el.textContent = '보유 ' + c;
+          el.hidden = false;
+        } else {
+          el.hidden = true;
+          el.textContent = '';
+        }
+      });
+    } catch (e) {}
+  }
+  syncGuestVanityCounts();
+
+  // 6. 최근 본 제품 로컬스토리지 렌더링 & 삭제 인터랙션
+  function renderRecentProducts() {
+    const listEl = document.getElementById('recent-products-list');
+    const emptyEl = document.getElementById('recent-products-empty');
+    const headerEl = document.getElementById('recent-products-header');
+    const countEl = document.getElementById('recent-total-count');
+    if (!listEl || !emptyEl) return;
+
+    try {
+      const KEY = 'recent_viewed_products';
+      const raw = localStorage.getItem(KEY) || localStorage.getItem('recent_products');
+      if (!raw) {
+        listEl.hidden = true;
+        if (headerEl) headerEl.hidden = true;
+        emptyEl.hidden = false;
+        return;
+      }
+      const items = JSON.parse(raw);
+      if (!Array.isArray(items) || items.length === 0) {
+        listEl.hidden = true;
+        if (headerEl) headerEl.hidden = true;
+        emptyEl.hidden = false;
+        return;
+      }
+
+      if (headerEl && countEl) {
+        countEl.textContent = items.length;
+        headerEl.hidden = false;
+      }
+
+      const catMap = {
+        'cleanser': '클렌저',
+        'toner': '토너',
+        'ampoule': '앰플',
+        'lotion/cream': '로션/크림',
+        'suncare': '선케어',
+        'mist': '미스트'
+      };
+
+      listEl.innerHTML = '';
+      items.forEach(p => {
+        const pid = p.product_id || p.id;
+        const card = document.createElement('div');
+        card.className = 'recent-product-card-wrap';
+
+        const catName = catMap[p.category] || p.category || '';
+        const metaText = [catName, p.volume].filter(Boolean).join(' · ');
+        const priceText = (p.price != null && !isNaN(p.price) && p.price !== '') ? `${Number(p.price).toLocaleString()}원` : '';
+        const displayName = p.clean_name || p.product_name || p.name || '';
+
+        card.innerHTML = `
+          <a href="/products/${pid}" class="recent-product-card" aria-label="${displayName}">
+            <div class="recent-product-img-wrap">
+              <img src="${p.image_url || '/static/img/brand/symbol/beauty-archive_symbol.svg'}" alt="" onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'" loading="lazy">
+            </div>
+            <div class="recent-product-info">
+              <span class="recent-product-brand">${p.brand || ''}</span>
+              <strong class="recent-product-name">${displayName}</strong>
+              ${metaText ? `<span class="recent-product-meta">${metaText}</span>` : ''}
+              ${priceText ? `<span class="recent-product-price">${priceText}</span>` : ''}
+            </div>
+          </a>
+          <button type="button" class="btn-delete-recent-item" data-remove-recent-id="${pid}" aria-label="최근 본 목록에서 삭제">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        `;
+        listEl.appendChild(card);
+      });
+
+      listEl.hidden = false;
+      emptyEl.hidden = true;
+    } catch (e) {
+      listEl.hidden = true;
+      if (headerEl) headerEl.hidden = true;
+      emptyEl.hidden = false;
+    }
+  }
+
+  // 개별 삭제 및 전체 삭제 이벤트 리스너
+  document.addEventListener('click', function(e) {
+    const delBtn = e.target.closest('[data-remove-recent-id]');
+    if (delBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const removeId = parseInt(delBtn.getAttribute('data-remove-recent-id'), 10);
+      try {
+        const KEY = 'recent_viewed_products';
+        const raw = localStorage.getItem(KEY) || localStorage.getItem('recent_products');
+        if (raw) {
+          let items = JSON.parse(raw);
+          if (Array.isArray(items)) {
+            items = items.filter(x => (x.product_id !== removeId && x.id !== removeId));
+            localStorage.setItem(KEY, JSON.stringify(items));
+            localStorage.setItem('recent_products', JSON.stringify(items));
+            renderRecentProducts();
+          }
+        }
+      } catch (err) {}
+      return;
+    }
+
+    const clearAllBtn = e.target.closest('#btn-clear-recent-all');
+    if (clearAllBtn) {
+      e.preventDefault();
+      try {
+        localStorage.removeItem('recent_viewed_products');
+        localStorage.removeItem('recent_products');
+        renderRecentProducts();
+      } catch (err) {}
+      return;
+    }
+  });
+
+  // 초기 탭이 recent인 경우 렌더링
+  if ('{{ active_subtab }}' === 'recent') {
+    renderRecentProducts();
+  }
+})();
+</script>
+{% endblock %}

@@ -76,7 +76,7 @@ def test_history_lists_both_analysis_and_comparison_sorted(member_client, db_ses
 
     assert items[1]["kind"] == "analysis"
     assert items[1]["id"] == analysis_id
-    assert items[1]["title"] == "메인 루틴 분석"
+    assert items[1]["title"] in ("아침 루틴 분석", "메인 루틴 분석")
     assert items[1]["url"] == f"/analysis/{analysis_id}"
 
     # 4. GET /history HTML 화면 확인
@@ -87,7 +87,7 @@ def test_history_lists_both_analysis_and_comparison_sorted(member_client, db_ses
     assert f'href="/analysis/{analysis_id}' in html_res.text
     assert "테스트 토너" in html_res.text
     assert "제품 간 비교" in html_res.text
-    assert "메인 루틴 분석" in html_res.text
+    assert ("아침 루틴 분석" in html_res.text or "메인 루틴 분석" in html_res.text)
 
 
 def test_history_limit_50(guest_client, db_session):

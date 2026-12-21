@@ -230,11 +230,11 @@ CREATE TABLE user_vanity_product (
 -- 화장대에 있는 제품만 넣을 수 있고, 화장대에서 지우면 모든 루틴에서도 빠집니다.
 CREATE TABLE user_routine_item (
     user_id       INTEGER NOT NULL,
-    routine_type  TEXT NOT NULL CHECK (routine_type IN ('main', 'sub1', 'sub2')),
+    routine_type  TEXT NOT NULL CHECK (routine_type IN ('day', 'night', 'sub1', 'sub2', 'main')),
     category      TEXT NOT NULL CHECK (category IN ('cleanser', 'toner', 'ampoule', 'lotion/cream', 'suncare')),
     product_id    INTEGER NOT NULL,
     added_at      TEXT NOT NULL,
-    PRIMARY KEY (user_id, routine_type, category),  -- 한 단계에 1개 (ROUTINE_STEP_OCCUPIED)
+    PRIMARY KEY (user_id, routine_type, category, product_id),
     FOREIGN KEY (user_id, product_id)
         REFERENCES user_vanity_product(user_id, product_id) ON DELETE CASCADE
 );
@@ -245,7 +245,7 @@ CREATE TABLE analysis_run (
     analysis_id          INTEGER PRIMARY KEY,
     user_id              INTEGER NOT NULL REFERENCES app_user(user_id) ON DELETE CASCADE,
     analysis_type        TEXT NOT NULL CHECK (analysis_type IN ('routine', 'replace')),
-    routine_type         TEXT CHECK (routine_type IN ('main', 'sub1', 'sub2')),
+    routine_type         TEXT CHECK (routine_type IN ('day', 'night', 'sub1', 'sub2', 'main')),
     replaced_product_id  INTEGER,  -- replace일 때만
     new_product_id       INTEGER,  -- replace일 때만
     product_ids          TEXT NOT NULL,  -- JSON 배열

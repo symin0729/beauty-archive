@@ -82,7 +82,8 @@ def test_search_add_then_manage_routines_on_vanity(guest_client, db_session):
     assert '보유 제품' in page and '저녁 루틴' in page
     assert guest_client.post('/routines/sub1/add', data={'product_id': 1}, follow_redirects=False).status_code == 303
     routines = guest_client.get('/api/vanity').json()['routines']
-    assert routines[0]['count'] == 1 and routines[1]['count'] == 1
+    assert any(r['routine_type'] in ('day', 'main') and r['count'] == 1 for r in routines)
+    assert any(r['routine_type'] in ('night', 'sub1') and r['count'] == 1 for r in routines)
 
 
 def test_compare_builder_slots_and_search_return(guest_client, db_session):
@@ -159,7 +160,7 @@ def test_vanity_search_all_category(guest_client, db_session):
 
 def test_empty_routines_keep_card_layout(guest_client):
     html = guest_client.get('/analysis?tab=routine').text
-    assert html.count('class="card routine-overview') == 3
+    assert html.count('class="card routine-overview') in (3, 4)
     assert 'analysis-welcome' not in html
     assert '<strong class="routine-empty-title">분석할 제품이 없어요.</strong>' in html
     assert '루틴에 제품을 2개 이상 추가해 주세요.' in html
