@@ -1,6 +1,26 @@
 """4-9 루틴 분석 #1·#2·#3: 한 단계 제품 A를 새 제품 B로 바꿔 분석 (실제 루틴은 그대로)."""
 import json
+import pytest
 from sqlalchemy import text
+
+
+@pytest.mark.parametrize('has_ingredients', [True, False])
+def test_ac09_replace_distinguishes_unlisted_and_missing(guest_client, db_session, has_ingredients):
+    """QA-04: 미표기와 전성분 미제공을 구분하고 성분 부재로 단정하지 않아요."""
+    seed(db_session)
+    put_routine(guest_client)
+    if not has_ingredients:
+        with db_session() as db:
+            db.execute(text('UPDATE product SET ingredients_raw=NULL WHERE product_id=4'))
+            db.commit()
+    response = guest_client.post('/analysis/replace', data={'routine_type': 'day', 'category': 'toner', 'new_product_id': 4})
+    assert response.status_code == 200
+    assert '알레르기 유발 성분 없어요' not in response.text
+    if has_ingredients:
+        assert '향료 표기 없음' in response.text
+        assert '알레르기 유발 성분 표기 없음' in response.text
+    else:
+        assert '정보 부족' in response.text
 
 
 def seed(db_session):

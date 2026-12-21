@@ -5,7 +5,9 @@ from sqlalchemy.orm import Session
 from backend.common.auth import require_user_id
 from backend.common.db import get_db
 from backend.common.templates import render
+from backend.common.errors import AppError
 from backend.features.analysis import service, repository
+from backend.features.products import service as products_service
 from backend.features.vanity import service as vanity_service
 from backend.config import ROUTINE_TYPES, ROUTINE_STEPS
 from urllib.parse import quote
@@ -94,6 +96,17 @@ def _enrich_functional_ingredients(report: dict, itags: dict[int, list[tuple[str
 @router.get("/analysis/{analysis_id}")
 def analysis_result(request: Request, analysis_id: int, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)) -> Response:
     res = service.get_result(db, "analysis", user_id, analysis_id)
+    # 예전 기록은 다시 계산하지 않고 현재 출처 링크만 별도로 제공해요.
+    product_sources = {}
+    for report_name in ("routine_report", "replaced_report"):
+        for item in (res.get(report_name) or {}).get("products", []):
+            pid = item["product"]["product_id"]
+            if "source" not in item and pid not in product_sources:
+                try:
+                    product_sources[pid] = products_service.get_product_facts(db, pid).get("source")
+                except AppError as exc:
+                    if exc.code != "PRODUCT_NOT_FOUND":
+                        raise
     itags = repository.select_ingredient_tags(db)
     _enrich_functional_ingredients(res.get("routine_report"), itags)
     _enrich_functional_ingredients(res.get("replaced_report"), itags)
@@ -109,7 +122,7 @@ def analysis_result(request: Request, analysis_id: int, user_id: int = Depends(r
         back_url = from_param
     else:
         back_url = "/analysis"
-    return render(request, "features/analysis/result.html", {"result": res, "back_url": back_url})
+    return render(request, "features/analysis/result.html", {"result": res, "back_url": back_url, "product_sources": product_sources})
 
 
 @router.post("/compare")
