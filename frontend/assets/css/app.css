@@ -448,8 +448,10 @@ details.disclosure[open] summary {
   --space-section: 24px;
   --space-block: 12px;
   --space-tight: 4px;
+  --space-8: 8px;
   --space-card: 16px;
   --gap-card: 12px;
+  --space-32: 32px;
   --brand-pink: #FFA3A1;
   --brand-blue: #769FE5;
   --brand-purple: #766691;
@@ -1081,7 +1083,7 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
   transform: translateX(-50%);
   width: 100%;
   max-width: 480px;
-  padding: 12px 24px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 12px var(--page-px) calc(12px + env(safe-area-inset-bottom, 0px));
   background: var(--color-bg-page);
   z-index: 90;
   border-top: 1px solid var(--color-border);
@@ -4682,20 +4684,20 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
 .product-detail-actions {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-8);
 }
 
 .product-detail-section {
-  padding: 14px 16px;
-  margin-bottom: 0;
+  padding: var(--space-card);
+  margin-bottom: var(--space-section);
 }
 
 .product-detail-section .section-heading {
-  margin: 0 0 10px 0;
+  margin: 0 0 var(--space-8) 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .product-detail-section .section-heading h3 {
@@ -10611,10 +10613,10 @@ input[type="search"]::-webkit-search-decoration {
 /* 2. 카테고리 필터 바 (공용 규격: 높이 30px, gap 6px, radius 9999px) */
 .vanity-chip-scroll {
   display: flex;
-  gap: 6px;
+  gap: var(--space-8);
   overflow-x: auto;
   padding-bottom: 2px;
-  margin-bottom: 10px;
+  margin-bottom: var(--space-8);
   scrollbar-width: none;
   mask-image: linear-gradient(to right, black calc(100% - 24px), transparent 100%);
   -webkit-mask-image: linear-gradient(to right, black calc(100% - 24px), transparent 100%);
@@ -10679,7 +10681,7 @@ input[type="search"]::-webkit-search-decoration {
 .vanity-head-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-8);
 }
 
 /* 4. + 제품 등록 버튼: 슬림 알약형 (28px) */
