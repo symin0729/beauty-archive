@@ -409,3 +409,50 @@ def test_resume_after_add_needs_empty_vanity_context():
     assert service.resume_after_add("담았어", [{"role": "assistant", "text": "네, 안녕하세요!"}]) is None
     assert service.resume_after_add("담았어", []) is None
     assert service.resume_after_add("비교해줘", EMPTY_HISTORY) is None
+
+
+# 12-21: 질문 처리 단계 기록 (원문·사용자 번호 없이)
+def test_route_log_saves_stage_without_question_text(db_session, monkeypatch):
+    monkeypatch.setenv("EVE_ROUTE_LOG", "1")
+    monkeypatch.setenv("CHATBOT_MODE", "template")
+    db = db_session()
+    body = service.answer("안녕", None, db=db, page="home")
+    assert body["intent"] == "greeting"
+    rows = db.execute(text("SELECT * FROM chat_route_log")).mappings().all()
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["stage"] == "keyword" and row["intent"] == "greeting" and row["page"] == "home" and row["resumed"] == 0
+    assert "안녕" not in " ".join(str(v) for v in row.values())  # 질문 원문을 남기지 않아요
+
+
+def test_route_log_failure_does_not_break_answer(monkeypatch):
+    monkeypatch.setenv("EVE_ROUTE_LOG", "1")
+
+    class BrokenDb:
+        def execute(self, *a, **kw):
+            raise RuntimeError("no table")
+
+        def commit(self):
+            pass
+
+        def rollback(self):
+            self.rolled = True
+    db = BrokenDb()
+    service.save_route_log(db, {"intent": "x", "answer_class": "factual", "mode": "template", "latency_ms": 1},
+                           stage="keyword", tool=None, page=None, resumed=False)
+    assert db.rolled
+
+
+def test_route_log_records_router_tool(db_session, monkeypatch):
+    monkeypatch.setenv("EVE_ROUTE_LOG", "1")
+    monkeypatch.setenv("CHATBOT_MODE", "live")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(usage, "allow_question", lambda db, uid: True)
+    monkeypatch.setattr(usage, "count_call", lambda db: True)
+    monkeypatch.setattr(gemini_client, "route", lambda m, **kw: (
+        {"tool": "none", "args": {}}, gemini_client.GeminiReply(text="{}", model="gemini-test")))
+    db = db_session()
+    body = service.answer("오늘 날씨 어때?", None, db=db)
+    assert body["intent"] == "out_of_scope"
+    row = db.execute(text("SELECT stage, tool FROM chat_route_log")).one()
+    assert tuple(row) == ("router", "none")

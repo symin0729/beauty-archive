@@ -72,3 +72,9 @@ def member_client(client, db_session):
     assert res.status_code == 303
     return client
 
+
+
+@pytest.fixture(autouse=True)
+def _no_eve_route_log(monkeypatch):
+    """이브 처리 단계 기록은 개발용 DB에 쌓이지 않게 테스트에서 꺼요. 기록을 시험하는 테스트만 다시 켜요."""
+    monkeypatch.setenv("EVE_ROUTE_LOG", "0")

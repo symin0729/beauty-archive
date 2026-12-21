@@ -9,11 +9,13 @@
 import json
 from difflib import get_close_matches
 import os
+import contextvars
 import re
 import time
 import uuid
 from functools import lru_cache
 
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from backend.config import STATIC_DIR
@@ -788,6 +790,68 @@ OUT_OF_SCOPE = {"answer": "이브는 화장대 제품의 성분·비교·화면 
                 "answer_class": "cannot_confirm", "intent": "out_of_scope", "facts": {}, "actions": [], "limits": []}
 
 
+def ingredients_in_text(db, text_: str) -> list[str]:
+    """문장 안의 성분 표준 이름을 모두 찾아요(같은 성분은 한 번만). 띄어 쓴 이름은 문장 전체에서, 나머지는 어절마다 찾아요."""
+    names: list[str] = []
+    for piece in [text_ or "", *(text_ or "").split()]:
+        found = search_my_vanity.find_ingredient_in_text(db, piece)
+        if found is not None and found[1] not in names:
+            names.append(found[1])
+    return names
+
+
+def follow_up_ingredient_item(db, user_id, model_ingredient: str, history: list[dict] | None,
+                              vanity_product_ids: list[int] | None = None) -> dict | None:
+    """후속 질문의 성분: 가장 최근 사용자 질문에 나온 성분이 하나이고 모델이 고른 성분과 같을 때만 찾아요.
+    둘 이상이면 되묻고, 앞 대화에 없는 성분(모델이 지어낸 이름)은 받지 않아요."""
+    picked = search_my_vanity.find_ingredient_in_text(db, model_ingredient or "")
+    for h in reversed(history or []):
+        if (h or {}).get("role") != "user":
+            continue
+        names = ingredients_in_text(db, h.get("text") or "")
+        if not names:
+            continue
+        if len(names) >= 2:
+            listed = _josa(", ".join(names[:3]), "을", "를")
+            return {"answer": f"앞에서 {listed} 말씀하셨어요. 어떤 성분을 찾을까요?\n"
+                              f"예: '내 화장대에 {names[0]} 든 제품 찾아줘'처럼 성분 이름을 적어 주세요.",
+                    "answer_class": "ask_back", "intent": "vanity_ingredient_search",
+                    "facts": {"candidates": names}, "actions": [], "limits": []}
+        if picked is None or picked[1] != names[0]:
+            return None
+        item = _vanity_flow(db, user_id, names[0], vanity_product_ids=vanity_product_ids)
+        if item is None or item.get("intent") != "vanity_ingredient_search":
+            return item
+        last = names[0][-1]
+        rieul = "가" <= last <= "힣" and (ord(last) - 0xAC00) % 28 == 8
+        lead = f"앞에서 말씀하신 {names[0] + '로' if rieul else _josa(names[0], '으로', '로')} 찾아봤어요."
+        item = dict(item)
+        item["answer"] = lead + "\n" + item["answer"]
+        item["must_say"] = [lead, *(item.get("must_say") or [])]
+        return item
+    return None
+
+
+_ROUTE_TOOL: contextvars.ContextVar[str | None] = contextvars.ContextVar("eve_route_tool", default=None)
+
+
+def save_route_log(db, packed: dict, *, stage: str, tool: str | None, page: str | None, resumed: bool) -> None:
+    """질문 처리 단계를 chat_route_log에 남겨요 (명세서 v2.6). 사용자 번호·질문 원문은 넣지 않아요.
+    표가 없거나(운영 DB 반영 전) 기록에 실패해도 답변은 그대로 나가요."""
+    if db is None or os.getenv("EVE_ROUTE_LOG", "1") != "1":
+        return
+    from backend.common.clock import now_iso
+    try:
+        db.execute(text("INSERT INTO chat_route_log (created_at, stage, tool, intent, answer_class, mode, page, resumed, latency_ms)"
+                        " VALUES (:c, :s, :t, :i, :a, :m, :p, :r, :l)"),
+                   {"c": now_iso(), "s": stage, "t": tool, "i": packed.get("intent"), "a": packed.get("answer_class") or "factual",
+                    "m": packed.get("mode") or "template", "p": (page or "")[:40] or None, "r": 1 if resumed else 0,
+                    "l": int(packed.get("latency_ms") or 0)})
+        db.commit()
+    except Exception:  # noqa: BLE001 — 기록 실패가 답변을 막지 않게
+        db.rollback()
+
+
 def router_item(message, db, user_id, product_id, *, history: list[dict] | None = None, page: str | None = None, vanity_product_ids: list[int] | None = None, deadline: float | None = None) -> tuple[dict | None, str | None]:
     """키워드가 못 잡은 질문: Gemini가 도구를 고르고, 실행·검증은 우리 코드 (§5.4 v2.0 라우팅 A의 2단계)."""
     if deadline is not None and time.perf_counter() >= deadline:
@@ -799,9 +863,15 @@ def router_item(message, db, user_id, product_id, *, history: list[dict] | None 
     except gemini_client.GeminiError:
         return None, None
     tool, args = choice["tool"], choice["args"]
+    _ROUTE_TOOL.set(tool if isinstance(tool, str) else None)
     if tool == "search_my_vanity" and isinstance(args.get("ingredient"), str):
         # 모델이 오탈자를 다른 성분명으로 바꿔도 사용자 원문에서 정확히 확인해야 해요.
         found = search_my_vanity.find_ingredient_in_text(db, message)
+        if found is None:
+            # "그거 내 화장대에 있어?" 같은 후속 질문: 앞 대화에서 확인된 성분만 받아요.
+            follow = follow_up_ingredient_item(db, user_id, args["ingredient"], history, vanity_product_ids)
+            if follow is not None:
+                return follow, reply.model
         item = _vanity_flow(db, user_id, found[1], vanity_product_ids=vanity_product_ids) if found else None
         return (item or ingredient_ask_item(db, message)), reply.model
     if tool == "get_product_ingredients":
@@ -926,22 +996,31 @@ def answer(message: str, conversation_id: str | None, db: Session | None = None,
         item = keyword_item(effective_message, db, user_id, product_id, compare_product_id, target_product_id)
     use_gemini = mode == "live" and gemini_client.api_key() is not None and usage.allow_question(db, user_id)
     model = None
+    routed = False
+    _ROUTE_TOOL.set(None)
     if item is None and use_gemini:
+        routed = True
         try:
             item, model = router_item(effective_message, db, user_id, product_id, history=history, page=page, vanity_product_ids=vanity_product_ids, deadline=deadline)
         except TypeError:
             item, model = router_item(effective_message, db, user_id, product_id, history=history, page=page, deadline=deadline)
+    def logged(packed: dict, stage: str) -> dict:
+        save_route_log(db, packed, stage=stage, tool=_ROUTE_TOOL.get() if stage.startswith("router") else None,
+                       page=page, resumed=resumed is not None)
+        return packed
+
     if item is None:  # 실제 조회가 실패했을 때 시연 데이터로 답하지 않아요.
+        stage = "router_failed" if routed else "fallback"
         if IDENTITY_RE.search(effective_message):
-            return _pack(identity_item(), "template", conversation_id, started)
+            return logged(_pack(identity_item(), "template", conversation_id, started), stage)
         if HELP_RE.search(effective_message):
-            return _pack(help_item(), "template", conversation_id, started)
+            return logged(_pack(help_item(), "template", conversation_id, started), stage)
         fallback = {**OUT_OF_SCOPE, "answer": "조회할 대상과 내용을 확인하지 못했어요. 성분 이름과 '화장대에서 찾기' 또는 '제품의 성분 순서 확인'처럼 원하는 내용을 함께 적어 주세요."}
-        return _pack(fallback, "template", conversation_id, started)
+        return logged(_pack(fallback, "template", conversation_id, started), stage)
     out_mode = "template"
     if use_gemini:
         item, out_mode, render_model = live_render(item, effective_message, db, user_id, history=history, page=page, deadline=deadline)
         model = render_model or model
     packed = _pack(item, out_mode, conversation_id, started)
     packed["model"] = model
-    return packed
+    return logged(packed, "router" if routed else "keyword")
