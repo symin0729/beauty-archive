@@ -91,8 +91,14 @@ def test_template_compare_variant_b_and_errors(monkeypatch):
     monkeypatch.setenv("COMPARE_VARIANT", "B")
     body = client.post("/api/eve/chat", json={"message": "비교해 줘", "product_id": 1095, "compare_product_id": 1775}).json()
     assert body["facts"]["variant"] == "B" and "22%" in body["answer"]
+    # 12-21: 제품 화면 밖 비교도 가능. 화장대가 비었으면 담으라고 안내하고, 있으면 기준 제품부터 골라요.
     no_screen = client.post("/api/eve/chat", json={"message": "뭐가 겹쳐?"}).json()
-    assert no_screen["answer_class"] == "ask_back" and "제품 화면" in no_screen["answer"]
+    assert "화장대" in no_screen["answer"] and "제품 화면" not in no_screen["answer"]
+    base = client.post("/api/eve/chat", json={"message": "뭐가 겹쳐?", "vanity_product_ids": [1095, 1775]}).json()
+    if base["actions"] and base["actions"][0]["type"] == "pick_compare_base":
+        partner = client.post("/api/eve/chat", json={"message": "뭐가 겹쳐?", "base_product_id": 1095,
+                                                    "vanity_product_ids": [1095, 1775]}).json()
+        assert [a["product_id"] for a in partner["actions"]] == [1775]
     missing = client.post("/api/eve/chat", json={"message": "비교", "product_id": 1095, "compare_product_id": 99999999}).json()
     assert missing["facts"]["error_code"] == "PRODUCT_NOT_FOUND"
 
@@ -126,7 +132,7 @@ def test_template_product_name_ask_back_and_q4(monkeypatch):
     assert picked["answer_class"] == "factual" and "오일 성분이 13개 있어요" in picked["answer"] and "실리콘은 0개" in picked["answer"]
     q4 = client.post("/api/eve/chat", json={"message": "바다포도 앰플 향료 있어?"}).json()
     assert q4["answer_class"] == "cannot_confirm" and q4["facts"] == {"found": False}
-    assert "확인하지 못했어요" in q4["answer"] and q4["actions"] == []
+    assert "확인하지 못했어요" in q4["answer"] and [a["key"] for a in q4["actions"]] == ["search"]  # 12-21: 검색·등록 요청으로 이동
 
 
 @requires_real_db

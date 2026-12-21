@@ -248,3 +248,68 @@ def test_ingredient_definition_routing(ingredient_session, message):
     assert res["actions"][0]["key"] == "ingredient_dictionary"
     assert res["actions"][0]["url"] == "/ingredients/87"
 
+
+
+# ── 12-21 시연 리허설 반영: 어디서든 비교, DB에 없는 제품 ──
+
+def _fake_vanity(monkeypatch, ids):
+    monkeypatch.setattr(search_my_vanity, "vanity_product_ids", lambda db, uid, fallback=None: (list(ids), "user"))
+    monkeypatch.setattr(search_my_vanity, "product_names", lambda db, xs: {i: f"제품{i}" for i in xs})
+    monkeypatch.setattr(search_my_vanity, "load_ingredient_names", lambda *a: {})
+
+
+def test_compare_outside_product_page_asks_base_first(monkeypatch):
+    """제품 화면이 아니어도 비교를 물으면 기준 제품부터 화장대에서 고르게 해요."""
+    _fake_vanity(monkeypatch, [1095, 1775, 15])
+    item = service.keyword_item("이 앰플이랑 내 화장대 앰플 뭐가 겹쳐?", None, None, None, None, None)
+    assert item["answer_class"] == "ask_back"
+    assert [a["type"] for a in item["actions"]] == ["pick_compare_base"] * 3
+    assert [a["product_id"] for a in item["actions"]] == [1095, 1775, 15]
+
+
+def test_compare_after_base_pick_asks_partner_with_base(monkeypatch):
+    """기준 제품을 고르면 그 제품을 뺀 화장대 제품으로 비교 상대를 되묻고, 버튼에 기준 제품을 실어 보내요."""
+    _fake_vanity(monkeypatch, [1095, 1775, 15])
+    item = service.keyword_item("이 앰플이랑 내 화장대 앰플 뭐가 겹쳐?", None, None, 1095, None, None)
+    assert [a["product_id"] for a in item["actions"]] == [1775, 15]
+    assert all(a["type"] == "pick_compare" and a["base_product_id"] == 1095 for a in item["actions"])
+
+
+def test_compare_outside_needs_two_vanity_products(monkeypatch):
+    _fake_vanity(monkeypatch, [1095])
+    item = service.keyword_item("두 제품 비교해줘", None, None, None, None, None)
+    assert item["answer_class"] == "ask_back"
+    assert "2개 이상" in item["answer"]
+
+
+def test_answer_uses_base_product_as_compare_base(monkeypatch):
+    """두 번째 고르기 요청: product_id 없이 base_product_id·compare_product_id로 비교해요."""
+    _fake_vanity(monkeypatch, [1095, 1775])
+    seen = {}
+
+    def fake_flow(db, user_id, product_id, compare_product_id, **kw):
+        seen["pair"] = (product_id, compare_product_id)
+        return {"answer": "비교했어요.", "answer_class": "factual", "intent": "product_compare", "facts": {}, "actions": [], "limits": []}
+
+    monkeypatch.setattr(service, "_compare_flow", fake_flow)
+    monkeypatch.setattr(service, "chatbot_mode", lambda: "template")
+    service.answer("뭐가 겹쳐?", None, db=object(), base_product_id=1095, compare_product_id=1775)
+    assert seen["pair"] == (1095, 1775)
+
+
+@pytest.mark.parametrize("message", [
+    "DB에 없는 신제품인데 전성분 확인해줘",
+    "여기에 없는 제품 성분 알려줘",
+    "새로 나온 쿠션 성분 확인해줘",
+])
+def test_not_in_db_question_does_not_use_current_product(monkeypatch, message):
+    """제품 화면에서 물어도 '없는 제품' 질문은 보고 있는 제품으로 답하지 않아요."""
+    _fake_vanity(monkeypatch, [1095])
+    item = service.keyword_item(message, None, None, 1095, None, None)
+    assert item["intent"] == "product_lookup_fail"
+    assert item["answer_class"] == "cannot_confirm"
+    assert "확인하지 못했어요" in item["answer"]
+    assert item["must_say"] == [service.NOT_FOUND_MUST_SAY]
+    from backend.features.chatbot.validators import output_guard
+    assert output_guard.validate_output(item["answer"], answer_class=item["answer_class"], facts=item["facts"],
+                                        must_say=item["must_say"]).ok
