@@ -245,7 +245,29 @@ NOT_FOUND_ANSWER = ("이브가 찾아봤는데, 그 제품은 뷰티 아카이�
                     "등록되지 않은 제품의 전성분은 이브가 짐작해서 알려 드리지 않아요.")
 NOT_FOUND_MUST_SAY = "그 제품은 뷰티 아카이브 DB에서 확인하지 못했어요."
 # "DB에 없는 신제품" 같은 질문은 보고 있는 화면 제품으로 바꿔 답하지 않아요 (12-21 시연 리허설).
-NOT_IN_DB_RE = re.compile(r"(?:DB|디비|데이터베이스|사이트|여기)에\s*없|등록\s*(?:안\s*된|되지\s*않은|안된)|없는\s*제품|신제품|새로\s*나온|출시된\s*지", re.IGNORECASE)
+NOT_IN_DB_RE = re.compile(r"(?:DB|디비|데이터베이스|사이트|여기|뷰티\s*아카이브|앱)에\s*(?:없|등록\s*(?:안|되지))|등록\s*(?:이\s*)?(?:안\s*된|안된|되지\s*않은)\s*제품|검색(?:해도|이)?\s*안\s*(?:나오|돼|되)", re.IGNORECASE)
+# 12-21 고침: "없는 제품·신제품·새로 나온"은 "향료 없는 제품 있어?" 같은 평범한 질문까지 잡아서 뺐어요.
+
+
+THIS_PRODUCT_RE = re.compile(r"이\s*(?:제품|앰플|세럼|에센스|토너|스킨|크림|로션|에멀전|선크림|클렌저|폼)|이거|이것")
+
+
+def this_product_ask_item(db: Session, user_id: int | None, *, vanity_product_ids: list[int] | None = None) -> dict:
+    try:
+        ids, _ = search_my_vanity.vanity_product_ids(db, user_id, vanity_product_ids)
+    except TypeError:
+        ids, _ = search_my_vanity.vanity_product_ids(db, user_id)
+    if not ids:
+        return {"answer": "어떤 제품인지 알려 주세요. 제품 화면에서 물어보거나 브랜드와 제품명을 함께 적어 주세요.",
+                "answer_class": "ask_back", "intent": "product_ingredients", "facts": {}, "actions": [], "limits": []}
+    names = search_my_vanity.product_names(db, ids)
+    return {"answer": "어떤 제품인지 골라 주세요. 화장대에 담긴 제품이에요.", "answer_class": "ask_back",
+            "intent": "product_ingredients",
+            "states": {"pink": "어떤 제품인지 확인해 볼게요.", "purple": "화장대 제품을 불러오는 중..."},
+            "facts": {"candidates": ids},
+            "actions": [{"type": "pick_product", "key": "product_pick", "product_id": i, "label": names.get(i, str(i))}
+                        for i in ids][:MAX_ACTIONS],
+            "limits": []}
 
 
 def not_found_item() -> dict:
@@ -456,6 +478,9 @@ def product_question_item(db: Session, message: str, product_id: int | None, tar
                 "facts": {"candidates": [c["product_id"] for c in who["candidates"]]},
                 "actions": [{"type": "pick_product", "key": "product_pick", **c} for c in who["candidates"]][:MAX_ACTIONS],
                 "limits": []}
+    if "product_id" not in who and product_id is None and THIS_PRODUCT_RE.search(message):
+        # 12-21: "이 제품"인데 보고 있는 제품이 없으면 확인 불가 대신 화장대에서 고르게 해요.
+        return this_product_ask_item(db, user_id, vanity_product_ids=vanity_product_ids)
     r = get_product_ingredients.run(db, who["product_id"]) if "product_id" in who else {"ok": True, "found": False}
     if not r.get("found"):
         return not_found_item()
@@ -679,8 +704,44 @@ def help_item() -> dict:
     }
 
 
-def keyword_item(message, db, user_id, product_id, compare_product_id, target_product_id, *, vanity_product_ids: list[int] | None = None) -> dict | None:
+# 12-21: 인사·작별만 한 메시지. 자기소개는 위젯이 처음 열 때 하므로 여기서는 짧게 받아 줘요.
+_CALL = r"(?:이브(?:야|님|씨)?[\s,~!]*)?"
+_TAIL = r"(?:[\s,~!?.ㅎㅋ^♡]*(?:이브(?:야|님)?)?)*[\s~!?.ㅎㅋ^♡]*$"
+GREETING_RE = re.compile(r"^" + _CALL + r"(?:안녕(?:하세요|하십니까)?|하이|헬로|반가워(?:요)?|반갑습니다|hi|hello|hey)" + _TAIL, re.IGNORECASE)
+FAREWELL_RE = re.compile(r"^" + _CALL + r"(?:(?:정말|너무|진짜)\s*)?(?:고마워(?:요)?|고맙습니다|감사(?:합니다|해요|해)?|땡큐|thanks?(?:\s*you)?|잘\s*(?:있어(?:요)?|가(?:요)?)|바이(?:바이)?|bye|수고(?:했어(?:요)?|하셨어요|하세요)|다음에\s*(?:봐(?:요)?|또\s*(?:봐|올게)(?:요)?))" + _TAIL, re.IGNORECASE)
+GREETING_FIRST = "네, 안녕하세요! 무엇이 궁금하세요?"
+GREETING_AGAIN = "네, 안녕하세요! 더 궁금한 게 있으면 편하게 물어보세요."
+FAREWELL_ANSWER = "도움이 됐다니 다행이에요. 궁금한 게 생기면 언제든 다시 불러 주세요."
+GREETING_ANSWER = GREETING_FIRST  # 이전 이름 호환
+
+
+def _small_talk(answer_text: str, intent: str) -> dict:
+    return {"answer": answer_text, "answer_class": "factual", "intent": intent,
+            "states": {"pink": "반가워요!", "purple": "답을 준비하고 있어요..."},
+            "facts": {}, "actions": [], "limits": []}
+
+
+def greeting_item(history: list[dict] | None = None) -> dict:
+    """대화에 사용자 말이 이미 있으면 '대화 중간 인사', 없으면 '처음 인사'로 답해요."""
+    talked = any((h or {}).get("role") == "user" for h in (history or []))
+    return _small_talk(GREETING_AGAIN if talked else GREETING_FIRST, "greeting")
+
+
+def small_talk_item(message: str, history: list[dict] | None = None) -> dict | None:
+    text_ = message.strip()
+    if GREETING_RE.match(text_):
+        return greeting_item(history)
+    if FAREWELL_RE.match(text_):
+        return _small_talk(FAREWELL_ANSWER, "farewell")
+    return None
+
+
+def keyword_item(message, db, user_id, product_id, compare_product_id, target_product_id, *, vanity_product_ids: list[int] | None = None,
+                 history: list[dict] | None = None) -> dict | None:
     """키워드 라우팅 (§5.4 v2.0 라우팅 A의 1단계). 못 잡으면 None."""
+    talk = small_talk_item(message, history)
+    if talk is not None:
+        return talk
     unconfirmable = unconfirmable_item(message)
     if unconfirmable is not None:
         return unconfirmable
@@ -779,7 +840,7 @@ def clean_rendered_answer(text: str) -> str:
 
 def live_render(item: dict, message: str, db, user_id, *, history: list[dict] | None = None, page: str | None = None, deadline: float | None = None) -> tuple[dict, str, str | None]:
     """Gemini 문장화 → output_guard. 통과하면 (Gemini 문장, live), 아니면 (템플릿, template)."""
-    if item.get("answer_class") not in RENDER_CLASSES or item.get("intent") in ("navigation", "capabilities", "help", "out_of_scope"):
+    if item.get("answer_class") not in RENDER_CLASSES or item.get("intent") in ("navigation", "capabilities", "help", "out_of_scope", "greeting", "farewell"):
         return item, "template", None
     if deadline is not None and time.perf_counter() >= deadline:
         return item, "template", None
@@ -836,7 +897,8 @@ def answer(message: str, conversation_id: str | None, db: Session | None = None,
     if mode not in ("template", "live") or db is None:
         return _pack(_mock_item(effective_message), "mock", conversation_id, started)
     try:
-        item = keyword_item(effective_message, db, user_id, product_id, compare_product_id, target_product_id, vanity_product_ids=vanity_product_ids)
+        item = keyword_item(effective_message, db, user_id, product_id, compare_product_id, target_product_id,
+                            vanity_product_ids=vanity_product_ids, history=history)
     except TypeError:
         item = keyword_item(effective_message, db, user_id, product_id, compare_product_id, target_product_id)
     use_gemini = mode == "live" and gemini_client.api_key() is not None and usage.allow_question(db, user_id)

@@ -300,7 +300,8 @@ def test_answer_uses_base_product_as_compare_base(monkeypatch):
 @pytest.mark.parametrize("message", [
     "DB에 없는 신제품인데 전성분 확인해줘",
     "여기에 없는 제품 성분 알려줘",
-    "새로 나온 쿠션 성분 확인해줘",
+    "등록 안 된 제품인데 성분 알려줘",
+    "검색해도 안 나오는 제품 성분 확인해줘",
 ])
 def test_not_in_db_question_does_not_use_current_product(monkeypatch, message):
     """제품 화면에서 물어도 '없는 제품' 질문은 보고 있는 제품으로 답하지 않아요."""
@@ -313,3 +314,68 @@ def test_not_in_db_question_does_not_use_current_product(monkeypatch, message):
     from backend.features.chatbot.validators import output_guard
     assert output_guard.validate_output(item["answer"], answer_class=item["answer_class"], facts=item["facts"],
                                         must_say=item["must_say"]).ok
+
+
+@pytest.mark.parametrize("message", [
+    "향료 없는 제품 있어?",
+    "알레르기 없는 제품 찾아줘",
+    "오일 없는 제품이야?",
+    "이 제품 신제품이야?",
+    "새로 나온 제품이야?",
+    "실리콘 없는 제품 추천해줘",
+    "내 화장대에 없는 제품이랑 비교해줘",
+])
+def test_ordinary_questions_are_not_treated_as_missing_product(message):
+    """'없는 제품'·'신제품'이 들어간 평범한 질문을 DB에 없는 제품 질문으로 잡지 않아요 (12-21 리허설)."""
+    assert not service.NOT_IN_DB_RE.search(message)
+
+
+def test_this_product_without_screen_asks_vanity_pick(monkeypatch):
+    """'이 제품'인데 보고 있는 제품이 없으면 확인 불가 대신 화장대 제품을 골라 달라고 해요 (12-21 리허설)."""
+    _fake_vanity(monkeypatch, [1095, 1775])
+    monkeypatch.setattr(get_product_ingredients, "find_products_by_name", lambda db, m: None)
+    item = service.keyword_item("이 제품에 오일 성분이 있나요?", None, None, None, None, None)
+    assert item["answer_class"] == "ask_back"
+    assert [(a["type"], a["product_id"]) for a in item["actions"]] == [("pick_product", 1095), ("pick_product", 1775)]
+
+
+def test_unknown_product_name_still_not_found(monkeypatch):
+    """제품 이름을 적었는데 DB에 없으면 지금처럼 확인 불가로 답해요."""
+    _fake_vanity(monkeypatch, [1095])
+    monkeypatch.setattr(get_product_ingredients, "find_products_by_name", lambda db, m: None)
+    item = service.keyword_item("바다포도 앰플 향료 있어?", None, None, None, None, None)
+    assert item["intent"] == "product_lookup_fail"
+
+
+@pytest.mark.parametrize("message", ["안녕", "안녕하세요", "안녕하세요!", "이브야 안녕", "하이", "반가워요~", "Hello"])
+def test_greeting_first_time(message):
+    """위젯이 먼저 인사한 뒤 사용자가 인사하면 짧게 받아 줘요 (자기소개 반복 없음)."""
+    hello = [{"role": "assistant", "text": "안녕하세요, 뷰티 아카이브의 이브예요."}]
+    item = service.keyword_item(message, None, None, None, None, None, history=hello)
+    assert item["intent"] == "greeting" and item["answer"] == service.GREETING_FIRST
+
+
+def test_greeting_mid_conversation():
+    """대화 중간의 '안녕'은 인사·작별 둘 다 어색하지 않은 문장으로 답해요."""
+    hist = [{"role": "assistant", "text": "안녕하세요"}, {"role": "user", "text": "오일 있어?"}, {"role": "assistant", "text": "오일 13개"}]
+    item = service.keyword_item("안녕", None, None, None, None, None, history=hist)
+    assert item["answer"] == service.GREETING_AGAIN
+
+
+@pytest.mark.parametrize("message", ["고마워", "고마워요!", "감사합니다", "이브야 정말 고마워", "잘 있어", "바이바이", "수고했어요", "다음에 또 올게요", "thank you"])
+def test_farewell(message):
+    item = service.keyword_item(message, None, None, None, None, None)
+    assert item["intent"] == "farewell" and item["answer"] == service.FAREWELL_ANSWER
+
+
+@pytest.mark.parametrize("message", ["안녕 이 제품 오일 있어?", "하이드로제네이티드레시틴 뭐야?", "안녕하세요 비교해줘",
+                                     "고마워 근데 향료는?", "감사하게도 오일 없는 제품 있어?"])
+def test_small_talk_with_question_is_not_small_talk(message):
+    """인사·감사 뒤에 질문이 붙거나 '하이'로 시작하는 성분명은 질문으로 처리해요."""
+    assert service.small_talk_item(message) is None
+
+
+def test_small_talk_answers_pass_guard():
+    from backend.features.chatbot.validators import output_guard
+    for text_ in (service.GREETING_FIRST, service.GREETING_AGAIN, service.FAREWELL_ANSWER):
+        assert output_guard.validate_output(text_, answer_class="factual", facts={}).ok, text_
