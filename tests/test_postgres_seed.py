@@ -41,7 +41,7 @@ def test_refresh_preserves_users_and_replaces_links(catalog_db):
         write_catalog(conn, metadata, catalog)
     with Session(engine) as db:
         uid = insert_guest_user(db, 'test-token', 'v1', '2026-12-18')
-        db.execute(text("INSERT INTO user_vanity_product VALUES (:uid, 1, '2026-12-18')"), {'uid': uid})
+        db.execute(text("INSERT INTO user_vanity_product (user_id, product_id, added_at) VALUES (:uid, 1, '2026-12-18')"), {'uid': uid})
         db.execute(text("INSERT INTO comparison_run (user_id, product_ids, result_json, data_version, rule_version, created_at) VALUES (:uid, '[1]', '{}', 'v1', 'v1', '2026-12-18')"), {'uid': uid})
         db.commit()
     catalog['product'][0]['product_name'] = '수정한 테스트 토너'

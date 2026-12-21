@@ -385,7 +385,7 @@ def test_home_page_renders(guest_client, products):
     html = guest_client.get("/home").text
     assert "사기 전에" in html
     assert "내 제품과 비교해 보세요" in html
-    assert 'href="/search?purpose=compare"' in html
+    assert 'href="/search?purpose=compare' in html
     assert "오늘의 다이어리" not in html
     assert "메인 루틴" in html
 

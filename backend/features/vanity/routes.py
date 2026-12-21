@@ -22,6 +22,12 @@ def add_product(body: AddIn, user_id: int = Depends(require_user_id), db: Sessio
     return service.add_product(db, user_id, body.product_id, body.routine_types, body.replace)
 
 
+@router.post("/batch", status_code=201, summary="여러 제품 화장대 일괄 등록 (+ 루틴 배정)")
+def add_products_batch(body: dict, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
+    items = body.get("items", [])
+    return service.add_products_batch(db, user_id, items, replace=True)
+
+
 @router.post("/delete", response_model=DeleteOut, summary="4-20 여러 개 골라 삭제")
 def delete_products(body: DeleteIn, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
     return service.delete_products(db, user_id, body.product_ids)

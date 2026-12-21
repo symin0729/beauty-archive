@@ -1,6 +1,8 @@
 {# 회원 전용 기능 안내 화면 (S-00-3) #}
 {% extends "base.html" %}
 {% set show_header = true %}
+{% set show_back = true %}
+{% set back_url = return_to|default('/me', true) %}
 {% set show_bottom_tab = false %}
 {% set is_root_page = false %}
 {% block title %}로그인 안내 — Beauty Archive{% endblock %}
@@ -40,7 +42,7 @@
       카카오로 3초 만에 시작하기
     </a>
 
-    <a href="/vanity" class="btn-back-vanity">
+    <a href="{{ return_to|default('/vanity', true) }}" class="btn-back-vanity">
       화장대로 돌아가기
     </a>
   </div>

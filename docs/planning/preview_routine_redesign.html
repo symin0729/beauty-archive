@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Beauty Archive - 루틴 개편 UI/UX 시안 (아침/저녁 + 루틴 추가)</title>
+  <style>
+    /* CSS Reset & Design System Tokens */
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    
+    :root {
+      --color-primary: #7C3AED;
+      --color-primary-light: #F3E8FF;
+      --color-primary-dark: #6D28D9;
+      --color-bg-base: #FAFAFC;
+      --color-text: #18181B;
+      --color-text-muted: #71717A;
+      --color-text-subtle: #A1A1AA;
+      --color-card-bg: #FFFFFF;
+      --color-border: #E4E4E7;
+      --color-border-light: #F4F4F5;
+      
+      --header-h: 56px;
+      --page-px: 16px;
+      --space-section: 24px;
+      --space-block: 12px;
+      --space-card: 16px;
+      --gap-card: 12px;
+      --radius-card: 16px;
+      --radius-pill: 999px;
+      --radius-sm: 8px;
+      
+      --font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    }
+
+    body {
+      font-family: var(--font-family);
+      background-color: #EDE8F5;
+      background-image: 
+        radial-gradient(circle at 15% 10%, rgba(253, 164, 168, 0.3) 0%, transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(165, 180, 252, 0.3) 0%, transparent 40%);
+      color: var(--color-text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 30px 16px;
+    }
+
+    /* Presentation Wrapper */
+    .preview-layout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      max-width: 1000px;
+      width: 100%;
+    }
+
+    .preview-header-info {
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    .preview-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      background: #7C3AED;
+      color: #FFFFFF;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+    .preview-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #1E1B4B;
+      margin-bottom: 4px;
+    }
+    .preview-subtitle {
+      font-size: 14px;
+      color: #4C1D95;
+    }
+
+    .preview-content-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 32px;
+      width: 100%;
+    }
+
+    /* Mobile Device Frame */
+    .mobile-frame {
+      width: 390px;
+      height: 820px;
+      background: var(--color-bg-base);
+      background-image: 
+        radial-gradient(circle at 10% 8%, #FFF5F7 0%, rgba(255, 245, 247, 0.45) 28%, transparent 58%),
+        radial-gradient(circle at 90% 90%, #F5F7FF 0%, rgba(248, 247, 255, 0.45) 32%, transparent 62%),
+        radial-gradient(circle at 85% 15%, #F8F7FF 0%, transparent 42%);
+      border-radius: 40px;
+      box-shadow: 0 25px 60px -15px rgba(30, 27, 75, 0.25), 0 0 0 10px #1E1B4B;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Mobile Status Bar */
+    .status-bar {
+      height: 44px;
+      padding: 0 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      font-weight: 600;
+      color: #18181B;
+      z-index: 10;
+    }
+    .dynamic-island {
+      width: 110px;
+      height: 26px;
+      background: #000000;
+      border-radius: 20px;
+      position: absolute;
+      top: 9px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    /* App Header */
+    .app-header {
+      height: var(--header-h);
+      padding: 0 var(--page-px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: transparent;
+      z-index: 5;
+    }
+    .app-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-symbol-small {
+      width: 24px;
+      height: 24px;
+    }
+    .app-header-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--color-text);
+      letter-spacing: -0.3px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .icon-btn {
+      background: none;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      color: #3F3F46;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* App Scrollable Content */
+    .app-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px var(--page-px) 100px var(--page-px);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .app-content::-webkit-scrollbar { display: none; }
+
+    /* Owned Box Card */
+    .card {
+      background: var(--color-card-bg);
+      border-radius: var(--radius-card);
+      padding: var(--space-card);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+      border: 1px solid rgba(228, 228, 231, 0.6);
+    }
+    .owned-box-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+    .owned-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .owned-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--color-text);
+    }
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      background: #F4F4F5;
+      color: #52525B;
+      border-radius: var(--radius-pill);
+    }
+    .owned-right-btn {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-primary);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    /* Section Heading */
+    .section-heading-wrap {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-top: 4px;
+    }
+    .section-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--color-text);
+      letter-spacing: -0.2px;
+    }
+    .section-sub {
+      font-size: 12px;
+      color: var(--color-text-muted);
+    }
+
+    /* Routine Tabs (Redesigned) */
+    .routine-tabs-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .routine-tabs-container::-webkit-scrollbar { display: none; }
+
+    .routine-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      background: #FFFFFF;
+      color: #71717A;
+      border: 1px solid #E4E4E7;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .routine-tab:hover {
+      background: #F4F4F5;
+      color: #18181B;
+    }
+    .routine-tab.active {
+      background: #18181B;
+      color: #FFFFFF;
+      border-color: #18181B;
+      box-shadow: 0 4px 12px rgba(24, 24, 27, 0.15);
+      font-weight: 700;
+    }
+    .routine-tab-add {
+      background: #FAF5FF;
+      color: #7C3AED;
+      border: 1px dashed #C084FC;
+      font-weight: 700;
+    }
+    .routine-tab-add:hover {
+      background: #F3E8FF;
+    }
+
+    /* Routine Board */
+    .routine-board {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px;
+    }
+
+    .routine-header-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #F4F4F5;
+    }
+    .routine-desc {
+      font-size: 12.5px;
+      color: #71717A;
+    }
+    .routine-manage-btn {
+      font-size: 12px;
+      color: #A1A1AA;
+      background: none;
+      border: none;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .routine-step {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .step-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #52525B;
+    }
+    .step-num {
+      width: 18px;
+      height: 18px;
+      background: #F4F4F5;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10.5px;
+      color: #71717A;
+    }
+    .step-remove-btn {
+      background: none;
+      border: none;
+      color: #A1A1AA;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .step-remove-btn:hover { color: #EF4444; }
+
+    /* Product Item Inside Routine */
+    .routine-product-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #FAFAFC;
+      border: 1px solid #F4F4F5;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .product-img {
+      width: 44px;
+      height: 44px;
+      background: #FFFFFF;
+      border-radius: 8px;
+      border: 1px solid #E4E4E7;
+      object-fit: contain;
+      padding: 2px;
+    }
+    .product-meta {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .product-brand {
+      font-size: 11px;
+      font-weight: 600;
+      color: #71717A;
+    }
+    .product-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #18181B;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .product-tags {
+      display: flex;
+      gap: 4px;
+      margin-top: 2px;
+    }
+    .tag-func {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #EDE9FE;
+      color: #6D28D9;
+    }
+
+    /* Empty Slot */
+    .empty-slot {
+      background: #FAFAFC;
+      border: 1px dashed #D4D4D8;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .empty-slot:hover {
+      background: #F4F4F5;
+      border-color: #A1A1AA;
+    }
+    .empty-slot-text {
+      font-size: 12.5px;
+      color: #A1A1AA;
+    }
+    .empty-slot-btn {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--color-primary);
+      background: #F3E8FF;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: none;
+    }
+
+    /* Analysis CTA Button */
+    .btn-analysis {
+      width: 100%;
+      height: 48px;
+      background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 700;
+      border-radius: 14px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 8px 20px -4px rgba(124, 58, 237, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease;
+    }
+    .btn-analysis:active { transform: scale(0.98); }
+
+    /* Bottom Tab Navigation Bar */
+    .bottom-tab-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 70px;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid #E4E4E7;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding-bottom: 12px;
+      z-index: 10;
+    }
+    .tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: #A1A1AA;
+      text-decoration: none;
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+    .tab-item.active {
+      color: #7C3AED;
+    }
+    .tab-icon {
+      font-size: 18px;
+    }
+
+    /* Interactive Modal Preview Card */
+    .preview-side-card {
+      width: 360px;
+      background: #FFFFFF;
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      height: fit-content;
+    }
+    .side-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: #18181B;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .side-desc {
+      font-size: 13.5px;
+      color: #52525B;
+      line-height: 1.5;
+    }
+    .preset-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .preset-chip {
+      padding: 6px 12px;
+      background: #F4F4F5;
+      border: 1px solid #E4E4E7;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #3F3F46;
+      cursor: pointer;
+    }
+    .preset-chip.active {
+      background: #EDE9FE;
+      color: #7C3AED;
+      border-color: #C084FC;
+      font-weight: 700;
+    }
+    .custom-input-box {
+      width: 100%;
+      height: 42px;
+      border: 1px solid #D4D4D8;
+      border-radius: 10px;
+      padding: 0 14px;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .custom-input-box:focus { border-color: #7C3AED; }
+
+    .callout-box {
+      background: #FAF5FF;
+      border: 1px solid #E9D5FF;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+      color: #6B21A8;
+      line-height: 1.4;
+    }
+    .callout-box strong { color: #581C87; }
+  </style>
+</head>
+<body>
+
+  <div class="preview-layout">
+    <div class="preview-header-info">
+      <span class="preview-badge">UI/UX REDESIGN MOCKUP</span>
+      <h1 class="preview-title">Beauty Archive - 루틴 개편 화면 시안</h1>
+      <p class="preview-subtitle">기존 메인/서브1/서브2 ➔ <strong>아침 루틴 / 저녁 루틴 + 사용자 커스텀 추가</strong></p>
+    </div>
+
+    <div class="preview-content-grid">
+      
+      <!-- Mobile Mockup 1: Morning Routine Active View -->
+      <div class="mobile-frame">
+        <!-- Status Bar -->
+        <div class="status-bar">
+          <span>9:41</span>
+          <div class="dynamic-island"></div>
+          <span>􀋒 􀙇 􀛨</span>
+        </div>
+
+        <!-- App Header -->
+        <header class="app-header">
+          <div class="app-header-left">
+            <svg class="brand-symbol-small" viewBox="0 0 38 38" fill="none">
+              <circle cx="16" cy="19" r="14" fill="#FDA4A8" fill-opacity="0.85" />
+              <circle cx="22" cy="19" r="14" fill="#A5B4FC" fill-opacity="0.85" />
+            </svg>
+            <h1 class="app-header-title">내 화장대</h1>
+          </div>
+          <div class="header-actions">
+            <button class="icon-btn" aria-label="검색">🔍</button>
+            <button class="icon-btn" aria-label="메뉴">⋮</button>
+          </div>
+        </header>
+
+        <!-- Scroll Content -->
+        <main class="app-content">
+          
+          <!-- Owned Box Overview -->
+          <div class="card">
+            <div class="owned-box-summary">
+              <div class="owned-title-wrap">
+                <span class="owned-title">보유 화장품</span>
+                <span class="pill">8개 보관 중</span>
+              </div>
+              <a href="#" class="owned-right-btn">+ 제품 등록 ›</a>
+            </div>
+          </div>
+
+          <!-- Routine Section Header -->
+          <div class="section-heading-wrap">
+            <h2 class="section-title">스킨케어 루틴</h2>
+            <span class="section-sub">상황별로 골라 쓰는 맞춤 순서</span>
+          </div>
+
+          <!-- Redesigned Routine Tabs -->
+          <div class="routine-tabs-container">
+            <button class="routine-tab active" onclick="switchTab(this, 'morning')">
+              <span>☀️</span> 아침 루틴
+            </button>
+            <button class="routine-tab" onclick="switchTab(this, 'night')">
+              <span>🌙</span> 저녁 루틴
+            </button>
+            <button class="routine-tab" onclick="switchTab(this, 'special')">
+              <span>✨</span> 스페셜 팩
+            </button>
+            <button class="routine-tab routine-tab-add" onclick="alert('루틴 추가 모달 열림')">
+              <span>＋</span> 루틴 추가
+            </button>
+          </div>
+
+          <!-- Routine Board -->
+          <section class="card routine-board">
+            <div class="routine-header-banner">
+              <span class="routine-desc" id="routine-banner-text">☀️ 가벼운 수분 공급과 자외선 차단에 집중해요</span>
+              <button class="routine-manage-btn">루틴 관리</button>
+            </div>
+
+            <!-- Step 1: Cleanser -->
+            <div class="routine-step">
+              <div class="step-header">
+                <div class="step-badge">
+                  <span class="step-num">1</span>
+                  <span>클렌저</span>
+                </div>
+                <button class="step-remove-btn">빼기</button>
+              </div>
+              <div class="routine-product-card">
+                <div style="width:44px;height:44px;background:#E0E7FF;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;">🧴</div>
+                <div class="product-meta">
+                  <span class="product-brand">라운드랩</span>
+                  <span class="product-name">1025 독도 클렌저 150ml</span>
+                  <div class="product-tags">
+                    <span class="tag-func">약산성 거품</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 2: Toner -->
+            <div class="routine-step">
+              <div class="step-header">
+                <div class="step-badge">
+                  <span class="step-num">2</span>
+                  <span>토너 / 패드</span>
+                </div>
+                <button class="step-remove-btn">빼기</button>
+              </div>
+              <div class="routine-product-card">
+                <div style="width:44px;height:44px;background:#DCFCE7;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;">💧</div>
+                <div class="product-meta">
+                  <span class="product-brand">아누아</span>
+                  <span class="product-name">어성초 77 수딩 토너 250ml</span>
+                  <div class="product-tags">
+                    <span class="tag-func">진정</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 3: Ampoule/Serum -->
+            <div class="routine-step">
+              <div class="step-header">
+                <div class="step-badge">
+                  <span class="step-num">3</span>
+                  <span>앰플 / 세럼</span>
+                </div>
+                <button class="step-remove-btn">빼기</button>
+              </div>
+              <div class="routine-product-card">
+                <div style="width:44px;height:44px;background:#FEF9C3;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;">✨</div>
+                <div class="product-meta">
+                  <span class="product-brand">구달</span>
+                  <span class="product-name">청귤 비타C 잡티케어 세럼</span>
+                  <div class="product-tags">
+                    <span class="tag-func">🟣 미백 기능성</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 4: Lotion/Cream -->
+            <div class="routine-step">
+              <div class="step-header">
+                <div class="step-badge">
+                  <span class="step-num">4</span>
+                  <span>로션 / 크림</span>
+                </div>
+              </div>
+              <div class="empty-slot">
+                <span class="empty-slot-text">아침용 수분크림을 넣어보세요</span>
+                <span class="empty-slot-btn">+ 제품 넣기</span>
+              </div>
+            </div>
+
+            <!-- Step 5: Suncare -->
+            <div class="routine-step">
+              <div class="step-header">
+                <div class="step-badge">
+                  <span class="step-num">5</span>
+                  <span>선케어</span>
+                </div>
+                <button class="step-remove-btn">빼기</button>
+              </div>
+              <div class="routine-product-card">
+                <div style="width:44px;height:44px;background:#FCE7F3;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;">☀️</div>
+                <div class="product-meta">
+                  <span class="product-brand">에스네이처</span>
+                  <span class="product-name">수분 선크림 SPF50+ PA++++</span>
+                  <div class="product-tags">
+                    <span class="tag-func">🟣 자외선 차단</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </section>
+
+          <!-- Analysis Action Button -->
+          <button class="btn-analysis">
+            <span>✨</span> 아침 루틴 성분·기능성 분석하기
+          </button>
+
+        </main>
+
+        <!-- Bottom Tab Navigation -->
+        <nav class="bottom-tab-bar">
+          <a href="#" class="tab-item active">
+            <span class="tab-icon">🪞</span>
+            <span>내 화장대</span>
+          </a>
+          <a href="#" class="tab-item">
+            <span class="tab-icon">🔍</span>
+            <span>탐색</span>
+          </a>
+          <a href="#" class="tab-item">
+            <span class="tab-icon">📊</span>
+            <span>분석·비교</span>
+          </a>
+          <a href="#" class="tab-item">
+            <span class="tab-icon">👤</span>
+            <span>내 정보</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Side Explanatory Card: Feature Highlights & Preset Modal Spec -->
+      <div class="preview-side-card">
+        <h2 class="side-title">✨ 루틴 구조 개편 포인트</h2>
+        <p class="side-desc">
+          기존의 <strong>'메인 / 서브 1 / 서브 2'</strong>라는 기능 중심의 모호한 명칭을 버리고, 사용자의 실제 생활 패턴인 <strong>'아침 / 저녁 / 상황별 추가'</strong>로 전환합니다.
+        </p>
+
+        <div class="callout-box">
+          <strong>☀️ 아침 루틴</strong>: 자외선 차단 및 수분 중심<br>
+          <strong>🌙 저녁 루틴</strong>: 이중세안, 나이트 고영양, 재생<br>
+          <strong>➕ 추가 루틴</strong>: 운동 후, 주말 팩, 피부 진정 등
+        </div>
+
+        <hr style="border:none;border-top:1px solid #E4E4E7;">
+
+        <h3 style="font-size:15px;font-weight:700;color:#18181B;">[+ 루틴 추가] 팝업 시트 기획안</h3>
+        <p style="font-size:12.5px;color:#71717A;">
+          새 루틴을 만들 때 번거롭게 이름을 치지 않고 원클릭으로 선택할 수 있는 추천 프리셋 칩을 제공해요.
+        </p>
+
+        <div class="preset-chip-list">
+          <button class="preset-chip active">✨ 스페셜 케어</button>
+          <button class="preset-chip">💆‍♀️ 주말/팩 루틴</button>
+          <button class="preset-chip">🏃‍♂️ 운동 후 루틴</button>
+          <button class="preset-chip">🌿 피부 진정 루틴</button>
+          <button class="preset-chip">✈️ 여행용 루틴</button>
+        </div>
+
+        <div style="margin-top:6px;">
+          <label style="font-size:11.5px;font-weight:700;color:#71717A;display:block;margin-bottom:4px;">직접 입력</label>
+          <input type="text" class="custom-input-box" placeholder="예: 겨울철 보습 집중 루틴" value="겨울철 보습 집중 루틴">
+        </div>
+
+        <button style="width:100%;height:40px;background:#7C3AED;color:#fff;border:none;border-radius:10px;font-weight:700;cursor:pointer;margin-top:4px;">
+          이 이름으로 루틴 만들기
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    function switchTab(btn, type) {
+      document.querySelectorAll('.routine-tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      const banner = document.getElementById('routine-banner-text');
+      const btnAnalysis = document.querySelector('.btn-analysis');
+      if (type === 'morning') {
+        banner.textContent = '☀️ 가벼운 수분 공급과 자외선 차단에 집중해요';
+        btnAnalysis.innerHTML = '<span>✨</span> 아침 루틴 성분·기능성 분석하기';
+      } else if (type === 'night') {
+        banner.textContent = '🌙 딥 클렌징과 피부 장벽 회복, 고영양 집중 케어예요';
+        btnAnalysis.innerHTML = '<span>✨</span> 저녁 루틴 성분·기능성 분석하기';
+      } else if (type === 'special') {
+        banner.textContent = '✨ 주 1~2회 특별한 피부 컨디션 관리를 위한 스텝이에요';
+        btnAnalysis.innerHTML = '<span>✨</span> 스페셜 팩 성분·기능성 분석하기';
+      }
+    }
+  </script>
+</body>
+</html>

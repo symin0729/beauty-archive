@@ -1,0 +1,228 @@
+{# 제품 등록 요청 폼 화면 (Screen 2). 관리: H #}
+{% extends "base.html" %}
+
+{% block title %}제품 등록 요청 — Beauty Archive{% endblock %}
+
+{% set show_header = true %}
+{% set show_back = true %}
+{% set back_url = back_url %}
+{% set show_bottom_tab = true %}
+{% set active_tab = 'explore' %}
+{% set has_bottom_action = true %}
+{% block page_title %}제품 등록 요청{% endblock %}
+
+{% block content %}
+<div class="product-request-page">
+  <p class="page-description">등록되지 않은 화장품 정보를 알려주시면 검토 후 등록해 드려요.</p>
+
+  <form id="product-request-form" class="product-request-form" action="/products/request" method="post" novalidate>
+    <input type="hidden" name="back_url" value="{{ back_url }}">
+    {# 1. 브랜드명 (필수) #}
+    <div class="form-group">
+      <label class="form-label" for="brand">
+        브랜드명 <span class="required-star" aria-label="필수">*</span>
+      </label>
+      <input
+        type="text"
+        id="brand"
+        name="brand"
+        value="{{ initial_brand }}"
+        placeholder="예: 라운드랩"
+        class="form-input"
+        autocomplete="off"
+        required
+      >
+      <div class="form-error" id="brand-error" style="display: none;">브랜드명을 입력해 주세요.</div>
+    </div>
+
+    {# 2. 제품명 (필수) #}
+    <div class="form-group">
+      <label class="form-label" for="product_name">
+        제품명 <span class="required-star" aria-label="필수">*</span>
+      </label>
+      <input
+        type="text"
+        id="product_name"
+        name="product_name"
+        value="{{ initial_product_name }}"
+        placeholder="예: 1025 독도 토너"
+        class="form-input"
+        autocomplete="off"
+        required
+      >
+      <div class="form-error" id="product_name-error" style="display: none;">제품명을 입력해 주세요.</div>
+    </div>
+
+    {# 3. 제품 카테고리 (필수) #}
+    <div class="form-group">
+      <label class="form-label">
+        제품 카테고리 <span class="required-star" aria-label="필수">*</span>
+      </label>
+      <div class="chip-group category-chip-group" role="radiogroup" aria-label="제품 카테고리 선택">
+        {% for cat in categories %}
+          <input
+            type="radio"
+            id="cat_{{ cat.value }}"
+            name="category"
+            value="{{ cat.value }}"
+            class="chip-input"
+            {% if initial_category == cat.value %}checked{% endif %}
+          >
+          <label for="cat_{{ cat.value }}" class="chip-label">{{ cat.label }}</label>
+        {% endfor %}
+      </div>
+      <div class="form-error" id="category-error" style="display: none;">제품 카테고리를 선택해 주세요.</div>
+    </div>
+
+    {# 4. 제품 정보 URL (선택) #}
+    <div class="form-group">
+      <label class="form-label" for="product_url">
+        제품 정보 URL <span class="optional-text">(선택)</span>
+      </label>
+      <input
+        type="url"
+        id="product_url"
+        name="product_url"
+        placeholder="https://..."
+        class="form-input"
+        autocomplete="off"
+      >
+      <p class="form-help-text">제품 상세 페이지나 판매처 링크를 입력해 주시면 더 빠른 검토가 가능해요.</p>
+      <div class="form-error" id="url-error" style="display: none;">올바른 URL 형식(http:// 또는 https://)으로 입력해 주세요.</div>
+    </div>
+
+    {# 5. 추가 의견 (선택) #}
+    <div class="form-group">
+      <label class="form-label" for="comment">
+        추가 의견 <span class="optional-text">(선택)</span>
+      </label>
+      <textarea
+        id="comment"
+        name="comment"
+        class="form-textarea"
+        rows="3"
+        placeholder="제품에 대해 더 알려주실 내용이 있다면 자유롭게 적어주세요."
+      ></textarea>
+    </div>
+
+    {# 하단 고정 등록 요청 버튼 #}
+    <div class="bottom-action-bar with-tab">
+      <button
+        type="submit"
+        class="btn btn-primary btn-block btn-submit-request"
+        id="btn-submit-request"
+        disabled
+      >
+        제품 등록 요청하기
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+(function() {
+  const form = document.getElementById('product-request-form');
+  const brandInput = document.getElementById('brand');
+  const productNameInput = document.getElementById('product_name');
+  const categoryInputs = document.querySelectorAll('input[name="category"]');
+  const productUrlInput = document.getElementById('product_url');
+  const commentInput = document.getElementById('comment');
+  const submitBtn = document.getElementById('btn-submit-request');
+  const urlError = document.getElementById('url-error');
+
+  function isValidUrl(val) {
+    if (!val || !val.trim()) return true;
+    const trimmed = val.trim();
+    try {
+      const url = new URL(trimmed);
+      return (url.protocol === 'http:' || url.protocol === 'https:') && Boolean(url.hostname) && url.hostname.includes('.');
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function validateForm() {
+    const brandVal = (brandInput.value || '').trim();
+    const productVal = (productNameInput.value || '').trim();
+    let selectedCat = null;
+    categoryInputs.forEach(input => {
+      if (input.checked) selectedCat = input.value;
+    });
+
+    const urlVal = (productUrlInput.value || '').trim();
+    const urlOk = isValidUrl(urlVal);
+
+    if (urlVal.length > 0 && !urlOk) {
+      urlError.style.display = 'block';
+    } else {
+      urlError.style.display = 'none';
+    }
+
+    const isAllValid = Boolean(brandVal) && Boolean(productVal) && Boolean(selectedCat) && urlOk;
+    submitBtn.disabled = !isAllValid;
+    return isAllValid;
+  }
+
+  brandInput.addEventListener('input', validateForm);
+  productNameInput.addEventListener('input', validateForm);
+  categoryInputs.forEach(input => input.addEventListener('change', validateForm));
+  productUrlInput.addEventListener('input', validateForm);
+
+  // 초기 로드 시 유효성 검사
+  validateForm();
+
+  form.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    if (!validateForm() || submitBtn.disabled) return;
+
+    submitBtn.disabled = true;
+    const originalText = submitBtn.textContent;
+    submitBtn.textContent = '요청을 접수하고 있어요...';
+
+    let selectedCat = '';
+    categoryInputs.forEach(input => {
+      if (input.checked) selectedCat = input.value;
+    });
+
+    const payload = {
+      brand: brandInput.value.trim(),
+      product_name: productNameInput.value.trim(),
+      category: selectedCat,
+      product_url: productUrlInput.value.trim() || null,
+      comment: commentInput.value.trim() || null
+    };
+
+    try {
+      const res = await fetch('/api/products/request', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        const errMsg = (errData.error && errData.error.message) || '요청 처리 중 오류가 발생했어요.';
+        alert(errMsg);
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+        return;
+      }
+
+      const data = await res.json();
+      const backUrl = {{ back_url|tojson }};
+      const completeUrl = '/products/request/complete?request_id=' + encodeURIComponent(data.request_id) +
+        '&back_url=' + encodeURIComponent(backUrl);
+      location.href = completeUrl;
+    } catch (err) {
+      console.error('Request submission error:', err);
+      alert('네트워크 연결 상태를 확인하고 다시 시도해 주세요.');
+      submitBtn.disabled = false;
+      submitBtn.textContent = originalText;
+    }
+  });
+})();
+</script>
+{% endblock %}

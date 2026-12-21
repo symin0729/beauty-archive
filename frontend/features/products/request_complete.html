@@ -1,0 +1,69 @@
+{# 제품 등록 요청 완료 화면 (Screen 3). 관리: H #}
+{% extends "base.html" %}
+
+{% block title %}등록 요청 완료 — Beauty Archive{% endblock %}
+
+{% set show_header = true %}
+{% set show_back = true %}
+{% set back_url = back_url %}
+{% set show_bottom_tab = true %}
+{% set hide_eve_widget = true %}
+{% set active_tab = 'explore' %}
+{% set has_bottom_action = true %}
+{% block page_title %}제품 등록 요청{% endblock %}
+
+{% block content %}
+<div class="product-request-complete-page">
+  <div class="complete-hero-section">
+    <div class="complete-mascot-wrapper">
+      <img
+        src="/static/img/eve/01._EVE_블루_최종(누끼).png"
+        alt="EVE"
+        class="complete-mascot-img"
+        width="110"
+        height="110"
+      >
+    </div>
+    <h2 class="complete-heading">제품 등록 요청이 접수되었어요!</h2>
+    <p class="complete-description">
+      소중한 요청 감사해요.<br>
+      제품 정보를 확인한 후 등록 여부를 검토할게요.
+    </p>
+  </div>
+
+  <div class="request-summary-card">
+    <div class="summary-header">
+      <span class="summary-title">요청하신 제품 정보</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">브랜드명</span>
+      <span class="summary-value" id="summary-brand">{{ request_data.brand or '-' }}</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">제품명</span>
+      <span class="summary-value" id="summary-product-name">{{ request_data.product_name or '-' }}</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">제품 카테고리</span>
+      <span class="summary-value" id="summary-category">{{ request_data.category_label or request_data.category or '-' }}</span>
+    </div>
+  </div>
+
+  <div class="complete-notice-box">
+    <p class="complete-notice-text">
+      등록 검토는 데이터 검증 절차에 따라 순차적으로 진행돼요.
+    </p>
+  </div>
+
+  {# 하단 고정 탐색으로 돌아가기 버튼 #}
+  <div class="bottom-action-bar with-tab">
+    <a
+      href="{{ back_url or '/search?purpose=explore' }}"
+      class="btn btn-primary btn-block btn-return-explore"
+      id="btn-return-explore"
+    >
+      탐색으로 돌아가기
+    </a>
+  </div>
+</div>
+{% endblock %}

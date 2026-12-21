@@ -11,6 +11,14 @@ from backend.config import ROUTINE_TYPES, ROUTINE_STEPS
 from urllib.parse import quote
 import re
 
+
+def _is_safe_internal_url(url: str | None) -> bool:
+    """오픈 리다이렉트 방지: 내부 상대 경로만 허용."""
+    if not url:
+        return False
+    return url.startswith("/") and not url.startswith("//") and not url.startswith("/\\")
+
+
 router = APIRouter(include_in_schema=False)
 
 
@@ -88,7 +96,19 @@ def analysis_result(request: Request, analysis_id: int, user_id: int = Depends(r
     itags = repository.select_ingredient_tags(db)
     _enrich_functional_ingredients(res.get("routine_report"), itags)
     _enrich_functional_ingredients(res.get("replaced_report"), itags)
-    return render(request, "features/analysis/result.html", {"result": res})
+    raw_back = request.query_params.get("back_url")
+    from_param = request.query_params.get("from")
+    if raw_back and _is_safe_internal_url(raw_back):
+        back_url = raw_back
+    elif from_param == "history":
+        back_url = "/history"
+    elif from_param == "home":
+        back_url = "/home"
+    elif from_param and _is_safe_internal_url(from_param):
+        back_url = from_param
+    else:
+        back_url = "/analysis"
+    return render(request, "features/analysis/result.html", {"result": res, "back_url": back_url})
 
 
 @router.post("/compare")
@@ -103,9 +123,19 @@ def compare(base_product_id: int = Form(...), product_ids: list[int] = Form([]),
 @router.get("/compare/{comparison_id}")
 def comparison_result(request: Request, comparison_id: int, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)) -> Response:
     return_url = request.query_params.get("return_url", "")
+    raw_back = request.query_params.get("back_url")
+    from_param = request.query_params.get("from")
+    back_url = None
+    if raw_back and _is_safe_internal_url(raw_back):
+        back_url = raw_back
+    elif from_param == "history":
+        back_url = "/history"
+    elif from_param == "home":
+        back_url = "/home"
     return render(request, "features/analysis/compare.html", {
         "result": service.get_result(db, "comparison", user_id, comparison_id),
         "analysis_return_url": return_url if re.fullmatch(r"/analysis/[0-9]+", return_url) else None,
+        "back_url": back_url,
     })
 
 

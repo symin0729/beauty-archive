@@ -209,18 +209,45 @@ def test_ingredient_clarification_then_explicit_search(monkeypatch):
 @requires_real_db
 def test_order_and_purpose_clarification_then_named_question(monkeypatch):
     monkeypatch.setenv("CHATBOT_MODE", "template")
-    for initial,followup,expected in [
-        ("몇 번째 성분이에요?", "나이아신아마이드 몇 번째 성분이에요?", "factual"),
-        ("이 성분 역할이 뭐예요?", "나이아신아마이드 역할이 뭐예요?", "cannot_confirm"),
+    for initial, followup in [
+        ("몇 번째 성분이에요?", "나이아신아마이드 몇 번째 성분이에요?"),
+        ("이 성분 역할이 뭐예요?", "나이아신아마이드 역할이 뭐예요?"),
     ]:
-        first = client.post("/api/eve/chat", json={"message": initial,"product_id":1095}).json()
+        first = client.post("/api/eve/chat", json={"message": initial, "product_id": 1095}).json()
         assert first["answer_class"] == "ask_back"
-        second = client.post("/api/eve/chat", json={"message":followup,"product_id":1095,"conversation_id":first["conversation_id"]}).json()
-        assert second["answer_class"] == expected
-        if expected == "factual":
+        second = client.post("/api/eve/chat", json={"message": followup, "product_id": 1095, "conversation_id": first["conversation_id"]}).json()
+        assert second["answer_class"] == "factual"
+        if "몇 번째" in followup:
             assert second["facts"]["orders"] == [4] and "4번째" in second["answer"]
         else:
-            assert "배합 목적" in second["answer"] and "확인할 수 없어요" in second["answer"]
+            assert second["intent"] == "ingredient_purpose"
+            assert "미백 기능성 성분" in second["answer"]
+            assert second["actions"][0]["key"] == "ingredient_dictionary"
+
+
+@requires_real_db
+def test_identity_and_ingredient_purpose_responses(monkeypatch):
+    """모델·정체성 질문(Gemini/AI/챗봇)과 성분 정의 질문(살리실릭애씨드가 뭐야) 응답 검증."""
+    monkeypatch.setenv("CHATBOT_MODE", "template")
+
+    # 1. 정체성 / 모델 질문
+    r_id = client.post("/api/eve/chat", json={"message": "안녕 이브 너 GEMINI API연결되어있어?"}).json()
+    assert r_id["intent"] == "capabilities"
+    assert "Gemini 기반으로 화장대 제품 성분 분석과 비교를 도와드리고 있어요" in r_id["answer"]
+    assert len(r_id["actions"]) == 3
+
+    r_ai = client.post("/api/eve/chat", json={"message": "너 AI야?"}).json()
+    assert r_ai["intent"] == "capabilities"
+    assert "Gemini 기반" in r_ai["answer"]
+
+    # 2. 성분 정의 질문 (살리실릭애씨드)
+    r_sal = client.post("/api/eve/chat", json={"message": "살리실릭애씨드가 뭐야"}).json()
+    assert r_sal["intent"] == "ingredient_purpose"
+    assert r_sal["answer_class"] == "factual"
+    assert "여드름성 피부 완화 기능성 성분" in r_sal["answer"]
+    assert "각질·피지 관리" in r_sal["answer"]
+    assert "106개 제품" in r_sal["answer"]
+    assert r_sal["actions"][0]["url"] == "/ingredients/87"
 
 
 @requires_real_db
