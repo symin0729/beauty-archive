@@ -170,17 +170,17 @@ def fragrance_info(ingredients: list[dict], ingredients_raw: str | None) -> tupl
 OIL_TYPES = ("oil", "essential_oil", "silicone", "solubilizer")  # 공통규칙 1.5 oil_type, 화면 4줄 순서
 
 
-def _oil_ingredients(db: Session, product_id: int, ingredients_raw: str | None) -> dict[str, list[str]] | None:
+def _oil_ingredients(db: Session, product_id: int, ingredients_raw: str | None, *, rows: list[dict] | None = None) -> dict[str, list[str]] | None:
     """v2.4 오일류 4줄 (J-6): 종류별 전성분 원문 이름, 원문 순서. 전성분이 없으면 None."""
     if not ingredients_raw:
         return None
     result: dict[str, list[str]] = {t: [] for t in OIL_TYPES}
-    for row in repository.select_oil_ingredients(db, product_id):
+    for row in (repository.select_oil_ingredients(db, product_id) if rows is None else rows):
         result[row["oil_type"]].append(row["raw_ingredient_name"])
     return result
 
 
-def _general_tags(db: Session, product_id: int, ingredients_raw: str | None) -> list[dict] | None:
+def _general_tags(db: Session, product_id: int, ingredients_raw: str | None, *, rows: list[dict] | None = None) -> list[dict] | None:
     """v3.0 태그 B (원료적 효능, MVP M11, planning/06 v0.3): 검토 끝난(`verified`) 성분-태그만.
 
     태그마다 그 태그가 붙은 성분의 전성분 원문 이름, 원문 순서. 전성분이 없으면 None.
@@ -190,7 +190,7 @@ def _general_tags(db: Session, product_id: int, ingredients_raw: str | None) -> 
     if not ingredients_raw:
         return None
     tags: dict[str, dict] = {}
-    for row in repository.select_general_tags(db, product_id):
+    for row in (repository.select_general_tags(db, product_id) if rows is None else rows):
         tag = tags.setdefault(row["function_id"], {
             "function_id": row["function_id"], "function_name": row["function_name"],
             "ingredient_names": [], "evidences": []})
@@ -211,9 +211,9 @@ def _mark_functional(db: Session, ingredients: list[dict], functional: frozenset
     ]
 
 
-def _ingredients(db: Session, product_id: int, ingredients_raw: str | None) -> list[dict]:
+def _ingredients(db: Session, product_id: int, ingredients_raw: str | None, *, rows: list[dict] | None = None) -> list[dict]:
     """성분 목록. 제품-성분 연결이 있으면 그대로, 없으면 원문을 나눠서 모두 unconfirmed로 (빼지 않음)."""
-    rows = repository.select_ingredients(db, product_id)
+    rows = repository.select_ingredients(db, product_id) if rows is None else rows
     if rows:
         return rows
     return [
@@ -228,12 +228,12 @@ def _ingredients(db: Session, product_id: int, ingredients_raw: str | None) -> l
     ]
 
 
-def _functional_tags(db: Session, product_id: int, check_status: str) -> list[dict]:
+def _functional_tags(db: Session, product_id: int, check_status: str, *, rows: list[dict] | None = None) -> list[dict]:
     """트랙 A 태그. registered일 때만 채우고, 인정 성분은 가나다순 (API 명세서 3-3)."""
     if check_status != "registered":
         return []
     tags = []
-    for row in repository.select_functional_claims(db, product_id):
+    for row in (repository.select_functional_claims(db, product_id) if rows is None else rows):
         names = [n.strip() for n in (row["active_ingredient"] or "").split("|") if n.strip()]
         tags.append(
             {
@@ -252,15 +252,15 @@ def _functional_tags(db: Session, product_id: int, check_status: str) -> list[di
     return tags
 
 
-def get_product_facts(db: Session, product_id: int, *, functional_names: frozenset[str] | None = None) -> dict:
+def get_product_facts(db: Session, product_id: int, *, functional_names: frozenset[str] | None = None, _loaded: dict | None = None) -> dict:
     """4-2 ProductFacts (API 명세서 3-3). 없는 제품이면 PRODUCT_NOT_FOUND."""
-    row = repository.select_product(db, product_id)
+    row = repository.select_product(db, product_id) if _loaded is None else _loaded["product"]
     if row is None:
         raise AppError("PRODUCT_NOT_FOUND")
     raw = row["ingredients_raw"] or None
     summary_keys = ("product_id", "product_name", "clean_name", "brand", "category", "volume", "price", "image_url", "verification_status")
-    source = repository.select_source(db, row["source_id"])
-    ingredients = _mark_functional(db, _ingredients(db, product_id, raw), functional_names) if raw else []
+    source = repository.select_source(db, row["source_id"]) if _loaded is None else _loaded["source"]
+    ingredients = _mark_functional(db, _ingredients(db, product_id, raw, rows=None if _loaded is None else _loaded["ingredients"]), functional_names) if raw else []
     fragrance, fragrance_names = fragrance_info(ingredients, raw)
     return {
         "product": {k: row[k] for k in summary_keys},
@@ -269,22 +269,25 @@ def get_product_facts(db: Session, product_id: int, *, functional_names: frozens
         "ingredients": ingredients,
         "functional_check_status": row["functional_check_status"],
         "functional_checked_at": row["functional_checked_at"],
-        "functional_tags": _functional_tags(db, product_id, row["functional_check_status"]),
-        "allergens": repository.select_allergens(db, product_id) if raw else [],
+        "functional_tags": _functional_tags(db, product_id, row["functional_check_status"], rows=None if _loaded is None else _loaded["claims"]),
+        "allergens": (repository.select_allergens(db, product_id) if _loaded is None else _loaded["allergens"]) if raw else [],
         "fragrance_status": fragrance,
         "fragrance_names": fragrance_names,
-        "oil_ingredients": _oil_ingredients(db, product_id, raw),
-        "general_tags": _general_tags(db, product_id, raw),  # v3.0 태그 B (verified만, M11)
+        "oil_ingredients": _oil_ingredients(db, product_id, raw, rows=None if _loaded is None else _loaded["oils"]),
+        "general_tags": _general_tags(db, product_id, raw, rows=None if _loaded is None else _loaded["general"]),  # v3.0 태그 B (verified만, M11)
         "source": {"source_url": source["source_url"], "accessed_at": source["accessed_at"]} if source else None,
     }
 
 
 def get_product_facts_many(db: Session, product_ids: list[int]) -> list[dict]:
-    """한 화면에서 같은 성분 사전을 제품마다 다시 읽지 않아요. 요청 사이에는 보관하지 않아요."""
+    """여러 제품을 묶어 읽어 DB 왕복을 줄여요. 입력 순서·중복은 유지하고 요청 사이에는 보관하지 않아요."""
     if not product_ids:
         return []
     functional = functional_ingredient_names(db)
-    return [get_product_facts(db, pid, functional_names=functional) for pid in product_ids]
+    loaded = repository.select_facts_many(db, product_ids)
+    if any(pid not in loaded for pid in product_ids):
+        raise AppError("PRODUCT_NOT_FOUND")
+    return [get_product_facts(db, pid, functional_names=functional, _loaded=loaded[pid]) for pid in product_ids]
 
 
 def validate_product_url(url: str | None) -> bool:

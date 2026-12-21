@@ -530,3 +530,38 @@ def test_compare_remove_only_selected_product(guest_client, products, seen):
     guest_client.get(ctx['remove_urls'][15])
     assert seen['context']['base_product'] is None
     assert seen['context']['compare_products'] == []
+
+
+def test_facts_batch_matches_single_and_limits_round_trips(products, db_session):
+    """묶음 조회는 단건의 값·순서를 유지하면서 제품 수만큼 DB 왕복이 늘지 않아요."""
+    from sqlalchemy import event
+    from backend.features.products.service import get_product_facts, get_product_facts_many
+    from backend.common.errors import AppError
+
+    with db_session() as db:
+        ids = [8, 15, 310, 500, 8]
+        statements = []
+
+        def record(_conn, _cursor, sql, _params, _context, _many):
+            statements.append(sql)
+
+        engine = db.get_bind()
+        event.listen(engine, 'before_cursor_execute', record)
+        try:
+            expected = [get_product_facts(db, pid) for pid in ids]
+            single_count = len(statements)
+            statements.clear()
+            assert get_product_facts_many(db, ids) == expected
+            print(f"제품 5개(중복 포함): 단건 {single_count}회 → 묶음 {len(statements)}회")
+            assert len(statements) <= 9
+            statements.clear()
+            assert get_product_facts_many(db, []) == []
+            assert statements == []
+        finally:
+            event.remove(engine, 'before_cursor_execute', record)
+        # 다른 요청에서 변경된 값이 보이며 전역 캐시로 오래된 결과를 돌려주지 않아요.
+        db.execute(text("UPDATE product SET product_name='갱신한 토너' WHERE product_id=8"))
+        assert get_product_facts_many(db, [8])[0]['product']['product_name'] == '갱신한 토너'
+        with pytest.raises(AppError) as exc:
+            get_product_facts_many(db, [8, 999999])
+        assert exc.value.code == 'PRODUCT_NOT_FOUND'

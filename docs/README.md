@@ -66,6 +66,7 @@
 | 29 | [발표 시연 시나리오](reports/12_presentation-demo-scenarios.md) | 시작 전 준비·전체 서비스 표준 시연(2분 30초) 대본·동선 | 발표 전 시연 리허설을 할 때 | M |
 | 30 | [이브 발표 자료용 정리](reports/13_eve-presentation-brief.md) | 슬라이드 9장 분량(구조·통제 숫자·1~7차 시험·리허설 수정·강점·다음 단계), 말하면 안 되는 표현, 질문 대비 | 발표 PPT를 만들거나 발표 대본을 쓸 때 | M |
 | 31 | [이브 챗봇 시연 시나리오](reports/14_eve-chatbot-demo-scenarios.md) | 기본 질문 3개·예비 1개, 별도 리허설 점검표·점검 기록 | 챗봇 질문을 시연하거나 답변을 점검할 때 | M |
+| 32 | [이브 답변 실패 유형·거절 점검](reports/15_eve-failure-types-and-refusals.md) | 40문항 실패 유형(A~F) 분류·멈춘 답 13개 필요 여부·고칠 순서 (Claude 분석) | 점수 다음에 무엇부터 고칠지 정할 때 | M |
 
 ### 6. UI/UX 점검
 

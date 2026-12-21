@@ -227,11 +227,57 @@ def select_summaries(db: Session, product_ids: list[int]) -> dict[int, dict]:
     return {r["product_id"]: dict(r) for r in rows}
 
 
+SELECT_PRODUCT_SQL = (
+    'SELECT product_id, product_name, clean_name, brand, category, volume, price, image_url, '
+    'verification_status, ingredients_raw, functional_check_status, functional_checked_at, '
+    'source_id, product_version FROM product WHERE product_id = :pid'
+)
+
+SELECT_INGREDIENTS_SQL = (
+    'SELECT pi.ingredient_order, pi.raw_ingredient_name, pi.ingredient_id, i.standard_name, '
+    'pi.mapping_status FROM product_ingredient pi LEFT JOIN ingredient i ON i.ingredient_id = '
+    'pi.ingredient_id WHERE pi.product_id = :pid ORDER BY pi.ingredient_order'
+)
+
+SELECT_FUNCTIONAL_CLAIMS_SQL = (
+    'SELECT c.functional_category_id AS function_id, f.function_name, c.active_ingredient, '
+    'c.is_estimated, c.source_id, c.mfds_report_no, c.spf, c.pa FROM functional_cosmetics_claim c '
+    'JOIN function f ON f.function_id = c.functional_category_id WHERE c.product_id = :pid ORDER BY '
+    'c.functional_category_id'
+)
+
+SELECT_ALLERGENS_SQL = (
+    'SELECT pa.allergen_id, a.allergen_name, pa.raw_ingredient_name FROM product_allergen pa JOIN '
+    'allergen a ON a.allergen_id = pa.allergen_id WHERE pa.product_id = :pid ORDER BY pa.allergen_id'
+)
+
+SELECT_OIL_INGREDIENTS_SQL = (
+    'SELECT po.oil_type, po.raw_ingredient_name, MIN(pi.ingredient_order) AS first_order FROM '
+    'product_oil_ingredient po LEFT JOIN product_ingredient pi ON pi.product_id = po.product_id AND '
+    'pi.ingredient_id = po.ingredient_id WHERE po.product_id = :pid GROUP BY po.oil_type, '
+    'po.ingredient_id, po.raw_ingredient_name ORDER BY first_order, po.ingredient_id'
+)
+
+SELECT_GENERAL_TAGS_SQL = (
+    'SELECT pg.function_id, f.function_name, pg.raw_ingredient_name, inf.evidence_summary, '
+    'MIN(pi.ingredient_order) AS first_order FROM product_general_tag pg JOIN ingredient_function '
+    'inf ON inf.ingredient_id = pg.ingredient_id AND inf.function_id = pg.function_id JOIN function '
+    'f ON f.function_id = pg.function_id LEFT JOIN product_ingredient pi ON pi.product_id = '
+    'pg.product_id AND pi.ingredient_id = pg.ingredient_id WHERE pg.product_id = :pid AND '
+    "inf.verification_status = 'verified' GROUP BY pg.function_id, f.function_name, "
+    'pg.ingredient_id, pg.raw_ingredient_name, inf.evidence_summary ORDER BY pg.function_id, '
+    'first_order, pg.ingredient_id'
+)
+
+SELECT_SOURCE_SQL = (
+    'SELECT source_url, accessed_at FROM evidence_source WHERE source_id = :sid'
+)
+
+
 def select_product(db: Session, product_id: int) -> dict | None:
     row = db.execute(
         text(
-            f"SELECT {SUMMARY_COLUMNS}, ingredients_raw, functional_check_status, functional_checked_at, "
-            "source_id, product_version FROM product WHERE product_id = :pid"
+            SELECT_PRODUCT_SQL
         ),
         {"pid": product_id},
     ).mappings().first()
@@ -242,9 +288,7 @@ def select_ingredients(db: Session, product_id: int) -> list[dict]:
     """제품-성분 연결, 전성분 원문 순서대로."""
     rows = db.execute(
         text(
-            "SELECT pi.ingredient_order, pi.raw_ingredient_name, pi.ingredient_id, i.standard_name, pi.mapping_status "
-            "FROM product_ingredient pi LEFT JOIN ingredient i ON i.ingredient_id = pi.ingredient_id "
-            "WHERE pi.product_id = :pid ORDER BY pi.ingredient_order"
+            SELECT_INGREDIENTS_SQL
         ),
         {"pid": product_id},
     ).mappings().all()
@@ -268,10 +312,7 @@ def select_ingredient_names(db: Session) -> list[dict]:
 def select_functional_claims(db: Session, product_id: int) -> list[dict]:
     rows = db.execute(
         text(
-            "SELECT c.functional_category_id AS function_id, f.function_name, c.active_ingredient, "
-            "c.is_estimated, c.source_id, c.mfds_report_no, c.spf, c.pa "
-            "FROM functional_cosmetics_claim c JOIN function f ON f.function_id = c.functional_category_id "
-            "WHERE c.product_id = :pid ORDER BY c.functional_category_id"
+            SELECT_FUNCTIONAL_CLAIMS_SQL
         ),
         {"pid": product_id},
     ).mappings().all()
@@ -281,9 +322,7 @@ def select_functional_claims(db: Session, product_id: int) -> list[dict]:
 def select_allergens(db: Session, product_id: int) -> list[dict]:
     rows = db.execute(
         text(
-            "SELECT pa.allergen_id, a.allergen_name, pa.raw_ingredient_name "
-            "FROM product_allergen pa JOIN allergen a ON a.allergen_id = pa.allergen_id "
-            "WHERE pa.product_id = :pid ORDER BY pa.allergen_id"
+            SELECT_ALLERGENS_SQL
         ),
         {"pid": product_id},
     ).mappings().all()
@@ -294,12 +333,7 @@ def select_oil_ingredients(db: Session, product_id: int) -> list[dict]:
     """제품별 오일류 성분 (데이터 약속 v0.10 3-12), 전성분 원문 순서대로 (같은 성분은 처음 나온 자리)."""
     rows = db.execute(
         text(
-            "SELECT po.oil_type, po.raw_ingredient_name, MIN(pi.ingredient_order) AS first_order "
-            "FROM product_oil_ingredient po LEFT JOIN product_ingredient pi "
-            "ON pi.product_id = po.product_id AND pi.ingredient_id = po.ingredient_id "
-            "WHERE po.product_id = :pid "
-            "GROUP BY po.oil_type, po.ingredient_id, po.raw_ingredient_name "
-            "ORDER BY first_order, po.ingredient_id"
+            SELECT_OIL_INGREDIENTS_SQL
         ),
         {"pid": product_id},
     ).mappings().all()
@@ -313,15 +347,7 @@ def select_general_tags(db: Session, product_id: int) -> list[dict]:
     """
     rows = db.execute(
         text(
-            "SELECT pg.function_id, f.function_name, pg.raw_ingredient_name, inf.evidence_summary, "
-            "MIN(pi.ingredient_order) AS first_order "
-            "FROM product_general_tag pg "
-            "JOIN ingredient_function inf ON inf.ingredient_id = pg.ingredient_id AND inf.function_id = pg.function_id "
-            "JOIN function f ON f.function_id = pg.function_id "
-            "LEFT JOIN product_ingredient pi ON pi.product_id = pg.product_id AND pi.ingredient_id = pg.ingredient_id "
-            "WHERE pg.product_id = :pid AND inf.verification_status = 'verified' "
-            "GROUP BY pg.function_id, f.function_name, pg.ingredient_id, pg.raw_ingredient_name, inf.evidence_summary "
-            "ORDER BY pg.function_id, first_order, pg.ingredient_id"
+            SELECT_GENERAL_TAGS_SQL
         ),
         {"pid": product_id},
     ).mappings().all()
@@ -332,7 +358,7 @@ def select_source(db: Session, source_id: int | None) -> dict | None:
     if source_id is None:
         return None
     row = db.execute(
-        text("SELECT source_url, accessed_at FROM evidence_source WHERE source_id = :sid"), {"sid": source_id}
+        text(SELECT_SOURCE_SQL), {"sid": source_id}
     ).mappings().first()
     return dict(row) if row else None
 
@@ -395,3 +421,42 @@ def get_registration_request(db: Session, request_id: int, user_id: int | None =
             {"req_id": request_id},
         ).mappings().first()
     return dict(row) if row else None
+
+
+def select_facts_many(db: Session, product_ids: list[int]) -> dict[int, dict]:
+    """단건과 같은 조건으로 제품 정보를 묶어 읽어요."""
+    ids = list(dict.fromkeys(product_ids))
+    if not ids:
+        return {}
+    marks = ", ".join(f":p{i}" for i in range(len(ids)))
+    params = {f"p{i}": pid for i, pid in enumerate(ids)}
+    rows = db.execute(text(SELECT_PRODUCT_SQL.replace("product_id = :pid", f"product_id IN ({marks})")), params).mappings().all()
+    found = {r["product_id"]: {"product": dict(r)} for r in rows}
+    specs = (
+        ("ingredients", SELECT_INGREDIENTS_SQL, "pi"),
+        ("claims", SELECT_FUNCTIONAL_CLAIMS_SQL, "c"),
+        ("allergens", SELECT_ALLERGENS_SQL, "pa"),
+        ("oils", SELECT_OIL_INGREDIENTS_SQL, "po"),
+        ("general", SELECT_GENERAL_TAGS_SQL, "pg"),
+    )
+    for key, sql, alias in specs:
+        for data in found.values():
+            data[key] = []
+        sql = sql.replace("SELECT ", f"SELECT {alias}.product_id AS batch_product_id, ", 1)
+        sql = sql.replace(f"{alias}.product_id = :pid", f"{alias}.product_id IN ({marks})")
+        if "GROUP BY " in sql:
+            sql = sql.replace("GROUP BY ", f"GROUP BY {alias}.product_id, ", 1)
+        for row in db.execute(text(sql), params).mappings():
+            item = dict(row)
+            pid = item.pop("batch_product_id")
+            if pid in found:
+                found[pid][key].append(item)
+    source_ids = list({data["product"]["source_id"] for data in found.values()} - {None})
+    sources = {}
+    if source_ids:
+        source_marks = ", ".join(f":s{i}" for i in range(len(source_ids)))
+        sql = f"SELECT source_id, source_url, accessed_at FROM evidence_source WHERE source_id IN ({source_marks})"
+        sources = {r["source_id"]: dict(r) for r in db.execute(text(sql), {f"s{i}": sid for i, sid in enumerate(source_ids)}).mappings()}
+    for data in found.values():
+        data["source"] = sources.get(data["product"]["source_id"])
+    return found

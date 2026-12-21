@@ -41,20 +41,45 @@ def load_ingredient_names(db: Session) -> dict[str, tuple[int, str]]:
 
 def find_ingredient_in_text(db: Session, message: str) -> tuple[int, str, str] | None:
     """질문 안에 들어 있는 가장 긴 성분 이름을 찾는다. (ingredient_id, 표준 이름, 질문 속 표기)"""
+    found = find_ingredients_in_text(db, message)
+    return max(found, key=lambda item: len(item[2])) if found else None
+
+
+def find_ingredients_in_text(db: Session, message: str) -> list[tuple[int, str, str]]:
+    """띄어 쓴 이름도 모두 찾아요. 긴 이름 안에 겹친 짧은 이름은 제외해요."""
     compact = _key(message)
-    best = None
+    matches = []
     for key, (iid, standard) in load_ingredient_names(db).items():
-        if len(key) < 3:
+        # 향료·향로처럼 두 글자인 등록 이름도 문장 경계를 확인해 찾아요.
+        if len(key) < 2:
             continue
         for match in re.finditer(re.escape(key), compact):
             before, after = compact[:match.start()], compact[match.end():]
             # 긴 미등록 이름·오탈자 안의 짧은 별개 성분을 확정하지 않아요.
-            left_ok = not before or not before[-1].isalnum() or bool(re.search(r"(?:화장대에|중에|에|내|의|중)$", before))
+            left_ok = not before or not before[-1].isalnum() or bool(re.search(r"(?:화장대에|중에|에|내|의|중|이랑|랑|와|과|하고|그리고)$", before))
             right_ok = not after or not after[0].isalnum() or bool(re.match(
-                r"(?:들어|들은|든|있는|있어|있나|이랑|으로|성분|제품|함유|찾|몇|순서|역할|배합|이란|란|가|은|는|을|를|와|과|랑|도|무슨|어떤|뭐|무엇|이(?:$|[?？]|뭐|무엇))", after))
-            if left_ok and right_ok and (best is None or len(key) > len(best[0])):
-                best = (key, iid, standard)
-    return (best[1], best[2], best[0]) if best else None
+                r"(?:들어|들은|든|있는|있어|있나|이랑|으로|성분|제품|함유|찾|몇|순서|역할|배합|이란|란|가|은|는|을|를|와|과|랑|도|무슨|어떤|차이|뭔|뭐|무엇|이(?:$|[?？]|뭐|무엇))", after))
+            if left_ok and right_ok:
+                matches.append((match.start(), match.end(), iid, standard, key))
+    selected = []
+    for hit in sorted(matches, key=lambda item: -(item[1] - item[0])):
+        if not any(hit[0] < prev[1] and prev[0] < hit[1] for prev in selected):
+            selected.append(hit)
+    return [(iid, standard, key) for _, _, iid, standard, key in sorted(selected)]
+
+
+def find_exact_ingredient(db: Session, message: str) -> tuple[int, str] | None:
+    """질문 전체가 성분명인지 확인해요. 영문 약어의 마침표는 먼저 보존해요."""
+    names = load_ingredient_names(db)
+    candidate = message.strip()
+    while candidate:
+        found = names.get(_key(candidate))
+        if found:
+            return found
+        if candidate[-1] not in '?？!.':
+            break
+        candidate = candidate[:-1].rstrip()
+    return None
 
 
 def vanity_product_ids(db: Session, user_id: int | None, fallback_product_ids: list[int] | None = None) -> tuple[list[int], str]:
