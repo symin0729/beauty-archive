@@ -11,6 +11,14 @@ from backend.config import ROUTINE_TYPES, ROUTINE_STEPS
 from urllib.parse import quote
 import re
 
+
+def _is_safe_internal_url(url: str | None) -> bool:
+    """오픈 리다이렉트 방지: 내부 상대 경로만 허용."""
+    if not url:
+        return False
+    return url.startswith("/") and not url.startswith("//") and not url.startswith("/\\")
+
+
 router = APIRouter(include_in_schema=False)
 
 
@@ -38,9 +46,10 @@ def replace_page(request: Request, routine_type: str | None = None, category: st
                  user_id: int = Depends(require_user_id), db: Session = Depends(get_db)) -> Response:
     """S-02-1 교체할 제품 고르기 (화면설계서 8-11): ① 루틴 ② 바꿀 단계(제품이 있는 단계만) → 둘 다 고르면
     검색(/search?purpose=replace&routine_type=&category=)으로 보낸다. 화면(replace.html)은 H 담당 (요청 M-17)."""
+    norm_rt = vanity_service.normalize_routine_type(routine_type) if routine_type else None
     context = {**vanity_service.get_vanity(db, user_id),
-               "routine_type": routine_type if routine_type in ROUTINE_TYPES else None}
-    selected = next((r for r in context["routines"] if r["routine_type"] == routine_type), None)
+               "routine_type": norm_rt if (norm_rt in ROUTINE_TYPES or norm_rt == "main") else None}
+    selected = next((r for r in context["routines"] if r["routine_type"] in (routine_type, norm_rt)), None)
     if selected and selected["count"] >= 2 and category in ROUTINE_STEPS:
         return RedirectResponse(f"/search?purpose=replace&routine_type={routine_type}&category={quote(category)}", status_code=303)
     return render(request, "features/analysis/replace.html", context)
@@ -88,7 +97,19 @@ def analysis_result(request: Request, analysis_id: int, user_id: int = Depends(r
     itags = repository.select_ingredient_tags(db)
     _enrich_functional_ingredients(res.get("routine_report"), itags)
     _enrich_functional_ingredients(res.get("replaced_report"), itags)
-    return render(request, "features/analysis/result.html", {"result": res})
+    raw_back = request.query_params.get("back_url")
+    from_param = request.query_params.get("from")
+    if raw_back and _is_safe_internal_url(raw_back):
+        back_url = raw_back
+    elif from_param == "history":
+        back_url = "/history"
+    elif from_param == "home":
+        back_url = "/home"
+    elif from_param and _is_safe_internal_url(from_param):
+        back_url = from_param
+    else:
+        back_url = "/analysis"
+    return render(request, "features/analysis/result.html", {"result": res, "back_url": back_url})
 
 
 @router.post("/compare")
@@ -103,9 +124,19 @@ def compare(base_product_id: int = Form(...), product_ids: list[int] = Form([]),
 @router.get("/compare/{comparison_id}")
 def comparison_result(request: Request, comparison_id: int, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)) -> Response:
     return_url = request.query_params.get("return_url", "")
+    raw_back = request.query_params.get("back_url")
+    from_param = request.query_params.get("from")
+    back_url = None
+    if raw_back and _is_safe_internal_url(raw_back):
+        back_url = raw_back
+    elif from_param == "history":
+        back_url = "/history"
+    elif from_param == "home":
+        back_url = "/home"
     return render(request, "features/analysis/compare.html", {
         "result": service.get_result(db, "comparison", user_id, comparison_id),
         "analysis_return_url": return_url if re.fullmatch(r"/analysis/[0-9]+", return_url) else None,
+        "back_url": back_url,
     })
 
 

@@ -8,6 +8,7 @@
 - `POST /routines/{routine_type}/{product_id}/remove`  루틴에서 빼기
 """
 
+import json
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, Form, Query, Request
@@ -28,10 +29,11 @@ router = APIRouter(include_in_schema=False)
 VANITY_TEMPLATE = "features/vanity/vanity.html"
 ADD_TEMPLATE = "features/vanity/add.html"
 CONFIRM_TEMPLATE = "common/components/confirm.html"
+DETAIL_TEMPLATE = "features/vanity/detail.html"
 
 
 def _vanity_url(routine_type: str | None = None) -> str:
-    return f"/vanity?routine={routine_type}" if routine_type and routine_type != "main" else "/vanity"
+    return f"/vanity?routine={routine_type}" if routine_type and routine_type not in ("day", "main") else "/vanity"
 
 
 # ── S-01 내 화장대 ─────────────────────────────────────────
@@ -46,7 +48,7 @@ def _vanity_page(
     context = {
         **data,
         "nickname": profile_service.get_profile(db, user_id)["nickname"],
-        "routine": routine if routine in ROUTINE_TYPES else "main",
+        "routine": routine if routine in ROUTINE_TYPES else "day",
         "mode": "select" if mode == "select" else None,
         "errors": errors,
     }
@@ -63,7 +65,9 @@ def _select_groups(db: Session, user_id: int, data: dict) -> list[dict]:
     cards: dict[int, dict] = {}
     for routine in data["routines"]:
         for step in routine["steps"]:
-            if step["product"]:
+            for p in step.get("products", []):
+                cards[p["product_id"]] = p
+            if step.get("product"):
                 cards[step["product"]["product_id"]] = step["product"]
     for group in data["other_products"]:
         for item in group["items"]:
@@ -160,6 +164,88 @@ def delete_products(
         return render(request, CONFIRM_TEMPLATE, context)
     service.delete_products(db, user_id, product_ids)
     return RedirectResponse("/vanity", status_code=303)
+
+
+@router.post("/vanity/add-multiple")
+async def add_multiple_products(
+    request: Request,
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    """선택된 여러 제품과 아침/저녁 루틴 배정을 한 번에 화장대에 등록."""
+    content_type = request.headers.get("content-type", "")
+    items = []
+    if "application/json" in content_type:
+        body = await request.json()
+        items = body.get("items", [])
+    else:
+        form = await request.form()
+        items_raw = form.get("items_json")
+        if items_raw:
+            items = json.loads(items_raw)
+        else:
+            pids = form.getlist("product_ids")
+            for pid in pids:
+                rts = []
+                if form.get(f"routine_{pid}_morning") == "1" or form.get(f"morning_{pid}") == "1":
+                    rts.append("main")
+                if form.get(f"routine_{pid}_night") == "1" or form.get(f"night_{pid}") == "1":
+                    rts.append("sub1")
+                items.append({"product_id": int(pid), "routine_types": rts})
+
+    service.add_products_batch(db, user_id, items, replace=True)
+    return RedirectResponse("/vanity", status_code=303)
+
+
+# ── 화장대 제품 상세 및 관리 ──────────────────────────────
+
+
+@router.get("/vanity/products/{product_id}")
+def vanity_product_detail_page(
+    request: Request,
+    product_id: int,
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    data = service.get_vanity_product_detail(db, user_id, product_id)
+    return render(
+        request,
+        DETAIL_TEMPLATE,
+        {
+            **data,
+            "back_url": request.query_params.get("back_url") or "/vanity",
+        },
+    )
+
+
+@router.post("/vanity/products/{product_id}/update")
+def update_vanity_product(
+    product_id: int,
+    opened_at: str | None = Form(None),
+    expiration_date: str | None = Form(None),
+    rating: int | None = Form(None),
+    user_notes: str | None = Form(None),
+    season: str | None = Form(None),
+    is_stored: str | None = Form(None),
+    is_morning: str | None = Form(None),
+    is_night: str | None = Form(None),
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    service.update_vanity_product_detail(
+        db,
+        user_id,
+        product_id,
+        opened_at=opened_at,
+        expiration_date=expiration_date,
+        rating=rating,
+        user_notes=user_notes,
+        season=season,
+        is_stored=is_stored in ("1", "true", "yes", "on"),
+        is_morning=is_morning in ("1", "true", "yes", "on"),
+        is_night=is_night in ("1", "true", "yes", "on"),
+    )
+    return RedirectResponse(f"/vanity/products/{product_id}?saved=1", status_code=303)
 
 
 # ── 루틴에 넣기·빼기 ──────────────────────────────────────

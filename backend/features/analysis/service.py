@@ -165,9 +165,12 @@ def overlap_report(facts: list[dict], verified_tags: set[tuple[int, str]] | None
 
 
 def _routine_steps(db: Session, user_id: int, routine_type: str) -> list[dict]:
-    if routine_type not in ROUTINE_TYPES:
+    norm_rt = vanity.normalize_routine_type(routine_type)
+    routines = vanity.get_vanity(db, user_id)["routines"]
+    target = next((r for r in routines if r["routine_type"] == norm_rt), None)
+    if target is None:
         raise AppError("INVALID_REQUEST")
-    return next(r for r in vanity.get_vanity(db, user_id)["routines"] if r["routine_type"] == routine_type)["steps"]
+    return target["steps"]
 
 
 def _verified_tags(db: Session, facts: list[dict]) -> set[tuple[int, str]] | None:
@@ -261,7 +264,13 @@ def build_replace_summary(before_report: dict, after_report: dict) -> dict:
 
 def analyze_routine(db: Session, user_id: int, routine_type: str) -> dict:
     steps = _routine_steps(db, user_id, routine_type)
-    facts = products.get_product_facts_many(db, [s["product"]["product_id"] for s in steps if s["product"]])
+    pids = []
+    for s in steps:
+        if s.get("products"):
+            pids.extend([p["product_id"] for p in s["products"]])
+        elif s.get("product"):
+            pids.append(s["product"]["product_id"])
+    facts = products.get_product_facts_many(db, pids)
     verified = _verified_tags(db, facts)
     report = overlap_report(facts, verified, repository.select_ingredient_tags(db))
     result = {"created_at": now_iso(), "analysis_type": "routine", "routine_type": routine_type,

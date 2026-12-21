@@ -12,10 +12,10 @@
 
 import calendar
 from datetime import datetime
-from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
-from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import Response
+from fastapi import APIRouter, Depends, Form, Query, Request
+from fastapi.responses import RedirectResponse, Response
 from sqlalchemy.orm import Session
 
 from backend.common.auth import require_user_id
@@ -31,8 +31,11 @@ router = APIRouter(include_in_schema=False)
 
 SEARCH_TEMPLATE = "features/products/search.html"
 EXPLORE_TEMPLATE = "features/products/explore.html"
+CATEGORIES_TEMPLATE = "features/products/categories.html"
 HOME_TEMPLATE = "features/home/home.html"
 DETAIL_TEMPLATE = "features/products/detail.html"
+REQUEST_TEMPLATE = "features/products/request.html"
+REQUEST_COMPLETE_TEMPLATE = "features/products/request_complete.html"
 PURPOSES = ("vanity", "replace", "compare", "explore")
 HOME_INGREDIENT_SIZE = 4  # 홈 검색 결과 위에 보여 주는 성분 수 (S9)
 HOME_PRODUCT_INGREDIENT_LIMIT = 10  # 홈 검색 제품 결과에 쓰는 성분 수 (많은 제품에 든 순서, 12-14 실제 DB로 정함)
@@ -72,7 +75,7 @@ def home_page(
 
     # 메인 루틴 추출 및 채워진 단계 계산
     routines = vanity_data.get("routines", [])
-    main_routine = next((r for r in routines if r.get("routine_type") == "main"), None)
+    main_routine = next((r for r in routines if r.get("routine_type") in ("day", "main")), None)
     
     active_steps = []
     functional_tags_summary = []
@@ -84,22 +87,31 @@ def home_page(
         "barrier": {"label": "장벽", "count": 0, "pct": 0},
     }
     overlap_count = 0
-    overlap_ingredients_str = "중복 성분·기능성 없음"
+    overlap_ingredients_str = "제품 2개 이상 시 분석"
     allergen_detected_count = 0
     allergen_names_sample = []
     allergen_status_main = "표기된 고시 성분 없음"
     allergen_status_sub = "고시 알레르기 유발 성분 표기 없음"
 
-    if main_routine:
+    if has_products:
         from backend.features.products import service as prod_svc
         from backend.features.analysis import functional as func_mod
 
-        active_steps = [s for s in main_routine.get("steps", []) if s.get("product") is not None]
+        active_steps = []
+        step_pids = []
+        if main_routine:
+            for s in main_routine.get("steps", []):
+                prods = s.get("products") or ([s["product"]] if s.get("product") else [])
+                if prods:
+                    active_steps.append(s)
+                    for p in prods:
+                        if p and p.get("product_id"):
+                            step_pids.append(p["product_id"])
         tag_set = set()
-        step_pids = [s["product"]["product_id"] for s in active_steps if s.get("product") and s["product"].get("product_id")]
+        target_pids = step_pids if step_pids else vanity_service.product_ids(db, user_id)
 
         # 각 제품의 실제 상세 팩트(식약처 기능성 고시 태그 및 전성분) 조회
-        facts = prod_svc.get_product_facts_many(db, step_pids)
+        facts = prod_svc.get_product_facts_many(db, target_pids)
 
         for fact in facts:
             # 1. 기능성 태그 기반 축 매핑 (미백, 주름, 자외선차단, 여드름 완화)
@@ -117,7 +129,7 @@ def home_page(
                     has_whitening = True
                 if "주름" in fname:
                     has_wrinkle = True
-                if "자외선" in fname or "선" in fname or t.get("spf") is not None:
+                if "자외선" in fname or t.get("spf") is not None:
                     has_uv = True
                 if "여드름" in fname:
                     has_acne = True
@@ -142,15 +154,21 @@ def home_page(
                 functional_balance["barrier"]["count"] += 1
 
         functional_tags_summary = sorted(tag_set)
-        total_p = max(len(active_steps), 1)
+        total_p = max(len(step_pids) if step_pids else vanity_count, len(target_pids), 1)
         for k in functional_balance:
             c = functional_balance[k]["count"]
-            # 루틴 제품 중 해당 기능성/장벽 성분을 가진 제품 비율 (게이지 퍼센트)
+            # 루틴/화장대 제품 중 해당 기능성/장벽 성분을 가진 제품 비율 (게이지 퍼센트)
             functional_balance[k]["pct"] = min(int((c / total_p) * 100), 100) if c > 0 else 0
 
         # 실제 기능성 중복(조합) 분석 연동
-        if len(facts) >= 2:
-            overlap_res = func_mod.functional_overlap(facts)
+        overlap_target_facts = facts
+        if len(overlap_target_facts) < 2 and vanity_count >= 2:
+            vanity_pids = vanity_service.product_ids(db, user_id)
+            if len(vanity_pids) >= 2:
+                overlap_target_facts = prod_svc.get_product_facts_many(db, vanity_pids)
+
+        if len(overlap_target_facts) >= 2:
+            overlap_res = func_mod.functional_overlap(overlap_target_facts)
             overlap_tags = overlap_res.get("tags", [])
             overlap_ings = overlap_res.get("ingredients", [])
             overlap_count = len(overlap_tags) + len(overlap_ings)
@@ -158,7 +176,7 @@ def home_page(
                 overlap_names = [t["function_name"] for t in overlap_tags] + [i["standard_name"] for i in overlap_ings]
                 overlap_ingredients_str = ", ".join(overlap_names[:3])
             else:
-                overlap_ingredients_str = "중복 성분·기능성 없음"
+                overlap_ingredients_str = "겹치는 주요 성분이 없어요"
         else:
             overlap_count = 0
             overlap_ingredients_str = "제품 2개 이상 시 분석"
@@ -200,6 +218,22 @@ def home_page(
                 else:
                     allergen_status_main = "표기된 고시 성분 없음"
                     allergen_status_sub = "고시 알레르기 유발 성분 표기 없음"
+
+    if not main_routine and vanity_count >= 2:
+        from backend.features.products import service as prod_svc
+        from backend.features.analysis import functional as func_mod
+        vanity_pids = vanity_service.product_ids(db, user_id)
+        if len(vanity_pids) >= 2:
+            overlap_target_facts = prod_svc.get_product_facts_many(db, vanity_pids)
+            overlap_res = func_mod.functional_overlap(overlap_target_facts)
+            overlap_tags = overlap_res.get("tags", [])
+            overlap_ings = overlap_res.get("ingredients", [])
+            overlap_count = len(overlap_tags) + len(overlap_ings)
+            if overlap_count > 0:
+                overlap_names = [t["function_name"] for t in overlap_tags] + [i["standard_name"] for i in overlap_ings]
+                overlap_ingredients_str = ", ".join(overlap_names[:3])
+            else:
+                overlap_ingredients_str = "겹치는 주요 성분이 없어요"
 
     import calendar
     now_dt = datetime.fromisoformat(now_iso())
@@ -245,14 +279,364 @@ def home_page(
 @router.get("/explore")
 def explore_page(
     request: Request,
+    category: str | None = None,
+    sort: str = "default",
+    functional: str | None = None,
+    allergen_free: bool = False,
     user_id: int = Depends(require_user_id),
     db: Session = Depends(get_db),
 ) -> Response:
     """2.2 탐색 탭 메인 화면: 성분 아카이브 + 제품 둘러보기 및 전용 검색 페이지 이동 트리거."""
+    category = category if category in CATEGORY_LABELS else None
     return render(request, EXPLORE_TEMPLATE, {
         "vanity_product_ids": vanity_service.product_ids(db, user_id),
         "CATEGORY_LABELS": CATEGORY_LABELS,
+        "category": category,
+        "sort": sort,
+        "functional": functional,
+        "allergen_free": allergen_free,
     })
+
+
+@router.get("/categories")
+@router.get("/explore/categories")
+def categories_page(
+    request: Request,
+    tab: str = "category",
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    """카테고리 탐색 화면 (S-00-CAT).
+    
+    서브탭:
+    1. category (카테고리): 실제 DB 카테고리 5종 (클렌저, 토너, 앰플, 로션/크림, 선케어) 2단 레이아웃
+    2. brand (브랜드): 실제 DB 브랜드 목록 (인기순)
+    3. ingredient (성분별): 주요 기능성/인기 성분 목록
+    4. recent (최근 본): localStorage 기반 최근 본 제품
+    """
+    from sqlalchemy import text
+    
+    # 1. DB 카테고리별 제품 수
+    cat_counts_raw = db.execute(
+        text("SELECT category, COUNT(*) FROM product GROUP BY category")
+    ).fetchall()
+    product_category_counts = {r[0]: r[1] for r in cat_counts_raw}
+
+    # 2. 내 화장대 보유 현황 (회원 DB)
+    vanity_data = vanity_service.get_vanity(db, user_id)
+    owned_items = vanity_data.get("owned_items", [])
+    
+    vanity_cat_counts = {
+        "cleanser": 0,
+        "toner": 0,
+        "ampoule": 0,
+        "lotion/cream": 0,
+        "suncare": 0,
+    }
+    vanity_brand_counts: dict[str, int] = {}
+    for item in owned_items:
+        p = item.get("product") or {}
+        cat = p.get("category")
+        if cat in vanity_cat_counts:
+            vanity_cat_counts[cat] += 1
+        brand = p.get("brand")
+        if brand:
+            vanity_brand_counts[brand] = vanity_brand_counts.get(brand, 0) + 1
+
+    # 대분류 그룹별 보유 합계
+    vanity_group_counts = {
+        "skincare": vanity_cat_counts["toner"] + vanity_cat_counts["ampoule"] + vanity_cat_counts["lotion/cream"],
+        "cleansing": vanity_cat_counts["cleanser"],
+        "suncare": vanity_cat_counts["suncare"],
+        "all": len(owned_items),
+    }
+
+    # 카테고리 대분류 및 세부분류 정의
+    category_groups = [
+        {
+            "id": "skincare",
+            "name": "스킨케어",
+            "total_count": (product_category_counts.get("toner", 0) + product_category_counts.get("ampoule", 0) + product_category_counts.get("lotion/cream", 0)),
+            "owned_count": vanity_group_counts["skincare"],
+            "subcategories": [
+                {
+                    "code": "",
+                    "name": "스킨케어 전체",
+                    "filter_url": "/explore",
+                    "count": (product_category_counts.get("toner", 0) + product_category_counts.get("ampoule", 0) + product_category_counts.get("lotion/cream", 0)),
+                    "owned_count": vanity_group_counts["skincare"],
+                },
+                {
+                    "code": "toner",
+                    "name": "토너·패드",
+                    "filter_url": "/explore?category=toner",
+                    "count": product_category_counts.get("toner", 0),
+                    "owned_count": vanity_cat_counts.get("toner", 0),
+                },
+                {
+                    "code": "ampoule",
+                    "name": "에센스·세럼·앰플",
+                    "filter_url": "/explore?category=ampoule",
+                    "count": product_category_counts.get("ampoule", 0),
+                    "owned_count": vanity_cat_counts.get("ampoule", 0),
+                },
+                {
+                    "code": "lotion/cream",
+                    "name": "로션·크림",
+                    "filter_url": "/explore?category=lotion/cream",
+                    "count": product_category_counts.get("lotion/cream", 0),
+                    "owned_count": vanity_cat_counts.get("lotion/cream", 0),
+                },
+            ],
+        },
+        {
+            "id": "cleansing",
+            "name": "클렌징",
+            "total_count": product_category_counts.get("cleanser", 0),
+            "owned_count": vanity_group_counts["cleansing"],
+            "subcategories": [
+                {
+                    "code": "cleanser",
+                    "name": "클렌징 전체",
+                    "filter_url": "/explore?category=cleanser",
+                    "count": product_category_counts.get("cleanser", 0),
+                    "owned_count": vanity_cat_counts.get("cleanser", 0),
+                },
+                {
+                    "code": "cleanser",
+                    "name": "클렌저·폼·오일",
+                    "filter_url": "/explore?category=cleanser",
+                    "count": product_category_counts.get("cleanser", 0),
+                    "owned_count": vanity_cat_counts.get("cleanser", 0),
+                },
+            ],
+        },
+        {
+            "id": "suncare",
+            "name": "선케어",
+            "total_count": product_category_counts.get("suncare", 0),
+            "owned_count": vanity_group_counts["suncare"],
+            "subcategories": [
+                {
+                    "code": "suncare",
+                    "name": "선케어 전체",
+                    "filter_url": "/explore?category=suncare",
+                    "count": product_category_counts.get("suncare", 0),
+                    "owned_count": vanity_cat_counts.get("suncare", 0),
+                },
+                {
+                    "code": "suncare",
+                    "name": "선크림·선스틱·선로션",
+                    "filter_url": "/explore?category=suncare",
+                    "count": product_category_counts.get("suncare", 0),
+                    "owned_count": vanity_cat_counts.get("suncare", 0),
+                },
+            ],
+        },
+        {
+            "id": "all",
+            "name": "전체 보기",
+            "total_count": sum(product_category_counts.values()),
+            "owned_count": vanity_group_counts["all"],
+            "subcategories": [
+                {
+                    "code": "",
+                    "name": "전체 제품",
+                    "filter_url": "/explore",
+                    "count": sum(product_category_counts.values()),
+                    "owned_count": vanity_group_counts["all"],
+                },
+                {
+                    "code": "cleanser",
+                    "name": "클렌저",
+                    "filter_url": "/explore?category=cleanser",
+                    "count": product_category_counts.get("cleanser", 0),
+                    "owned_count": vanity_cat_counts.get("cleanser", 0),
+                },
+                {
+                    "code": "toner",
+                    "name": "토너",
+                    "filter_url": "/explore?category=toner",
+                    "count": product_category_counts.get("toner", 0),
+                    "owned_count": vanity_cat_counts.get("toner", 0),
+                },
+                {
+                    "code": "ampoule",
+                    "name": "앰플",
+                    "filter_url": "/explore?category=ampoule",
+                    "count": product_category_counts.get("ampoule", 0),
+                    "owned_count": vanity_cat_counts.get("ampoule", 0),
+                },
+                {
+                    "code": "lotion/cream",
+                    "name": "로션/크림",
+                    "filter_url": "/explore?category=lotion/cream",
+                    "count": product_category_counts.get("lotion/cream", 0),
+                    "owned_count": vanity_cat_counts.get("lotion/cream", 0),
+                },
+                {
+                    "code": "suncare",
+                    "name": "선케어",
+                    "filter_url": "/explore?category=suncare",
+                    "count": product_category_counts.get("suncare", 0),
+                    "owned_count": vanity_cat_counts.get("suncare", 0),
+                },
+            ],
+        },
+    ]
+
+    # 3. 브랜드 목록 (상위 인기 브랜드)
+    brands_raw = db.execute(
+        text("SELECT brand, COUNT(*) as cnt FROM product GROUP BY brand ORDER BY cnt DESC, brand ASC LIMIT 60")
+    ).fetchall()
+    brands_list = [
+        {
+            "brand": r[0],
+            "count": r[1],
+            "owned_count": vanity_brand_counts.get(r[0], 0),
+            "search_url": f"/search?purpose=explore&q={quote(r[0])}",
+        }
+        for r in brands_raw
+    ]
+
+    # 4. 인기/기능성 주요 성분 목록
+    ingredients_raw = db.execute(
+        text("""
+            SELECT i.ingredient_id, i.standard_name, COUNT(pi.product_id) as cnt
+            FROM ingredient i
+            JOIN product_ingredient pi ON i.ingredient_id = pi.ingredient_id
+            GROUP BY i.ingredient_id, i.standard_name
+            ORDER BY cnt DESC
+            LIMIT 40
+        """)
+    ).fetchall()
+    
+    key_ingredients = [
+        {"id": r[0], "name": r[1], "count": r[2], "url": f"/ingredients/{r[0]}"}
+        for r in ingredients_raw
+    ]
+
+    # 5. 기능성 태그 목록 (미백, 주름개선, 자외선차단 등)
+    functional_chips = [
+        {"code": "FT01", "name": "미백 기능성", "url": "/explore?functional=FT01"},
+        {"code": "FT02", "name": "주름개선 기능성", "url": "/explore?functional=FT02"},
+        {"code": "FT03", "name": "자외선차단 기능성", "url": "/explore?functional=FT03"},
+        {"code": "allergen_free", "name": "알레르기 안심", "url": "/explore?allergen_free=1"},
+    ]
+
+    return render(request, CATEGORIES_TEMPLATE, {
+        "active_subtab": tab if tab in ("category", "brand", "ingredient", "recent") else "category",
+        "category_groups": category_groups,
+        "brands_list": brands_list,
+        "key_ingredients": key_ingredients,
+        "functional_chips": functional_chips,
+        "vanity_cat_counts": vanity_cat_counts,
+        "vanity_product_ids": vanity_service.product_ids(db, user_id),
+    })
+
+
+@router.get("/products/request")
+def product_registration_request_page(
+    request: Request,
+    q: str | None = None,
+    category: str | None = None,
+    back_url: str | None = None,
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Screen 2: 제품 등록 요청 폼 화면."""
+    safe_back_url = back_url if _is_safe_internal_url(back_url) else "/search?purpose=explore"
+    valid_category = category if category in CATEGORY_LABELS else ""
+    categories = [{"value": k, "label": v} for k, v in CATEGORY_LABELS.items()]
+
+    initial_product_name = q.strip() if q else ""
+    initial_brand = ""
+
+    context = {
+        "categories": categories,
+        "initial_brand": initial_brand,
+        "initial_product_name": initial_product_name,
+        "initial_category": valid_category,
+        "back_url": safe_back_url,
+    }
+    return render(request, REQUEST_TEMPLATE, context)
+
+
+@router.post("/products/request")
+def product_registration_request_submit_page(
+    request: Request,
+    brand: str = Form(...),
+    product_name: str = Form(...),
+    category: str = Form(...),
+    product_url: str | None = Form(None),
+    comment: str | None = Form(None),
+    back_url: str | None = Form(None),
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    """HTML 폼 POST 제출 지원 (JavaScript 비활성 또는 fallback용)."""
+    safe_back_url = back_url if _is_safe_internal_url(back_url) else "/search?purpose=explore"
+    req = service.submit_registration_request(
+        db,
+        user_id=user_id,
+        brand=brand,
+        product_name=product_name,
+        category=category,
+        product_url=product_url,
+        comment=comment,
+    )
+    complete_url = f"/products/request/complete?request_id={req['request_id']}&back_url={quote(safe_back_url, safe='')}"
+    return RedirectResponse(complete_url, status_code=303)
+
+
+@router.get("/products/request/complete")
+def product_registration_complete_page(
+    request: Request,
+    request_id: int | None = None,
+    brand: str | None = None,
+    product_name: str | None = None,
+    category: str | None = None,
+    back_url: str | None = None,
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Screen 3: 제품 등록 요청 완료 화면."""
+    req_data = None
+    if request_id:
+        try:
+            req = service.get_registration_request(db, request_id, user_id=user_id)
+            if req:
+                req_data = {
+                    "brand": req["brand"],
+                    "product_name": req["product_name"],
+                    "category": req["category"],
+                    "category_label": CATEGORY_LABELS.get(req["category"], req["category"]),
+                }
+        except Exception:
+            req_data = None
+
+    if not req_data and brand and product_name and category:
+        req_data = {
+            "brand": brand,
+            "product_name": product_name,
+            "category": category,
+            "category_label": CATEGORY_LABELS.get(category, category),
+        }
+
+    if not req_data:
+        req_data = {
+            "brand": "",
+            "product_name": "",
+            "category": "",
+            "category_label": "",
+        }
+
+    safe_back_url = back_url if _is_safe_internal_url(back_url) else "/search?purpose=explore"
+    context = {
+        "request_data": req_data,
+        "back_url": safe_back_url,
+    }
+    return render(request, REQUEST_COMPLETE_TEMPLATE, context)
 
 
 @router.get("/products/{product_id}")
@@ -265,7 +649,25 @@ def product_detail_page(
     """S-01-2 제품 상세. 없는 제품이면 PRODUCT_NOT_FOUND(404) 공통 안내 화면."""
     facts = service.get_product_facts(db, product_id)
     raw_back = request.query_params.get("back_url")
-    back_url = raw_back if _is_safe_internal_url(raw_back) else "/search?purpose=explore"
+    from_param = request.query_params.get("from")
+    if raw_back and _is_safe_internal_url(raw_back):
+        back_url = raw_back
+    elif from_param == "home":
+        back_url = "/home"
+    elif from_param == "explore":
+        back_url = "/explore"
+    elif from_param == "vanity":
+        back_url = "/vanity"
+    elif from_param == "analysis":
+        back_url = "/analysis"
+    elif from_param in ("profile", "me"):
+        back_url = "/me"
+    elif from_param == "ingredients":
+        back_url = "/ingredients"
+    elif from_param and _is_safe_internal_url(from_param):
+        back_url = from_param
+    else:
+        back_url = "/search?purpose=explore"
     # 비교 검색에서 상세로 들어온 경우 기존 선택 순서와 기준 제품을 유지해요.
     compare_url = _url({"purpose": "compare", "base_product_id": product_id})
     previous = urlsplit(back_url)
@@ -284,7 +686,7 @@ def product_detail_page(
     if previous.path == "/search" and params.get("purpose") == ["replace"]:
         routine = params.get("routine_type", [None])[0]
         category = params.get("category", [None])[0]
-        if routine in ("main", "sub1", "sub2") and category in CATEGORY_LABELS:
+        if routine in ("main", "sub1", "sub2", "day", "night") and category in CATEGORY_LABELS:
             replacement_context = {"routine_type": routine, "category": category}
 
     active_tab = "explore"
@@ -292,8 +694,10 @@ def product_detail_page(
         active_tab = "vanity"
     elif back_url.startswith("/home"):
         active_tab = "home"
-    elif back_url.startswith("/me"):
+    elif back_url.startswith(("/me", "/profile")):
         active_tab = "profile"
+    elif back_url.startswith("/analysis"):
+        active_tab = "analysis"
 
     return render(request, DETAIL_TEMPLATE, {
         "product": facts,  # 4-2 응답 그대로. 템플릿은 product.product(카드)·product.ingredients 등을 읽음
@@ -312,6 +716,9 @@ def search_page(
     purpose: str | None = None,
     page: int = Query(1, ge=1),
     category: str | None = None,
+    sort: str = Query("default"),
+    functional: str | None = Query(None),
+    allergen_free: bool = Query(False),
     routine_type: str | None = None,
     base_product_id: int | None = None,
     product_ids: list[int] = Query([]),
@@ -322,6 +729,34 @@ def search_page(
     purpose = purpose if purpose in PURPOSES else "compare"
     q = (q or "").strip()
     category = category if category in CATEGORY_LABELS else None
+
+    from_param = request.query_params.get("from")
+    raw_back = request.query_params.get("back_url")
+    if raw_back and _is_safe_internal_url(raw_back):
+        back_url = raw_back
+    elif from_param == "home":
+        back_url = "/home"
+    elif from_param == "explore":
+        back_url = "/explore"
+    elif from_param == "vanity":
+        back_url = "/vanity"
+    elif from_param == "analysis":
+        routine = request.query_params.get("routine") or "main"
+        back_url = f"/analysis?tab=routine&routine={routine}"
+    elif from_param == "compare-builder":
+        back_url = "/analysis?tab=compare"
+    elif from_param in ("profile", "me"):
+        back_url = "/me"
+    elif from_param and _is_safe_internal_url(from_param):
+        back_url = from_param
+    elif purpose == "replace":
+        back_url = f"/replace?routine_type={routine_type or 'main'}"
+    elif purpose == "vanity":
+        back_url = "/vanity"
+    elif purpose == "compare":
+        back_url = "/analysis?tab=compare" if from_param == "compare-builder" else "/analysis"
+    else:
+        back_url = "/home"
 
     # 비교 담기: 기준과 겹치거나 같은 번호 두 번, 칸 수를 넘는 것은 버린다
     picked: list[int] = []
@@ -337,18 +772,36 @@ def search_page(
     # 홈 검색(explore)은 검색어로 찾은 성분이 든 제품도 함께 (S9): "히알루론산" → 소듐하이알루로네이트 든 제품
     # 특정 성분(ingredient_id)이 선택된 경우 해당 정규(canonical) 성분이 포함된 제품을 필터링/탐색
     if purpose == "explore" and ingredient_id:
-        result = service.explore_products(db, q, [ingredient_id], category=category, page=page, require_ingredient_match=True)
+        result = service.explore_products(
+            db, q, [ingredient_id], category=category, page=page, require_ingredient_match=True,
+            sort=sort, functional=functional, allergen_free=allergen_free
+        )
     elif purpose == "explore" and q:
         ingredient_ids = ingredients_service.matching_ingredient_ids(db, q, HOME_PRODUCT_INGREDIENT_LIMIT)
-        result = service.explore_products(db, q, ingredient_ids, category=category, page=page)
-    elif q or category or (purpose == "vanity" and view == "all"):
-        result = service.search_products(db, q=q or None, category=category, page=page, size=service.DEFAULT_SIZE)
+        result = service.explore_products(
+            db, q, ingredient_ids, category=category, page=page,
+            sort=sort, functional=functional, allergen_free=allergen_free
+        )
+    elif q or category or functional or allergen_free or (purpose == "vanity" and view == "all"):
+        result = service.search_products(
+            db, q=q or None, category=category, page=page, size=service.DEFAULT_SIZE,
+            sort=sort, functional=functional, allergen_free=allergen_free
+        )
     else:
         result = {"items": [], "total": 0, "page": page, "size": service.DEFAULT_SIZE}
-    keep = {"purpose": purpose, "q": q, "category": category,
-            "routine_type": routine_type if purpose == "replace" else None}
-    if purpose == "compare" and request.query_params.get("from") == "compare-builder":
-        keep["from"] = "compare-builder"
+    keep = {
+        "purpose": purpose,
+        "q": q,
+        "category": category,
+        "sort": sort if sort != "default" else None,
+        "functional": functional,
+        "allergen_free": "1" if allergen_free else None,
+        "routine_type": routine_type if purpose == "replace" else None,
+    }
+    if from_param:
+        keep["from"] = from_param
+    if raw_back and _is_safe_internal_url(raw_back):
+        keep["back_url"] = raw_back
     if ingredient_id:
         keep["ingredient_id"] = ingredient_id
     if purpose == "vanity" and view == "all":
@@ -362,13 +815,19 @@ def search_page(
         "q": q,
         "purpose": purpose,
         "view": view,
+        "back_url": back_url,
+        "from_tab": from_param,
         "current_url": current_search_url,
         "has_more": page * result["size"] < result["total"],
         "next_page_url": _url({**keep, **compare_keep, "page": page + 1}),
         "vanity_product_ids": vanity_service.product_ids(db, user_id) if purpose in ("vanity", "explore") else [],
         "category": keep["category"],
+        "sort": sort,
+        "functional": functional,
+        "allergen_free": allergen_free,
         "routine_type": keep["routine_type"],
         "ingredient_id": ingredient_id,
+        "CATEGORY_LABELS": CATEGORY_LABELS,
     }
 
     # 홈 검색창에서 성분도 찾기 (S9, H-8): 검색어에 맞는 성분 몇 개 + 성분 검색 전체 보기 주소.
@@ -392,7 +851,8 @@ def search_page(
     # S-02-1 ③: 무엇을 바꾸는 중인지 화면 위에 보여 준다 (고른 루틴·단계의 지금 제품)
     if purpose == "replace":
         routines = vanity_service.get_vanity(db, user_id)["routines"]
-        selected = next((r for r in routines if r["routine_type"] == routine_type), None)
+        norm_rt = vanity_service.normalize_routine_type(routine_type) if routine_type else None
+        selected = next((r for r in routines if r["routine_type"] in (routine_type, norm_rt)), None)
         step = next((s for s in selected["steps"] if s["category"] == category), None) if selected else None
         context["current_product"] = step["product"] if step else None
 

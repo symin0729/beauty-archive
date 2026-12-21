@@ -37,9 +37,9 @@ TERMS_VERSION = "2026-12-10"
 # 실제 팀 메일이 생기면 여기 한 줄만 바꾼다. example.com은 예시 전용 주소라 메일이 가지 않는다.
 PRIVACY_CONTACT: str | None = "beautyarchive.team@example.com"
 
-# 루틴 (공통규칙 1.5, 12-10 확정). 순서가 화면·응답 순서다.
-ROUTINE_TYPES = ("main", "sub1", "sub2")
-ROUTINE_LABELS = {"main": "메인 루틴", "sub1": "서브 루틴 1", "sub2": "서브 루틴 2"}
+# 루틴: 기본은 아침(day), 저녁(night) 루틴이며, 사용자 추가 시 sub1, sub2(최대 2개)가 확장됩니다.
+ROUTINE_TYPES = ("day", "night", "sub1", "sub2")
+ROUTINE_LABELS = {"day": "아침 루틴", "night": "저녁 루틴", "sub1": "추가 루틴 1", "sub2": "추가 루틴 2", "main": "아침 루틴"}
 ROUTINE_STEPS = ("cleanser", "toner", "ampoule", "lotion/cream", "suncare")  # 제품 category 값 그대로
 CATEGORY_LABELS = {"cleanser": "클렌저", "toner": "토너", "ampoule": "앰플", "lotion/cream": "로션/크림", "suncare": "선케어"}
 

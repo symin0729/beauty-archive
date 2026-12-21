@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Beauty Archive - 사용성 테스트 기반 사용자 발견점 및 제품 개선 성과</title>
+  <style>
+    /* CSS Reset & System Tokens */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background-color: #FFFFFF;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* 1920x1080 Fixed Canvas (16:9 Standard Presentation Ratio) */
+    .slide-canvas {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      background: #FFFFFF;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 42px 70px 32px 70px;
+    }
+
+    /* Background Image Layer */
+    .slide-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.90;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Brand Symbol (Beauty Archive Overlap Circles) */
+    .brand-circles {
+      position: absolute;
+      top: 42px;
+      right: 70px;
+      width: 60px;
+      height: 38px;
+      z-index: 3;
+    }
+    .circle-pink {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 38px;
+      height: 38px;
+      background: #FDA4A8;
+      border-radius: 50%;
+      opacity: 0.85;
+      mix-blend-mode: multiply;
+    }
+    .circle-blue {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 38px;
+      height: 38px;
+      background: #7EA2E8;
+      border-radius: 50%;
+      opacity: 0.85;
+      mix-blend-mode: multiply;
+    }
+
+    /* Content Wrapper Layer */
+    .content-layer {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* 1. Header Area */
+    .header-area {
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+    .badge-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .qa-pill {
+      background: #1A237E;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+    .qa-tag {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #475569;
+    }
+    .main-title {
+      font-size: 35px;
+      font-weight: 800;
+      color: #1A237E;
+      letter-spacing: -0.8px;
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+    .sub-title {
+      font-size: 17.5px;
+      font-weight: 600;
+      color: #334155;
+      letter-spacing: -0.4px;
+    }
+
+    /* 2. Main 3-Column Grid Layout (32% : 34% : 34%) */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 32fr 34fr 34fr;
+      gap: 18px;
+      flex: 1;
+      margin-bottom: 14px;
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    /* Professional Card Box Container */
+    .card-box {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 16px;
+      border: 1.5px solid #E2E8F0;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+      min-height: 0;
+    }
+    .card-box.highlight {
+      border: 2px solid #7EA2E8;
+      box-shadow: 0 8px 24px rgba(126, 162, 232, 0.16);
+      background: rgba(255, 255, 255, 0.98);
+    }
+    .card-box.action-card {
+      border: 1.5px solid #CBD5E1;
+      background: rgba(255, 255, 255, 0.98);
+    }
+
+    /* Card Head */
+    .card-head {
+      margin-bottom: 10px;
+      border-bottom: 1.5px solid #F1F5F9;
+      padding-bottom: 8px;
+      flex-shrink: 0;
+    }
+    .step-label {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      margin-bottom: 2px;
+    }
+    .step-label.c1 { color: #E11D48; }
+    .step-label.c2 { color: #3730A3; }
+    .step-label.c3 { color: #2563EB; }
+    
+    .card-title {
+      font-size: 21.5px;
+      font-weight: 800;
+      color: #0F172A;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-status-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: #F1F5F9;
+      color: #475569;
+    }
+    .card-status-tag.active {
+      background: #EEF2FF;
+      color: #3730A3;
+    }
+    .card-status-tag.tech {
+      background: #EFF6FF;
+      color: #1D4ED8;
+    }
+
+    /* Card Body */
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      height: 100%;
+      gap: 8px;
+      justify-content: space-between;
+      min-height: 0;
+    }
+
+    /* =========================================================
+       COLUMN 1: Real User Voice Cards (Clean Editorial Style)
+       ========================================================= */
+    .voc-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      justify-content: space-between;
+    }
+    .voc-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 7px;
+      flex: 1;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.02);
+    }
+    .voc-header-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .voc-index-tag {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .voc-num {
+      font-size: 11px;
+      font-weight: 900;
+      color: #FFFFFF;
+      background: #E11D48;
+      padding: 1.5px 6px;
+      border-radius: 3px;
+      letter-spacing: 0.3px;
+    }
+    .voc-title-text {
+      font-size: 15px;
+      font-weight: 800;
+      color: #1E293B;
+    }
+    .voc-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: #BE123C;
+      background: #FFF1F2;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid #FFE4E6;
+    }
+    
+    .voc-quote-bubble {
+      background: #F8FAFC;
+      border-radius: 6px;
+      padding: 7px 11px;
+      border: 1px solid #F1F5F9;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .voc-quote-line {
+      font-size: 14.2px;
+      font-weight: 600;
+      color: #0F172A;
+      line-height: 1.4;
+      word-break: keep-all;
+    }
+    .voc-quote-line strong {
+      color: #BE123C;
+      font-weight: 800;
+      background: #FFE4E6;
+      padding: 0 3px;
+      border-radius: 2px;
+    }
+    .voc-cause-line {
+      font-size: 12.2px;
+      font-weight: 600;
+      color: #64748B;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding-left: 2px;
+    }
+    .voc-cause-badge {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #E11D48;
+      background: #FFE4E6;
+      padding: 1px 4px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================
+       COLUMN 2: Core UX Insight Cards (Hero / Strategic Pivot)
+       ========================================================= */
+    .insight-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      justify-content: space-between;
+    }
+    .insight-card {
+      background: #FFFFFF;
+      border: 1px solid #DBEAFE;
+      border-radius: 10px;
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 7px;
+      flex: 1;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.04);
+    }
+    .insight-top-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .insight-tag-badge {
+      font-size: 11px;
+      font-weight: 800;
+      color: #1D4ED8;
+      background: #EFF6FF;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid #BFDBFE;
+      flex-shrink: 0;
+    }
+    .insight-core-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #0F172A;
+      letter-spacing: -0.3px;
+    }
+    .insight-body-text {
+      font-size: 14px;
+      font-weight: 550;
+      color: #334155;
+      line-height: 1.42;
+      word-break: keep-all;
+    }
+    .insight-body-text strong {
+      color: #1D4ED8;
+      font-weight: 800;
+    }
+    .insight-impact-pill {
+      background: #F0FDF4;
+      border: 1px solid #DCFCE7;
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #15803D;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .impact-label {
+      background: #16A34A;
+      color: #FFFFFF;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    /* =========================================================
+       COLUMN 3: Enterprise Status & Action Matrix
+       ========================================================= */
+    .action-matrix {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      justify-content: space-between;
+    }
+    .matrix-section {
+      border-radius: 10px;
+      padding: 12px 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 8px;
+      flex: 1;
+      border: 1.5px solid transparent;
+    }
+    .matrix-section.done {
+      background: #F8FAF8;
+      border-color: #86EFAC;
+    }
+    .matrix-section.next {
+      background: #F8FAFD;
+      border-color: #93C5FD;
+    }
+    .matrix-section.review {
+      background: #F8FAFC;
+      border-color: #CBD5E1;
+    }
+
+    .matrix-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2px;
+      padding-bottom: 5px;
+      border-bottom: 1px dashed rgba(0, 0, 0, 0.08);
+    }
+    .matrix-badge-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .matrix-status-pill {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2.5px 8px;
+      border-radius: 4px;
+      color: #FFFFFF;
+      letter-spacing: 0.3px;
+    }
+    .matrix-status-pill.done { background: #16A34A; }
+    .matrix-status-pill.next { background: #2563EB; }
+    .matrix-status-pill.review { background: #64748B; }
+
+    .matrix-group-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #0F172A;
+    }
+    .matrix-scope-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #64748B;
+    }
+
+    .matrix-items-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 14.2px;
+      color: #1E293B;
+      line-height: 1.45;
+      word-break: keep-all;
+    }
+    .matrix-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .matrix-icon {
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .matrix-icon.done { color: #16A34A; }
+    .matrix-icon.next { color: #2563EB; }
+    .matrix-icon.review { color: #64748B; }
+    .matrix-row strong {
+      color: #0F172A;
+      font-weight: 800;
+    }
+    .matrix-row code {
+      font-family: Consolas, monospace;
+      background: #E2E8F0;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0F172A;
+    }
+
+    /* Structured Bottom Callout Banners */
+    .bottom-meta-box {
+      background: #F8FAFC;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .meta-label-left {
+      font-size: 12px;
+      font-weight: 800;
+      color: #1E293B;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .meta-detail-right {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #64748B;
+    }
+
+    /* 3. Bottom Hero Message Bar (Fixed 52px) */
+    .hero-footer-bar {
+      height: 52px;
+      background: #0F172A;
+      border-radius: 12px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #FFFFFF;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12);
+      flex-shrink: 0;
+    }
+    .hero-message {
+      font-size: 16.5px;
+      font-weight: 500;
+      letter-spacing: -0.4px;
+    }
+    .hero-message strong {
+      color: #38BDF8;
+      font-weight: 800;
+    }
+    .hero-message .accent-pink {
+      color: #FDA4A8;
+      font-weight: 800;
+    }
+    .team-badge {
+      font-size: 12.5px;
+      color: #94A3B8;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="slide-canvas">
+    <!-- Clean Pastel Gradient Background -->
+    <img src="slide_bg_ut.jpg" class="slide-bg" alt="배경">
+
+    <!-- Brand Symbol (Overlap Circles) -->
+    <div class="brand-circles">
+      <div class="circle-pink"></div>
+      <div class="circle-blue"></div>
+    </div>
+
+    <!-- Slide Content Layer -->
+    <div class="content-layer">
+      
+      <!-- Top: Header Area -->
+      <header class="header-area">
+        <div class="badge-wrap">
+          <span class="qa-pill">UX RESEARCH &amp; PRODUCT IMPROVEMENT</span>
+          <span class="qa-tag">2개 그룹 · 총 9명 정성적 사용성 테스트 종합 보고</span>
+        </div>
+        <h1 class="main-title">사용성 테스트 기반 사용자 발견점 및 제품 개선 성과</h1>
+        <p class="sub-title">실제 사용자 행동과 발언에서 도출한 핵심 문제점을 바탕으로 즉시 개선 및 중장기 로드맵을 수립했습니다.</p>
+      </header>
+
+      <!-- Center: 3-Column Balanced Grid -->
+      <main class="main-grid">
+        
+        <!-- LEFT (32%): 01. PAIN POINTS & VOC -->
+        <section class="card-box" aria-label="사용자 문제와 실제 발언">
+          <div class="card-head">
+            <div class="step-label c1">01. PAIN POINTS &amp; VOC</div>
+            <div class="card-title">
+              <span>사용자 불편 및 대표 발언</span>
+              <span class="card-status-tag">정성 관찰 (9인)</span>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="voc-container">
+              <!-- Item 1 -->
+              <div class="voc-card">
+                <div class="voc-header-line">
+                  <div class="voc-index-tag">
+                    <span class="voc-num">P1</span>
+                    <span class="voc-title-text">첫 화면 설명 &amp; 가격 표기</span>
+                  </div>
+                  <span class="voc-pill">온보딩·UI</span>
+                </div>
+                <div class="voc-quote-bubble">
+                  <div class="voc-quote-line">“루틴 분석 목적을 잘 모르겠어요. <strong>피부 진단해 주는 건가요?</strong>”</div>
+                  <div class="voc-quote-line">“<strong>가격에 쉼표(,)가 없어서</strong> 얼마인지 한눈에 보기 헷갈려요.”</div>
+                </div>
+                <div class="voc-cause-line">
+                  <span class="voc-cause-badge">원인</span>
+                  <span>분석 가치(성분 중복 감지) 사전 안내 부족 및 숫자 포맷 누락</span>
+                </div>
+              </div>
+
+              <!-- Item 2 -->
+              <div class="voc-card">
+                <div class="voc-header-line">
+                  <div class="voc-index-tag">
+                    <span class="voc-num">P2</span>
+                    <span class="voc-title-text">검색어 공백 &amp; 카테고리 분류</span>
+                  </div>
+                  <span class="voc-pill">검색·탐색</span>
+                </div>
+                <div class="voc-quote-bubble">
+                  <div class="voc-quote-line">“제품명 <strong>띄어쓰기가 조금만 달라도</strong> 검색 결과가 안 나와요.”</div>
+                  <div class="voc-quote-line">“쌀뜨물 패드가 클렌저에 있네요? <strong>토너패드는 따로 분류</strong>되면 좋겠어요.”</div>
+                </div>
+                <div class="voc-cause-line">
+                  <span class="voc-cause-badge">원인</span>
+                  <span>엄격한 문자열 매칭 및 트렌드 제형(패드)의 대분류 편입 혼선</span>
+                </div>
+              </div>
+
+              <!-- Item 3 -->
+              <div class="voc-card">
+                <div class="voc-header-line">
+                  <div class="voc-index-tag">
+                    <span class="voc-num">P3</span>
+                    <span class="voc-title-text">보유 제품 가시성 &amp; 루틴 단계</span>
+                  </div>
+                  <span class="voc-pill">화장대·루틴</span>
+                </div>
+                <div class="voc-quote-bubble">
+                  <div class="voc-quote-line">“화장대에 들어왔을 때 내가 가진 <strong>전체 제품을 한 번에</strong> 볼 수 없어요.”</div>
+                  <div class="voc-quote-line">“<strong>이중 세안이나 앰플 2종</strong>을 쓰는데 한 단계에 1개만 등록돼요.”</div>
+                </div>
+                <div class="voc-cause-line">
+                  <span class="voc-cause-badge">원인</span>
+                  <span>5단계 탭별 분절 노출로 전체 파악 불편 및 다중 제품 제한</span>
+                </div>
+              </div>
+
+              <!-- Item 4 -->
+              <div class="voc-card">
+                <div class="voc-header-line">
+                  <div class="voc-index-tag">
+                    <span class="voc-num">P4</span>
+                    <span class="voc-title-text">중복 알림 모호함 &amp; 대체 탐색</span>
+                  </div>
+                  <span class="voc-pill">비교·성분</span>
+                </div>
+                <div class="voc-quote-bubble">
+                  <div class="voc-quote-line">“‘겹쳐요’ 표시가 좋은지 나쁜지 모호해요. <strong>대신 살 만한 비슷한 제품</strong>을 알고 싶어요.”</div>
+                </div>
+                <div class="voc-cause-line">
+                  <span class="voc-cause-badge">원인</span>
+                  <span>'중복'의 가치 판단(경고 vs 권장) 모호 및 비교 후속 행동 부재</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Test Pool Metadata -->
+            <div class="bottom-meta-box">
+              <div class="meta-label-left">
+                <span>👥 조사 대상: 2개 그룹 심층 인터뷰</span>
+              </div>
+              <div class="meta-detail-right">
+                그룹1 (26~32세 5인) + 그룹2 (20~24세 4인) = <strong>총 9인</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CENTER (34%): 02. CORE UX INSIGHTS (Hero) -->
+        <section class="card-box highlight" aria-label="핵심 발견 인사이트">
+          <div class="card-head">
+            <div class="step-label c2">02. CORE UX INSIGHTS</div>
+            <div class="card-title">
+              <span>핵심 발견 인사이트</span>
+              <span class="card-status-tag active">문제 ➔ 가치 도출</span>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="insight-container">
+              <!-- Insight 1 -->
+              <div class="insight-card">
+                <div class="insight-top-line">
+                  <span class="insight-tag-badge">온보딩 명확화</span>
+                  <span class="insight-core-title">결과 중심의 직관적 온보딩 전환</span>
+                </div>
+                <div class="insight-body-text">
+                  기능 설명 대신 <strong>"쓰는 토너와 살 세럼에 같은 성분이 7개 있어요"</strong>처럼 실제 체감 결과를 직관적 예시 문장으로 제시
+                </div>
+                <div class="insight-impact-pill">
+                  <span class="impact-label">기대효과</span>
+                  <span>피부 진단 오인 방지 및 핵심 성분 분석 가치 즉각 각인</span>
+                </div>
+              </div>
+
+              <!-- Insight 2 -->
+              <div class="insight-card">
+                <div class="insight-top-line">
+                  <span class="insight-tag-badge">탐색·성분 고도화</span>
+                  <span class="insight-core-title">카테고리 세분화 &amp; 성분 함량(%) 표기</span>
+                </div>
+                <div class="insight-body-text">
+                  5단계 루틴을 유지하되 <strong>탐색에 '패드' 태그를 추가</strong>하고, 라벨 확인 제품에 한해 <strong>기능성 성분 함량(%)</strong> 수치 명시
+                </div>
+                <div class="insight-impact-pill">
+                  <span class="impact-label">기대효과</span>
+                  <span>루틴 일관성 유지 + 제형별 트렌드 탐색성 및 데이터 신뢰도 확보</span>
+                </div>
+              </div>
+
+              <!-- Insight 3 -->
+              <div class="insight-card">
+                <div class="insight-top-line">
+                  <span class="insight-tag-badge">비교 후속 지원</span>
+                  <span class="insight-core-title">비교 분석 후 'Next Action' 제공</span>
+                </div>
+                <div class="insight-body-text">
+                  단순 중복 알림에 그치지 않고, <strong>"동일 성분 함유 대체/유사 제품 탐색"</strong>으로 자연스럽게 이어지는 구매 판단 지원
+                </div>
+                <div class="insight-impact-pill">
+                  <span class="impact-label">기대효과</span>
+                  <span>중복 감지 이후 실제 구매 대체재 탐색으로의 사용자 여정 확장</span>
+                </div>
+              </div>
+
+              <!-- Insight 4 -->
+              <div class="insight-card">
+                <div class="insight-top-line">
+                  <span class="insight-tag-badge">재방문 가치 창출</span>
+                  <span class="insight-core-title">1회성 분석을 넘어선 '지속 관리 &amp; 아카이빙'</span>
+                </div>
+                <div class="insight-body-text">
+                  서비스 재방문 동기는 성분 분석 자체보다 <strong>보유 제품 재고/개봉일 관리와 환절기 피부 변화 누적 기록</strong>에서 발생
+                </div>
+                <div class="insight-impact-pill">
+                  <span class="impact-label">기대효과</span>
+                  <span>1회성 진단 이탈 방지 ➔ '나만의 뷰티 아카이브' 리텐션 형성</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Strategic Pivot Banner -->
+            <div class="bottom-meta-box" style="background: #EFF6FF; border-color: #BFDBFE;">
+              <div class="meta-label-left" style="color: #1D4ED8;">
+                <span>💡 전략 전환 (Pivot)</span>
+              </div>
+              <div class="meta-detail-right" style="color: #1E40AF; font-weight: 800;">
+                단순 피부 진단 툴 ➔ <strong>성분 분석 &amp; 개인 뷰티 아카이브</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT (34%): 03. ACTIONS & ROADMAP -->
+        <section class="card-box action-card" aria-label="개선 성과 및 실행 과제">
+          <div class="card-head">
+            <div class="step-label c3">03. ACTIONS &amp; ROADMAP</div>
+            <div class="card-title">
+              <span>개선 성과 및 실행 과제</span>
+              <span class="card-status-tag tech">상태별 투명 구분</span>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="action-matrix">
+              <!-- Matrix 1: 완료 -->
+              <div class="matrix-section done">
+                <div class="matrix-head">
+                  <div class="matrix-badge-group">
+                    <span class="matrix-status-pill done">완료</span>
+                    <span class="matrix-group-title">실제 서비스 구현 및 반영</span>
+                  </div>
+                  <span class="matrix-scope-tag">코드 반영 완료 (4건)</span>
+                </div>
+                <div class="matrix-items-list">
+                  <div class="matrix-row">
+                    <span class="matrix-icon done">✔</span>
+                    <span><strong>가격 쉼표(,) 전면 적용:</strong> <code>toLocaleString</code> 모든 화면 세 자리 쉼표 표기</span>
+                  </div>
+                  <div class="matrix-row">
+                    <span class="matrix-icon done">✔</span>
+                    <span><strong>첫 화면 온보딩 명확화:</strong> "피부 진단 X, 스킨케어 5종 성분 중복 분석 O"</span>
+                  </div>
+                  <div class="matrix-row">
+                    <span class="matrix-icon done">✔</span>
+                    <span><strong>검색어 공백 정규화:</strong> 띄어쓰기 무관 유연 검색, 화장대 전체보기 기본 노출</span>
+                  </div>
+                  <div class="matrix-row">
+                    <span class="matrix-icon done">✔</span>
+                    <span><strong>루틴 명칭 직관화:</strong> '서브 루틴' 대신 '아침/저녁 루틴' 실생활 명칭 전환</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Matrix 2: 향후 개선 -->
+              <div class="matrix-section next">
+                <div class="matrix-head">
+                  <div class="matrix-badge-group">
+                    <span class="matrix-status-pill next">향후 개선</span>
+                    <span class="matrix-group-title">요구사항 확인 및 단기 백로그</span>
+                  </div>
+                  <span class="matrix-scope-tag">스프린트 예정 (3건)</span>
+                </div>
+                <div class="matrix-items-list">
+                  <div class="matrix-row">
+                    <span class="matrix-icon next">▶</span>
+                    <span><strong>탐색 탭 '패드' 필터 태그 신설:</strong> 5단계 루틴 구조를 유지하며 탐색성 강화</span>
+                  </div>
+                  <div class="matrix-row">
+                    <span class="matrix-icon next">▶</span>
+                    <span><strong>확인된 성분 함량(%) 표기:</strong> 라벨에 함량 명시된 제품(153종) 한정 수치 카드 제공</span>
+                  </div>
+                  <div class="matrix-row">
+                    <span class="matrix-icon next">▶</span>
+                    <span><strong>미등록 제품 추가 요청:</strong> 검색 결과 부재 시 '제품 추가 요청하기' 버튼 제공</span>
+                  </div>
+                  <div class="matrix-row">
+                    <span class="matrix-icon next">▶</span>
+                    <span><strong>다중 제품 등록 옵션:</strong> 동일 단계 복수 제품(이중 세안, 앰플 2종) 등록 UI</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Matrix 3: 검토 필요 -->
+              <div class="matrix-section review">
+                <div class="matrix-head">
+                  <div class="matrix-badge-group">
+                    <span class="matrix-status-pill review">검토 필요</span>
+                    <span class="matrix-group-title">PRD 정책 및 기술 검증 과제</span>
+                  </div>
+                  <span class="matrix-scope-tag">중장기 검토 (3건)</span>
+                </div>
+                <div class="matrix-items-list">
+                  <div class="matrix-row">
+                    <span class="matrix-icon review">◆</span>
+                    <span><strong>유사/대체 성분 제품 탐색:</strong> 자동 추천(MVP 제외) 대신 '동일 성분 제품 탐색' 검토</span>
+                  </div>
+                  <div class="matrix-row">
+                    <span class="matrix-icon review">◆</span>
+                    <span><strong>환절기 피부 다이어리 &amp; EVE AI:</strong> 계절별 피부 변화 기록 및 화장대 참조 API</span>
+                  </div>
+                  <div class="matrix-row">
+                    <span class="matrix-icon review">◆</span>
+                    <span><strong>개봉일/사용기한 관리:</strong> 보유 화장품 교체 주기 및 사용 현황 아카이빙</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Roadmap Progression Summary -->
+            <div class="bottom-meta-box">
+              <div class="meta-label-left">
+                <span>🚀 로드맵:</span>
+              </div>
+              <div class="meta-detail-right" style="color: #1E293B;">
+                기본 사용성 즉시 개선 ➔ 데이터 기반 탐색·비교 고도화 ➔ 아카이빙 확장
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- Bottom: Hero Key Message Bar -->
+      <footer class="hero-footer-bar">
+        <span class="hero-message">
+          💡 <span class="accent-pink">사용자의 실제 불편을 바탕으로 기본 사용 경험을 개선</span>하고, <span class="accent-pink">제품 비교와 지속적인 뷰티 기록에 대한 확장 가능성</span>을 확인했습니다.
+        </span>
+        <span class="team-badge">BEAUTY ARCHIVE PRODUCT STRATEGY</span>
+      </footer>
+
+    </div>
+  </div>
+
+</body>
+</html>

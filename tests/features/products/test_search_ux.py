@@ -235,7 +235,7 @@ def test_unified_search_page_layout(guest_client):
     assert 'class="integrated-search-field"' in html
     assert 'id="btn-search-submit"' in html
     assert 'id="product-query"' in html
-    assert 'placeholder="제품 또는 브랜드를 검색해 보세요"' in html
+    assert 'placeholder="제품·브랜드 또는 성분 검색"' in html
 
     # 3-1. 최근 검색어 및 인기 검색 섹션 검증
     assert 'class="recent-searches-section"' in html
@@ -256,6 +256,187 @@ def test_unified_search_page_layout(guest_client):
     assert 'href="/vanity"' in html
     assert 'href="/analysis"' in html
     assert 'href="/me"' in html
+
+
+def test_sticky_filter_chip_bar_visibility_and_integration(guest_client):
+    """올리브영 스타일 1줄 sticky 필터·정렬 칩 바 노출 조건 및 중복 방지 검증.
+    - '검색' 초기 화면(/search?purpose=explore)에서는 칩 바 숨김(미노출).
+    - '검색결과' 화면(/search?purpose=explore&q=세럼)에서는 칩 바 노출.
+    - 기존 explore-category-tabs 중복 제거 확인.
+    - 검색어(q)와 카테고리·정렬·기능성·알레르기 안심 조건이 AND로 유지되는지 확인.
+    """
+    # 1. 초기 검색 화면: 칩 바 미노출
+    res_initial = guest_client.get('/search?purpose=explore')
+    assert res_initial.status_code == 200
+    assert 'id="sticky-filter-bar"' not in res_initial.text
+    assert 'explore-category-tabs' not in res_initial.text
+
+    # 2. 검색결과 화면: 1줄 sticky 칩 바 노출 및 기존 카테고리 탭 중복 없음
+    res_results = guest_client.get('/search?purpose=explore&q=세럼')
+    assert res_results.status_code == 200
+    html = res_results.text
+    assert 'id="sticky-filter-bar"' in html
+    assert 'class="sticky-filter-bar"' in html
+    assert 'explore-category-tabs' not in html
+
+    # 3. 칩 구성 검증 (정렬, 카테고리 5종, 기능성 3종, 알레르기 안심 1종)
+    assert 'id="btn-sort-sheet-trigger"' in html
+    assert '기본순' in html
+    assert '토너' in html
+    assert '세럼·앰플' in html
+    assert '크림' in html
+    assert '선케어' in html
+    assert '클렌징' in html
+    assert '미백' in html
+    assert '주름개선' in html
+    assert '자외선차단' in html
+    assert '알레르기 안심' in html
+
+    # 4. AND 조건 유지: 칩 링크에 q=세럼이 포함되어 있는지 검증
+    assert 'q=%EC%84%B8%EB%9F%BC' in html or 'q=세럼' in html
+    assert 'category=toner' in html
+    assert 'category=ampoule' in html
+    assert 'functional=FT01' in html
+    assert 'allergen_free=1' in html
+
+
+def test_explore_page_sticky_filter_chip_bar(guest_client):
+    """탐색 기본 화면(/explore) 1줄 sticky 칩 바 노출 검증."""
+    res = guest_client.get('/explore')
+    assert res.status_code == 200
+    html = res.text
+    assert 'id="explore-sticky-filter-bar"' in html
+    assert 'class="sticky-filter-bar"' in html
+    assert 'id="btn-explore-sort-trigger"' in html
+    assert 'data-explore-category=""' in html
+    assert 'data-explore-category="toner"' in html
+    assert 'data-explore-category="ampoule"' in html
+    assert 'data-explore-functional="FT01"' in html
+    assert 'data-explore-allergen-free="1"' in html
+    assert 'id="explore-sort-sheet-overlay"' in html
+
+
+def test_search_filter_and_empty_state_reset(guest_client):
+    """검색 결과 필터 적용 및 0건일 때 빈 상태 안내 + [필터 초기화] 버튼 검증."""
+    # 1. 활성 필터 적용 시 칩 하이라이트 검증
+    res_filtered = guest_client.get('/search?purpose=explore&q=세럼&category=ampoule&sort=price_asc&functional=FT01&allergen_free=1')
+    assert res_filtered.status_code == 200
+    html_filtered = res_filtered.text
+    assert 'class="sticky-chip sticky-chip-sort active"' in html_filtered
+    assert '가격 낮은순' in html_filtered
+    assert 'class="sticky-chip active"' in html_filtered  # ampoule category active
+
+    # 2. 결과가 0건인 조합 시 빈 상태 및 제품 등록 요청 CTA 버튼 검증 (Screen 1 스펙)
+    res_empty = guest_client.get('/search?purpose=explore&q=존재하지않는화장품검색어xyz999')
+    assert res_empty.status_code == 200
+    html_empty = res_empty.text
+    assert '찾는 제품이 아직 등록되지 않았어요.' in html_empty
+    assert '검색어를 확인하거나 다른 카테고리를 선택해 보세요.' in html_empty
+    assert '+ 제품 등록 요청하기' in html_empty
+    assert '/products/request' in html_empty
+
+
+def test_api_products_sorting_and_filtering(guest_client, db_session):
+    """/api/products API에서 sort, functional, allergen_free 쿼리 파라미터 작동 검증."""
+    from sqlalchemy import text
+    with db_session() as db:
+        db.execute(text("INSERT INTO evidence_source (source_id, source_name, source_type) VALUES (1, '식약처 고시', 'mfds_notice')"))
+        db.execute(text("""
+            INSERT INTO product (product_id, goods_no, product_name, brand, category, price, verification_status, functional_check_status, product_version)
+            VALUES 
+            (101, 'g101', '비타민C 세럼', '이니스프리', 'ampoule', 15000, 'verified', 'registered', 'v1'),
+            (102, 'g102', '수분 크림', '닥터지', 'lotion/cream', 32000, 'verified', 'registered', 'v1'),
+            (103, 'g103', '진정 토너', '라운드랩', 'toner', 8000, 'verified', 'registered', 'v1')
+        """))
+        db.execute(text("""
+            INSERT INTO functional_cosmetics_claim (
+                product_id, functional_category_id, api_efficacy_text, is_estimated,
+                mapping_status, verification_status, taxonomy_version
+            ) VALUES (
+                101, 'FT01', '미백에 도움을 줍니다.', 0, 'mapped', 'verified', '1.0'
+            )
+        """))
+        db.execute(text("INSERT INTO allergen (allergen_id, allergen_name, match_names, source_id) VALUES (1, '리모넨', '리모넨', 1)"))
+        db.execute(text("INSERT INTO product_allergen (product_id, allergen_id, raw_ingredient_name) VALUES (102, 1, '리모넨')"))
+        db.commit()
+
+    # 1. 정렬: 가격 낮은순
+    res_asc = guest_client.get('/api/products?size=10&sort=price_asc')
+    assert res_asc.status_code == 200
+    items_asc = res_asc.json().get('items', [])
+    prices = [p['price'] for p in items_asc if p.get('price') is not None]
+    assert len(prices) >= 2
+    assert prices == sorted(prices)
+
+    # 2. 정렬: 가격 높은순
+    res_desc = guest_client.get('/api/products?size=10&sort=price_desc')
+    assert res_desc.status_code == 200
+    items_desc = res_desc.json().get('items', [])
+    prices_desc = [p['price'] for p in items_desc if p.get('price') is not None]
+    assert len(prices_desc) >= 2
+    assert prices_desc == sorted(prices_desc, reverse=True)
+
+    # 3. 기능성 필터 (FT01: 미백)
+    res_func = guest_client.get('/api/products?size=10&functional=FT01')
+    assert res_func.status_code == 200
+    items_func = res_func.json().get('items', [])
+    assert len(items_func) == 1
+    assert items_func[0]['product_id'] == 101
+
+    # 4. 알레르기 유발 성분 배제 필터
+    res_allergen = guest_client.get('/api/products?size=10&allergen_free=1')
+    assert res_allergen.status_code == 200
+    items_allergen = res_allergen.json().get('items', [])
+    assert len(items_allergen) == 2
+    assert {p['product_id'] for p in items_allergen} == {101, 103}
+
+
+def test_search_whitespace_normalization(guest_client, db_session):
+    """BA-UT-01: 띄어쓰기 차이나 연속 공백, 붙여쓰기 검색어 정규화 동작 검증."""
+    from sqlalchemy import text
+    with db_session() as db:
+        db.execute(text("INSERT OR IGNORE INTO evidence_source (source_id, source_name, source_type) VALUES (1, '식약처', 'mfds_notice')"))
+        db.execute(text("""
+            INSERT OR REPLACE INTO product (product_id, goods_no, product_name, clean_name, brand, category, price, verification_status, functional_check_status, source_id)
+            VALUES 
+            (501, 'g501', '어성초 77 수딩 토너', '어성초 77 수딩 토너', '아누아', 'toner', 18000, 'verified', 'registered', 1),
+            (502, 'g502', '올리고 히알루론산 5000 토너', '올리고 히알루론산 5000 토너', '더랩바이블랑두', 'toner', 21000, 'verified', 'registered', 1)
+        """))
+        db.commit()
+
+    # 1. 붙여쓰기 검색: '아누아어성초' -> '아누아' + '어성초 77 수딩 토너' 매칭 성공
+    res1 = guest_client.get('/api/products?q=아누아어성초')
+    assert res1.status_code == 200
+    items1 = res1.json().get('items', [])
+    assert len(items1) >= 1
+    assert items1[0]['product_id'] == 501
+
+    # 2. 제품명 내부 띄어쓰기 생략 검색: '어성초77토너' 또는 '어성초 77 토너' -> '어성초 77 수딩 토너'
+    # '어성초'와 '토너' 2단어 검색
+    res2 = guest_client.get('/api/products?q=어성초 토너')
+    assert res2.status_code == 200
+    items2 = res2.json().get('items', [])
+    assert any(p['product_id'] == 501 for p in items2)
+
+    # 2-1. 제품명 붙여쓰기 검색: '어성초77수딩토너' -> '어성초 77 수딩 토너' 매칭 성공
+    res2_1 = guest_client.get('/api/products?q=어성초77수딩토너')
+    assert res2_1.status_code == 200
+    items2_1 = res2_1.json().get('items', [])
+    assert any(p['product_id'] == 501 for p in items2_1)
+
+    # 3. 앞뒤 및 다중 공백 포함 검색: '  더랩   바이블랑두   히알루론산  '
+    res3 = guest_client.get('/api/products?q=  더랩   바이블랑두   히알루론산  ')
+    assert res3.status_code == 200
+    items3 = res3.json().get('items', [])
+    assert len(items3) >= 1
+    assert items3[0]['product_id'] == 502
+
+    # 4. HTML 검색 페이지(/search?purpose=explore)에서도 붙여쓴 키워드로 검색 결과 노출
+    res_html = guest_client.get('/search?purpose=explore&q=아누아어성초')
+    assert res_html.status_code == 200
+    assert '어성초 77 수딩 토너' in res_html.text
+
+
 
 
 

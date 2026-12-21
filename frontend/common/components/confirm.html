@@ -12,7 +12,7 @@
   <div class="card confirm-card">
     <p class="confirm-message">{{ message }}</p>
 
-    <form action="{{ action }}" method="post" class="confirm-form">
+    <form action="{{ action }}" method="post" class="confirm-form"{% if action == '/me/delete' %} onsubmit="try { localStorage.clear(); sessionStorage.clear(); } catch(e) {}"{% endif %}>
       {% if hidden %}
         {% for item in hidden %}
           <input type="hidden" name="{{ item.name }}" value="{{ item.value }}">

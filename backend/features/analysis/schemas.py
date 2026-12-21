@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 from backend.features.products.schemas import ProductFacts, ProductSummary
 
 Status = Literal['overlap_found', 'no_overlap', 'partial', 'pending']
-Routine = Literal['main', 'sub1', 'sub2']
+Routine = Literal['day', 'night', 'sub1', 'sub2', 'main']
 
 
 class RoutineRequest(BaseModel):

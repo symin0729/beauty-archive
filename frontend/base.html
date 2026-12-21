@@ -15,37 +15,59 @@
     href="{{ url_for('static', path='img/brand/symbol/beauty-archive_symbol.svg') }}">
   <link rel="stylesheet"
     href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=20261220-01">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/responsive.css') }}?v=20261220-01">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=20261221-toggleclear01">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/responsive.css') }}?v=20261220-float01">
   <script src="{{ url_for('static', path='js/demo_images.js') }}?v=20261220"></script>
   <script src="{{ url_for('static', path='js/explore_images.js') }}?v=20261220"></script>
   {% block head %}{% endblock %}
 </head>
 
-<body{% if show_header %} class="app-body"{% endif %}>
+<body class="{% if show_header %}app-body {% endif %}screen-{{ active_tab|default('general', true) }}{% if is_root_page %} is-root-page{% else %} is-subpage{% endif %}">
   <a class="skip-link" href="#main-content">본문으로 바로 가기</a>
-  <div class="page-container{% if show_header %} app-shell{% if not is_root_page %} app-shell-detail{% endif %} screen-{{ active_tab|default('general', true) }}{% endif %}{% if not show_bottom_tab and not has_bottom_action %} no-bottom-space{% endif %}">
+  <div class="page-container{% if show_header %} app-shell{% if not is_root_page %} app-shell-detail is-subpage{% else %} is-root-page{% endif %} screen-{{ active_tab|default('general', true) }}{% endif %}{% if not show_bottom_tab and not has_bottom_action %} no-bottom-space{% endif %}">
     {% if show_header %}
-    {% if active_tab == 'home' and is_root_page %}
-    <div class="brand-strip brand-strip-home" aria-label="브랜드">
-      <a href="/home" class="brand-logo-link" aria-label="Beauty Archive 홈">
-        <img class="brand-symbol" src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="" width="35" height="23">
-        <span class="brand-wordmark-text"><span class="char-pink">B</span>eauty <span class="char-blue">A</span>rchive</span>
+    {% if is_root_page %}
+    <header class="brand-strip{% if active_tab == 'home' %} brand-strip-home{% endif %}" aria-label="상단 헤더">
+      {% if active_tab == 'home' %}
+      <a href="/categories" class="header-menu-btn" aria-label="카테고리 탐색" title="카테고리 탐색">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="3.5" y1="6" x2="20.5" y2="6"/>
+          <line x1="3.5" y1="12" x2="20.5" y2="12"/>
+          <line x1="3.5" y1="18" x2="20.5" y2="18"/>
+        </svg>
       </a>
-      <div class="brand-strip-spacer" aria-hidden="true"></div>
-    </div>
-    {% else %}
-    <div class="brand-strip" aria-label="브랜드">
-      <a href="/home" class="brand-logo-link" aria-label="Beauty Archive 홈">
-        <img class="brand-symbol" src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="" width="34" height="23">
-        <img class="brand-wordmark-image" src="/static/img/brand/logo/beauty-archive_wordmark.svg" alt="Beauty Archive" width="140" height="19">
+      <h1 class="header-tab-title">
+        <a href="/home" class="brand-logo-link" aria-label="Beauty Archive 홈">
+          <span class="brand-wordmark-text"><span class="char-pink">B</span>eauty <span class="char-blue">A</span>rchive</span>
+        </a>
+      </h1>
+      <div class="brand-strip-actions" aria-hidden="true"></div>
+      {% else %}
+      {% if active_tab == 'explore' %}
+      <a href="/categories" class="header-menu-btn" aria-label="카테고리 탐색" title="카테고리 탐색">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="3.5" y1="6" x2="20.5" y2="6"/>
+          <line x1="3.5" y1="12" x2="20.5" y2="12"/>
+          <line x1="3.5" y1="18" x2="20.5" y2="18"/>
+        </svg>
       </a>
-      {% if is_root_page and active_tab != 'home' %}
-      <h1 class="mobile-header-title">{{ self.page_title() }}</h1>
       {% endif %}
-      {% if is_root_page and active_tab in ['explore', 'vanity', 'analysis', 'compare'] %}
+      <h1 class="header-tab-title mobile-header-title">
+        {%- if active_tab == 'explore' -%}
+          탐색
+        {%- elif active_tab == 'vanity' -%}
+          내 화장대
+        {%- elif active_tab in ['analysis', 'compare'] -%}
+          분석
+        {%- elif active_tab in ['profile', 'archive', 'me'] -%}
+          마이 아카이브
+        {%- else -%}
+          {{ self.page_title() }}
+        {%- endif -%}
+      </h1>
+      {% if active_tab in ['vanity', 'analysis', 'compare'] %}
       <div class="brand-strip-actions">
-        <a href="/search?purpose=explore" class="mobile-search-link" aria-label="제품 검색으로 가기">
+        <a href="/search?purpose=explore&amp;from={{ active_tab }}" class="mobile-search-link" aria-label="제품 검색으로 가기">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="10.5" cy="10.5" r="6.5"/>
             <line x1="15.5" y1="15.5" x2="20.5" y2="20.5"/>
@@ -53,24 +75,41 @@
         </a>
       </div>
       {% endif %}
+      {% endif %}
+    </header>
+    {% else %}
+    {% if not hide_brand_strip %}
+    <div class="brand-strip" aria-label="브랜드">
+      <div class="brand-strip-left">
+        <a href="/home" class="brand-logo-link" aria-label="Beauty Archive 홈">
+          <img class="brand-symbol" src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="" width="34" height="23">
+          <img class="brand-wordmark-image" src="/static/img/brand/logo/beauty-archive_wordmark.svg" alt="Beauty Archive" width="140" height="19">
+        </a>
+      </div>
     </div>
-    <header class="page-header{% if is_root_page %} page-header-root{% endif %}">
+    {% endif %}
+    <header class="page-header">
       {% if back_url %}
       <a href="{{ back_url }}" class="header-back" aria-label="뒤로 가기">←</a>
       {% elif show_back %}
-      <a href="/" class="header-back" data-history-back aria-label="뒤로 가기">←</a>
+      <a href="/explore" class="header-back" data-history-back aria-label="뒤로 가기">←</a>
       {% else %}
       <span class="header-spacer"></span>
       {% endif %}
       <h1 class="header-title">{% block page_title %}{% endblock %}</h1>
-      {% if not is_root_page %}
+      {% if header_search_action %}
+      <a class="header-search-action header-action-btn" href="/search?purpose=explore&amp;focus=1" aria-label="검색으로 가기" title="검색">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.5"/>
+          <line x1="15.5" y1="15.5" x2="20.5" y2="20.5"/>
+        </svg>
+      </a>
+      {% else %}
       <a class="header-home" href="/home" aria-label="홈으로 가기" title="홈으로 가기">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m3 10 9-7.5 9 7.5V20a1.8 1.8 0 0 1-1.8 1.8H15v-5a3 3 0 0 0-6 0v5H4.8A1.8 1.8 0 0 1 3 20z"/>
         </svg>
       </a>
-      {% else %}
-      <span class="header-spacer"></span>
       {% endif %}
     </header>
     {% endif %}
@@ -80,6 +119,9 @@
       {% block content %}{% endblock %}
     </main>
 
+    {% if show_header and show_bottom_tab %}
+    <div class="bottom-tab-fade" aria-hidden="true"></div>
+    {% endif %}
     {% if show_header %}
     <nav class="bottom-tab{% if not show_bottom_tab %} desktop-only-nav{% endif %}" aria-label="주 메뉴">
       <a href="/home" class="tab-item {% if active_tab == 'home' %}active{% endif %}" {% if active_tab == 'home' %}aria-current="page"{% endif %}>
@@ -87,7 +129,7 @@
         <span class="tab-label">홈</span>
       </a>
       <a href="/explore" class="tab-item {% if active_tab == 'explore' %}active{% endif %}" {% if active_tab == 'explore' %}aria-current="page"{% endif %}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
         <span class="tab-label">탐색</span>
       </a>
       <a href="/vanity" class="tab-item {% if active_tab == 'vanity' %}active{% endif %}" {% if active_tab == 'vanity' %}aria-current="page"{% endif %}>
@@ -114,14 +156,19 @@
   </button>
   {% if show_back and not back_url %}
   <script>
-    // 같은 서비스에서 온 경우에만 이전 화면으로 이동하고, 직접 방문은 시작 화면으로 돌아간다.
+    // 뒤로가기(←): history.back() 우선(직전 앱 내부 기록 없을 때만 탐색 탭 fallback)
     document.querySelector('[data-history-back]')?.addEventListener('click', function (event) {
-      if (!document.referrer) return;
-      const previous = new URL(document.referrer);
-      if (previous.origin === location.origin && previous.pathname !== location.pathname) {
-        event.preventDefault();
-        location.assign(previous.href);
+      event.preventDefault();
+      if (window.history.length > 1 && document.referrer) {
+        try {
+          const previous = new URL(document.referrer);
+          if (previous.origin === location.origin && previous.pathname !== location.pathname) {
+            window.history.back();
+            return;
+          }
+        } catch (e) {}
       }
+      location.assign('/explore');
     });
   </script>
   {% endif %}
@@ -131,17 +178,21 @@
       const isDesktop = () => window.matchMedia('(min-width: 900px)').matches;
 
       let bottomTab = null;
+      let bottomTabFade = null;
+      let eveFloatWrap = null;
       let eveFloat = null;
       let eveWidget = null;
       let btnScrollTop = null;
-      let lastScrollY = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
-      let pivotY = lastScrollY;
+      let lastScrollY = 0;
+      let pivotY = 0;
       let scrollDirection = 'none'; // 'down' | 'up' | 'none'
       let isTabBarHidden = false;
       let ticking = false;
 
       function getElements() {
         if (!bottomTab) bottomTab = document.querySelector('.bottom-tab');
+        if (!bottomTabFade) bottomTabFade = document.querySelector('.bottom-tab-fade');
+        if (!eveFloatWrap) eveFloatWrap = document.getElementById('eveFloatWrap');
         if (!eveFloat) eveFloat = document.getElementById('eveFloat');
         if (!eveWidget) eveWidget = document.getElementById('eveWidget');
         if (!btnScrollTop) btnScrollTop = document.getElementById('btn-scroll-top');
@@ -150,10 +201,51 @@
       function setTabBarHidden(hidden) {
         if (isTabBarHidden === hidden) return;
         isTabBarHidden = hidden;
+        getElements();
         document.body.classList.toggle('tab-bar-hidden', hidden);
+        document.documentElement.classList.toggle('tab-bar-hidden', hidden);
+        document.body.setAttribute('data-tab-hidden', hidden ? 'true' : 'false');
+        document.documentElement.setAttribute('data-tab-hidden', hidden ? 'true' : 'false');
         if (bottomTab) {
           bottomTab.classList.toggle('is-hidden', hidden);
         }
+        if (bottomTabFade) {
+          bottomTabFade.classList.toggle('is-hidden', hidden);
+          bottomTabFade.classList.toggle('tab-bar-hidden', hidden);
+        }
+        if (eveWidget) {
+          eveWidget.classList.toggle('tab-bar-hidden', hidden);
+          eveWidget.setAttribute('data-tab-hidden', hidden ? 'true' : 'false');
+        }
+        if (eveFloatWrap) {
+          eveFloatWrap.classList.toggle('is-tab-hidden', hidden);
+        }
+        if (eveFloat) {
+          eveFloat.classList.toggle('is-tab-hidden', hidden);
+        }
+        if (btnScrollTop) {
+          btnScrollTop.classList.toggle('is-tab-hidden', hidden);
+        }
+      }
+
+      function getScrollData() {
+        const scroller = document.scrollingElement || document.documentElement || document.body;
+        const scrollY = Math.max(
+          0,
+          window.pageYOffset || 0,
+          window.scrollY || 0,
+          scroller.scrollTop || 0,
+          (document.documentElement && document.documentElement.scrollTop) || 0,
+          (document.body && document.body.scrollTop) || 0
+        );
+        const scrollHeight = Math.max(
+          scroller.scrollHeight || 0,
+          (document.documentElement && document.documentElement.scrollHeight) || 0,
+          (document.body && document.body.scrollHeight) || 0
+        );
+        const clientHeight = window.innerHeight || scroller.clientHeight || (document.documentElement && document.documentElement.clientHeight) || 0;
+
+        return { scrollY, scrollHeight, clientHeight };
       }
 
       function onScroll() {
@@ -162,7 +254,8 @@
         // 1. 데스크톱 레이아웃이거나 탭바가 없는 화면이면 숨김 처리하지 않고 항상 표시 유지
         if (isDesktop() || !bottomTab) {
           setTabBarHidden(false);
-          lastScrollY = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+          const data = getScrollData();
+          lastScrollY = data.scrollY;
           ticking = false;
           return;
         }
@@ -172,17 +265,14 @@
                            (document.getElementById('eveChat') && !document.getElementById('eveChat').hidden);
         if (isChatOpen) {
           setTabBarHidden(false);
-          lastScrollY = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+          const data = getScrollData();
+          lastScrollY = data.scrollY;
           ticking = false;
           return;
         }
 
         // 3. iOS 바운스 스크롤 방어: 음수 scrollY는 0으로 보정
-        const rawScrollY = window.scrollY || document.documentElement.scrollTop || 0;
-        const scrollY = Math.max(0, rawScrollY);
-
-        const scrollHeight = document.documentElement.scrollHeight;
-        const clientHeight = window.innerHeight || document.documentElement.clientHeight;
+        const { scrollY, scrollHeight, clientHeight } = getScrollData();
         const distanceFromBottom = scrollHeight - (scrollY + clientHeight);
 
         // 최상단 이동 플로팅 버튼 제어 (200px 초과 시 좌측 하단 노출)
@@ -190,8 +280,37 @@
           btnScrollTop.classList.toggle('is-visible', scrollY > 200);
         }
 
-        // 4. 최상단(scrollY < 40) 및 최하단 근처(바닥에서 60px 이내)에서는 항상 표시
-        if (scrollY < 40 || distanceFromBottom <= 60) {
+        // 4. 스크롤 최하단 근처 감지: 이브 플로팅 구슬이 하단 액션 버튼을 가리지 않도록 자동 숨김
+        const isNearBottom = (scrollHeight > clientHeight + 80) && (distanceFromBottom <= 80);
+        if (eveFloatWrap) {
+          eveFloatWrap.classList.toggle('is-near-bottom', isNearBottom);
+        }
+        if (eveFloat) {
+          eveFloat.classList.toggle('is-near-bottom', isNearBottom);
+        }
+
+        // 스크롤 시 선제 말풍선 툴팁 자동 닫기
+        const eveTooltip = document.getElementById('eveTooltip');
+        if (eveTooltip && !eveTooltip.hidden && scrollY > 30) {
+          eveTooltip.classList.add('is-fading-out');
+          setTimeout(function () {
+            eveTooltip.hidden = true;
+            eveTooltip.classList.remove('is-fading-out');
+          }, 320);
+        }
+
+        // 5. 최상단(scrollY < 40)에서는 탭바 항상 표시
+        if (scrollY < 40) {
+          setTabBarHidden(false);
+          scrollDirection = 'none';
+          pivotY = scrollY;
+          lastScrollY = scrollY;
+          ticking = false;
+          return;
+        }
+
+        // 최하단(바닥 80px 이내)에서는 탭바는 노출하되 이브는 is-near-bottom으로 버튼 가림 방지
+        if (isNearBottom) {
           setTabBarHidden(false);
           scrollDirection = 'none';
           pivotY = scrollY;
@@ -202,12 +321,18 @@
 
         const delta = scrollY - lastScrollY;
 
+        // 미세 노이즈(1px 이하)는 방향 전환을 유발하지 않도록 무시
+        if (Math.abs(delta) < 1.5) {
+          ticking = false;
+          return;
+        }
+
         // 5. 스크롤 방향 및 임계값 판단
         if (delta > 0) {
           // 아래로 스크롤
           if (scrollDirection !== 'down') {
             scrollDirection = 'down';
-            pivotY = scrollY;
+            pivotY = lastScrollY;
           }
           // 스크롤을 아래로 16px 이상 내릴 때만 탭바 숨김
           if (scrollY - pivotY >= 16) {
@@ -217,7 +342,7 @@
           // 위로 스크롤
           if (scrollDirection !== 'up') {
             scrollDirection = 'up';
-            pivotY = scrollY;
+            pivotY = lastScrollY;
           }
           // 스크롤을 위로 12px 이상 올리면 즉시 다시 표시
           if (pivotY - scrollY >= 12) {
@@ -229,12 +354,17 @@
         ticking = false;
       }
 
-      window.addEventListener('scroll', function () {
+      function handleScrollEvent() {
         if (!ticking) {
-          window.requestAnimationFrame(onScroll);
+          window.requestAnimationFrame(function () {
+            onScroll();
+          });
           ticking = true;
         }
-      }, { passive: true });
+      }
+
+      window.addEventListener('scroll', handleScrollEvent, { passive: true });
+      document.addEventListener('scroll', handleScrollEvent, { passive: true, capture: true });
 
       window.addEventListener('resize', function () {
         if (isDesktop()) {
@@ -242,8 +372,8 @@
         }
       });
 
-      document.addEventListener('DOMContentLoaded', onScroll);
-      window.addEventListener('load', onScroll);
+      document.addEventListener('DOMContentLoaded', function () { onScroll(); });
+      window.addEventListener('load', function () { onScroll(); });
       onScroll();
 
       document.addEventListener('click', function (e) {
@@ -345,7 +475,7 @@
       }
     })();
   </script>
-  {% if show_bottom_tab %}{% include "common/components/eve_widget.html" %}{% endif %}
+  {% if show_bottom_tab and not hide_eve_widget %}{% include "common/components/eve_widget.html" %}{% endif %}
   <script src="{{ url_for('static', path='js/analytics.js') }}?v=20261218"></script>
   {% block scripts %}{% endblock %}
 </body>

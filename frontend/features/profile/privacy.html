@@ -5,6 +5,7 @@
 
 {% set show_header = true %}
 {% set show_back = true %}
+{% set back_url = back_url|default('/me', true) %}
 {% block page_title %}개인정보 처리방침{% endblock %}
 
 {% block content %}
@@ -58,6 +59,16 @@
       </ul>
     </section>
 
+    <section class="privacy-section">
+      <h3 class="privacy-section-title">⑥ 생성형 AI 서비스(이브) 이용 및 국외 이전</h3>
+      <ul class="privacy-list">
+        <li><strong>이전받는 자 및 국가:</strong> OpenAI Inc., Google LLC (미국)</li>
+        <li><strong>이전 항목:</strong> 이브에게 보낸 질문 내용, 내 화장대 등록 제품명 및 전성분 정보, 피부 타입(선택)</li>
+        <li><strong>이전 목적 및 기간:</strong> 생성형 AI 기반 뷰티 성분 분석 및 실시간 맞춤 상담 답변 제공 목적에 한하며, 응답 생성 후 별도 마케팅이나 AI 모델 학습에 사용되지 않고 파기돼요.</li>
+        <li>이브 챗봇 첫 이용 시 별도 동의를 받으며, 동의하지 않으면 이브 대화 기능을 제외한 일반 화장대 및 성분 분석 서비스는 그대로 이용할 수 있어요.</li>
+      </ul>
+    </section>
+
     <section class="privacy-meta">
       <p><strong>시행 버전:</strong> {{ terms_version }}</p>
       <p><strong>문의처:</strong> {{ contact if contact else '준비 중' }}</p>
@@ -65,9 +76,9 @@
   </div>
 
   <div class="privacy-actions">
-    <button type="button" class="btn btn-secondary" onclick="if (history.length > 1) { history.back(); } else { location.href = '/'; }">
+    <a href="{{ back_url|default('/me', true) }}" class="btn btn-secondary">
       돌아가기
-    </button>
+    </a>
   </div>
 </div>
 {% endblock %}

@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 
 
 def test_home_header_layout(guest_client):
-    """홈 화면 헤더의 좌측 햄버거, 중앙 로고, 우측 여백 스페이서 및 검색창 마크업 검증."""
+    """홈 화면 헤더의 중앙 텍스트 로고('Beauty Archive'), 우측 루틴 전환 버튼 및 하단 5개 탭 무결성 검증."""
     response = guest_client.get("/home")
     assert response.status_code == 200
     html = response.text
@@ -25,81 +25,97 @@ def test_home_header_layout(guest_client):
     # 2. 좌측 햄버거 메뉴는 마이 아카이브 탭과 중복되어 홈 헤더에서 제거됨
     assert 'class="home-hamburger-btn"' not in html
 
-    # 3. 중앙 로고: 심볼 + 워드마크 (실제 텍스트 워드마크 또는 SVG 워드마크 지원)
-    assert 'class="brand-logo-link"' in html
+    # 3. 중앙 텍스트 타이틀: 'Beauty Archive' (심볼 제거됨, Pretendard Bold 중앙 정렬)
+    assert 'class="header-tab-title"' in html
     assert 'href="/home"' in html
-    assert '/static/img/brand/symbol/beauty-archive_symbol.svg' in html
-    assert ('class="brand-wordmark-text"' in html or '/static/img/brand/logo/beauty-archive_wordmark.svg' in html)
-    if 'class="brand-wordmark-text"' in html:
-        assert 'char-pink">B</span>' in html
-        assert 'char-blue">A</span>' in html
+    assert 'Beauty Archive' in html
+    
+    # 메인 탭 헤더 영역 내에서 심볼 svg 부재 확인
+    header_start = html.find('<header class="brand-strip')
+    header_end = html.find('</header>', header_start)
+    header_html = html[header_start:header_end]
+    assert '/static/img/brand/symbol/beauty-archive_symbol.svg' not in header_html
 
-    # 4. 우측 균형용 스페이서 확인 (우측에 별도 검색/프로필 아이콘 없음)
-    assert 'class="brand-strip-spacer"' in html
+    # 4. 홈 헤더 우측 '오늘 루틴' 알약 버튼 제거 및 중앙 정렬 확인
+    assert 'class="home-top-routine-pill"' not in html
+    assert '오늘 루틴' not in html
 
-    # 5. 홈 화면 검색창은 탐색 탭(/explore)으로 완전히 분리되어 홈 헤더/본문에서 제거됨
-    assert 'class="home-search-box integrated-search-field"' not in html
-
-    # 6. CSS 내 워드마크 가시성, 햄버거 아이콘 20px 사양, 상단 브랜드 스트립 하단 구분선 제거(border-bottom: none) 검증
+    # 5. CSS 내 헤더 사양 및 중앙 정렬 토큰 검증
     from pathlib import Path
     app_css = Path("frontend/assets/css/app.css").read_text(encoding="utf-8")
-    responsive_css = Path("frontend/assets/css/responsive.css").read_text(encoding="utf-8")
-    assert ".brand-strip {\n  display: flex;\n  align-items: center;\n  height: 64px;\n  min-height: 64px;\n  padding: 0 20px;\n  background: #FFFFFF;\n  border-bottom: none !important;" in app_css
-    assert ".brand-strip-home {\n  position: relative;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  height: 64px;\n  min-height: 64px;\n  padding: 0 20px;\n  background: #FFFFFF;\n  border-bottom: none !important;" in app_css
-    assert ".home-hamburger-btn svg {\n  width: 20px;\n  height: 20px;\n  stroke-width: 1.7;\n  display: block;\n}" in app_css
-    assert ".app-shell .brand-strip:not(.brand-strip-home) .brand-wordmark-image" in responsive_css
-    assert ".app-shell .brand-strip-home .brand-wordmark-image" in responsive_css
-    assert "display: block !important;" in responsive_css
+    assert ".header-tab-title {" in app_css
+    assert "position: absolute;" in app_css
+    assert "left: 50%;" in app_css
+    assert "transform: translate(-50%, -50%);" in app_css
+    assert "height: var(--header-h, 56px);" in app_css
 
-    # 7. 하단 4개 탭 유지 확인
+    # 6. 하단 5개 탭 유지 확인
     assert 'href="/home"' in html
+    assert 'href="/explore"' in html
     assert 'href="/vanity"' in html
     assert 'href="/analysis"' in html
     assert 'href="/me"' in html
 
 
 def test_non_home_pages_keep_standard_brand_strip(guest_client):
-    """비홈 화면(화장대, 통합 분석, 마이 아카이브)의 공통 헤더 규칙 검증:
-    1. 화장대 & 통합 분석: 좌측 심볼 + 화면 제목, 우측 검색 아이콘만 노출, 프로필 아이콘 제거
-    2. 마이 아카이브: 좌측 심볼 + 화면 제목, 검색 및 프로필 아이콘 모두 제거
-    3. 전 화면 공통: 중복 프로필 아이콘 제거
+    """비홈 화면(화장대, 통합 분석, 마이 아카이브, 탐색)의 공통 헤더 규칙 검증:
+    1. 전 화면 헤더 브랜드 심볼 제거 및 중앙 텍스트 타이틀 적용
+    2. 화장대 & 통합 분석: 중앙 타이틀 + 우측 검색 아이콘
+    3. 마이 아카이브 & 탐색: 중앙 타이틀 + 우측 액션 버튼 없음
     """
+    def _get_header_html(html_text: str) -> str:
+        start = html_text.find('<header class="brand-strip')
+        if start == -1:
+            return ""
+        end = html_text.find('</header>', start)
+        return html_text[start:end]
+
     # 1. 화장대 (/vanity)
     vanity_res = guest_client.get("/vanity")
     assert vanity_res.status_code == 200
     v_html = vanity_res.text
+    v_header = _get_header_html(v_html)
     assert "brand-strip-home" not in v_html
-    assert "home-hamburger-btn" not in v_html
-    assert "/static/img/brand/symbol/beauty-archive_symbol.svg" in v_html
-    assert "내 화장대" in v_html
-    assert 'class="mobile-search-link"' in v_html
-    assert 'href="/search?purpose=explore"' in v_html
-    assert 'class="mobile-account-link"' not in v_html
+    assert "/static/img/brand/symbol/beauty-archive_symbol.svg" not in v_header
+    assert "내 화장대" in v_header
+    assert 'class="header-tab-title' in v_header
+    assert 'class="mobile-search-link"' in v_header
+    assert 'href="/search?purpose=explore' in v_header
 
     # 2. 통합 분석 (/analysis)
     analysis_res = guest_client.get("/analysis")
     assert analysis_res.status_code == 200
     a_html = analysis_res.text
+    a_header = _get_header_html(a_html)
     assert "brand-strip-home" not in a_html
-    assert "home-hamburger-btn" not in a_html
-    assert "/static/img/brand/symbol/beauty-archive_symbol.svg" in a_html
-    assert '<h1 class="mobile-header-title">분석</h1>' in a_html
-    assert 'class="mobile-search-link"' in a_html
-    assert 'href="/search?purpose=explore"' in a_html
-    assert 'class="mobile-account-link"' not in a_html
+    assert "/static/img/brand/symbol/beauty-archive_symbol.svg" not in a_header
+    assert "분석" in a_header
+    assert 'class="header-tab-title' in a_header
+    assert 'class="mobile-search-link"' in a_header
+    assert 'href="/search?purpose=explore' in a_header
 
     # 3. 마이 아카이브 (/me)
     me_res = guest_client.get("/me")
     assert me_res.status_code == 200
     m_html = me_res.text
+    m_header = _get_header_html(m_html)
     assert "brand-strip-home" not in m_html
-    assert "home-hamburger-btn" not in m_html
-    assert "/static/img/brand/symbol/beauty-archive_symbol.svg" in m_html
-    assert "마이 아카이브" in m_html
-    # 마이 아카이브 화면 헤더에서는 검색과 프로필 아이콘 모두 제거
-    assert 'class="mobile-search-link"' not in m_html
-    assert 'class="mobile-account-link"' not in m_html
-    assert 'class="brand-strip-actions"' not in m_html
+    assert "/static/img/brand/symbol/beauty-archive_symbol.svg" not in m_header
+    assert "마이 아카이브" in m_header
+    assert 'class="header-tab-title' in m_header
+    assert 'class="mobile-search-link"' not in m_header
+    assert 'class="brand-strip-actions"' not in m_header
+
+    # 4. 탐색 (/explore)
+    explore_res = guest_client.get("/explore")
+    assert explore_res.status_code == 200
+    e_html = explore_res.text
+    e_header = _get_header_html(e_html)
+    assert "brand-strip-home" not in e_html
+    assert "/static/img/brand/symbol/beauty-archive_symbol.svg" not in e_header
+    assert "탐색" in e_header
+    assert 'class="header-tab-title' in e_header
+    assert 'class="mobile-search-link"' not in e_header
 
 
 from sqlalchemy import text
@@ -371,6 +387,70 @@ def test_home_allergen_mixed_routine(guest_client, db_session):
     assert "리모넨" in html_with_allergen
     assert "(전성분 미제공 제품 포함)" in html_with_allergen
     assert "검출" not in html_with_allergen
+
+
+def test_home_overlap_branches(guest_client, db_session):
+    """홈 성분 겹침 카드 문구 분기 검증:
+    - 제품 0~1개: '분석 대기', '제품 2개 이상 시 분석'
+    - 제품 2개 이상인데 겹침 없음: '성분 겹침 없음', '겹치는 주요 성분이 없어요'
+    - 제품 2개 이상이고 겹침 있음: '성분 겹침 N건', 겹치는 성분/기능성명
+    """
+    from sqlalchemy import text
+
+    with db_session() as db:
+        db.execute(text(
+            "INSERT INTO evidence_source (source_id, source_name, source_type) VALUES (5, '식약처 고시', 'mfds_notice')"
+        ))
+        db.execute(text(
+            "INSERT INTO ingredient (ingredient_id, standard_name, english_name) VALUES "
+            "(201, '나이아신아마이드', 'Niacinamide'), "
+            "(202, '아데노신', 'Adenosine'), "
+            "(203, '판테놀', 'Panthenol')"
+        ))
+        db.execute(text(
+            "INSERT INTO product (product_id, goods_no, product_name, brand, category, functional_check_status, source_id) VALUES "
+            "(201, 'G201', '미백 세럼', '브랜드A', 'ampoule', 'registered', 5), "
+            "(202, 'G202', '수분 크림', '브랜드B', 'lotion/cream', 'not_registered', 5), "
+            "(203, 'G203', '미백 주름 토너', '브랜드C', 'toner', 'registered', 5)"
+        ))
+        db.execute(text(
+            "INSERT INTO product_ingredient (product_id, ingredient_order, raw_ingredient_name, ingredient_id, mapping_status) VALUES "
+            "(201, 1, '나이아신아마이드', 201, 'mapped'), "
+            "(202, 1, '판테놀', 203, 'mapped'), "
+            "(203, 1, '나이아신아마이드', 201, 'mapped'), "
+            "(203, 2, '아데노신', 202, 'mapped')"
+        ))
+        db.execute(text(
+            "INSERT INTO functional_cosmetics_claim (product_id, functional_category_id, api_efficacy_text, is_estimated, mapping_status, verification_status, taxonomy_version) VALUES "
+            "(201, 'FT01', '미백에 도움', 0, 'mapped', 'verified', '1.0'), "
+            "(203, 'FT01', '미백에 도움', 0, 'mapped', 'verified', '1.0'), "
+            "(203, 'FT02', '주름개선에 도움', 0, 'mapped', 'verified', '1.0')"
+        ))
+        db.commit()
+
+    # 1. 제품 1개만 있을 때
+    guest_client.post("/api/vanity", json={"product_id": 201, "routine_types": ["main"]})
+    res1 = guest_client.get("/home")
+    assert res1.status_code == 200
+    assert "분석 대기" in res1.text
+    assert "제품 2개 이상 시 분석" in res1.text
+
+    # 2. 제품 2개 추가되었으나 겹치는 주요 성분/기능성이 없을 때 (201: 미백/나이아신아마이드 vs 202: 판테놀)
+    guest_client.post("/api/vanity", json={"product_id": 202, "routine_types": ["main"]})
+    res2 = guest_client.get("/home")
+    assert res2.status_code == 200
+    assert "성분 겹침 없음" in res2.text
+    assert "겹치는 주요 성분이 없어요" in res2.text
+    assert "제품 2개 이상 시 분석" not in res2.text
+
+    # 3. 겹치는 성분/기능성이 있는 제품 추가 (203: 미백/나이아신아마이드)
+    guest_client.post("/api/vanity", json={"product_id": 203, "routine_types": ["main"]})
+    res3 = guest_client.get("/home")
+    assert res3.status_code == 200
+    assert "성분 겹침" in res3.text
+    assert "나이아신아마이드" in res3.text or "미백" in res3.text
+    assert "제품 2개 이상 시 분석" not in res3.text
+
 
 
 

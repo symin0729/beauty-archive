@@ -214,9 +214,15 @@ CREATE TABLE user_profile (
 
 -- 내 화장대 (보유 제품 전체)
 CREATE TABLE user_vanity_product (
-    user_id     INTEGER NOT NULL REFERENCES app_user(user_id) ON DELETE CASCADE,
-    product_id  INTEGER NOT NULL REFERENCES product(product_id),
-    added_at    TEXT NOT NULL,
+    user_id          INTEGER NOT NULL REFERENCES app_user(user_id) ON DELETE CASCADE,
+    product_id       INTEGER NOT NULL REFERENCES product(product_id),
+    added_at         TEXT NOT NULL,
+    opened_at        TEXT,
+    expiration_date  TEXT,
+    rating           INTEGER,
+    user_notes       TEXT,
+    season           TEXT,
+    is_stored        INTEGER DEFAULT 0,
     PRIMARY KEY (user_id, product_id)  -- 같은 제품 두 번 추가 불가 (ALREADY_IN_VANITY)
 );
 
@@ -224,11 +230,11 @@ CREATE TABLE user_vanity_product (
 -- 화장대에 있는 제품만 넣을 수 있고, 화장대에서 지우면 모든 루틴에서도 빠집니다.
 CREATE TABLE user_routine_item (
     user_id       INTEGER NOT NULL,
-    routine_type  TEXT NOT NULL CHECK (routine_type IN ('main', 'sub1', 'sub2')),
+    routine_type  TEXT NOT NULL CHECK (routine_type IN ('day', 'night', 'sub1', 'sub2', 'main')),
     category      TEXT NOT NULL CHECK (category IN ('cleanser', 'toner', 'ampoule', 'lotion/cream', 'suncare')),
     product_id    INTEGER NOT NULL,
     added_at      TEXT NOT NULL,
-    PRIMARY KEY (user_id, routine_type, category),  -- 한 단계에 1개 (ROUTINE_STEP_OCCUPIED)
+    PRIMARY KEY (user_id, routine_type, category, product_id),
     FOREIGN KEY (user_id, product_id)
         REFERENCES user_vanity_product(user_id, product_id) ON DELETE CASCADE
 );
@@ -239,7 +245,7 @@ CREATE TABLE analysis_run (
     analysis_id          INTEGER PRIMARY KEY,
     user_id              INTEGER NOT NULL REFERENCES app_user(user_id) ON DELETE CASCADE,
     analysis_type        TEXT NOT NULL CHECK (analysis_type IN ('routine', 'replace')),
-    routine_type         TEXT CHECK (routine_type IN ('main', 'sub1', 'sub2')),
+    routine_type         TEXT CHECK (routine_type IN ('day', 'night', 'sub1', 'sub2', 'main')),
     replaced_product_id  INTEGER,  -- replace일 때만
     new_product_id       INTEGER,  -- replace일 때만
     product_ids          TEXT NOT NULL,  -- JSON 배열
@@ -286,3 +292,17 @@ CREATE TABLE chat_usage_counter (
     expires_at  TEXT NOT NULL
 );
 CREATE INDEX idx_chat_usage_counter_expires ON chat_usage_counter(expires_at);
+
+-- 제품 등록 요청 (사용자가 카탈로그에 없는 제품 등록을 요청한 내역)
+CREATE TABLE product_registration_request (
+    request_id    INTEGER PRIMARY KEY,
+    user_id       INTEGER NOT NULL REFERENCES app_user(user_id) ON DELETE CASCADE,
+    brand         TEXT NOT NULL,
+    product_name  TEXT NOT NULL,
+    category      TEXT NOT NULL CHECK (category IN ('cleanser', 'toner', 'ampoule', 'lotion/cream', 'suncare')),
+    product_url   TEXT,
+    comment       TEXT,
+    status        TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'reviewed', 'registered', 'rejected')),
+    created_at    TEXT NOT NULL
+);
+CREATE INDEX idx_product_registration_request_user ON product_registration_request(user_id, created_at);

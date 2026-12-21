@@ -51,6 +51,7 @@ var loadMock = () => {throw new Error('예시로 돌아가면 안 돼요.');};
   assert.equal(sent.body.target_product_id, 780);
   assert.equal(sent.body.page, 'product_detail');
   assert.deepEqual(sent.body.history, []);
+  assert.deepEqual(sent.body.vanity_product_ids, []);
   global.fetch = async()=>{throw new Error('연결 실패');};
   assert.equal((await getAnswer('질문')).answer, TEXT.network);
   assert.equal(navOf({actions:[{type:'navigate',key:'compare',url:'/compare/42',label:'비교'}]}).href,'/compare/42');
@@ -69,15 +70,17 @@ def test_chat_request_schema_history_and_page():
     req = ChatRequest(message="질문")
     assert req.page is None
     assert req.history == []
+    assert req.vanity_product_ids == []
 
     # 6턴 초과 입력 시 최근 6턴만 유지 및 300자 컷
     long_text = "a" * 500
     over_turns = [{"role": "user", "text": f"turn {i} " + long_text} for i in range(10)]
-    req2 = ChatRequest(message="질문", page="vanity", history=over_turns)
+    req2 = ChatRequest(message="질문", page="vanity", history=over_turns, vanity_product_ids=[123, 456])
     assert req2.page == "vanity"
     assert len(req2.history) == 6
     assert req2.history[0]["text"].startswith("turn 4 ")
     assert len(req2.history[0]["text"]) == 300
+    assert req2.vanity_product_ids == [123, 456]
 
 
 def test_gemini_client_prompt_history_and_page(monkeypatch):
@@ -109,3 +112,47 @@ def test_gemini_client_prompt_history_and_page(monkeypatch):
     monkeypatch.setattr(gemini_client, "_call", lambda system, user, **kw: gemini_client.GeminiReply(text="답변", model="test-model"))
     reply = gemini_client.render({"answer_class": "factual", "facts": {}}, "그럼 레티놀은?", history=history, page="product_detail")
     assert reply.text == "답변"
+
+
+def test_unauthenticated_vanity_product_ids_fallback_in_service(db_session, monkeypatch):
+    """비로그인 상태에서 세션 DB가 비어 있어도 vanity_product_ids가 넘어오면 그 ID로 화장대 조회."""
+    from sqlalchemy import text
+    from backend.features.chatbot.tools import search_my_vanity
+    from backend.features.chatbot import service
+
+    monkeypatch.setenv("CHATBOT_MODE", "template")
+
+    with db_session() as db:
+        db.execute(text("INSERT OR IGNORE INTO ingredient (ingredient_id, standard_name) VALUES (1, '나이아신아마이드')"))
+        db.execute(text("INSERT OR IGNORE INTO product (product_id, goods_no, product_name, brand, category, functional_check_status) VALUES (124, 'G124', '제품A', '브랜드A', '크림', 'registered'), (15, 'G15', '제품B', '브랜드B', '토너', 'registered')"))
+        db.execute(text("INSERT OR IGNORE INTO product_ingredient (product_id, ingredient_order, raw_ingredient_name, ingredient_id, mapping_status) VALUES (124, 1, '나이아신아마이드', 1, 'mapped')"))
+        db.commit()
+
+        # 1. 비로그인 + vanity_product_ids 없음 -> VANITY_EMPTY
+        res_empty = service.answer("내 화장대에 나이아신아마이드 든 거 찾아줘", None, db=db, user_id=None, vanity_product_ids=[])
+        assert res_empty["facts"]["vanity_count"] == 0
+        assert "화장대에 담긴 제품이 없어요" in res_empty["answer"]
+
+        # 2. 비로그인 + vanity_product_ids 있음 ([124, 15] 등 실제 DB에 있는 제품)
+        demo_ids = [124, 15]
+        res_with_ids = service.answer("내 화장대에 나이아신아마이드 든 거 찾아줘", None, db=db, user_id=None, vanity_product_ids=demo_ids)
+        assert res_with_ids["facts"]["vanity_count"] == len(demo_ids)
+        assert res_with_ids["facts"]["vanity_source"] == "client"
+
+        # 3. 로그인 상태에서 DB에 화장대 제품이 있을 때 -> vanity_product_ids가 넘어와도 DB 목록이 우선
+        class FakeResult:
+            def scalars(self):
+                class FakeScalars:
+                    def all(self):
+                        return [780]
+                return FakeScalars()
+
+        orig_execute = db.execute
+        monkeypatch.setattr(
+            db, "execute",
+            lambda stmt, params=None: FakeResult() if params and params.get("uid") == 9999 else orig_execute(stmt, params)
+        )
+        ids, source = search_my_vanity.vanity_product_ids(db, user_id=9999, fallback_product_ids=[124, 15])
+        assert ids == [780]
+        assert source == "user"
+

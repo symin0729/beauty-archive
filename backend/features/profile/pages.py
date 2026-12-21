@@ -1,7 +1,9 @@
 """profile 기능의 화면 주소 (공통규칙 3.2, API 명세서 5장).
 
-- `GET /`               S-00 시작 화면. 이미 시작한 사람(쿠키 있음)은 `/vanity`로 보낸다.
-- `POST /start`         동의 확인 → 비회원 사용자·쿠키 만들기 → `/profile`로 이동.
+- `GET /`               S-00 시작 화면. 이미 시작한 사람(쿠키 있음)은 `/home`으로 보낸다.
+                        `?intro=1`이면 쿠키가 있어도 시작 화면을 보여 준다 (발표 시연용, 2026-12-21).
+- `POST /start`         동의 확인 → 비회원 사용자·쿠키 만들기 → `/home`으로 이동.
+                        이미 시작한 사람이면 새로 만들지 않고 지금 계정 그대로 `/home`으로 간다.
 - `GET /profile`        S-00-1 프로필 입력·수정 화면.
 - `POST /profile`       저장 → `/vanity`로 이동. 빠진 값이 있으면 같은 화면에 안내 문구.
 - `POST /profile/reset` 초기화 → `/profile`로 이동.
@@ -61,8 +63,13 @@ def _start_page(request: Request, errors: dict[str, str], status_code: int = 200
 
 
 @router.get("/")
-def start_page(request: Request, user_id: int | None = Depends(get_current_user_id)) -> Response:
-    if user_id is not None:
+def start_page(
+    request: Request,
+    intro: str | None = None,
+    user_id: int | None = Depends(get_current_user_id),
+) -> Response:
+    # intro=1: 이미 시작한 사람도 소개·동의 화면을 다시 본다 (발표 시연용). 계정은 바뀌지 않는다.
+    if user_id is not None and intro != "1":
         return RedirectResponse("/home", status_code=303)  # 다시 온 사람은 홈 (H-6)
     return _start_page(request, errors={})
 
@@ -79,6 +86,11 @@ def start(
         # 체크가 빠지면 같은 화면에 안내 문구 (API 명세서 5-1)
         return _start_page(request, errors, status_code=422)
 
+    # 이미 동의하고 시작한 사람(비회원·회원)은 새 비회원을 만들지 않는다.
+    # 새로 만들면 쿠키가 바뀌어 담아 둔 화장대가 사라진 것처럼 보인다 (2026-12-21).
+    if get_current_user_id(request, db) is not None:
+        return RedirectResponse("/home", status_code=303)
+
     token = service.create_guest(db)
     response = RedirectResponse("/home", status_code=303)  # 동의 후 홈 (H-6). 프로필 저장 후는 /vanity 그대로
     response.set_cookie(
@@ -92,6 +104,13 @@ def start(
     return response
 
 
+def _is_safe_internal_url(url: str | None) -> bool:
+    """오픈 리다이렉트 방지: 내부 상대 경로만 허용."""
+    if not url:
+        return False
+    return url.startswith("/") and not url.startswith("//") and not url.startswith("/\\")
+
+
 # ── S-00-2 개인정보 처리방침 ─────────────────────────────
 
 
@@ -101,7 +120,21 @@ def privacy_page(request: Request) -> Response:
 
     본문(화면설계서 2-6-1 ①~④)은 템플릿에 그대로 쓴다. 여기서는 바뀔 수 있는 값만 넘긴다.
     """
-    context = {"terms_version": TERMS_VERSION, "contact": PRIVACY_CONTACT}
+    raw_back = request.query_params.get("back_url")
+    from_param = request.query_params.get("from")
+    if raw_back and _is_safe_internal_url(raw_back):
+        back_url = raw_back
+    elif from_param == "start":
+        back_url = "/"
+    elif from_param == "profile":
+        back_url = "/profile"
+    elif from_param == "me":
+        back_url = "/me"
+    elif from_param and _is_safe_internal_url(from_param):
+        back_url = from_param
+    else:
+        back_url = "/me"
+    context = {"terms_version": TERMS_VERSION, "contact": PRIVACY_CONTACT, "back_url": back_url}
     return _render(request, PRIVACY_TEMPLATE, context)
 
 
@@ -204,6 +237,7 @@ def delete_me(
         return _render(request, CONFIRM_TEMPLATE, context)
     service.delete_me(db, user_id)
     response = RedirectResponse("/", status_code=303)
+    response.headers["Clear-Site-Data"] = '"storage"'
     response.delete_cookie(GUEST_COOKIE)
     response.delete_cookie(MEMBER_COOKIE)
     return response
