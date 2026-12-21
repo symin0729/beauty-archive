@@ -348,13 +348,34 @@ def test_unknown_product_name_still_not_found(monkeypatch):
 
 
 @pytest.mark.parametrize("message", ["안녕", "안녕하세요", "안녕하세요!", "이브야 안녕", "하이", "반가워요~", "Hello"])
-def test_greeting_answers_with_hello(message):
-    """인사만 하면 명세서 인사말로 답해요 (AI 문장화 없이 고정 문장)."""
+def test_greeting_first_time(message):
+    """위젯이 먼저 인사한 뒤 사용자가 인사하면 짧게 받아 줘요 (자기소개 반복 없음)."""
+    hello = [{"role": "assistant", "text": "안녕하세요, 뷰티 아카이브의 이브예요."}]
+    item = service.keyword_item(message, None, None, None, None, None, history=hello)
+    assert item["intent"] == "greeting" and item["answer"] == service.GREETING_FIRST
+
+
+def test_greeting_mid_conversation():
+    """대화 중간의 '안녕'은 인사·작별 둘 다 어색하지 않은 문장으로 답해요."""
+    hist = [{"role": "assistant", "text": "안녕하세요"}, {"role": "user", "text": "오일 있어?"}, {"role": "assistant", "text": "오일 13개"}]
+    item = service.keyword_item("안녕", None, None, None, None, None, history=hist)
+    assert item["answer"] == service.GREETING_AGAIN
+
+
+@pytest.mark.parametrize("message", ["고마워", "고마워요!", "감사합니다", "이브야 정말 고마워", "잘 있어", "바이바이", "수고했어요", "다음에 또 올게요", "thank you"])
+def test_farewell(message):
     item = service.keyword_item(message, None, None, None, None, None)
-    assert item["intent"] == "greeting" and item["answer"] == service.GREETING_ANSWER
+    assert item["intent"] == "farewell" and item["answer"] == service.FAREWELL_ANSWER
 
 
-@pytest.mark.parametrize("message", ["안녕 이 제품 오일 있어?", "하이드로제네이티드레시틴 뭐야?", "안녕하세요 비교해줘"])
-def test_greeting_with_question_is_not_greeting(message):
-    """인사 뒤에 질문이 붙거나 '하이'로 시작하는 성분명은 인사로 보지 않아요."""
-    assert not service.GREETING_RE.match(message)
+@pytest.mark.parametrize("message", ["안녕 이 제품 오일 있어?", "하이드로제네이티드레시틴 뭐야?", "안녕하세요 비교해줘",
+                                     "고마워 근데 향료는?", "감사하게도 오일 없는 제품 있어?"])
+def test_small_talk_with_question_is_not_small_talk(message):
+    """인사·감사 뒤에 질문이 붙거나 '하이'로 시작하는 성분명은 질문으로 처리해요."""
+    assert service.small_talk_item(message) is None
+
+
+def test_small_talk_answers_pass_guard():
+    from backend.features.chatbot.validators import output_guard
+    for text_ in (service.GREETING_FIRST, service.GREETING_AGAIN, service.FAREWELL_ANSWER):
+        assert output_guard.validate_output(text_, answer_class="factual", facts={}).ok, text_
