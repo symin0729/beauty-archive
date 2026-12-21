@@ -211,7 +211,7 @@ def test_help_capabilities_intent(ingredient_session, message):
     assert "제품 성분 표기 확인" in res["answer"]
     assert "안전" not in res["answer"]  # 도움말에도 금지어를 쓰지 않아요
     assert "제품 비교" in res["answer"]
-    assert "추천하지 않으며" in res["answer"]
+    assert "구매는 추천하지 않고" in res["answer"]  # 12-21 해요체로 다듬음
     assert len(res["actions"]) == 3
     assert all(a["type"] == "pick_product" for a in res["actions"])
 
@@ -379,3 +379,33 @@ def test_small_talk_answers_pass_guard():
     from backend.features.chatbot.validators import output_guard
     for text_ in (service.GREETING_FIRST, service.GREETING_AGAIN, service.FAREWELL_ANSWER):
         assert output_guard.validate_output(text_, answer_class="factual", facts={}).ok, text_
+
+
+@pytest.mark.parametrize("message", ["무엇을 도와줄 수 있어", "뭘 도와줄 수 있어?", "어떤 도움을 줄 수 있어?", "이브가 할 수 있는 게 뭐야",
+                                     "기능 알려줘", "뭐 하는 챗봇이야?", "어떻게 사용해?", "도와줄 수 있는 거 뭐야", "무슨 일 해?"])
+def test_help_questions_answer_capabilities(message):
+    """'무엇을 도와줄 수 있어' 같은 질문에 할 수 있는 일을 안내해요 (12-21 리허설)."""
+    assert service.HELP_RE.search(message), message
+
+
+@pytest.mark.parametrize("message", ["이 제품 피부 진정에 도움이 돼?", "오일 성분 있어?", "비교해줘"])
+def test_help_rule_does_not_catch_product_questions(message):
+    assert not service.HELP_RE.search(message), message
+
+
+# 12-21: 빈 화장대 안내 → 제품 담고 돌아와 "담았어" → 처음 질문을 다시 실행해요
+EMPTY_HISTORY = [
+    {"role": "user", "text": "이 제품이랑 내 화장대 제품 비교해줘"},
+    {"role": "assistant", "text": "화장대에 담긴 제품이 없어요. 제품을 먼저 담으면 이브가 찾아 드릴게요."},
+]
+
+
+@pytest.mark.parametrize("msg", ["담았어", "화장대에 담았는데 왜 안돼?", "넣었어요", "추가했어"])
+def test_resume_after_add_reruns_previous_question(msg):
+    assert service.resume_after_add(msg, EMPTY_HISTORY) == "이 제품이랑 내 화장대 제품 비교해줘"
+
+
+def test_resume_after_add_needs_empty_vanity_context():
+    assert service.resume_after_add("담았어", [{"role": "assistant", "text": "네, 안녕하세요!"}]) is None
+    assert service.resume_after_add("담았어", []) is None
+    assert service.resume_after_add("비교해줘", EMPTY_HISTORY) is None
