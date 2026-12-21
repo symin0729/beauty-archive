@@ -12912,3 +12912,30 @@ body:has(.ar-actions) .bottom-tab-fade { display: none !important; }
 .product-detail-hero { margin-bottom: var(--space-section); }
 .product-detail-layout > .product-detail-section:last-child { margin-bottom: 0; }
 .vanity-select-mode-container .bottom-action-bar { padding-right: calc(var(--page-px) + var(--bar-eve-space)); }
+
+/* 화장대 등록 바가 보일 때는 이브를 바 위로 옮기고 버튼 폭을 돌려줘요. */
+body:has(.vanity-pick-tray:not([hidden])) .eve-w .eve-float-wrap {
+  bottom: calc(var(--vanity-tray-height, calc(var(--bar-lift) + 160px)) + var(--gap-card)) !important;
+}
+.bottom-action-bar.with-tab.vanity-pick-tray {
+  padding-right: max(var(--page-px), calc((100% - 480px) / 2)) !important;
+}
+.vanity-pick-tray .vanity-tray-left {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-tight);
+  white-space: nowrap;
+}
+.vanity-pick-tray .btn-clear-tray {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-btn);
+  color: var(--color-text);
+  background: #F4F3F9;
+  text-decoration: none;
+}

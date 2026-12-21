@@ -606,8 +606,8 @@
 <div class="bottom-action-bar with-tab vanity-pick-tray" id="vanity-pick-tray" hidden>
   <div class="vanity-tray-inner">
     <div class="vanity-tray-left">
-      <button type="button" class="btn-clear-tray" id="btn-clear-tray" aria-label="선택 초기화">초기화</button>
       <span class="vanity-tray-count"><strong id="pick-tray-count">0</strong>개 선택됨</span>
+      <button type="button" class="btn-clear-tray" id="btn-clear-tray" aria-label="선택한 제품 전체 초기화">초기화</button>
     </div>
     <div class="pick-tray-list" id="pick-tray-list"></div>
     <div class="vanity-tray-right">
@@ -1606,9 +1606,20 @@
         b.textContent = on ? '✓ 골랐어요' : '+ 화장대에 추가';
       });
     };
+    // 트레이의 실제 높이를 따라가서 이브를 등록 바 바로 위에 둬요.
+    const updateTrayHeight = function () {
+      if (pickTray.hidden) return;
+      document.documentElement.style.setProperty('--vanity-tray-height', pickTray.getBoundingClientRect().height + 'px');
+    };
+    if (typeof ResizeObserver !== 'undefined') {
+      const trayObserver = new ResizeObserver(updateTrayHeight);
+      trayObserver.observe(pickTray);
+    }
+    window.addEventListener('resize', updateTrayHeight);
     const paintTray = function () {
       pickTray.hidden = picks.length === 0;
-      pickCount.textContent = picks.length + '개';
+      requestAnimationFrame(updateTrayHeight);
+      pickCount.textContent = String(picks.length);
       pickList.replaceChildren();
       // 고른 제품 미니 카드: 사진 + 브랜드 + 이름(두 줄) + ×
       picks.forEach(function (p) {
@@ -1735,7 +1746,15 @@
         confirmSheetList.appendChild(itemRow);
       });
 
-      if (btnBatchRegister) {
+      if (btnClearTray) {
+      btnClearTray.addEventListener('click', function () {
+        picks = [];
+        paint();
+        closeConfirmSheet();
+      });
+    }
+
+    if (btnBatchRegister) {
         btnBatchRegister.textContent = picks.length + '개 화장대에 등록하기';
       }
       confirmSheetBackdrop.hidden = false;
@@ -1757,13 +1776,6 @@
     }
     if (btnFindMore) {
       btnFindMore.addEventListener('click', closeConfirmSheet);
-    }
-    if (btnClearTray) {
-      btnClearTray.addEventListener('click', function () {
-        picks = [];
-        paint();
-        closeConfirmSheet();
-      });
     }
 
     if (btnBatchRegister) {
