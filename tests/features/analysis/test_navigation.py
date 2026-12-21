@@ -10,7 +10,7 @@ def test_navigation_preserves_context(guest_client, db_session):
     assert 'data-pick-for-vanity data-product-id="1"' in search.text and 'id="pick-tray-submit"' in search.text
     # 빈 루틴 칸에서 왔으면 그 루틴에 바로 넣는 버튼만 보인다
     slot = guest_client.get('/search?purpose=vanity&category=toner&routine=sub1').text
-    assert '+ 서브 루틴 1에 넣기' in slot and 'data-pick-for-vanity data-product-id' not in slot and 'id="pick-tray-submit"' not in slot
+    assert '+ 추가 루틴 1에 넣기' in slot and 'data-pick-for-vanity data-product-id' not in slot and 'id="pick-tray-submit"' not in slot
     back = '/search?purpose=vanity&q=테스트&page=2'
     page = guest_client.get('/vanity/add', params={'product_id': 1, 'return_to': back})
     assert f'href="{back}"' in unescape(page.text)
