@@ -414,7 +414,7 @@ python data/scripts/postgres_db.py check
 
 ### 7-6-1. 이미 만든 DB에 새 표만 더해요 (`migrate`) `[2026-12-19]`
 
-`init`은 빈 DB에서만 돌아요. 이미 운영 중인 DB에 **새 표**가 생기면 `migrate`로 그 표만 더해요. 지금 대상: 이브 답변 검사 기록 `chat_guard_log`(사용자 번호·질문 원문 없음, planning/11 §8.4), 이브 Gemini 사용량 `chat_usage_counter`(사용자 칸은 해시, §5.4).
+`init`은 빈 DB에서만 돌아요. 이미 운영 중인 DB에 **새 표**가 생기면 `migrate`로 그 표만 더해요. 지금 대상: 이브 답변 검사 기록 `chat_guard_log`(사용자 번호·질문 원문 없음, planning/11 §8.4), 이브 Gemini 사용량 `chat_usage_counter`(사용자 칸은 해시, §5.4). 이브 질문 처리 단계 기록 `chat_route_log`(질문 원문·사용자 번호 없음, planning/11 v2.6, 2026-12-21 추가 — 발표 후 실행).
 
 이브 Gemini를 켤 때 Vercel 환경변수: `GEMINI_API_KEY`(유료 키), `CHATBOT_MODE=live`, 선택 `GEMINI_MODEL`(모델 시험 결과), `LLM_DAILY_LIMIT`(기본 2000), `EVE_USER_PER_MINUTE`(기본 10). 바꾼 뒤 Redeploy.
 
@@ -544,6 +544,7 @@ Python 3.12 기준·PostgreSQL 준비 코드·검사·이 안내서를 반영했
 |---|---|---|
 | 2026-12-19 | 외부 비밀 파일을 `supabase.env`·`gemini.env`로 나누고 `ENV_FILE`에 쉼표로 함께 지정(로컬도 배포 DB 사용 주의) | M |
 | 2026-12-19 | 7-6-1에 `chat_usage_counter`와 이브 Gemini 환경변수 추가 | M |
+| 2026-12-21 | 7-6-1 `migrate` 대상에 `chat_route_log` 추가 | M |
 | 2026-12-19 | 7-6-1 `migrate` 추가: 이미 만든 DB에 새 표(`chat_guard_log`)만 더하는 방법 | M |
 | 2026-12-18 | 별도 Python 3.12 환경 패키지 설치·의존성 검사 완료, 테스트 307개 통과·PostgreSQL 통합 1개 미실행 반영 | M (AI 작성 보조) |
 | 2026-12-18 | PostgreSQL 준비 코드·Python 3.12 전환·초기 적재·보존 갱신·전용 역할 명령과 검증 한계 반영 | M (AI 작성 보조) |
