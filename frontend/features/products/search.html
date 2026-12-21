@@ -17,8 +17,8 @@
 {% block page_title %}{{ ('검색 결과' if has_results_mode else '검색') if purpose == 'explore' else ('제품 비교' if purpose == 'compare' and not compare_builder else '제품 찾기') }}{% endblock %}
 {% block head %}{% if purpose == 'replace' %}<link rel="stylesheet" href="{{ url_for('static', path='css/replace.css') }}?v=20261216-2">{% endif %}{% endblock %}
 {# 내 화장대 빈 루틴 칸의 [제품 추가]로 왔을 때(?routine=main|sub1|sub2): 고른 제품을 화장대에 넣으면서 그 루틴 칸에도 바로 넣는다. #}
-{% set slot_routine = request.query_params.get('routine') if purpose == 'vanity' and request.query_params.get('routine') in ['main', 'sub1', 'sub2'] else none %}
-{% set slot_name = {'main':'메인 루틴','sub1':'서브 루틴 1','sub2':'서브 루틴 2'}[slot_routine] if slot_routine else '' %}
+{% set slot_routine = request.query_params.get('routine') if purpose == 'vanity' and request.query_params.get('routine') in ['day', 'night', 'main', 'sub1', 'sub2'] else none %}
+{% set slot_name = {'day':'아침 루틴','night':'저녁 루틴','main':'아침 루틴','sub1':'추가 루틴 1','sub2':'추가 루틴 2'}[slot_routine] if slot_routine else '' %}
 {% block content %}
 {% if purpose == 'replace' and current_product %}
 <section class="replace-current" aria-label="지금 바꾸는 제품">
@@ -1774,8 +1774,8 @@
 
         const batchItems = picks.map(function (p) {
           const rts = [];
-          if (p.morning) rts.push('main');
-          if (p.night) rts.push('sub1');
+          if (p.morning) rts.push('day');
+          if (p.night) rts.push('night');
           return { product_id: parseInt(p.id, 10), routine_types: rts };
         });
 
@@ -1844,12 +1844,12 @@
         }
       }
       if (!res.ok) throw new Error('slot add failed');
-      if (!owned) window.beautyTrack('vanity_add_success');
+      if (!owned && window.beautyTrack) window.beautyTrack('vanity_add_success');
       showToast(SLOT_NAME + '에 넣었어요.');
       setTimeout(function () {
         window.location.href = new URLSearchParams(window.location.search).get('from') === 'analysis'
           ? '/analysis?tab=routine&routine=' + encodeURIComponent(SLOT_ROUTINE)
-          : (SLOT_ROUTINE === 'main' ? '/vanity' : '/vanity?routine=' + SLOT_ROUTINE);
+          : ('/vanity?tab=routine&routine=' + encodeURIComponent(SLOT_ROUTINE));
       }, 600);
     } catch (err) {
       btn.disabled = false;

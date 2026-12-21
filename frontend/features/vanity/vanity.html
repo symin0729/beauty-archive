@@ -13,6 +13,7 @@
 {% if is_select_mode %}
 {# ── 선택 삭제 모드 ── #}
 <div class="vanity-select-mode-container">
+  <a href="/vanity" class="btn-text vanity-edit-link">취소</a>
   <p class="page-description">삭제한 제품은 모든 루틴에서도 함께 빠져요.</p>
   {% if errors and errors.product_ids %}<p class="form-error" role="alert">{{ errors.product_ids }}</p>{% endif %}
   <form method="post" action="/vanity/delete" id="select-delete-form">
@@ -76,6 +77,7 @@
         <span class="vanity-owned-count" id="owned-display-count">보유 제품 <strong class="vanity-count-num">{{ vanity_count }}</strong>개</span>
       </div>
       <div class="vanity-head-right">
+        <a href="/vanity?mode=select" class="btn-text vanity-edit-link">편집</a>
         <a href="/search?purpose=vanity&amp;from=vanity&amp;view=all" class="btn btn-primary btn-sm btn-vanity-add">+ 제품 등록</a>
       </div>
     </div>
@@ -262,7 +264,7 @@
                     <span class="slot-sheet-brand">{{ op.brand }}</span>
                     <strong class="slot-sheet-name">{{ op.clean_name or op.product_name }}</strong>
                   </div>
-                  <form action="/routines/{{ r_type }}/add" method="post" class="slot-put-form">
+                  <form action="/routines/{{ r_type }}/add" method="post" class="slot-put-form js-routine-pick" data-routine="{{ r_type }}">
                     <input type="hidden" name="product_id" value="{{ op.product_id }}">
                     <button type="submit" class="btn btn-primary btn-sm btn-slot-put">선택</button>
                   </form>
@@ -368,6 +370,48 @@
 {% block scripts %}
 <script>
 (function () {
+  // 선택 삭제는 루틴에서도 함께 빠지는 점을 확인해요.
+  var deleteForm = document.getElementById('select-delete-form');
+  if (deleteForm) deleteForm.addEventListener('submit', function (event) {
+    var count = deleteForm.querySelectorAll('[name="product_ids"]:checked').length;
+    if (!count || !window.confirm('선택한 제품 ' + count + '개를 삭제할까요? 모든 루틴에서도 함께 빠져요.')) event.preventDefault();
+  });
+
+  // 보유 제품을 넣은 뒤 선택한 내 루틴으로 돌아가요.
+  document.addEventListener('submit', async function (event) {
+    var form = event.target.closest('form.js-routine-pick');
+    if (!form) return;
+    event.preventDefault();
+    var button = form.querySelector('button[type="submit"]');
+    if (button.disabled) return;
+    button.disabled = true;
+    var rt = form.dataset.routine;
+    var pid = Number(form.querySelector('[name="product_id"]').value);
+    async function send(replace) {
+      return fetch('/api/routines/' + encodeURIComponent(rt) + '/items', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ product_id: pid, replace: replace })
+      });
+    }
+    try {
+      var res = await send(false);
+      if (res.status === 409) {
+        var payload = await res.json();
+        if (payload.error && payload.error.code === 'ROUTINE_STEP_OCCUPIED') {
+          if (!window.confirm('이 칸에 이미 제품이 있어요. 바꿀까요?')) return;
+          res = await send(true);
+        }
+      }
+      if (res.ok) {
+        window.location.href = '/vanity?tab=routine&routine=' + encodeURIComponent(rt);
+        return;
+      }
+      toast('제품을 넣지 못했어요. 다시 시도해 주세요.', true);
+    } catch (error) {
+      toast('연결하지 못했어요. 잠시 후 다시 시도해 주세요.', true);
+    } finally { button.disabled = false; }
+  });
+
   // 1. 토스트 알림
   var toastBox = document.getElementById('toast-container');
   function toast(message, isError) {

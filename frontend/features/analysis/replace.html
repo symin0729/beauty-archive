@@ -30,7 +30,7 @@
   <fieldset class="replace-step">
     <legend>1. 루틴 선택</legend>
     <div class="replace-routines">
-      {% for r in routines %}
+      {% for r in routines if r.routine_type in ['day','night'] or r.count > 0 %}
       <label class="replace-routine">
         <input type="radio" name="routine_type" value="{{ r.routine_type }}" {% if r.routine_type == current_rt %}checked{% endif %} {% if r.count < 2 %}disabled{% endif %}>
         <span><strong>{{ ROUTINE_LABELS[r.routine_type] }}</strong><small>{% if r.count %}제품 {{ r.count }}개{% else %}제품이 없어요{% endif %}</small></span>
