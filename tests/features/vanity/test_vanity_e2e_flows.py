@@ -181,6 +181,30 @@ def test_flow_c_and_d_routine_management(guest_client, vanity_catalog):
     assert vanity["vanity_count"] == 2
 
 
+# ── Flow E: 커스텀 루틴 및 서브2 관리 (Frame-7.svg, Frame8.svg) ─────────
+
+
+def test_flow_e_custom_routine_and_sub2(guest_client, vanity_catalog):
+    # 1. 화장대에 제품 등록 후 sub2 루틴에 제품(4) 배치
+    guest_client.post("/api/vanity", json={"product_id": 4, "routine_types": ["sub2"]})
+
+    vanity = guest_client.get("/api/vanity").json()
+    assert vanity["vanity_count"] == 1
+    # sub2 루틴 확인 (세 번째 루틴)
+    sub2 = vanity["routines"][2]
+    assert sub2["routine_type"] == "sub2"
+    assert sub2["title"] == "주말 진정"
+    assert sub2["steps"][2]["product"]["product_id"] == 4  # ampoule
+
+    # 2. sub2 루틴 웹 페이지 조회
+    page = guest_client.get("/vanity?routine=sub2&tab=routine")
+    assert page.status_code == 200
+    assert "주말 진정" in page.text
+    assert "비타C 잡티 세럼 앰플" in page.text
+    assert "+ 루틴 추가" in page.text
+    assert "전용 루틴" in page.text
+
+
 # ── Single Source of Truth 불변식 검증 ────────────────────────────────
 
 

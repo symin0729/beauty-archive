@@ -14,6 +14,7 @@ class Routine(BaseModel):
     routine_type: str
     steps: list[RoutineStep]
     count: int
+    title: str | None = None
 
 
 class OwnedItem(BaseModel):

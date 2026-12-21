@@ -1,4 +1,7 @@
 import pytest
+
+pytest.importorskip("playwright.sync_api")
+
 import re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
