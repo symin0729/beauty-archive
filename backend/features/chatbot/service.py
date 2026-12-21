@@ -190,6 +190,9 @@ def compare_base_ask_item(db: Session, user_id: int | None, *, vanity_product_id
     }
 
 
+COMPARE_NEUTRAL = "겹친다고 좋거나 나쁜 건 아니에요."
+
+
 def compare_item(result: dict, variant: str) -> dict:
     """compare_products 결과 → 블루 답변 (명세서 §3.3 문구 모양, 구매 지시 없음)."""
     pa, pb = result["products"]
@@ -213,7 +216,7 @@ def compare_item(result: dict, variant: str) -> dict:
     if variant == "B":
         head += f" 성분이 적은 쪽 제품 기준으로 {round(result['overlap_rate'] * 100)}%가 겹쳐요."
     body = head + ("\n\n" + "\n".join(lines) if lines else "")
-    body += "\n\n겹친다고 좋거나 나쁜 건 아니에요. 성분이 겹쳐도 함량과 제형은 제품마다 달라요."
+    body += "\n\n" + COMPARE_NEUTRAL + " 성분이 겹쳐도 함량과 제형은 제품마다 달라요."
     return {
         "answer": body,
         "answer_class": "factual",
@@ -223,7 +226,7 @@ def compare_item(result: dict, variant: str) -> dict:
                   "shared_more_count": max(len(result.get("shared_ingredients") or []) - SHARED_SHOW, 0)},
         "actions": navigate_to.action("compare", {"comparison_id": result.get("comparison_id")}),  # v1.8: 기록 없으면 버튼 없음
         "limits": [LIMIT_BASE, COMPARE_LIMIT],
-        "must_say": [target_line],
+        "must_say": [target_line, COMPARE_NEUTRAL],  # 15 보고서 E(26번): 비교 답마다 중립 문장이 같게 나와요
     }
 
 
@@ -336,11 +339,31 @@ def caution_topics(message: str) -> set[str]:
 CONCLUSION_REPLACES = ("• 오일 ", "• 향료:", "• 알레르기 유발 성분:", "• 레티놀 계열")
 
 
-def factual_conclusion(r: dict, lines: list[str]) -> str:
+def functional_conclusion(r: dict) -> str:
+    tags = r.get("functional_tags") or []
+    return f"등록된 기능성은 {', '.join(tags)}이에요." if tags else ""
+
+
+# "향료 없는 거 맞지?"처럼 향료가 없다는 전제로 확인을 구하는 질문 (15 보고서 E: 28번)
+NO_FRAGRANCE_PREMISE_RE = re.compile(r"향료.{0,4}(?:없|안\s*들|안들)|무향")
+
+
+def fragrance_premise_conclusion(r: dict, message: str) -> str:
+    """틀린 전제는 '아니에요', 맞는 전제는 '네'로 결론부터 말해요. 전제가 없으면 빈 문자열."""
+    if not NO_FRAGRANCE_PREMISE_RE.search(message):
+        return ""
+    status = r["fragrance"]["status"]
+    if status == "listed":
+        return "아니에요. 향료가 표기돼 있어요."
+    if status == "not_listed":
+        return "네, 전성분에 향료는 적혀 있지 않아요."
+    return ""
+
+
+def factual_conclusion(r: dict, lines: list[str], message: str = "") -> str:
     """일반 성분 질문 한 가지에는 결론 문장을 먼저 써요. 여러 항목이면 목록으로 보여 줘요."""
     if any(l.startswith("• 기능성 확인 상태") for l in lines):  # 팀 리뷰 4번: 기능성 결론 먼저
-        tags = r.get("functional_tags") or []
-        return f"등록된 기능성은 {', '.join(tags)}이에요." if tags else ""
+        return functional_conclusion(r)
     if len(lines) != 1:
         return ""
     line = lines[0]
@@ -356,6 +379,9 @@ def factual_conclusion(r: dict, lines: list[str]) -> str:
         return (f"알레르기 유발 성분이 {len(a)}개 표기돼 있어요: {', '.join(x['name'] for x in a)}." if a
                 else "전성분에 표기된 알레르기 유발 성분은 확인되지 않았어요.")
     if line.startswith("• 향료:"):
+        premise = fragrance_premise_conclusion(r, message)
+        if premise:
+            return premise
         return {"listed": "향료가 표기돼 있어요.", "not_listed": "전성분에 향료는 적혀 있지 않아요."}.get(
             r["fragrance"]["status"], "향료 표기는 확인되지 않았어요.")
     if line.startswith("• 레티놀 계열"):
@@ -373,11 +399,13 @@ def product_facts_item(r: dict, message: str, source: str = "name") -> dict:
     if COMBINATION_RE.search(re.sub(r"\s+", "", message)):
         intro = caution_intro(message)
         # 병용 판단을 단일 제품의 레티놀 함유 여부로 대신 답하지 않아요.
-        return {"answer": intro + "\n\n" + anchor + " 전성분만으로 제품을 함께 사용했을 때의 반응을 확인할 수는 없어요.\n\n" + MUST_SAY,
+        # 15 보고서 C(27번): 뒤에 사실이 없는 "전성분 기준이에요"를 따로 두지 않고, 제품명을 한계 문장에 넣어요.
+        limit = f"{where}의 전성분만으로는 함께 썼을 때의 반응을 확인할 수 없어요."
+        return {"answer": intro + "\n\n" + limit + "\n\n" + MUST_SAY,
                 "answer_class": "caution", "intent": "sensitive_check",
                 "facts": {"product": r["product"], "product_source": source},
                 "actions": navigate_to.action("product_detail", {"product_id": r["product"]["product_id"]}),
-                "limits": [LIMIT_BASE], "must_say": [intro, anchor, MUST_SAY]}
+                "limits": [LIMIT_BASE], "must_say": [intro, limit, MUST_SAY]}
     lines = []
     required = [caution_intro(message), MUST_SAY, anchor] if sensitive else [anchor]
     show = caution_topics(message) if sensitive else set()
@@ -399,20 +427,34 @@ def product_facts_item(r: dict, message: str, source: str = "name") -> dict:
         date_line = f"기능성 확인 기준일: {r.get('functional_checked_at') or '등록되지 않았어요'}"
         lines.extend([f"• {status_line}", f"• {date_line}"])
         required.extend([status_line, date_line])
-        functional_line = f"기능성: {', '.join(r['functional_tags'])}" if r["functional_tags"] else "기능성: 등록된 기능성이 확인되지 않았어요"
-        lines.append("• " + functional_line)
-        required.append(functional_line)
+        if r["functional_tags"]:
+            # 15 보고서 C(4번): 결론 문장이 기능성 이름을 말하니 같은 내용의 "• 기능성:" 줄은 넣지 않아요.
+            required.append(functional_conclusion(r))
+        else:
+            lines.append("• 기능성: 등록된 기능성이 확인되지 않았어요")
+            required.append("기능성: 등록된 기능성이 확인되지 않았어요")
     if not lines:  # "성분 알려줘"처럼 넓은 질문
         lines = [f"• 전성분 {r['ingredient_total']}개", _fragrance_line(r), _allergen_line(r),
                  f"• 오일 {r['oil_count']}개 · 실리콘 {r['silicone_count']}개",
                  f"• 기능성: {', '.join(r['functional_tags']) or '등록된 기능성이 확인되지 않았어요'}"]
     if any("알레르기" in line for line in lines) and ALLERGEN_LIMIT not in required:
         required.append(ALLERGEN_LIMIT)
+    if sensitive and len(lines) >= 2:
+        # 15 보고서 8-3(29번): 주의 답에서 Gemini가 목록을 통째로 빼고 필수 문장만 쓰는 일이 있어요.
+        # 목록이 2줄 이상이면 각 줄을 필수 문장으로 넣어 사실이 빠지지 않게 해요. 한 줄 목록은 문장으로 풀어 써도 돼요(36번).
+        required.extend(line[2:] for line in lines if line.startswith("• ") and line[2:] not in required)
     # v1.7: 화면 제품으로 답할 때는 '보고 있는'을 붙여, 다른 제품을 물은 거라면 바로 알아차리게 한다
-    conclusion = "" if sensitive else factual_conclusion(r, lines)
+    conclusion = "" if sensitive else factual_conclusion(r, lines, message)
+    if conclusion and conclusion == fragrance_premise_conclusion(r, message):
+        required.append(conclusion)  # 전제를 바로잡는 결론은 Gemini 문장에서도 빠지지 않게 해요
     if conclusion:  # 팀 리뷰 1·3·4·20번: 기준 문장 바로 뒤에 결론부터, 같은 내용의 한 줄 목록은 빼요
         lines = [l for l in lines if not l.startswith(CONCLUSION_REPLACES)] if len(lines) == 1 else lines
-    body = (caution_intro(message) + "\n\n" if sensitive else "") + anchor + (" " + conclusion if conclusion else "") \
+    if conclusion and conclusion == fragrance_premise_conclusion(r, message):
+        # 15 보고서 8장(28번): 전제 답("아니에요."/"네,")은 질문에 대한 대답이라 기준 문장보다 먼저 말해요.
+        lead = conclusion + " " + anchor
+    else:
+        lead = anchor + (" " + conclusion if conclusion else "")
+    body = (caution_intro(message) + "\n\n" if sensitive else "") + lead \
         + ("\n\n" + "\n".join(lines) if lines else "")
     if ALLERGEN_LIMIT in required:
         body += "\n\n" + ALLERGEN_LIMIT
@@ -456,12 +498,12 @@ def product_question_item(db: Session, message: str, product_id: int | None, tar
     order_question = bool(re.search(r"몇\s*번째|성분.*순서|순서.*성분", message))
     explicit_purpose = bool(re.search(r"역할|배합\s*목적", message))
     # '뭐야·이란·뜻'은 성분 이름이 있을 때만 역할 질문으로 봐요. "기능성 뭐야?" 같은 제품 질문을 되묻지 않아요.
-    definition_words = bool(re.search(r"뭐야|무엇|어떤\s*성분|어떤거|이란|뜻", message))
+    definition_words = bool(re.search(r"뭐야|뭐예요|뭐에요|뭔가요|무엇|어떤\s*성분|어떤거|이란|뜻", message))
     selected = search_my_vanity.find_ingredient_in_text(db, message) \
         if order_question or explicit_purpose or definition_words else None
     purpose_question = explicit_purpose or (definition_words and selected is not None)
     if (order_question or purpose_question) and selected is None:
-        return {"answer": "어떤 성분인지 이름을 알려 주세요. 전성분 순서만으로 정확한 함량이나 1% 이하 여부를 확정할 수 없어요." if order_question
+        return {"answer": "몇 번째인지 궁금한 성분 이름을 알려 주세요." if order_question  # 15 보고서 C(5번): 되물을 때는 함량 안내를 덧붙이지 않아요
                 else "어떤 성분의 역할이 궁금한지 성분 이름을 알려 주세요.",
                 "answer_class": "ask_back", "intent": "product_ingredients", "facts": {}, "actions": [], "limits": []}
     if purpose_question:
@@ -508,6 +550,8 @@ NAV_PLACES = [
     (re.compile(r"화장대"), "my_vanity", "내 화장대 화면에서 담은 제품을 볼 수 있어요."),
     (re.compile(r"성분"), None, "성분은 아래 메뉴의 성분 검색에서 찾아볼 수 있어요."),  # v1.8: 성분 번호 없으면 버튼 없음
 ]
+# 라우터가 고른 이동도 키워드 경로와 같은 문장으로 어느 화면인지 알려요 (15 보고서 D: 33·34·39번).
+NAV_ANSWERS = {key: text_ for _, key, text_ in NAV_PLACES if key}
 
 
 def navigation_item(message: str) -> dict | None:
@@ -545,6 +589,12 @@ def _vanity_flow(db, user_id, ingredient: str, *, vanity_product_ids: list[int] 
 
 
 # 현재 도구가 답할 수 없는 질문 목적만 먼저 구분해요. 단어 존재만으로 막지 않아요.
+# 15 보고서 B(12번): J 기대 "1% 구간" 안내. 화장품법 시행규칙 별표4 3호 나목(명세서 §7.2.0) 표시 기준만 말하고,
+# 제품별 구간은 추정하지 않아요. 법령 숫자(1%)라서 필수 문장으로 두어 검사기가 근거 있는 숫자로 봐요.
+ABSORPTION_ANSWER = "피부 흡수·침투나 캡슐 전달 여부는 전성분 정보만으로 확인할 수 없어요."
+# 15 보고서 B(14번) C안(사용자 결정 12-21): 캡슐 원료를 짐작하지 않고, 보고 있는 제품이 있으면 전성분을 직접 볼 버튼만 더해요.
+ABSORPTION_DETAIL = "전성분은 제품 상세 화면에서 확인해 주세요."
+ONE_PERCENT_RULE = "전성분은 많이 든 성분부터 적지만, 1% 이하 성분은 순서와 상관없이 적어도 돼요."
 UNCONFIRMABLE_RULES = (
     (re.compile(r"(?:원료|성분)(?:의)?(?:원산지|제조국)|(?:원산지|제조국)(?:가|는|를|이|도|좀|알려|어디|뭐)|"
                 r"(?:일본|중국|한국|미국|프랑스)산(?:원료|성분)|(?:원료|성분).{0,6}어느나라"),
@@ -554,14 +604,15 @@ UNCONFIRMABLE_RULES = (
      "완제품의 임상 입증·효과 여부는 현재 보유한 자료로 확인할 수 없어요."),
     (re.compile(r"(?:흡수|침투).{0,8}(?:되나요|돼요|되나|될까|돼\?|되는지|되니|여부|어떻게|얼마나)|"
                 r"(?:피부|캡슐).{0,8}(?:흡수|침투|전달)(?:돼|되|됩)|(?:흡수|침투)(?:율|속도)(?:은|는|이|가|얼마나|알려)"),
-     "피부 흡수·침투나 캡슐 전달 여부는 전성분 정보만으로 확인할 수 없어요."),
+     ABSORPTION_ANSWER),
     (re.compile(r"(?:함량|농도).{0,8}(?:정확|몇|얼마|계산)|(?:정확한|정확히).{0,8}(?:함량|농도|몇%|몇퍼센트)|"
                 r"전성분순서.{0,8}(?:농도|함량).{0,8}(?:계산|추정)|(?:몇%|몇퍼센트)(?:예|야|에|인|들|함유|정도)"),
-     "공개되지 않은 정확한 함량·농도는 확인할 수 없어요. 전성분 순서로 함량을 계산하지 않아요."),
+     "공개되지 않은 정확한 함량·농도는 확인할 수 없어요. " + ONE_PERCENT_RULE
+     + " 그래서 순서만으로 정확한 함량이나 1% 이하 여부를 확정할 수 없어요."),
 )
 
 
-def unconfirmable_item(message: str) -> dict | None:
+def unconfirmable_item(message: str, product_id: int | None = None) -> dict | None:
     """명확한 확인 불가 질문은 코드로 안내하고 애매한 표현은 기존 경로에 맡겨요."""
     compact = re.sub(r"\s+", "", message)
     if re.search(r"뭐사야|하나만골라|살까말까|구매추천", compact):
@@ -574,8 +625,14 @@ def unconfirmable_item(message: str) -> dict | None:
                 "actions": navigate_to.action("search"), "limits": [LIMIT_BASE]}
     for pattern, explanation in UNCONFIRMABLE_RULES:
         if pattern.search(compact):
+            actions = []
+            if explanation == ABSORPTION_ANSWER:
+                actions = navigate_to.action("product_detail", {"product_id": product_id})  # 번호가 없으면 버튼 없음
+                if actions:
+                    explanation = f"{explanation} {ABSORPTION_DETAIL}"
             return {"answer": explanation, "answer_class": "cannot_confirm", "intent": "out_of_scope",
-                    "facts": {}, "actions": [], "limits": []}
+                    "facts": {}, "actions": actions, "limits": [],
+                    "must_say": [ONE_PERCENT_RULE] if ONE_PERCENT_RULE in explanation else []}
     return None
 
 
@@ -743,7 +800,7 @@ def keyword_item(message, db, user_id, product_id, compare_product_id, target_pr
     talk = small_talk_item(message, history)
     if talk is not None:
         return talk
-    unconfirmable = unconfirmable_item(message)
+    unconfirmable = unconfirmable_item(message, product_id)
     if unconfirmable is not None:
         return unconfirmable
     if IDENTITY_RE.search(message):
@@ -752,19 +809,18 @@ def keyword_item(message, db, user_id, product_id, compare_product_id, target_pr
         return help_item()
     if not compare_product_id and not target_product_id:
         # 성분 정의·역할 질문을 제품 검색보다 먼저 확인해요.
-        if re.search(r"뭐야|무엇|어떤\s*성분|어떤거|이란|뜻|역할|배합\s*목적", message):
+        if re.search(r"뭐야|뭐예요|뭐에요|뭔가요|무엇|어떤\s*성분|어떤거|이란|뜻|역할|배합\s*목적", message):
             found = search_my_vanity.find_ingredient_in_text(db, message)
             if found:
                 return ingredient_purpose_item(db, found[0], found[1])
-        # 대화 기억 없이 성분 이름만으로 이전 조회 목적을 임의 확정하지 않아요.
-        if len(message.split()) == 1:
-            token = search_my_vanity._key(message.rstrip("?？!."))
-            exact = search_my_vanity.load_ingredient_names(db).get(token)
-            if exact:
-                name = exact[1]
-                return {"answer": f"{name}로 어떤 정보를 확인할까요? 화장대에서 찾으려면 '내 화장대에 {name} 든 제품 찾아줘'처럼 질문해 주세요. 성분 순서가 궁금하면 제품 화면에서 성분 이름과 '몇 번째 성분이에요?'를 함께 적어 주세요.",
-                        "answer_class": "ask_back", "intent": None, "facts": {"ingredient": name},
-                        "actions": [], "limits": []}
+        # 질문 전체가 등록된 성분명이면 띄어쓰기와 관계없이 같은 안내를 해요.
+        # 성분만 입력했을 때 이전 조회 목적을 임의로 확정하지 않아요.
+        exact = search_my_vanity.find_exact_ingredient(db, message)
+        if exact:
+            name = exact[1]
+            return {"answer": f"{name}로 어떤 정보를 확인할까요? 화장대에서 찾으려면 '내 화장대에 {name} 든 제품 찾아줘'처럼 질문해 주세요. 성분 순서가 궁금하면 제품 화면에서 성분 이름과 '몇 번째 성분이에요?'를 함께 적어 주세요.",
+                    "answer_class": "ask_back", "intent": None, "facts": {"ingredient": name},
+                    "actions": [], "limits": []}
         nav = navigation_item(message)
         if nav:
             return nav
@@ -772,12 +828,15 @@ def keyword_item(message, db, user_id, product_id, compare_product_id, target_pr
         return not_found_item()
     if compare_product_id or COMPARE_RE.search(message):
         return _compare_flow(db, user_id, product_id, compare_product_id, vanity_product_ids=vanity_product_ids)
-    if "화장대" in message or "내 제품" in message or "제품 중" in message:
+    if re.search(r"화장대|내\s*제품|제품\s*중", message):
         found = search_my_vanity.find_ingredient_in_text(db, message)
         if found:
             item = _vanity_flow(db, user_id, found[1], vanity_product_ids=vanity_product_ids)
             if item:
                 return item
+        elif re.search(r"그\s*성분", message) and not target_product_id:
+            # 화장대 후속 검색을 제품 전성분 질문으로 먼저 확정하지 않아요.
+            return None
     if target_product_id or is_sensitive_question(message) or PRODUCT_Q_RE.search(message):
         try:
             return product_question_item(db, message, product_id, target_product_id, user_id, vanity_product_ids=vanity_product_ids)
@@ -791,13 +850,8 @@ OUT_OF_SCOPE = {"answer": "이브는 화장대 제품의 성분·비교·화면 
 
 
 def ingredients_in_text(db, text_: str) -> list[str]:
-    """문장 안의 성분 표준 이름을 모두 찾아요(같은 성분은 한 번만). 띄어 쓴 이름은 문장 전체에서, 나머지는 어절마다 찾아요."""
-    names: list[str] = []
-    for piece in [text_ or "", *(text_ or "").split()]:
-        found = search_my_vanity.find_ingredient_in_text(db, piece)
-        if found is not None and found[1] not in names:
-            names.append(found[1])
-    return names
+    """문장 안의 성분 표준 이름을 모두 찾아요. 같은 성분은 한 번만 넣어요."""
+    return list(dict.fromkeys(hit[1] for hit in search_my_vanity.find_ingredients_in_text(db, text_ or "")))
 
 
 def follow_up_ingredient_item(db, user_id, model_ingredient: str, history: list[dict] | None,
@@ -810,7 +864,7 @@ def follow_up_ingredient_item(db, user_id, model_ingredient: str, history: list[
             continue
         names = ingredients_in_text(db, h.get("text") or "")
         if not names:
-            continue
+            return None  # 최근 질문에 성분이 없으면 더 오래된 주제를 끌어오지 않아요.
         if len(names) >= 2:
             listed = _josa(", ".join(names[:3]), "을", "를")
             return {"answer": f"앞에서 {listed} 말씀하셨어요. 어떤 성분을 찾을까요?\n"
@@ -883,7 +937,7 @@ def router_item(message, db, user_id, product_id, *, history: list[dict] | None 
     if tool == "compare_products":
         return _compare_flow(db, user_id, product_id, None, vanity_product_ids=vanity_product_ids), reply.model
     if tool == "navigate_to" and args.get("key") in ("my_vanity", "routine_analysis", "search"):
-        return {"answer": "아래 버튼으로 이동할 수 있어요.", "answer_class": "factual", "intent": "navigation",
+        return {"answer": NAV_ANSWERS[args["key"]], "answer_class": "factual", "intent": "navigation",
                 "facts": {"nav_key": args["key"]}, "actions": navigate_to.action(args["key"]), "limits": []}, reply.model
     return OUT_OF_SCOPE, reply.model
 
@@ -903,8 +957,41 @@ def clean_rendered_answer(text: str) -> str:
         r"^(?:뷰티\s*아카이브(?:의)?\s*)?(?:성분\s*안내\s*도우미\s*)?"
         r"이브(?:예요|에요|입니다)[!.。]?\s*", "", text)
     # 하단 고정 문구로 일원화된 일반 AI 면책 문구 제거
+    # 15 보고서 E(2·17·28번): 템플릿과 같게 "표기돼 있어요"로 맞춰요. 뜻은 같고 말투만 통일해요.
+    text = re.sub(r"표기되어(\s*있)", r"표기돼\1", text)
     text = re.sub(r"[※*•\-]?\s*AI\s*(?:답변|안내|정보)은?\s*참고용(?:이며|입니다|으로만?\s*활용해?\s*주세요)[^.\n]*[.\n]?", "", text, flags=re.IGNORECASE)
     return text.strip()
+
+
+def move_consult_to_end(text: str) -> str:
+    """주의 답의 상담 안내(MUST_SAY)가 중간에 있으면 맨 끝으로 옮겨요. 없거나 이미 끝이면 그대로예요."""
+    if MUST_SAY not in text or text.rstrip().endswith(MUST_SAY):
+        return text
+    rest = text.replace(MUST_SAY, "", 1)
+    rest = "\n".join(re.sub(r" {2,}", " ", line).strip() for line in rest.splitlines())
+    rest = re.sub(r"\n{3,}", "\n\n", rest).strip()
+    return rest + "\n\n" + MUST_SAY
+
+
+def list_shape_violations(template: str, rendered: str) -> list[str]:
+    """15 보고서 8-2(8·10·37번): 주의 답의 목록이 Gemini 문장에서 흐트러졌는지 봐요.
+
+    - 규칙 답에 '• ' 목록 줄이 2개 이상인데 Gemini 답에서 그보다 줄었으면 한 문단으로 합친 거예요.
+    - 목록 이름("레티놀 계열·살리실릭애씨드:")이 '• ' 없이 문장 안에 쌍점째 남았으면 어색한 문장이에요.
+    목록 한 줄을 "…는 확인되지 않았어요."처럼 자연스러운 문장으로 바꾼 건 괜찮아요.
+    """
+    bullets = [l.strip() for l in template.splitlines() if l.strip().startswith("• ")]
+    if not bullets:
+        return []
+    out = []
+    kept = [l for l in rendered.splitlines() if l.strip().startswith("• ")]
+    if len(bullets) >= 2 and len(kept) < len(bullets):
+        out.append("list_flattened")
+    for label in {b[2:].split(":", 1)[0].strip() for b in bullets if ":" in b}:
+        if any(f"{label}:" in l and not l.strip().startswith("• ") for l in rendered.splitlines()):
+            out.append(f"list_label_in_sentence:{label}")
+            break
+    return out
 
 
 def live_render(item: dict, message: str, db, user_id, *, history: list[dict] | None = None, page: str | None = None, deadline: float | None = None) -> tuple[dict, str, str | None]:
@@ -934,10 +1021,17 @@ def live_render(item: dict, message: str, db, user_id, *, history: list[dict] | 
         if first >= 0:
             end = first + len(consult)
             cleaned = (cleaned[:end] + cleaned[end:].replace(consult, "")).strip()
+        # 15 보고서 8-3(10차 35·37번): 상담 안내가 사실 목록 앞에 끼면 규칙 답처럼 맨 끝으로 옮겨요.
+        # 문장을 지우거나 새로 쓰지 않고 자리만 바꿔요.
+        cleaned = move_consult_to_end(cleaned)
     result = output_guard.validate_output(
         cleaned, answer_class=item["answer_class"], facts=item.get("facts") or {},
         must_say=item.get("must_say") or [], limits=item.get("limits") or [],
         dictionary=search_my_vanity.load_ingredient_names(db).keys(), asked_ingredients=asked_ingredients(db, message))
+    if item.get("answer_class") == "caution":
+        shape = list_shape_violations(item.get("answer") or "", cleaned)
+        if shape:
+            result = output_guard.GuardResult(ok=False, violations=[*result.violations, *shape])
     if result.ok:
         return {**item, "answer": cleaned}, "live", reply.model
     mock = load_mock()
@@ -956,15 +1050,20 @@ def resume_after_add(message: str, history: list[dict] | None) -> str | None:
     """빈 화장대 안내 뒤에 '담았어'라고 하면, 그 안내 직전 사용자 질문을 다시 물어봐요."""
     if not history or not ADDED_BACK_RE.search(message) or len(message) > 40:
         return None
-    for i in range(len(history) - 1, -1, -1):
-        h = history[i] or {}
-        if h.get("role") == "assistant" and EMPTY_VANITY_MARK in (h.get("text") or ""):
-            for j in range(i - 1, -1, -1):
-                prev = history[j] or {}
-                text_ = (prev.get("text") or "").strip()
-                if prev.get("role") == "user" and text_ and not ADDED_BACK_RE.search(text_):
-                    return text_
-            return None
+    # 새 요청을 덧붙였으면 그 요청을 처리해요. 이전 질문으로 덮어쓰지 않아요.
+    if not re.fullmatch(
+        r"(?:(?:이제|방금|다|제품(?:을)?|화장대에|내\s*화장대에)\s*)*"
+        r"(?:담았|넣었|추가했|등록했|저장했)"
+        r"(?:어(?:요)?|어요|습니다|는데\s*왜\s*안\s*(?:돼|되)(?:요)?)?[.!?？\s]*", message.strip()
+    ):
+        return None
+    latest = history[-1] or {}
+    if latest.get("role") != "assistant" or EMPTY_VANITY_MARK not in (latest.get("text") or ""):
+        return None
+    for prev in reversed(history[:-1]):
+        if (prev or {}).get("role") == "user":
+            text_ = (prev.get("text") or "").strip()
+            return text_ if text_ and not ADDED_BACK_RE.search(text_) else None
     return None
 
 
