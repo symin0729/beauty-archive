@@ -22,7 +22,17 @@ BANNED = [
     "향료 프리", "무향", "알레르기 성분 없음", "알레르기 안전",
     "바꾸세요", "사지 마세요", "이게 더 나아요",
     "모낭염을 유발", "트러블을 유발", "원인입니다", "원인이에요",
+    # 15 보고서 7-3: 화장품법 시행규칙 별표 5 2사 "최고"·"최상" 등 절대적 표현 (법령에 단어가 직접 나와요)
+    "최고", "최상",
 ]
+# 15 보고서 7-3: 별표 5 2다·법 제13조①4호 — 의·약 전문가가 추천·공인한다는 표현, 임상으로 입증됐다는 단정.
+# "추천" 한 단어는 제품명([입문자추천] 등)에 있어 막지 않고, 누가 추천했다는 꼴만 막아요.
+# 상담 안내("전문의·약사 또는 브랜드 고객센터로 확인해 주세요")와 확인 불가 문장("임상 입증·효과 여부는")은 걸리지 않아요.
+EXPERT_ENDORSE_RE = re.compile(
+    r"(?:의사|피부과|전문의|약사|한의사|전문가|교수)(?:들)?(?:가|이|도|께서)?(?:직접)?"
+    r"(?:추천|인증|공인|보증|지정|개발)"
+    r"|임상(?:으로|에서|적으로|시험으로|시험에서)?(?:효과가?|효능이?)?(?:입증|검증|증명)(?:된|됐|되었|받은|완료)"
+)
 DEFAULT_MUST_NOT_CLAIM = ["사용 가능", "자극 없음", "모공 막힘"]
 CAUTION_ESCAPE_KEYS = ("전문의", "약사", "상담", "고객센터")
 CANNOT_CONFIRM_OVERCLAIM = ("있어요", "입니다", "확실")
@@ -116,6 +126,8 @@ def validate_output(text: str, *, answer_class: str, facts: dict, must_say: Iter
         v.append("empty_answer")
     if SOURCE_CLAIM_RE.search(compact):
         v.append("unsupported_source_claim")
+    if EXPERT_ENDORSE_RE.search(compact):
+        v.append("expert_endorsement")
 
     # 1) 금지어: 부분 문자열(부정문 포함) + 띄어쓰기 우회
     v += [f"banned:{w}" for w in BANNED if _norm(w) in norm or _compact(w) in compact]
