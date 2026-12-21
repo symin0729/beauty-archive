@@ -245,7 +245,29 @@ NOT_FOUND_ANSWER = ("이브가 찾아봤는데, 그 제품은 뷰티 아카이�
                     "등록되지 않은 제품의 전성분은 이브가 짐작해서 알려 드리지 않아요.")
 NOT_FOUND_MUST_SAY = "그 제품은 뷰티 아카이브 DB에서 확인하지 못했어요."
 # "DB에 없는 신제품" 같은 질문은 보고 있는 화면 제품으로 바꿔 답하지 않아요 (12-21 시연 리허설).
-NOT_IN_DB_RE = re.compile(r"(?:DB|디비|데이터베이스|사이트|여기)에\s*없|등록\s*(?:안\s*된|되지\s*않은|안된)|없는\s*제품|신제품|새로\s*나온|출시된\s*지", re.IGNORECASE)
+NOT_IN_DB_RE = re.compile(r"(?:DB|디비|데이터베이스|사이트|여기|뷰티\s*아카이브|앱)에\s*(?:없|등록\s*(?:안|되지))|등록\s*(?:이\s*)?(?:안\s*된|안된|되지\s*않은)\s*제품|검색(?:해도|이)?\s*안\s*(?:나오|돼|되)", re.IGNORECASE)
+# 12-21 고침: "없는 제품·신제품·새로 나온"은 "향료 없는 제품 있어?" 같은 평범한 질문까지 잡아서 뺐어요.
+
+
+THIS_PRODUCT_RE = re.compile(r"이\s*(?:제품|앰플|세럼|에센스|토너|스킨|크림|로션|에멀전|선크림|클렌저|폼)|이거|이것")
+
+
+def this_product_ask_item(db: Session, user_id: int | None, *, vanity_product_ids: list[int] | None = None) -> dict:
+    try:
+        ids, _ = search_my_vanity.vanity_product_ids(db, user_id, vanity_product_ids)
+    except TypeError:
+        ids, _ = search_my_vanity.vanity_product_ids(db, user_id)
+    if not ids:
+        return {"answer": "어떤 제품인지 알려 주세요. 제품 화면에서 물어보거나 브랜드와 제품명을 함께 적어 주세요.",
+                "answer_class": "ask_back", "intent": "product_ingredients", "facts": {}, "actions": [], "limits": []}
+    names = search_my_vanity.product_names(db, ids)
+    return {"answer": "어떤 제품인지 골라 주세요. 화장대에 담긴 제품이에요.", "answer_class": "ask_back",
+            "intent": "product_ingredients",
+            "states": {"pink": "어떤 제품인지 확인해 볼게요.", "purple": "화장대 제품을 불러오는 중..."},
+            "facts": {"candidates": ids},
+            "actions": [{"type": "pick_product", "key": "product_pick", "product_id": i, "label": names.get(i, str(i))}
+                        for i in ids][:MAX_ACTIONS],
+            "limits": []}
 
 
 def not_found_item() -> dict:
@@ -456,6 +478,9 @@ def product_question_item(db: Session, message: str, product_id: int | None, tar
                 "facts": {"candidates": [c["product_id"] for c in who["candidates"]]},
                 "actions": [{"type": "pick_product", "key": "product_pick", **c} for c in who["candidates"]][:MAX_ACTIONS],
                 "limits": []}
+    if "product_id" not in who and product_id is None and THIS_PRODUCT_RE.search(message):
+        # 12-21: "이 제품"인데 보고 있는 제품이 없으면 확인 불가 대신 화장대에서 고르게 해요.
+        return this_product_ask_item(db, user_id, vanity_product_ids=vanity_product_ids)
     r = get_product_ingredients.run(db, who["product_id"]) if "product_id" in who else {"ok": True, "found": False}
     if not r.get("found"):
         return not_found_item()
@@ -679,8 +704,21 @@ def help_item() -> dict:
     }
 
 
+# 12-21: 인사만 한 메시지 ("안녕", "이브야 안녕하세요!")는 명세서 §2.5 인사말로 답해요.
+GREETING_RE = re.compile(r"^(?:이브(?:야|님)?[\s,~!]*)?(?:안녕(?:하세요|하십니까|이브|ㅎㅎ)?|하이|헬로|반가워(?:요)?|반갑습니다|hi|hello|hey)(?:[\s,~!?.ㅎㅋ^]*(?:이브(?:야|님)?)?)*[\s~!?.ㅎㅋ^]*$", re.IGNORECASE)
+GREETING_ANSWER = "안녕하세요, 뷰티 아카이브의 이브예요. 화장대 제품·전성분·비교에 대해 물어보세요."
+
+
+def greeting_item() -> dict:
+    return {"answer": GREETING_ANSWER, "answer_class": "factual", "intent": "greeting",
+            "states": {"pink": "반가워요!", "purple": "인사 준비 중..."},
+            "facts": {}, "actions": [], "limits": []}
+
+
 def keyword_item(message, db, user_id, product_id, compare_product_id, target_product_id, *, vanity_product_ids: list[int] | None = None) -> dict | None:
     """키워드 라우팅 (§5.4 v2.0 라우팅 A의 1단계). 못 잡으면 None."""
+    if GREETING_RE.match(message.strip()):
+        return greeting_item()
     unconfirmable = unconfirmable_item(message)
     if unconfirmable is not None:
         return unconfirmable
@@ -779,7 +817,7 @@ def clean_rendered_answer(text: str) -> str:
 
 def live_render(item: dict, message: str, db, user_id, *, history: list[dict] | None = None, page: str | None = None, deadline: float | None = None) -> tuple[dict, str, str | None]:
     """Gemini 문장화 → output_guard. 통과하면 (Gemini 문장, live), 아니면 (템플릿, template)."""
-    if item.get("answer_class") not in RENDER_CLASSES or item.get("intent") in ("navigation", "capabilities", "help", "out_of_scope"):
+    if item.get("answer_class") not in RENDER_CLASSES or item.get("intent") in ("navigation", "capabilities", "help", "out_of_scope", "greeting"):
         return item, "template", None
     if deadline is not None and time.perf_counter() >= deadline:
         return item, "template", None
