@@ -1,94 +1,79 @@
-{# 내 정보: 내 프로필과 개인정보 관리 메뉴 (화면설계서 8-3-1) #}
+{# 내 아카이브 & 뷰티 다이어리 (화면설계서 8-3-1, S-00-DIARY) #}
 {% extends "base.html" %}
 {% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'profile' %}
 {% set is_root_page = true %}
 {% block title %}아카이브 — Beauty Archive{% endblock %}
 {% block page_title %}아카이브{% endblock %}
+
 {% block content %}
-<div class="me-container">
-  {# 1. 상단 안내: 닉네임 유무에 따른 타이틀 #}
-  <div class="me-title-area">
-    {% if profile.nickname %}
-      <h2 class="me-title-main">{{ profile.nickname }}님의 아카이브</h2>
-    {% else %}
-      <h2 class="me-title-main">나의 뷰티 아카이브</h2>
-    {% endif %}
-    <p class="me-title-sub">
-      {% if user_type == 'member' %}
-        <span class="me-status-dot" aria-hidden="true"></span> 회원 계정으로 보관 중이에요
+<div class="diary-page-wrap">
+
+  {# 1. 상단 날짜 및 상태 카드 (다이어리 헤더) #}
+  <div class="diary-hero-card">
+    <div class="diary-hero-badge">
+      <span class="diary-hero-tag">TODAY'S SKIN NOTE</span>
+      <span class="diary-hero-date" id="diary-current-date">오늘</span>
+    </div>
+    <h2 class="diary-hero-title">
+      {% if profile.nickname %}
+        {{ profile.nickname }}님의 뷰티 다이어리
       {% else %}
-        <span class="me-status-dot is-guest" aria-hidden="true"></span> 현재 기기에 임시 보관 중이에요
+        오늘 하루 내 피부는 어땠나요?
       {% endif %}
+    </h2>
+    <p class="diary-hero-desc">
+      스킨케어 루틴과 피부 컨디션을 기록하면 피부 변화 패턴을 분석해 드려요.
     </p>
   </div>
 
-  {# 2. 내 프로필 카드 (3가지 상태) #}
-  {% if user_type != 'member' %}
-    {# ① 비회원 상태 #}
-    <div class="me-card-new">
-      <div class="me-card-new-header">
-        <div>
-          <div class="me-card-new-title">내 피부 프로필</div>
-          <p class="me-card-new-desc">
-            로그인하면 피부 타입을 등록하고 맞춤 아카이브를 관리할 수 있어요.
-          </p>
-        </div>
-        <div class="me-list-icon" style="background:#F3F4F6; border-radius:50%; width:36px; height:36px;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="7.6" r="3.25"/><path d="M5.2 20.1c.55-3.55 3.25-5.65 6.8-5.65s6.25 2.1 6.8 5.65"/>
-          </svg>
-        </div>
-      </div>
-      <a href="/auth/login-guide?return_to=/profile" class="btn-me-new btn-me-secondary-new">
-        로그인하고 관리하기
-      </a>
+  {# 2. 오늘 피부 컨디션 체크 #}
+  <div class="diary-section">
+    <div class="diary-section-header">
+      <h3 class="diary-section-title">피부 컨디션</h3>
     </div>
-  {% elif not profile.skin_type %}
-    {# ② 회원 (프로필 미입력) 상태 #}
-    <div class="me-card-new">
-      <div class="me-card-new-header">
-        <div>
-          <div class="me-card-new-title">내 피부 프로필</div>
-          <p class="me-card-new-desc">
-            피부 타입과 고민을 등록하면 더 편리하게 맞춤 아카이브를 이용할 수 있어요.
-          </p>
-        </div>
-        <div class="me-list-icon" style="background:#EEF2FF; border-radius:50%; width:36px; height:36px;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 5v14M5 12h14"/>
-          </svg>
-        </div>
-      </div>
-      <a href="/profile" class="btn-me-new btn-me-primary-new">
-        내 프로필 등록하기
-      </a>
+    <div class="diary-chip-grid" id="diary-condition-chips">
+      <button type="button" class="diary-condition-chip" data-condition="clean">✨ 맑고 촉촉해요</button>
+      <button type="button" class="diary-condition-chip" data-condition="tight">💧 속당김이 있어요</button>
+      <button type="button" class="diary-condition-chip" data-condition="trouble">🔥 붉은기·트러블</button>
+      <button type="button" class="diary-condition-chip" data-condition="oil">🌿 피지·번들거림</button>
+      <button type="button" class="diary-condition-chip" data-condition="dull">😴 푸석하고 칙칙해요</button>
     </div>
-  {% else %}
-    {# ③ 회원 (프로필 등록 완료) 상태 #}
-    <div class="me-card-new">
-      <div class="me-card-new-header">
-        <div class="me-card-new-title">내 피부 프로필</div>
-        <a href="/profile" class="me-card-edit-link">내 프로필 수정하기 ›</a>
-      </div>
-      <div class="me-summary-chips">
-        {% set skin_type_label = profile.skin_type %}
-        {% if options and options.skin_type %}{% for opt in options.skin_type %}{% if opt.code == profile.skin_type %}{% set skin_type_label = opt.label %}{% endif %}{% endfor %}{% endif %}
-        <span class="me-chip-tag me-chip-skin">{{ skin_type_label }}</span>
-        
-        {% set sensitivity_label = profile.sensitivity %}
-        {% if options and options.sensitivity %}{% for opt in options.sensitivity %}{% if opt.code == profile.sensitivity %}{% set sensitivity_label = opt.label %}{% endif %}{% endfor %}{% endif %}
-        <span class="me-chip-tag me-chip-sensitive">{{ sensitivity_label }}</span>
-        
-        {% if profile.skin_concerns %}
-          {% for sc in profile.skin_concerns %}
-            <span class="me-chip-tag me-chip-concern-item">{{ sc }}</span>
-          {% endfor %}
-        {% endif %}
-      </div>
-    </div>
-  {% endif %}
+  </div>
 
-  {# 3. 아카이브 바로가기 (분석·비교 기록 & 뷰티 다이어리/저장한 아이템 준비 중) #}
+  {# 3. 오늘 바른 루틴 체크 #}
+  <div class="diary-section">
+    <div class="diary-section-header">
+      <h3 class="diary-section-title">오늘 진행한 루틴</h3>
+      <a href="/vanity" class="diary-section-link">내 화장대 루틴 보기 ›</a>
+    </div>
+    <div class="diary-routine-grid">
+      <button type="button" class="diary-routine-btn" id="btn-routine-morning" data-routine="morning">
+        <span class="diary-routine-badge">MORNING</span>
+        <span class="diary-routine-label">아침 루틴 완료</span>
+      </button>
+      <button type="button" class="diary-routine-btn" id="btn-routine-night" data-routine="night">
+        <span class="diary-routine-badge">NIGHT</span>
+        <span class="diary-routine-label">저녁 루틴 완료</span>
+      </button>
+    </div>
+  </div>
+
+  {# 4. 한 줄 메모 입력 #}
+  <div class="diary-section">
+    <div class="diary-section-header">
+      <h3 class="diary-section-title">피부 일기 메모</h3>
+    </div>
+    <textarea class="diary-textarea" id="diary-memo-input" placeholder="새 제품을 써봤거나 특이사항(수면 부족, 식습관 등)을 적어보세요."></textarea>
+  </div>
+
+  {# 5. 저장 버튼 #}
+  <div class="diary-section" style="margin-bottom: 28px;">
+    <button type="button" class="diary-save-btn" id="btn-save-diary">
+      오늘의 뷰티 다이어리 저장하기
+    </button>
+  </div>
+
+  {# 6. 내 아카이브 활동 #}
   <div class="me-section-block">
     <div class="me-section-title">내 아카이브 활동</div>
     <div class="me-archive-grid">
@@ -111,88 +96,245 @@
         </div>
       </a>
 
-      <a href="/diary" class="me-stat-card" aria-label="뷰티 다이어리">
-        <div class="me-stat-icon-wrap is-diary" aria-hidden="true">
+      <a href="/vanity" class="me-stat-card" aria-label="내 화장대 관리">
+        <div class="me-stat-icon-wrap" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-            <line x1="8" y1="7" x2="16" y2="7"/>
-            <line x1="8" y1="11" x2="13" y2="11"/>
+            <path d="M20 7h-4V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v3H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
+            <path d="M8 21V11"/>
+            <path d="M16 21V11"/>
           </svg>
         </div>
         <div class="me-stat-info">
-          <div class="me-future-label-wrap">
-            <span class="me-stat-title">뷰티 다이어리</span>
-            <span class="me-badge-future">준비 중</span>
-          </div>
-          <span class="me-stat-action text-muted">피부 일기 쓰기 ›</span>
+          <span class="me-stat-title">내 화장대 관리</span>
+          <span class="me-stat-action">화장대 보기 ›</span>
         </div>
       </a>
 
-      <div class="me-stat-card is-future" aria-label="저장한 아이템 (준비 중)">
+      <a href="/categories" class="me-stat-card" aria-label="카테고리 탐색">
         <div class="me-stat-icon-wrap is-saved" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+            <rect x="3" y="3" width="7" height="7"/>
+            <rect x="14" y="3" width="7" height="7"/>
+            <rect x="14" y="14" width="7" height="7"/>
+            <rect x="3" y="14" width="7" height="7"/>
           </svg>
         </div>
         <div class="me-stat-info">
-          <div class="me-future-label-wrap">
-            <span class="me-stat-title">저장한 아이템</span>
-            <span class="me-badge-future">준비 중</span>
-          </div>
-          <span class="me-stat-desc-muted">관심 제품 보관함</span>
+          <span class="me-stat-title">카테고리 탐색</span>
+          <span class="me-stat-action">성분·제품 찾기 ›</span>
         </div>
-      </div>
+      </a>
     </div>
   </div>
 
-  {# 4. 개인정보 및 계정 #}
-  
-  <div class="me-list-group">
-    <a class="me-list-item" href="/privacy?from=me&amp;back_url=/me">
-      <span class="me-list-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      </span>
-      <span class="me-list-content">
-        <span class="me-list-label">개인정보 처리방침</span>
-      </span>
-      <span class="me-list-arrow">›</span>
-    </a>
-
-    {% if user_type == 'member' %}
-    <form method="post" action="/auth/logout" style="margin:0;">
-      <button class="me-list-item" type="submit">
-        <span class="me-list-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        </span>
-        <span class="me-list-content">
-          <span class="me-list-label">로그아웃</span>
-        </span>
-        <span class="me-list-arrow">›</span>
-      </button>
-    </form>
+  {# 7. 내 피부 프로필 카드 #}
+  <div class="me-section-block">
+    <div class="me-section-title">내 피부 프로필</div>
+    {% if user_type != 'member' %}
+      <div class="me-card-new">
+        <div class="me-card-new-header">
+          <div>
+            <div class="me-card-new-title">내 피부 프로필</div>
+            <p class="me-card-new-desc">
+              로그인하면 피부 타입을 등록하고 맞춤 아카이브를 관리할 수 있어요.
+            </p>
+          </div>
+          <div class="me-list-icon" style="background:#F3F4F6; border-radius:50%; width:36px; height:36px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="7.6" r="3.25"/><path d="M5.2 20.1c.55-3.55 3.25-5.65 6.8-5.65s6.25 2.1 6.8 5.65"/>
+            </svg>
+          </div>
+        </div>
+        <a href="/auth/login-guide?return_to=/profile" class="btn-me-new btn-me-secondary-new">
+          로그인하고 관리하기
+        </a>
+      </div>
+    {% elif not profile.skin_type %}
+      <div class="me-card-new">
+        <div class="me-card-new-header">
+          <div>
+            <div class="me-card-new-title">내 피부 프로필</div>
+            <p class="me-card-new-desc">
+              피부 타입과 고민을 등록하면 더 편리하게 맞춤 아카이브를 이용할 수 있어요.
+            </p>
+          </div>
+          <div class="me-list-icon" style="background:#EEF2FF; border-radius:50%; width:36px; height:36px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+          </div>
+        </div>
+        <a href="/profile" class="btn-me-new btn-me-primary-new">
+          내 프로필 등록하기
+        </a>
+      </div>
+    {% else %}
+      <div class="me-card-new">
+        <div class="me-card-new-header">
+          <div class="me-card-new-title">내 피부 프로필</div>
+          <a href="/profile" class="me-card-edit-link">내 프로필 수정하기 ›</a>
+        </div>
+        <div class="me-summary-chips">
+          {% set skin_type_label = profile.skin_type %}
+          {% if options and options.skin_type %}{% for opt in options.skin_type %}{% if opt.code == profile.skin_type %}{% set skin_type_label = opt.label %}{% endif %}{% endfor %}{% endif %}
+          <span class="me-chip-tag me-chip-skin">{{ skin_type_label }}</span>
+          
+          {% set sensitivity_label = profile.sensitivity %}
+          {% if options and options.sensitivity %}{% for opt in options.sensitivity %}{% if opt.code == profile.sensitivity %}{% set sensitivity_label = opt.label %}{% endif %}{% endfor %}{% endif %}
+          <span class="me-chip-tag me-chip-sensitive">{{ sensitivity_label }}</span>
+          
+          {% if profile.skin_concerns %}
+            {% for sc in profile.skin_concerns %}
+              <span class="me-chip-tag me-chip-concern-item">{{ sc }}</span>
+            {% endfor %}
+          {% endif %}
+        </div>
+      </div>
     {% endif %}
-
-    <form method="post" action="/me/delete" style="margin:0;">
-      <input type="hidden" name="return_to" value="/me">
-      <button class="me-list-item me-list-danger" type="submit">
-        <span class="me-list-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-        </span>
-        <span class="me-list-content">
-          <span class="me-list-label">내 정보 전체 지우기</span>
-          <span class="me-list-desc">프로필 · 화장대 · 루틴 · 분석·비교 기록 삭제</span>
-        </span>
-        <span class="me-list-arrow">›</span>
-      </button>
-    </form>
   </div>
 
+  {# 8. 개인정보 및 계정 #}
+  <div class="me-section-block">
+    <div class="me-section-title">개인정보 및 계정</div>
+    <div class="me-list-group">
+      <a class="me-list-item" href="/privacy?from=me&amp;back_url=/me">
+        <span class="me-list-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </span>
+        <span class="me-list-content">
+          <span class="me-list-label">개인정보 처리방침</span>
+        </span>
+        <span class="me-list-arrow">›</span>
+      </a>
 
+      {% if user_type == 'member' %}
+      <form method="post" action="/auth/logout" style="margin:0;">
+        <button class="me-list-item" type="submit">
+          <span class="me-list-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </span>
+          <span class="me-list-content">
+            <span class="me-list-label">로그아웃</span>
+          </span>
+          <span class="me-list-arrow">›</span>
+        </button>
+      </form>
+      {% endif %}
+
+      <form method="post" action="/me/delete" style="margin:0;">
+        <input type="hidden" name="return_to" value="/me">
+        <button class="me-list-item me-list-danger" type="submit">
+          <span class="me-list-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+          </span>
+          <span class="me-list-content">
+            <span class="me-list-label">내 정보 전체 지우기</span>
+            <span class="me-list-desc">프로필 · 화장대 · 루틴 · 분석·비교 기록 삭제</span>
+          </span>
+          <span class="me-list-arrow">›</span>
+        </button>
+      </form>
+    </div>
+  </div>
 
   <div class="me-footer-new">
     Beauty Archive
     <span>© 2026 ROUTINERS</span>
   </div>
+
+  {# 저장 완료 토스트 알림 #}
+  <div class="diary-toast" id="diary-toast-msg">
+    오늘의 뷰티 다이어리가 저장되었어요!
+  </div>
+
 </div>
+
+<script>
+  (function () {
+    const today = new Date();
+    const dateStr = today.getFullYear() + '.' + String(today.getMonth() + 1).padStart(2, '0') + '.' + String(today.getDate()).padStart(2, '0');
+    const storageKey = 'beauty_diary_' + dateStr;
+
+    const dateElem = document.getElementById('diary-current-date');
+    if (dateElem) {
+      const days = ['일', '월', '화', '수', '목', '금', '토'];
+      dateElem.textContent = dateStr + ' (' + days[today.getDay()] + ')';
+    }
+
+    const chips = document.querySelectorAll('.diary-condition-chip');
+    const btnMorning = document.getElementById('btn-routine-morning');
+    const btnNight = document.getElementById('btn-routine-night');
+    const memoInput = document.getElementById('diary-memo-input');
+    const btnSave = document.getElementById('btn-save-diary');
+    const toast = document.getElementById('diary-toast-msg');
+
+    // 1. 컨디션 칩 선택 토글
+    chips.forEach(chip => {
+      chip.addEventListener('click', function () {
+        this.classList.toggle('is-active');
+      });
+    });
+
+    // 2. 루틴 완료 토글
+    if (btnMorning) {
+      btnMorning.addEventListener('click', function () {
+        this.classList.toggle('is-active');
+      });
+    }
+    if (btnNight) {
+      btnNight.addEventListener('click', function () {
+        this.classList.toggle('is-active');
+      });
+    }
+
+    // 3. 기존 저장된 데이터 복원
+    try {
+      const savedData = localStorage.getItem(storageKey);
+      if (savedData) {
+        const parsed = JSON.parse(savedData);
+        if (parsed.conditions && Array.isArray(parsed.conditions)) {
+          chips.forEach(chip => {
+            if (parsed.conditions.includes(chip.getAttribute('data-condition'))) {
+              chip.classList.add('is-active');
+            }
+          });
+        }
+        if (parsed.morning && btnMorning) btnMorning.classList.add('is-active');
+        if (parsed.night && btnNight) btnNight.classList.add('is-active');
+        if (parsed.memo && memoInput) memoInput.value = parsed.memo;
+      }
+    } catch (e) {}
+
+    // 4. 저장 버튼 클릭 이벤트
+    if (btnSave) {
+      btnSave.addEventListener('click', function () {
+        const selectedConditions = [];
+        chips.forEach(chip => {
+          if (chip.classList.contains('is-active')) {
+            selectedConditions.push(chip.getAttribute('data-condition'));
+          }
+        });
+
+        const dataToSave = {
+          date: dateStr,
+          conditions: selectedConditions,
+          morning: btnMorning ? btnMorning.classList.contains('is-active') : false,
+          night: btnNight ? btnNight.classList.contains('is-active') : false,
+          memo: memoInput ? memoInput.value : ''
+        };
+
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(dataToSave));
+        } catch (e) {}
+
+        if (toast) {
+          toast.style.display = 'block';
+          setTimeout(() => {
+            toast.style.display = 'none';
+          }, 2400);
+        }
+      });
+    }
+  })();
+</script>
 {% endblock %}
