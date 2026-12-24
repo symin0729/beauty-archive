@@ -73,7 +73,7 @@
         {%- elif active_tab in ['analysis', 'compare'] -%}
           분석
         {%- elif active_tab in ['profile', 'archive', 'me'] -%}
-          마이 아카이브
+          아카이브
         {%- else -%}
           {{ self.page_title() }}
         {%- endif -%}
@@ -153,14 +153,14 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="3.5" y1="20.5" x2="20.5" y2="20.5"/><line x1="7.5" y1="20.5" x2="7.5" y2="14.5"/><line x1="12" y1="20.5" x2="12" y2="7.5"/><line x1="16.5" y1="20.5" x2="16.5" y2="11.5"/></svg>
         <span class="tab-label">분석</span>
       </a>
-      <a href="/diary" class="tab-item {% if active_tab == 'diary' %}active{% endif %}" {% if active_tab == 'diary' %}aria-current="page"{% endif %}>
+      <a href="/me" class="tab-item {% if active_tab in ['profile', 'archive', 'me'] %}active{% endif %}" {% if active_tab in ['profile', 'archive', 'me'] %}aria-current="page"{% endif %}>
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
           <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-          <line x1="8" y1="7" x2="16" y2="7"/>
-          <line x1="8" y1="11" x2="13" y2="11"/>
+          <path d="M8 7h8"/>
+          <path d="M8 11h6"/>
         </svg>
-        <span class="tab-label">다이어리</span>
+        <span class="tab-label">아카이브</span>
       </a>
     </nav>
     {% endif %}

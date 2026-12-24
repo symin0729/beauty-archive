@@ -94,14 +94,14 @@ def test_non_home_pages_keep_standard_brand_strip(guest_client):
     assert 'class="mobile-search-link"' in a_header
     assert 'href="/search?purpose=explore' in a_header
 
-    # 3. 마이 아카이브 (/me)
+    # 3. 아카이브 (/me)
     me_res = guest_client.get("/me")
     assert me_res.status_code == 200
     m_html = me_res.text
     m_header = _get_header_html(m_html)
     assert "brand-strip-home" not in m_html
     assert "/static/img/brand/symbol/beauty-archive_symbol.svg" not in m_header
-    assert "마이 아카이브" in m_header
+    assert "아카이브" in m_header
     assert 'class="header-tab-title' in m_header
     assert 'class="mobile-search-link"' not in m_header
     assert 'class="brand-strip-actions"' not in m_header
@@ -171,7 +171,7 @@ def test_bottom_navigation_spec(guest_client):
     assert '<span class="tab-label">탐색</span>' in html
     assert '<span class="tab-label">화장대</span>' in html
     assert '<span class="tab-label">분석</span>' in html
-    assert '<span class="tab-label">마이 아카이브</span>' in html
+    assert '<span class="tab-label">아카이브</span>' in html
 
     # 2. 타 탭 활성화 검증 (/vanity)
     vanity_res = guest_client.get("/vanity")
@@ -229,7 +229,7 @@ def test_home_critical_fixes(guest_client, db_session):
     assert '<span class="tab-label">탐색</span>' in html
     assert '<span class="tab-label">화장대</span>' in html
     assert '<span class="tab-label">분석</span>' in html
-    assert '<span class="tab-label">마이 아카이브</span>' in html
+    assert '<span class="tab-label">아카이브</span>' in html
 
     # 2. 제품 등록 후 상태 (Populated State)
     with db_session() as db:

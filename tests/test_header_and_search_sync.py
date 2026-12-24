@@ -42,7 +42,7 @@ def test_headers_and_search_synchronization(guest_client, db_session):
         },
         "me": {
             "path": "/me",
-            "title": "마이 아카이브",
+            "title": "아카이브",
             "html": prepare_html(guest_client.get("/me").text),
         },
     }

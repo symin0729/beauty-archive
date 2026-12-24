@@ -12,7 +12,7 @@
 
 html {
   background-color: transparent;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
@@ -22,7 +22,7 @@ body {
   line-height: 1.5;
   word-break: keep-all;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* 전체 메인 화면 클린 순백색(#FFFFFF) 베이스 배경 */
@@ -5034,8 +5034,174 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
   color: #334155;
 }
 
+/* 전성분 분류 범례 (Legend) */
+.ingredients-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  background: #F8FAFC;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  font-size: 11.5px;
+  color: #475569;
+}
+
+/* 전성분 표기 순서 안내 문구 */
+.ingredients-order-notice {
+  margin: 0 0 14px 2px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #64748B;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.ingredients-order-notice span {
+  display: block;
+}
+
+.ingredients-order-notice .notice-sub {
+  color: #94A3B8;
+  font-size: 11px;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.legend-functional .legend-dot {
+  background-color: #9333EA;
+}
+
+.legend-oil .legend-dot {
+  background-color: #D97706;
+}
+
+.legend-allergen .legend-dot {
+  background-color: #E11D48;
+}
+
+/* 전성분 항목별 하이라이트 및 미니 뱃지 */
 .ingredient-item {
-  margin-bottom: 1px;
+  position: relative;
+  margin-bottom: 2px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  transition: background-color 0.15s ease;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ingredient-item.is-mapped:hover {
+  background-color: #F8FAFC;
+}
+.ingredient-item.is-mapped:active {
+  background-color: #F1F5F9;
+}
+
+.ingredient-item.is-functional {
+  background-color: #FAF5FF;
+}
+.ingredient-item.is-functional .ingredient-name {
+  color: #581C87;
+  font-weight: 600;
+}
+.ingredient-item.is-functional.is-mapped:hover {
+  background-color: #F5EEFD;
+}
+
+.ingredient-item.is-oil {
+  background-color: #FEFCE8;
+}
+.ingredient-item.is-oil .ingredient-name {
+  color: #713F12;
+  font-weight: 600;
+}
+.ingredient-item.is-oil.is-mapped:hover {
+  background-color: #FEF9C3;
+}
+
+.ingredient-item.is-allergen {
+  background-color: #FFF1F2;
+}
+.ingredient-item.is-allergen .ingredient-name {
+  color: #881337;
+  font-weight: 600;
+}
+.ingredient-item.is-allergen.is-mapped:hover {
+  background-color: #FFE4E6;
+}
+
+.ingredient-item.is-functional.is-oil,
+.ingredient-item.is-functional.is-allergen,
+.ingredient-item.is-oil.is-allergen {
+  background-color: #F3F4F6;
+}
+
+.ingredient-more-chevron {
+  display: inline-block;
+  font-size: 13px;
+  color: #94A3B8;
+  margin-left: 6px;
+  vertical-align: baseline;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.ingredient-item.is-mapped:hover .ingredient-more-chevron {
+  color: #475569;
+  transform: translateX(1px);
+}
+
+.ingredient-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.ing-tag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 4px;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+}
+
+.ing-tag-functional {
+  background: #F3E8FF;
+  color: #7E22CE;
+  border: 1px solid #E9D5FF;
+}
+
+.ing-tag-oil {
+  background: #FEF3C7;
+  color: #B45309;
+  border: 1px solid #FDE68A;
+}
+
+.ing-tag-allergen {
+  background: #FFE4E6;
+  color: #BE123C;
+  border: 1px solid #FECDD3;
 }
 
 .ingredient-order {
@@ -5047,6 +5213,239 @@ html[data-tab-hidden="true"] .eve-w > .eve-float,
   font-size: 12.5px;
   line-height: 1.55;
   color: #475569;
+}
+
+/* 성분 요약 바텀시트 (Ingredient Summary Bottom Sheet) */
+.ingredient-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.ingredient-sheet-overlay.is-open {
+  display: flex;
+}
+
+.ingredient-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.45);
+  animation: ingSheetFadeIn 0.2s ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ingredient-sheet-panel {
+  position: relative;
+  background: #FFFFFF;
+  border-radius: 20px 20px 0 0;
+  width: 100%;
+  max-width: 480px;
+  max-height: 85dvh;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  z-index: 1201;
+  animation: ingSheetSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.14);
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+}
+
+@keyframes ingSheetFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ingSheetSlideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.ingredient-sheet-handle {
+  width: 36px;
+  height: 4px;
+  background-color: #E2E8F0;
+  border-radius: 2px;
+  margin: 12px auto 4px auto;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ingredient-sheet-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 8px 20px 12px;
+  border-bottom: 1px solid #F1F5F9;
+  flex-shrink: 0;
+  gap: 12px;
+}
+
+.sheet-title-group {
+  flex: 1;
+  min-width: 0;
+}
+
+.sheet-badge-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.sheet-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.sheet-badge-functional {
+  background: #F3E8FF;
+  color: #7E22CE;
+}
+
+.sheet-badge-oil {
+  background: #FEF3C7;
+  color: #B45309;
+}
+
+.sheet-badge-allergen {
+  background: #FFE4E6;
+  color: #BE123C;
+}
+
+.sheet-ingredient-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+
+.sheet-ingredient-english {
+  margin: 2px 0 0 0;
+  font-size: 12px;
+  color: #64748B;
+  word-break: break-all;
+}
+
+.sheet-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: #64748B;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  margin-top: -2px;
+}
+
+.sheet-close-btn:hover {
+  background-color: #F1F5F9;
+  color: #0F172A;
+}
+
+.ingredient-sheet-body {
+  padding: 16px 20px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 110px;
+  max-height: 48dvh;
+}
+
+.sheet-loading-wrap,
+.sheet-error-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 0;
+  gap: 10px;
+}
+
+.sheet-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #E2E8F0;
+  border-top-color: #7E22CE;
+  border-radius: 50%;
+  animation: ingSheetSpin 0.8s linear infinite;
+}
+
+@keyframes ingSheetSpin {
+  to { transform: rotate(360deg); }
+}
+
+.sheet-fact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sheet-fact-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #F8FAFC;
+}
+
+.sheet-fact-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.sheet-fact-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #94A3B8;
+  letter-spacing: -0.2px;
+}
+
+.sheet-fact-text {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #1E293B;
+  margin: 0;
+  word-break: keep-all;
+}
+
+.sheet-fact-text.text-danger {
+  color: #E11D48;
+  font-weight: 500;
+}
+
+.ingredient-sheet-footer {
+  padding: 12px 20px 0;
+  border-top: 1px solid #F1F5F9;
+  flex-shrink: 0;
+}
+
+.sheet-cta-btn {
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 14.5px;
+  min-height: 44px;
+}
+
+body.ingredient-sheet-locked {
+  overflow: hidden;
 }
 
 /* 상단 브랜드 바 액션 영역 */
@@ -9176,7 +9575,28 @@ html[data-tab-hidden="true"] .btn-scroll-top.is-visible,
   background: #2A56C4;
 }
 
-/* 퀵 스탯 요약 그리드 */
+/* 아카이브 활동 그리드 및 퀵 스탯 요약 그리드 */
+.me-section-block {
+  margin-bottom: 22px;
+}
+
+.me-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #4B5563;
+  margin-bottom: 8px;
+}
+
+.me-archive-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.me-stat-card-full {
+  grid-column: 1 / -1;
+}
+
 .me-quick-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -9200,6 +9620,44 @@ html[data-tab-hidden="true"] .btn-scroll-top.is-visible,
   min-width: 0;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
   transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.me-stat-card.is-future {
+  background: #FAFAFB;
+  cursor: default;
+}
+
+.me-future-label-wrap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.me-badge-future {
+  font-size: 10px;
+  font-weight: 600;
+  color: #6B7280;
+  background: #E5E7EB;
+  border-radius: 4px;
+  padding: 1px 4px;
+  line-height: 1.2;
+}
+
+.me-stat-desc-muted {
+  font-size: 12px;
+  color: #9CA3AF;
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+.me-stat-icon-wrap.is-diary {
+  background: #FDF4FF;
+  color: #A855F7;
+}
+
+.me-stat-icon-wrap.is-saved {
+  background: #FEF3C7;
+  color: #D97706;
 }
 
 .me-stat-card:active {
@@ -9400,9 +9858,9 @@ html[data-tab-hidden="true"] .btn-scroll-top.is-visible,
   height: 44px !important;
   min-height: 44px !important;
   z-index: 100 !important;
-  background: rgba(255, 255, 255, 0.95) !important;
-  backdrop-filter: blur(12px) !important;
-  -webkit-backdrop-filter: blur(12px) !important;
+  background: #FFFFFF !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border: none !important;
   border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
   display: flex !important;
@@ -9428,6 +9886,41 @@ body:has(#product-search-form) .sticky-filter-bar,
   top: 0 !important;
   z-index: 100 !important;
   margin-top: var(--space-8, 8px) !important;
+}
+
+/* 탐색(explore) 탭 헤더 및 카테고리 필터 스크롤/스티키 동작:
+   - 헤더(햄버거+탐색)는 상단 고정(sticky top: 0, z-index: 70)
+   - 검색창은 자연스럽게 스크롤되어 헤더 아래로 사라짐
+   - 카테고리 필터 칩 바는 헤더 직하단(top: 56px, z-index: 60)에 스티키 고정
+   - 상품 카드는 필터 바 아래로 스크롤
+*/
+@media (max-width: 899px) {
+  .screen-explore .brand-strip,
+  .app-shell.screen-explore .brand-strip {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 70 !important;
+    background: #FFFFFF !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+.screen-explore .sticky-filter-bar,
+#explore-sticky-filter-bar {
+  position: sticky !important;
+  top: calc(var(--header-h, 56px) - 1px) !important;
+  z-index: 60 !important;
+  background: #FFFFFF !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@media (min-width: 900px) {
+  .screen-explore .sticky-filter-bar,
+  #explore-sticky-filter-bar {
+    top: 0 !important;
+  }
 }
 
 .ingredient-filter-section {
@@ -10679,9 +11172,9 @@ html.tab-bar--hidden .bottom-tab-fade,
 
 /* 3. 탐색 탭 필터 칩 바 경계·색상·페이드 정리 */
 .sticky-filter-bar {
-  background: rgba(255, 255, 255, 0.85) !important;
-  -webkit-backdrop-filter: blur(12px) !important;
-  backdrop-filter: blur(12px) !important;
+  background: #FFFFFF !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   border-top: none !important;
   border-left: none !important;
   border-right: none !important;
