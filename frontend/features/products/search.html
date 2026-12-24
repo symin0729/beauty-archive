@@ -323,36 +323,7 @@
                   onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'"
                 >
               </a>
-              {% if purpose == 'explore' %}
-                {% set exp_base_param = request.query_params.get('base_product_id') %}
-                {% set exp_base_id = exp_base_param|int if exp_base_param and exp_base_param.isdigit() else none %}
-                {% set ns_exp_pids = namespace(items=[]) %}
-                {% for raw_pid in request.query_params.getlist('product_ids') %}
-                  {% if raw_pid.isdigit() and raw_pid|int != exp_base_id and raw_pid|int not in ns_exp_pids.items %}
-                    {% set ns_exp_pids.items = ns_exp_pids.items + [raw_pid|int] %}
-                  {% endif %}
-                {% endfor %}
-                {% set exp_picked = ns_exp_pids.items %}
-                {% if exp_base_id is not none and p.product_id == exp_base_id %}
-                  <span class="grid-card-img-compare-badge" title="비교에 선택된 제품">선택한 제품</span>
-                {% elif p.product_id in exp_picked %}
-                  <span class="grid-card-img-compare-badge" title="비교에 선택된 제품">선택한 제품</span>
-                {% elif exp_base_id is not none and exp_picked|length >= 2 %}
-                  <span class="grid-card-img-compare-badge" title="최대 3개까지 담을 수 있어요">최대 3개 완료</span>
-                {% else %}
-                  {% set ns_url = namespace(val='/search?purpose=compare&base_product_id=' ~ (exp_base_id or p.product_id)) %}
-                  {% if exp_base_id is not none %}
-                    {% for pid in exp_picked %}{% set ns_url.val = ns_url.val ~ '&product_ids=' ~ pid %}{% endfor %}
-                    {% set ns_url.val = ns_url.val ~ '&product_ids=' ~ p.product_id %}
-                  {% endif %}
-                  {% if q %}{% set ns_url.val = ns_url.val ~ '&q=' ~ q|urlencode %}{% endif %}
-                  {% if category %}{% set ns_url.val = ns_url.val ~ '&category=' ~ category|urlencode %}{% endif %}
-                  <a class="grid-card-img-compare-btn btn-explore-compare" href="{{ ns_url.val }}" aria-label="{{ p.product_name }} 비교 담기" title="비교 담기">
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
-                    <span>+ 비교 담기</span>
-                  </a>
-                {% endif %}
-              {% endif %}
+              {# 탐색 탭에서는 상단 썸네일 플로팅 대신 가격 줄 우측에 인라인 액션 버튼으로 배치됩니다. #}
             </div>
             <div class="grid-card-content">
               <div class="grid-card-brand-row">
@@ -365,7 +336,30 @@
                 <span>{{ ui.category_name(p.category) }}</span>
                 {% if p.volume %}<span> · {{ p.volume }}</span>{% endif %}
               </div>
-              {% if p.price is defined and p.price is not none %}
+              {% if purpose == 'explore' %}
+              <div class="grid-card-price-row">
+                <div class="grid-card-price">{{ '{:,}'.format(p.price|int) if p.price is defined and p.price is not none else '' }}원</div>
+                <div class="grid-card-actions-inline">
+                  <a href="/search?purpose=compare&amp;base_product_id={{ p.product_id }}" class="btn-card-action-circle btn-card-vs" aria-label="{{ p.product_name }} 성분 비교하기" title="성분 비교하기">VS</a>
+                  {% set is_owned = p.product_id in vanity_product_ids|default([]) %}
+                  <button 
+                    type="button" 
+                    class="btn-card-action-circle btn-card-vanity {{ 'is-owned' if is_owned else '' }}" 
+                    data-add-to-vanity 
+                    data-product-id="{{ p.product_id }}" 
+                    aria-label="{{ '내 화장대에 담김' if is_owned else '내 화장대에 추가' }}"
+                    title="{{ '내 화장대에 담김' if is_owned else '내 화장대에 추가' }}"
+                  >
+                    <svg class="icon-vanity-plus" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 4.5v15m7.5-7.5h-15"/>
+                    </svg>
+                    <svg class="icon-vanity-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M4.5 12.75l6 6 9-13.5"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              {% elif p.price is defined and p.price is not none %}
               <div class="grid-card-price">{{ '{:,}'.format(p.price|int) }}원</div>
               {% endif %}
               {% if p.matched_ingredient %}
@@ -391,11 +385,7 @@
                   <span class="pill pill-in-vanity">{{ '선택한 제품' if (base_product and p.product_id == base_product.product_id) or p.product_id in compare_products|map(attribute='product_id')|list else '최대 3개까지 담을 수 있어요' }}</span>
                 {% endif %}
               {% elif purpose == 'explore' %}
-                {% if p.product_id in vanity_product_ids|default([]) %}
-                  <span class="pill pill-in-vanity">화장대에 있어요</span>
-                {% else %}
-                  <button class="btn btn-secondary btn-sm btn-compact-add" type="submit" name="product_id" value="{{ p.product_id }}" formaction="/vanity/add" formmethod="post" data-add-to-vanity data-product-id="{{ p.product_id }}">+ 화장대에 추가</button>
-                {% endif %}
+                {# 탐색 탭에서는 상단 썸네일 우측 하단의 플로팅 원형 버튼으로만 화장대에 담습니다. #}
               {% elif purpose == 'replace' %}
                 {% if current_product and p.product_id == current_product.product_id %}
                 <button class="btn btn-secondary btn-sm btn-compact-replace" type="button" disabled>현재 사용 중인 제품</button>
@@ -1494,51 +1484,72 @@
 
   // 화장대에 추가 비동기 처리 및 중복 클릭 방지 (In-place feedback)
 
-  // 화장대에 추가 비동기 처리 및 중복 클릭 방지 (In-place feedback)
+  // 화장대에 추가/제외 토글 비동기 처리
   document.addEventListener('click', async function (e) {
     const btn = e.target.closest('[data-add-to-vanity]');
     if (!btn) return;
     e.preventDefault();
+    e.stopPropagation();
 
     const productId = btn.getAttribute('data-product-id') || btn.value;
     if (!productId || btn.disabled) return;
 
     btn.disabled = true;
-    const prevText = btn.textContent;
-    btn.textContent = '추가 중...';
+    const isCurrentlyOwned = btn.classList.contains('is-owned');
 
-    try {
-      const res = await fetch('/api/vanity', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify({ product_id: parseInt(productId, 10) })
-      });
-
-      if (res.ok) window.beautyTrack('vanity_add_success');
-      if (res.ok || res.status === 409) {
-        // 화장대 탭에서 연 제품 찾기: [화장대에 있어요]를 한 번 더 누르면 취소(화장대에서 빼기)할 수 있게 버튼으로 만든다.
-        const pill = document.createElement(VANITY_TOGGLE ? 'button' : 'span');
-        pill.className = 'pill pill-in-vanity';
-        pill.textContent = '화장대에 있어요';
-        if (VANITY_TOGGLE) {
-          pill.type = 'button';
-          pill.setAttribute('data-remove-from-vanity', '');
-          pill.setAttribute('data-product-id', productId);
-          pill.setAttribute('aria-label', '화장대에 있어요. 누르면 화장대에서 빼요');
-          if (res.ok) addedHere.add(String(productId));
+    if (btn.classList.contains('btn-vanity-float') && isCurrentlyOwned) {
+      // 플로팅 원형 버튼: 화장대에서 제외 (DELETE)
+      try {
+        const res = await fetch('/api/vanity/' + productId, {
+          method: 'DELETE',
+          headers: { 'Accept': 'application/json' }
+        });
+        if (res.ok || res.status === 204) {
+          btn.classList.remove('is-owned');
+          btn.setAttribute('aria-label', '내 화장대에 추가');
+          btn.setAttribute('title', '내 화장대에 추가');
+          showToast('화장대에서 제외했어요.');
+        } else {
+          throw new Error('delete failed');
         }
-        btn.replaceWith(pill);
-        showToast('화장대에 추가했어요.');
-      } else {
-        throw new Error('add failed');
+      } catch (err) {
+        showToast('화장대에서 제외하지 못했어요. 다시 시도해 주세요.', true);
+      } finally {
+        btn.disabled = false;
       }
-    } catch (err) {
-      btn.disabled = false;
-      btn.textContent = prevText;
-      showToast('화장대에 추가하지 못했어요. 다시 시도해 주세요.', true);
+    } else {
+      // 화장대에 추가 (POST)
+      try {
+        const res = await fetch('/api/vanity', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({ product_id: parseInt(productId, 10) })
+        });
+
+        if (res.ok) window.beautyTrack('vanity_add_success');
+        if (res.ok || res.status === 409) {
+          if (btn.classList.contains('btn-vanity-float')) {
+            btn.classList.add('is-owned');
+            btn.setAttribute('aria-label', '내 화장대에 담김');
+            btn.setAttribute('title', '내 화장대에 담김');
+          } else {
+            const pill = document.createElement('span');
+            pill.className = 'pill pill-in-vanity';
+            pill.textContent = '화장대에 있어요';
+            btn.replaceWith(pill);
+          }
+          showToast('화장대에 추가했어요.');
+        } else {
+          throw new Error('add failed');
+        }
+      } catch (err) {
+        showToast('화장대에 추가하지 못했어요. 다시 시도해 주세요.', true);
+      } finally {
+        btn.disabled = false;
+      }
     }
   });
 

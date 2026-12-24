@@ -67,7 +67,7 @@
       {% if f_status == 'registered' or f_status == 'confirmed' %}
         <span class="pill pill-success">보고 완료</span>
       {% elif f_status == 'not_registered' %}
-        <span class="pill">보고·심사 내역 없음{% if f_checked_at %} ({{ f_checked_at }} 기준){% endif %}</span>
+        <span class="pill">보고·심사 내역 없음</span>
       {% elif f_status == 'unconfirmed' %}
         <span class="pill">확인 전</span>
       {% endif %}
@@ -99,7 +99,7 @@
         {% endfor %}
       </ul>
     {% elif f_status == 'not_registered' %}
-      <p class="text-small muted">식약처 기능성 보고·심사 내역이 확인되지 않은 일반 화장품이에요.{% if f_checked_at %} ({{ f_checked_at }} 기준){% endif %}</p>
+      <p class="text-small muted">식약처 기능성 보고·심사 내역이 확인되지 않은 일반 화장품이에요.{% if f_checked_at %}<br><span class="functional-check-date">보고·심사 내역 없음 ({{ f_checked_at }} 기준)</span>{% endif %}</p>
     {% else %}
       <p class="text-small muted">등록된 식약처 고시 기능성 정보가 없어요.</p>
     {% endif %}
@@ -119,7 +119,7 @@
       {% if g_tags and g_tags|length > 0 %}
         <div class="track-b-disclaimer">
           <span class="track-b-disclaimer-icon">ℹ️</span>
-          <p class="text-small">원료(성분) 자체의 효능 정보예요. 이 제품의 효과를 뜻하지는 않아요.</p>
+          <p class="text-small">원료(성분) 자체의 효능 정보예요.<br>이 제품의 효과를 뜻하지는 않아요.</p>
         </div>
 
         <div class="track-b-chips" role="tablist" aria-label="원료적 효능 태그">

@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-def test_headers_and_search_synchronization(guest_client):
+def test_headers_and_search_synchronization(guest_client, db_session):
     app_css = Path("frontend/assets/css/app.css").read_text(encoding="utf-8")
     responsive_css = Path("frontend/assets/css/responsive.css").read_text(encoding="utf-8")
 

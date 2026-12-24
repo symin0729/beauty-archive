@@ -21,6 +21,9 @@
     <button type="button" role="tab" class="analysis-subnav-btn {{ 'is-active' if active_subtab == 'ingredient' else '' }}" id="cat-tab-ingredient" data-cat-subtab="ingredient" aria-selected="{{ 'true' if active_subtab == 'ingredient' else 'false' }}" aria-controls="panel-ingredient">
       <span>성분별</span>
     </button>
+    <button type="button" role="tab" class="analysis-subnav-btn {{ 'is-active' if active_subtab == 'wishlist' else '' }}" id="cat-tab-wishlist" data-cat-subtab="wishlist" aria-selected="{{ 'true' if active_subtab == 'wishlist' else 'false' }}" aria-controls="panel-wishlist">
+      <span>관심·찜</span>
+    </button>
     <button type="button" role="tab" class="analysis-subnav-btn {{ 'is-active' if active_subtab == 'recent' else '' }}" id="cat-tab-recent" data-cat-subtab="recent" aria-selected="{{ 'true' if active_subtab == 'recent' else 'false' }}" aria-controls="panel-recent">
       <span>최근 본</span>
     </button>
@@ -181,7 +184,35 @@
     </div>
   </section>
 
-  {# ==================== 패널 4: 최근 본 ==================== #}
+  {# ==================== 패널 4: 관심·찜 (위시리스트) ==================== #}
+  <section id="panel-wishlist" class="categories-subpanel {{ '' if active_subtab == 'wishlist' else 'hidden' }}" role="tabpanel" aria-labelledby="cat-tab-wishlist" {% if active_subtab != 'wishlist' %}hidden{% endif %}>
+    <div class="recent-panel-container">
+      
+      {# 상단 헤더: 전체 개수 및 비우기 #}
+      <div class="recent-header-row" id="wishlist-products-header" hidden>
+        <span class="recent-count-text">전체 <strong id="wishlist-total-count">0</strong>개</span>
+        <button type="button" class="btn-clear-recent-all" id="btn-clear-wishlist-all">전체 삭제</button>
+      </div>
+
+      {# 찜 목록이 있을 때 렌더링될 영역 #}
+      <div id="wishlist-products-list" class="recent-products-grid" hidden></div>
+
+      {# 찜 목록이 없을 때의 빈 상태 안내 #}
+      <div id="wishlist-products-empty" class="recent-empty-state">
+        <div class="recent-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#F43F5E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+        </div>
+        <h3 class="recent-empty-title">찜한 제품이 없어요</h3>
+        <p class="recent-empty-desc">마음에 드는 제품에 하트를 눌러 관심 목록을 채워보세요.</p>
+        <a href="/explore" class="btn-recent-explore">제품 둘러보기</a>
+      </div>
+
+    </div>
+  </section>
+
+  {# ==================== 패널 5: 최근 본 ==================== #}
   <section id="panel-recent" class="categories-subpanel {{ '' if active_subtab == 'recent' else 'hidden' }}" role="tabpanel" aria-labelledby="cat-tab-recent" {% if active_subtab != 'recent' %}hidden{% endif %}>
     <div class="recent-panel-container">
       
@@ -222,6 +253,7 @@
     category: document.getElementById('panel-category'),
     brand: document.getElementById('panel-brand'),
     ingredient: document.getElementById('panel-ingredient'),
+    wishlist: document.getElementById('panel-wishlist'),
     recent: document.getElementById('panel-recent')
   };
 
@@ -249,6 +281,8 @@
 
     if (tabName === 'recent') {
       renderRecentProducts();
+    } else if (tabName === 'wishlist') {
+      renderWishlistProducts();
     }
   }
 
@@ -399,7 +433,88 @@
   }
   syncGuestVanityCounts();
 
-  // 6. 최근 본 제품 로컬스토리지 렌더링 & 삭제 인터랙션
+  // 6. 관심·찜 제품 로컬스토리지 렌더링 & 삭제 인터랙션
+  function renderWishlistProducts() {
+    const listEl = document.getElementById('wishlist-products-list');
+    const emptyEl = document.getElementById('wishlist-products-empty');
+    const headerEl = document.getElementById('wishlist-products-header');
+    const countEl = document.getElementById('wishlist-total-count');
+    if (!listEl || !emptyEl) return;
+
+    try {
+      const KEY = 'beauty_archive_wishlist';
+      const raw = localStorage.getItem(KEY) || localStorage.getItem('wishlist_products');
+      if (!raw) {
+        listEl.hidden = true;
+        if (headerEl) headerEl.hidden = true;
+        emptyEl.hidden = false;
+        return;
+      }
+      const items = JSON.parse(raw);
+      if (!Array.isArray(items) || items.length === 0) {
+        listEl.hidden = true;
+        if (headerEl) headerEl.hidden = true;
+        emptyEl.hidden = false;
+        return;
+      }
+
+      if (headerEl && countEl) {
+        countEl.textContent = items.length;
+        headerEl.hidden = false;
+      }
+
+      const catMap = {
+        'cleanser': '클렌저',
+        'toner': '토너',
+        'ampoule': '앰플',
+        'lotion/cream': '로션/크림',
+        'suncare': '선케어',
+        'mist': '미스트'
+      };
+
+      listEl.innerHTML = '';
+      items.forEach(p => {
+        const pid = p.product_id || p.id;
+        const card = document.createElement('div');
+        card.className = 'recent-product-card-wrap';
+
+        const catName = catMap[p.category] || p.category || '';
+        const metaText = [catName, p.volume].filter(Boolean).join(' · ');
+        const priceText = (p.price != null && !isNaN(p.price) && p.price !== '') ? `${Number(p.price).toLocaleString()}원` : '';
+        const displayName = p.clean_name || p.product_name || p.name || '';
+
+        card.innerHTML = `
+          <a href="/products/${pid}" class="recent-product-card" aria-label="${displayName}">
+            <div class="recent-product-img-wrap">
+              <img src="${p.image_url || '/static/img/brand/symbol/beauty-archive_symbol.svg'}" alt="" onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'" loading="lazy">
+            </div>
+            <div class="recent-product-info">
+              <span class="recent-product-brand">${p.brand || ''}</span>
+              <strong class="recent-product-name">${displayName}</strong>
+              ${metaText ? `<span class="recent-product-meta">${metaText}</span>` : ''}
+              ${priceText ? `<span class="recent-product-price">${priceText}</span>` : ''}
+            </div>
+          </a>
+          <button type="button" class="btn-delete-recent-item" data-remove-wishlist-id="${pid}" aria-label="찜 목록에서 삭제">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        `;
+        listEl.appendChild(card);
+      });
+
+      listEl.hidden = false;
+      emptyEl.hidden = true;
+    } catch (e) {
+      listEl.hidden = true;
+      if (headerEl) headerEl.hidden = true;
+      emptyEl.hidden = false;
+    }
+  }
+
+  // 7. 최근 본 제품 로컬스토리지 렌더링 & 삭제 인터랙션
   function renderRecentProducts() {
     const listEl = document.getElementById('recent-products-list');
     const emptyEl = document.getElementById('recent-products-empty');
@@ -482,6 +597,38 @@
 
   // 개별 삭제 및 전체 삭제 이벤트 리스너
   document.addEventListener('click', function(e) {
+    const delWishBtn = e.target.closest('[data-remove-wishlist-id]');
+    if (delWishBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const removeId = parseInt(delWishBtn.getAttribute('data-remove-wishlist-id'), 10);
+      try {
+        const KEY = 'beauty_archive_wishlist';
+        const raw = localStorage.getItem(KEY) || localStorage.getItem('wishlist_products');
+        if (raw) {
+          let items = JSON.parse(raw);
+          if (Array.isArray(items)) {
+            items = items.filter(x => (x.product_id !== removeId && x.id !== removeId));
+            localStorage.setItem(KEY, JSON.stringify(items));
+            localStorage.setItem('wishlist_products', JSON.stringify(items));
+            renderWishlistProducts();
+          }
+        }
+      } catch (err) {}
+      return;
+    }
+
+    const clearWishAllBtn = e.target.closest('#btn-clear-wishlist-all');
+    if (clearWishAllBtn) {
+      e.preventDefault();
+      try {
+        localStorage.removeItem('beauty_archive_wishlist');
+        localStorage.removeItem('wishlist_products');
+        renderWishlistProducts();
+      } catch (err) {}
+      return;
+    }
+
     const delBtn = e.target.closest('[data-remove-recent-id]');
     if (delBtn) {
       e.preventDefault();
@@ -515,9 +662,11 @@
     }
   });
 
-  // 초기 탭이 recent인 경우 렌더링
+  // 초기 탭 확인 및 렌더링
   if ('{{ active_subtab }}' === 'recent') {
     renderRecentProducts();
+  } else if ('{{ active_subtab }}' === 'wishlist') {
+    renderWishlistProducts();
   }
 })();
 </script>

@@ -61,6 +61,27 @@
     <button type="button" class="sticky-chip sticky-chip-filter" data-explore-allergen-free="1" aria-pressed="false">알레르기 표기 없음</button>
   </div>
 
+  {# 탐색 탭 상단 비교 트레이 (기본 숨김, 1개 이상 담겼을 때 스티키로 표시) #}
+  {# 탐색 탭 하단 플로팅 비교 트레이 (기본 숨김, 1개 이상 담겼을 때 하단 탭바 위에 표시) #}
+  <aside class="explore-compare-tray" id="explore-compare-tray" role="region" aria-label="선택한 제품 비교함" hidden>
+    <div class="compare-tray-inner">
+      <div class="compare-tray-left">
+        <div class="compare-tray-meta">
+          <span class="compare-tray-count"><strong id="compare-tray-current-count">0</strong>/3</span>
+          <button type="button" class="compare-tray-clear-btn" id="btn-compare-tray-clear" aria-label="비교함 비우기">비우기</button>
+        </div>
+        <div class="compare-tray-slots" id="compare-tray-slots"></div>
+      </div>
+      <button type="button" class="compare-tray-submit-btn" id="btn-compare-tray-submit" disabled>
+        <span id="compare-tray-submit-text">1개 더 담기</span>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  {# 비교하기 이동용 숨겨진 폼 #}
+  <form id="explore-compare-form" action="/compare" method="post" hidden></form>
+
   <div class="home-container explore-home" id="search-view-explore">
     {# 2. 성분 아카이브 #}
     <section class="home-archive-section" id="explore-archive" aria-label="성분 아카이브">
@@ -197,6 +218,94 @@
   const FALLBACK_IMG = '/static/img/brand/symbol/beauty-archive_symbol.svg';
   const BACK = encodeURIComponent('/explore');
 
+  // ── 비교함 상태 관리 (세션 유지) ──
+  const COMPARE_STORAGE_KEY = 'ba_explore_compare_items';
+  let compareItems = [];
+  try {
+    const raw = sessionStorage.getItem(COMPARE_STORAGE_KEY);
+    if (raw) compareItems = JSON.parse(raw) || [];
+  } catch (e) {
+    compareItems = [];
+  }
+
+  function saveCompareItems() {
+    try {
+      sessionStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(compareItems));
+    } catch (e) {}
+  }
+
+  function isProductCompared(id) {
+    const sId = String(id);
+    return compareItems.some(function (item) { return String(item.product_id) === sId; });
+  }
+
+  const compareTray = document.getElementById('explore-compare-tray');
+  const compareSlots = document.getElementById('compare-tray-slots');
+  const compareCountEl = document.getElementById('compare-tray-current-count');
+  const compareSubmitBtn = document.getElementById('btn-compare-tray-submit');
+  const compareSubmitText = document.getElementById('compare-tray-submit-text');
+  const compareClearBtn = document.getElementById('btn-compare-tray-clear');
+  const compareForm = document.getElementById('explore-compare-form');
+
+  function renderCompareTray() {
+    if (!compareTray || !compareSlots) return;
+
+    if (compareItems.length === 0) {
+      compareTray.hidden = true;
+      document.body.classList.remove('has-compare-tray');
+      return;
+    }
+
+    compareTray.hidden = false;
+    document.body.classList.add('has-compare-tray');
+    if (compareCountEl) compareCountEl.textContent = String(compareItems.length);
+
+    compareSlots.innerHTML = '';
+    for (let i = 0; i < 3; i++) {
+      const item = compareItems[i];
+      const slot = el('div', 'compare-tray-slot ' + (item ? 'is-filled' : 'is-empty'));
+      if (item) {
+        const img = el('img', 'slot-img');
+        img.src = item.image_url || FALLBACK_IMG;
+        img.alt = item.product_name || '비교 제품';
+        img.onerror = function () { this.onerror = null; this.src = FALLBACK_IMG; };
+        slot.appendChild(img);
+
+        const removeBtn = el('button', 'slot-remove-btn');
+        removeBtn.type = 'button';
+        removeBtn.setAttribute('data-remove-compare', String(item.product_id));
+        removeBtn.setAttribute('aria-label', (item.product_name || '제품') + ' 비교함에서 삭제');
+        removeBtn.setAttribute('title', '삭제');
+        removeBtn.innerHTML = '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+        slot.appendChild(removeBtn);
+      } else {
+        const icon = el('span', 'slot-empty-icon', '+');
+        slot.appendChild(icon);
+      }
+      compareSlots.appendChild(slot);
+    }
+
+    if (compareSubmitBtn && compareSubmitText) {
+      if (compareItems.length >= 2) {
+        compareSubmitBtn.disabled = false;
+        compareSubmitText.textContent = compareItems.length + '개 비교하기';
+      } else {
+        compareSubmitBtn.disabled = true;
+        compareSubmitText.textContent = '1개 더 담기';
+      }
+    }
+  }
+
+  function syncCardVsButtons() {
+    document.querySelectorAll('[data-compare-toggle]').forEach(function (btn) {
+      const id = btn.getAttribute('data-product-id');
+      const compared = isProductCompared(id);
+      btn.classList.toggle('is-compared', compared);
+      btn.setAttribute('aria-label', compared ? '비교함에 담김' : '비교하기에 추가');
+      btn.setAttribute('title', compared ? '비교함에 담김' : '비교하기에 추가');
+    });
+  }
+
   function load(code) {
     const params = new URLSearchParams({ category: code, size: '50' });
     return fetch('/api/products?' + params.toString(), { headers: { 'Accept': 'application/json' } })
@@ -261,22 +370,51 @@
     meta.appendChild(el('span', '', CATEGORIES[p.category] || ''));
     if (p.volume) meta.appendChild(el('span', '', ' · ' + p.volume));
     content.appendChild(meta);
-    if (p.price !== undefined && p.price !== null) content.appendChild(el('div', 'grid-card-price', Number(p.price).toLocaleString('ko-KR') + '원'));
 
-    const footer = el('div', 'card-footer grid-card-action');
-    if (OWNED.has(String(p.product_id))) {
-      footer.appendChild(el('span', 'pill pill-in-vanity', '화장대에 있어요'));
-    } else {
-      const add = el('button', 'btn btn-secondary btn-sm btn-compact-add', '+ 화장대에 추가');
-      add.type = 'button';
-      add.setAttribute('data-add-to-vanity', '');
-      add.setAttribute('data-product-id', String(p.product_id));
-      footer.appendChild(add);
-    }
+    // 가격 및 우측 [VS] + [+] 액션 버튼 그룹
+    const priceRow = el('div', 'grid-card-price-row');
+    const priceEl = el('div', 'grid-card-price', (p.price !== undefined && p.price !== null) ? Number(p.price).toLocaleString('ko-KR') + '원' : '');
+    priceRow.appendChild(priceEl);
+
+    const btnGroup = el('div', 'grid-card-actions-inline');
+    
+    // 1) VS 비교 버튼
+    const isCompared = isProductCompared(p.product_id);
+    const btnVs = el('button', 'btn-card-action-circle btn-card-vs' + (isCompared ? ' is-compared' : ''));
+    btnVs.type = 'button';
+    btnVs.setAttribute('data-compare-toggle', '');
+    btnVs.setAttribute('data-product-id', String(p.product_id));
+    btnVs.setAttribute('data-product-name', p.product_name || '');
+    btnVs.setAttribute('data-brand', p.brand || '');
+    btnVs.setAttribute('data-image', p.image_url || FALLBACK_IMG);
+    btnVs.setAttribute('aria-label', isCompared ? '비교함에 담김' : (p.product_name + ' 비교하기에 추가'));
+    btnVs.setAttribute('title', isCompared ? '비교함에 담김' : '비교하기에 추가');
+    btnVs.textContent = 'VS';
+    btnGroup.appendChild(btnVs);
+
+    // 2) 화장대 담기 [+] 토글 버튼
+    const isOwned = OWNED.has(String(p.product_id));
+    const btnVanity = el('button', 'btn-card-action-circle btn-card-vanity' + (isOwned ? ' is-owned' : ''));
+    btnVanity.type = 'button';
+    btnVanity.setAttribute('data-add-to-vanity', '');
+    btnVanity.setAttribute('data-product-id', String(p.product_id));
+    btnVanity.setAttribute('aria-label', isOwned ? '내 화장대에 담김' : '내 화장대에 추가');
+    btnVanity.setAttribute('title', isOwned ? '내 화장대에 담김' : '내 화장대에 추가');
+    btnVanity.innerHTML = `
+      <svg class="icon-vanity-plus" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 4.5v15m7.5-7.5h-15"/>
+      </svg>
+      <svg class="icon-vanity-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4.5 12.75l6 6 9-13.5"/>
+      </svg>
+    `;
+    btnGroup.appendChild(btnVanity);
+
+    priceRow.appendChild(btnGroup);
+    content.appendChild(priceRow);
 
     article.appendChild(imgWrap);
     article.appendChild(content);
-    article.appendChild(footer);
     return article;
   }
 
@@ -485,6 +623,7 @@
       status.textContent = '';
       status.hidden = true;
       items.forEach(function (p) { grid.appendChild(card(p)); });
+      syncCardVsButtons();
     } catch (e) {
       status.textContent = '제품을 불러오지 못했어요.';
       status.hidden = false;
@@ -545,45 +684,169 @@
 
   reloadProducts();
 
-  // 화장대에 추가 이벤트
+  // 화장대에 추가/제외 토글 이벤트 (플로팅 원형 버튼)
   document.addEventListener('click', async function (e) {
     const btn = e.target.closest('[data-add-to-vanity]');
     if (!btn) return;
     e.preventDefault();
+    e.stopPropagation();
 
     const productId = btn.getAttribute('data-product-id') || btn.value;
     if (!productId || btn.disabled) return;
 
     btn.disabled = true;
-    const prevText = btn.textContent;
-    btn.textContent = '추가 중...';
+    const isCurrentlyOwned = btn.classList.contains('is-owned');
 
-    try {
-      const res = await fetch('/api/vanity', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify({ product_id: parseInt(productId, 10) })
-      });
-
-      if (res.ok) window.beautyTrack('vanity_add_success');
-      if (res.ok || res.status === 409) {
-        const pill = document.createElement('span');
-        pill.className = 'pill pill-in-vanity';
-        pill.textContent = '화장대에 있어요';
-        btn.replaceWith(pill);
-        showToast('화장대에 추가했어요.');
-      } else {
-        throw new Error('add failed');
+    if (isCurrentlyOwned) {
+      // 화장대에서 제외 (DELETE)
+      try {
+        const res = await fetch('/api/vanity/' + productId, {
+          method: 'DELETE',
+          headers: { 'Accept': 'application/json' }
+        });
+        if (res.ok || res.status === 204) {
+          btn.classList.remove('is-owned');
+          btn.setAttribute('aria-label', '내 화장대에 추가');
+          btn.setAttribute('title', '내 화장대에 추가');
+          OWNED.delete(String(productId));
+          showToast('화장대에서 제외했어요.');
+        } else {
+          throw new Error('delete failed');
+        }
+      } catch (err) {
+        showToast('화장대에서 제외하지 못했어요. 다시 시도해 주세요.', true);
+      } finally {
+        btn.disabled = false;
       }
-    } catch (err) {
-      btn.disabled = false;
-      btn.textContent = prevText;
-      showToast('화장대에 추가하지 못했어요. 다시 시도해 주세요.', true);
+    } else {
+      // 화장대에 추가 (POST)
+      try {
+        const res = await fetch('/api/vanity', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({ product_id: parseInt(productId, 10) })
+        });
+
+        if (res.ok) window.beautyTrack('vanity_add_success');
+        if (res.ok || res.status === 409) {
+          btn.classList.add('is-owned');
+          btn.setAttribute('aria-label', '내 화장대에 담김');
+          btn.setAttribute('title', '내 화장대에 담김');
+          OWNED.add(String(productId));
+          showToast('화장대에 추가했어요.');
+        } else {
+          throw new Error('add failed');
+        }
+      } catch (err) {
+        showToast('화장대에 추가하지 못했어요. 다시 시도해 주세요.', true);
+      } finally {
+        btn.disabled = false;
+      }
     }
   });
+
+  // VS 비교 버튼 토글 이벤트
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest('[data-compare-toggle]');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const productId = btn.getAttribute('data-product-id');
+    if (!productId) return;
+
+    if (isProductCompared(productId)) {
+      compareItems = compareItems.filter(function (item) { return String(item.product_id) !== String(productId); });
+      saveCompareItems();
+      renderCompareTray();
+      syncCardVsButtons();
+      showToast('비교 대상에서 제외했어요.');
+    } else {
+      if (compareItems.length >= 3) {
+        showToast('최대 3개까지 비교할 수 있어요.', true);
+        return;
+      }
+      const pName = btn.getAttribute('data-product-name') || '';
+      const brand = btn.getAttribute('data-brand') || '';
+      const img = btn.getAttribute('data-image') || FALLBACK_IMG;
+      compareItems.push({
+        product_id: productId,
+        product_name: pName,
+        brand: brand,
+        image_url: img
+      });
+      saveCompareItems();
+      renderCompareTray();
+      syncCardVsButtons();
+      showToast('비교함에 담았어요.');
+    }
+  });
+
+  // 슬롯 내 개별 제품 삭제(✕) 버튼 이벤트
+  document.addEventListener('click', function (e) {
+    const removeBtn = e.target.closest('[data-remove-compare]');
+    if (!removeBtn) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const productId = removeBtn.getAttribute('data-remove-compare');
+    if (!productId) return;
+
+    compareItems = compareItems.filter(function (item) { return String(item.product_id) !== String(productId); });
+    saveCompareItems();
+    renderCompareTray();
+    syncCardVsButtons();
+    showToast('비교 대상에서 제외했어요.');
+  });
+
+  // 전체 비우기 버튼 이벤트
+  if (compareClearBtn) {
+    compareClearBtn.addEventListener('click', function () {
+      if (compareItems.length === 0) return;
+      compareItems = [];
+      saveCompareItems();
+      renderCompareTray();
+      syncCardVsButtons();
+      showToast('비교함을 비웠어요.');
+    });
+  }
+
+  // 비교하기 이동 버튼 이벤트
+  if (compareSubmitBtn) {
+    compareSubmitBtn.addEventListener('click', function () {
+      if (compareItems.length < 2 || !compareForm) return;
+
+      compareForm.innerHTML = '';
+      const baseInput = document.createElement('input');
+      baseInput.type = 'hidden';
+      baseInput.name = 'base_product_id';
+      baseInput.value = compareItems[0].product_id;
+      compareForm.appendChild(baseInput);
+
+      for (let i = 1; i < compareItems.length; i++) {
+        const prodInput = document.createElement('input');
+        prodInput.type = 'hidden';
+        prodInput.name = 'product_ids';
+        prodInput.value = compareItems[i].product_id;
+        compareForm.appendChild(prodInput);
+      }
+
+      const returnInput = document.createElement('input');
+      returnInput.type = 'hidden';
+      returnInput.name = 'return_url';
+      returnInput.value = '/explore';
+      compareForm.appendChild(returnInput);
+
+      compareForm.submit();
+    });
+  }
+
+  // 초기 로드 시 비교 트레이 및 카드 상태 동기화
+  renderCompareTray();
+  syncCardVsButtons();
 })();
 </script>
 {% endblock %}

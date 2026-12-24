@@ -141,6 +141,18 @@ def privacy_page(request: Request) -> Response:
 # ── S-00-1 프로필 ──────────────────────────────────────────
 
 
+@router.get("/notifications")
+def notifications_page(request: Request) -> Response:
+    """알림 센터 화면."""
+    return _render(request, "features/profile/notifications.html", {})
+
+
+@router.get("/diary")
+def diary_page(request: Request) -> Response:
+    """뷰티 다이어리 화면."""
+    return _render(request, "features/profile/diary.html", {})
+
+
 @router.get("/me")
 def my_info_page(request: Request, db: Session = Depends(get_db)) -> Response:
     """내 정보 메뉴. 프로필 입력은 하위 화면 /profile에서 한다."""

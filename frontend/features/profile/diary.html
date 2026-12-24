@@ -1,0 +1,67 @@
+{# 뷰티 다이어리 화면 (S-00-DIARY) #}
+{% extends "base.html" %}
+{% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'diary' %}
+{% set is_root_page = false %}{% set show_back = true %}{% set back_url = '/home' %}
+{% block title %}뷰티 다이어리 — Beauty Archive{% endblock %}
+{% block page_title %}뷰티 다이어리{% endblock %}
+
+{% block content %}
+<div class="diary-page-wrap">
+
+  {# 1. 상단 날짜 및 상태 카드 #}
+  <div style="margin: 0 0 20px; padding: 20px; border-radius: 20px; background: linear-gradient(135deg, #EEF2FF 0%, #FAF5FF 100%); border: 1px solid #E0E7FF;">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+      <span style="font-size: 12px; font-weight: 700; color: #4F46E5; letter-spacing: -0.2px;">TODAY'S SKIN NOTE</span>
+      <span style="font-size: 12px; color: #64748B;">오늘</span>
+    </div>
+    <h2 style="font-size: 18px; font-weight: 700; color: #1E1B4B; margin: 0 0 6px; line-height: 1.35;">
+      오늘 하루 내 피부는 어땠나요?
+    </h2>
+    <p style="font-size: 13px; color: #475569; margin: 0; line-height: 1.4;">
+      스킨케어 루틴과 피부 컨디션을 기록하면 피부 변화 패턴을 분석해 드려요.
+    </p>
+  </div>
+
+  {# 2. 오늘 피부 컨디션 체크박스/칩 #}
+  <div style="margin-bottom: 24px;">
+    <h3 style="font-size: 14.5px; font-weight: 700; color: #18181B; margin: 0 0 12px;">피부 컨디션</h3>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+      <button type="button" class="diary-condition-chip" style="padding: 8px 14px; border-radius: 999px; background: #F4F3F9; border: 1px solid transparent; font-size: 13px; font-weight: 600; color: #334155; cursor: pointer;">✨ 맑고 촉촉해요</button>
+      <button type="button" class="diary-condition-chip" style="padding: 8px 14px; border-radius: 999px; background: #F4F3F9; border: 1px solid transparent; font-size: 13px; font-weight: 600; color: #334155; cursor: pointer;">💧 속당김이 있어요</button>
+      <button type="button" class="diary-condition-chip" style="padding: 8px 14px; border-radius: 999px; background: #F4F3F9; border: 1px solid transparent; font-size: 13px; font-weight: 600; color: #334155; cursor: pointer;">🔥 붉은기·트러블</button>
+      <button type="button" class="diary-condition-chip" style="padding: 8px 14px; border-radius: 999px; background: #F4F3F9; border: 1px solid transparent; font-size: 13px; font-weight: 600; color: #334155; cursor: pointer;">🌿 피지·번들거림</button>
+      <button type="button" class="diary-condition-chip" style="padding: 8px 14px; border-radius: 999px; background: #F4F3F9; border: 1px solid transparent; font-size: 13px; font-weight: 600; color: #334155; cursor: pointer;">😴 푸석하고 칙칙해요</button>
+    </div>
+  </div>
+
+  {# 3. 오늘 바른 루틴 체크 #}
+  <div style="margin-bottom: 24px;">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+      <h3 style="font-size: 14.5px; font-weight: 700; color: #18181B; margin: 0;">오늘 진행한 루틴</h3>
+      <a href="/vanity" style="font-size: 12px; color: #2563EB; text-decoration: none; font-weight: 600;">내 화장대 루틴 보기 &gt;</a>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button type="button" style="flex: 1; padding: 14px; border-radius: 14px; background: #FFFFFF; border: 1.5px solid #2563EB; text-align: center; cursor: pointer;">
+        <span style="display: block; font-size: 12px; color: #2563EB; font-weight: 700; margin-bottom: 2px;">MORNING</span>
+        <span style="font-size: 13.5px; font-weight: 700; color: #18181B;">아침 루틴 완료</span>
+      </button>
+      <button type="button" style="flex: 1; padding: 14px; border-radius: 14px; background: #FFFFFF; border: 1px solid #E2E8F0; text-align: center; cursor: pointer;">
+        <span style="display: block; font-size: 12px; color: #64748B; font-weight: 700; margin-bottom: 2px;">NIGHT</span>
+        <span style="font-size: 13.5px; font-weight: 700; color: #18181B;">저녁 루틴 완료</span>
+      </button>
+    </div>
+  </div>
+
+  {# 4. 한 줄 메모 입력 #}
+  <div style="margin-bottom: 24px;">
+    <h3 style="font-size: 14.5px; font-weight: 700; color: #18181B; margin: 0 0 10px;">피부 일기 메모</h3>
+    <textarea placeholder="새 제품을 써봤거나 특이사항(수면 부족, 식습관 등)을 적어보세요." style="width: 100%; height: 96px; padding: 14px; border-radius: 14px; border: 1px solid #E2E8F0; background: #F8FAFC; font-size: 13px; color: #18181B; resize: none; box-sizing: border-box; outline: none;"></textarea>
+  </div>
+
+  {# 5. 저장 버튼 #}
+  <button type="button" style="width: 100%; height: 48px; border-radius: 14px; background: #18181B; color: #FFFFFF; font-size: 14.5px; font-weight: 700; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+    오늘의 뷰티 다이어리 저장하기
+  </button>
+
+</div>
+{% endblock %}
