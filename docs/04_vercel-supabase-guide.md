@@ -538,10 +538,20 @@ Python 3.12 기준·PostgreSQL 준비 코드·검사·이 안내서를 반영했
 | J | Supabase Free 프로젝트·연결 정보 전달·사용량 확인, seed 최신본 검사 |
 | H + M | 공개 전 처리방침의 실제 문의처와 화면 표시 점검. 현재 코드는 예시 주소예요 |
 
+### 화면이 느릴 때 확인할 것 (2026-12-21)
+
+- 여러 제품의 사실 정보(전성분·기능성·알레르기·오일류·문헌 근거·출처)는 제품마다 요청하지 않고 종류별로 묶어 조회해요. 제품 수에 비례한 DB 왕복을 줄이며, 화면 표시·분석 기준은 그대로예요. 요청 사이에 사용자 정보나 제품 사실을 캐시하지 않아요.
+- DB 연결 풀 크기만 늘리면 서버리스 인스턴스가 늘 때 연결 한도를 소진할 수 있어요. 현재 모듈 단위 연결 재사용·작은 풀·prepared statement 비활성화를 유지해요.
+- 운영 설정은 Vercel 함수 실행 지역과 Supabase DB 지역이 가까운지, Transaction pooler 주소를 사용하는지 확인해요. 이 코드 수정으로 대시보드 설정이 자동으로 바뀌지는 않아요.
+- 개선 여부는 같은 화장대·같은 화면에서 첫 요청과 연속 요청을 나눠 비교해요. 로컬 SQL 조회 횟수가 줄었다고 운영 응답 시간이 같은 비율로 줄었다고 판단하지 않아요.
+
+근거: [Supabase 서버리스 연결](https://supabase.com/docs/guides/database/connecting-to-postgres), [Vercel 함수 지역](https://vercel.com/docs/functions/configuring-functions/region).
+
 ## 변경 이력
 
 | 날짜 | 내용 | 작성 |
 |---|---|---|
+| 2026-12-21 | 제품 사실 묶음 조회 최적화와 운영 응답 지연 확인 절차 추가 | M |
 | 2026-12-19 | 외부 비밀 파일을 `supabase.env`·`gemini.env`로 나누고 `ENV_FILE`에 쉼표로 함께 지정(로컬도 배포 DB 사용 주의) | M |
 | 2026-12-19 | 7-6-1에 `chat_usage_counter`와 이브 Gemini 환경변수 추가 | M |
 | 2026-12-21 | 7-6-1 `migrate` 대상에 `chat_route_log` 추가 | M |

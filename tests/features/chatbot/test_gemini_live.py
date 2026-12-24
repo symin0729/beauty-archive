@@ -85,8 +85,10 @@ def fake_render(monkeypatch, text):
 @requires_real_db
 def test_live_render_passes_guard_uses_gemini_text(live, monkeypatch):
     db, saved = live
-    text = (service.caution_intro(Q3) + "\n\n보고 있는 달바 비타 캡슐 세럼 나이아신아마이드 5퍼센트의 전성분 기준이에요. 향료가 표기돼 있고, 알레르기 유발 성분은 "
-            f"시트랄, 리모넨, 헥실신남알, 리날룰 4개가 적혀 있어요. 레티놀 계열·살리실릭애씨드는 확인되지 않았어요. "
+    # 15 보고서 8-2: 주의 답의 목록은 목록으로 둬야 통과해요(목록을 한 문단으로 합치면 규칙 답으로 바뀌어요).
+    text = (service.caution_intro(Q3) + "\n\n보고 있는 달바 비타 캡슐 세럼 나이아신아마이드 5퍼센트의 전성분 기준이에요.\n\n"
+            "• 향료: 표기돼 있어요\n• 알레르기 유발 성분: 4개 표기 (시트랄, 리모넨, 헥실신남알, 리날룰)\n"
+            "• 레티놀 계열·살리실릭애씨드: 확인되지 않았어요\n\n"
             f"{service.ALLERGEN_LIMIT} 이 부분은 이브가 판단할 수 없어요. {MUST}")
     fake_render(monkeypatch, text)
     body = service.answer(Q3, None, db=db, product_id=1095)
@@ -153,6 +155,22 @@ def test_live_router_out_of_scope_and_keyword_questions_skip_router(live, monkey
     monkeypatch.setattr(gemini_client, "route", no_route)
     nav = service.answer("루틴 분석 어디서 봐?", None, db=db)
     assert nav["intent"] == "navigation" and nav["mode"] == "template"  # 위치 안내는 문장화도 안 함
+
+
+@requires_real_db
+@pytest.mark.parametrize("message,key,place,url", [
+    ("내가 담아둔 제품들 다시 보고 싶어", "my_vanity", "내 화장대 화면", "/vanity"),
+    ("루틴 점검은 어디 들어가면 돼?", "routine_analysis", "통합 분석 화면", "/analysis"),
+    ("새로 산 크림 넣으려면 어떻게 해?", "search", "검색 화면", "/search?purpose=vanity"),
+])
+def test_live_router_navigation_answer_names_the_screen(live, monkeypatch, message, key, place, url):
+    """33·34·39번: 라우터가 고른 이동도 문장만 보고 어느 화면인지 알 수 있어요."""
+    db, _ = live
+    monkeypatch.setattr(gemini_client, "route", lambda m, **kw: (
+        {"tool": "navigate_to", "args": {"key": key}}, gemini_client.GeminiReply(text="{}", model="gemini-test")))
+    body = service.answer(message, None, db=db)
+    assert body["intent"] == "navigation" and place in body["answer"]
+    assert "아래 버튼" not in body["answer"] and [a["url"] for a in body["actions"]] == [url]
 
 
 def _client_with(handler):
@@ -411,9 +429,14 @@ def test_unconfirmable_prerule_skips_model_and_product_lookup(message, mode, db_
     body = service.answer(message, None, db=db_session(), product_id=1095,
                           compare_product_id=1775, target_product_id=1095)
     assert body["answer_class"] == "cannot_confirm" and body["mode"] == "template"
-    assert body["model"] is None and body["facts"] == {} and body["actions"] == []
+    assert body["model"] is None and body["facts"] == {}
+    # 흡수·캡슐 질문만 보고 있는 제품의 상세 버튼 1개를 더해요(15 보고서 14번 C안). 제품 조회는 하지 않아요.
+    absorption = body["answer"].startswith(service.ABSORPTION_ANSWER)
+    assert [a["url"] for a in body["actions"]] == (["/products/1095"] if absorption else [])
     assert "확인할 수 없어요" in body["answer"]
-    assert service.output_guard.validate_output(body["answer"], answer_class="cannot_confirm", facts={}).ok
+    # 함량 질문의 1%는 법령 표시 기준 필수 문장에서만 허용해요(15 보고서 12번).
+    assert service.output_guard.validate_output(body["answer"], answer_class="cannot_confirm", facts={},
+                                                must_say=body.get("must_say") or []).ok
 
 
 @pytest.mark.parametrize("message", [
