@@ -503,9 +503,19 @@
 
   function applyFilters() {
     var visibleCount = 0;
+    var skincareCats = ['toner', 'ampoule', 'lotion/cream'];
     ownedCards.forEach(function (card) {
       var cardCat = card.getAttribute('data-category') || '';
-      var show = !currentCat || (cardCat === currentCat);
+      var show = false;
+      if (!currentCat) {
+        show = true;
+      } else if (currentCat === 'skincare') {
+        show = (skincareCats.indexOf(cardCat) !== -1);
+      } else if (currentCat === 'cleansing') {
+        show = (cardCat === 'cleanser');
+      } else {
+        show = (cardCat === currentCat);
+      }
       card.style.display = show ? '' : 'none';
       if (show) visibleCount++;
     });
@@ -534,6 +544,34 @@
       applyFilters();
     });
   }
+
+  // URL 파라미터(?tab=owned, ?category=...) 기반 초기 탭 및 카테고리 필터 자동 연동
+  try {
+    var vanityUrlParams = new URLSearchParams(window.location.search);
+    var initialVanityTab = vanityUrlParams.get('tab');
+    var initialVanityCat = vanityUrlParams.get('category');
+
+    if (initialVanityTab === 'owned' || initialVanityCat) {
+      switchSubtab('owned');
+    } else if (initialVanityTab === 'routine') {
+      switchSubtab('routine');
+    }
+
+    if (initialVanityCat) {
+      currentCat = initialVanityCat;
+      var matchedAnyChip = false;
+      catChips.forEach(function (c) {
+        var chipCode = c.getAttribute('data-filter-category');
+        var isMatch = (chipCode === initialVanityCat) || (initialVanityCat === 'cleansing' && chipCode === 'cleanser');
+        c.classList.toggle('active', isMatch);
+        if (isMatch) matchedAnyChip = true;
+      });
+      if (!matchedAnyChip) {
+        catChips.forEach(function (c) { c.classList.remove('active'); });
+      }
+      applyFilters();
+    }
+  } catch (e) {}
 
   // 4. 내 루틴 아침/저녁/커스텀 세그먼트 전환
   var segBtns = document.querySelectorAll('[data-routine-type]');

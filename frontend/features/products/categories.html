@@ -22,7 +22,7 @@
       <span>성분별</span>
     </button>
     <button type="button" role="tab" class="analysis-subnav-btn {{ 'is-active' if active_subtab == 'wishlist' else '' }}" id="cat-tab-wishlist" data-cat-subtab="wishlist" aria-selected="{{ 'true' if active_subtab == 'wishlist' else 'false' }}" aria-controls="panel-wishlist">
-      <span>관심·찜</span>
+      <span>저장</span>
     </button>
     <button type="button" role="tab" class="analysis-subnav-btn {{ 'is-active' if active_subtab == 'recent' else '' }}" id="cat-tab-recent" data-cat-subtab="recent" aria-selected="{{ 'true' if active_subtab == 'recent' else 'false' }}" aria-controls="panel-recent">
       <span>최근 본</span>
@@ -37,8 +37,9 @@
       <aside class="category-sidebar" aria-label="대분류 목록">
         <ul class="category-sidebar-list" role="tablist" aria-orientation="vertical">
           {% for group in category_groups %}
+          {% set is_group_active = (loop.first and not selected_category) or (selected_category and group.subcategories|selectattr('code', 'equalto', selected_category)|list|length > 0) %}
           <li class="category-sidebar-item" role="presentation">
-            <button type="button" role="tab" class="category-sidebar-btn {{ 'is-active' if loop.first else '' }}" data-category-group="{{ group.id }}" id="group-btn-{{ group.id }}" aria-selected="{{ 'true' if loop.first else 'false' }}" aria-controls="section-{{ group.id }}">
+            <button type="button" role="tab" class="category-sidebar-btn {{ 'is-active' if is_group_active else '' }}" data-category-group="{{ group.id }}" id="group-btn-{{ group.id }}" aria-selected="{{ 'true' if is_group_active else 'false' }}" aria-controls="section-{{ group.id }}">
               <span class="group-btn-name">{{ group.name }}</span>
             </button>
           </li>
@@ -82,23 +83,22 @@
             </div>
             <h2 class="category-section-title">{{ group.name }}</h2>
             {% if group.owned_count > 0 %}
-            <span class="category-owned-text text-group" data-owned-group="{{ group.id }}">보유 {{ group.owned_count }}</span>
+            <a href="{{ group.vanity_filter_url }}" class="category-owned-link category-owned-text text-group" data-owned-group="{{ group.id }}" aria-label="{{ group.name }} 전체 내 화장대 {{ group.owned_count }}개 보기" title="{{ group.name }} 전체 내 화장대 {{ group.owned_count }}개">내 화장대 {{ group.owned_count }}개</a>
             {% else %}
-            <span class="category-owned-text text-group" data-owned-group="{{ group.id }}" hidden></span>
+            <a href="{{ group.vanity_filter_url }}" class="category-owned-link category-owned-text text-group" data-owned-group="{{ group.id }}" aria-label="{{ group.name }} 전체 내 화장대 보기" hidden></a>
             {% endif %}
           </div>
 
-          {# 하위 카테고리 행: 가로줄/알약배지/> 화살표 제거, 왼쪽 카테고리명 + 오른쪽 순수 파란 텍스트 '보유 N' #}
+          {# 하위 카테고리 행: 카테고리명(해당 제품 목록으로 이동) + 이동 화살표 #}
           <ul class="subcategory-list">
             {% for sub in group.subcategories %}
+            {% set is_sub_selected = (selected_category and sub.code == selected_category) %}
             <li class="subcategory-item">
-              <a href="{{ sub.filter_url }}" class="subcategory-link" data-category-code="{{ sub.code }}">
+              <a href="{{ sub.filter_url }}" class="subcategory-link {{ 'is-selected' if is_sub_selected else '' }}" data-category-code="{{ sub.code }}" aria-label="{{ sub.name }} 제품 목록 보기">
                 <span class="subcategory-name">{{ sub.name }}</span>
-                {% if sub.owned_count > 0 %}
-                <span class="category-owned-text" data-owned-code="{{ sub.code or 'all' }}">보유 {{ sub.owned_count }}</span>
-                {% else %}
-                <span class="category-owned-text" data-owned-code="{{ sub.code or 'all' }}" hidden></span>
-                {% endif %}
+                <svg class="subcategory-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
               </a>
             </li>
             {% endfor %}
@@ -131,7 +131,7 @@
             <span class="brand-card-count">{{ item.count }}개 제품</span>
           </div>
           {% if item.owned_count > 0 %}
-          <span class="category-owned-text text-brand" data-owned-brand="{{ item.brand }}">보유 {{ item.owned_count }}</span>
+          <span class="category-owned-text text-brand" data-owned-brand="{{ item.brand }}">내 화장대 {{ item.owned_count }}개</span>
           {% endif %}
         </a>
         {% endfor %}
@@ -184,7 +184,7 @@
     </div>
   </section>
 
-  {# ==================== 패널 4: 관심·찜 (위시리스트) ==================== #}
+  {# ==================== 패널 4: 저장 (위시리스트) ==================== #}
   <section id="panel-wishlist" class="categories-subpanel {{ '' if active_subtab == 'wishlist' else 'hidden' }}" role="tabpanel" aria-labelledby="cat-tab-wishlist" {% if active_subtab != 'wishlist' %}hidden{% endif %}>
     <div class="recent-panel-container">
       
@@ -194,18 +194,18 @@
         <button type="button" class="btn-clear-recent-all" id="btn-clear-wishlist-all">전체 삭제</button>
       </div>
 
-      {# 찜 목록이 있을 때 렌더링될 영역 #}
+      {# 저장 목록이 있을 때 렌더링될 영역 #}
       <div id="wishlist-products-list" class="recent-products-grid" hidden></div>
 
-      {# 찜 목록이 없을 때의 빈 상태 안내 #}
+      {# 저장 목록이 없을 때의 빈 상태 안내 #}
       <div id="wishlist-products-empty" class="recent-empty-state">
         <div class="recent-empty-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#F43F5E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
           </svg>
         </div>
-        <h3 class="recent-empty-title">찜한 제품이 없어요</h3>
-        <p class="recent-empty-desc">마음에 드는 제품에 하트를 눌러 관심 목록을 채워보세요.</p>
+        <h3 class="recent-empty-title">저장한 제품이 없어요</h3>
+        <p class="recent-empty-desc">마음에 드는 제품에 하트를 눌러 저장 목록을 채워보세요.</p>
         <a href="/explore" class="btn-recent-explore">제품 둘러보기</a>
       </div>
 
@@ -409,20 +409,7 @@
         const gid = el.getAttribute('data-owned-group');
         const c = groupCounts[gid] || 0;
         if (c > 0) {
-          el.textContent = '보유 ' + c;
-          el.hidden = false;
-        } else {
-          el.hidden = true;
-          el.textContent = '';
-        }
-      });
-
-      // 세부분류 텍스트 갱신
-      document.querySelectorAll('[data-owned-code]').forEach(el => {
-        const code = el.getAttribute('data-owned-code');
-        const c = code === 'all' ? groupCounts.all : (counts[code] || 0);
-        if (c > 0) {
-          el.textContent = '보유 ' + c;
+          el.textContent = '내 화장대 ' + c + '개';
           el.hidden = false;
         } else {
           el.hidden = true;
@@ -495,7 +482,7 @@
               ${priceText ? `<span class="recent-product-price">${priceText}</span>` : ''}
             </div>
           </a>
-          <button type="button" class="btn-delete-recent-item" data-remove-wishlist-id="${pid}" aria-label="찜 목록에서 삭제">
+          <button type="button" class="btn-delete-recent-item" data-remove-wishlist-id="${pid}" aria-label="저장 목록에서 삭제">
             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -667,6 +654,27 @@
     renderRecentProducts();
   } else if ('{{ active_subtab }}' === 'wishlist') {
     renderWishlistProducts();
+  }
+
+  // 8. 선택된 카테고리가 있는 경우 우측 섹션 포커스 및 스크롤 연동
+  const initialCategory = '{{ selected_category }}';
+  if (initialCategory && rightPanel) {
+    const targetSubLink = document.querySelector('.subcategory-link[data-category-code="' + initialCategory + '"]');
+    if (targetSubLink) {
+      const parentSec = targetSubLink.closest('.category-section-block');
+      if (parentSec) {
+        const gid = parentSec.getAttribute('data-section-group');
+        sidebarBtns.forEach(b => {
+          const isTarget = (b.getAttribute('data-category-group') === gid);
+          b.classList.toggle('is-active', isTarget);
+          b.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+        });
+        setTimeout(() => {
+          const targetTop = parentSec.offsetTop - rightPanel.offsetTop;
+          rightPanel.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+        }, 60);
+      }
+    }
   }
 })();
 </script>

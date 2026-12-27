@@ -6,7 +6,7 @@
   <img src="{{ product.image_url or '/static/img/brand/symbol/beauty-archive_symbol.svg' }}" alt="" onerror="this.onerror=null;this.src='/static/img/brand/symbol/beauty-archive_symbol.svg'">
   <small>{{ product.brand }}</small>
   <strong>{{ product.clean_name or product.product_name }}</strong>
-  <small>{% if product.volume %}{{ product.volume }}{% endif %}{% if product.volume and product.price %} · {% endif %}{% if product.price %}{{ '{:,}'.format(product.price) }}원{% endif %}</small>
+  <small>{% if product.volume %}{{ product.volume }}{% endif %}{% if product.volume and product.price %} · {% endif %}{% if product.price %}<span class="rv-product-price">{{ '{:,}'.format(product.price) }}원</span>{% endif %}</small>
 </div>
 {% endmacro %}
 <section class="rv-vs-card" aria-label="비교한 두 제품">

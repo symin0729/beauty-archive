@@ -1,67 +1,171 @@
-{# 뷰티 다이어리 화면 (S-00-DIARY) #}
+{# 아카이브 & 뷰티 다이어리 (화면설계서 8-3-1, S-00-DIARY) #}
 {% extends "base.html" %}
-{% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'diary' %}
-{% set is_root_page = false %}{% set show_back = true %}{% set back_url = '/home' %}
-{% block title %}뷰티 다이어리 — Beauty Archive{% endblock %}
-{% block page_title %}뷰티 다이어리{% endblock %}
+{% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'archive' %}
+{% set is_root_page = true %}
+{% block title %}아카이브 — Beauty Archive{% endblock %}
+{% block page_title %}아카이브{% endblock %}
 
 {% block content %}
 <div class="diary-page-wrap">
 
-  {# 1. 상단 날짜 및 상태 카드 #}
-  <div style="margin: 0 0 20px; padding: 20px; border-radius: 20px; background: linear-gradient(135deg, #EEF2FF 0%, #FAF5FF 100%); border: 1px solid #E0E7FF;">
-    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-      <span style="font-size: 12px; font-weight: 700; color: #4F46E5; letter-spacing: -0.2px;">TODAY'S SKIN NOTE</span>
-      <span style="font-size: 12px; color: #64748B;">오늘</span>
+  {# 1. 상단 날짜 및 상태 카드 (다이어리 헤더) #}
+  <div class="diary-hero-card">
+    <div class="diary-hero-badge">
+      <span class="diary-hero-tag">TODAY'S SKIN NOTE</span>
+      <span class="diary-hero-date" id="diary-current-date">오늘</span>
     </div>
-    <h2 style="font-size: 18px; font-weight: 700; color: #1E1B4B; margin: 0 0 6px; line-height: 1.35;">
-      오늘 하루 내 피부는 어땠나요?
+    <h2 class="diary-hero-title">
+      {% if profile and profile.nickname %}
+        {{ profile.nickname }}님의 뷰티 다이어리
+      {% else %}
+        오늘 하루 내 피부는 어땠나요?
+      {% endif %}
     </h2>
-    <p style="font-size: 13px; color: #475569; margin: 0; line-height: 1.4;">
+    <p class="diary-hero-desc">
       스킨케어 루틴과 피부 컨디션을 기록하면 피부 변화 패턴을 분석해 드려요.
     </p>
   </div>
 
-  {# 2. 오늘 피부 컨디션 체크박스/칩 #}
-  <div style="margin-bottom: 24px;">
-    <h3 style="font-size: 14.5px; font-weight: 700; color: #18181B; margin: 0 0 12px;">피부 컨디션</h3>
-    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-      <button type="button" class="diary-condition-chip" style="padding: 8px 14px; border-radius: 999px; background: #F4F3F9; border: 1px solid transparent; font-size: 13px; font-weight: 600; color: #334155; cursor: pointer;">✨ 맑고 촉촉해요</button>
-      <button type="button" class="diary-condition-chip" style="padding: 8px 14px; border-radius: 999px; background: #F4F3F9; border: 1px solid transparent; font-size: 13px; font-weight: 600; color: #334155; cursor: pointer;">💧 속당김이 있어요</button>
-      <button type="button" class="diary-condition-chip" style="padding: 8px 14px; border-radius: 999px; background: #F4F3F9; border: 1px solid transparent; font-size: 13px; font-weight: 600; color: #334155; cursor: pointer;">🔥 붉은기·트러블</button>
-      <button type="button" class="diary-condition-chip" style="padding: 8px 14px; border-radius: 999px; background: #F4F3F9; border: 1px solid transparent; font-size: 13px; font-weight: 600; color: #334155; cursor: pointer;">🌿 피지·번들거림</button>
-      <button type="button" class="diary-condition-chip" style="padding: 8px 14px; border-radius: 999px; background: #F4F3F9; border: 1px solid transparent; font-size: 13px; font-weight: 600; color: #334155; cursor: pointer;">😴 푸석하고 칙칙해요</button>
+  {# 2. 오늘 피부 컨디션 체크 #}
+  <div class="diary-section">
+    <div class="diary-section-header">
+      <h3 class="diary-section-title">피부 컨디션</h3>
+    </div>
+    <div class="diary-chip-grid" id="diary-condition-chips">
+      <button type="button" class="diary-condition-chip" data-condition="clean">✨ 맑고 촉촉해요</button>
+      <button type="button" class="diary-condition-chip" data-condition="tight">💧 속당김이 있어요</button>
+      <button type="button" class="diary-condition-chip" data-condition="trouble">🔥 붉은기·트러블</button>
+      <button type="button" class="diary-condition-chip" data-condition="oil">🌿 피지·번들거림</button>
+      <button type="button" class="diary-condition-chip" data-condition="dull">😴 푸석하고 칙칙해요</button>
     </div>
   </div>
 
   {# 3. 오늘 바른 루틴 체크 #}
-  <div style="margin-bottom: 24px;">
-    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-      <h3 style="font-size: 14.5px; font-weight: 700; color: #18181B; margin: 0;">오늘 진행한 루틴</h3>
-      <a href="/vanity" style="font-size: 12px; color: #2563EB; text-decoration: none; font-weight: 600;">내 화장대 루틴 보기 &gt;</a>
+  <div class="diary-section">
+    <div class="diary-section-header">
+      <h3 class="diary-section-title">오늘 진행한 루틴</h3>
+      <a href="/vanity" class="diary-section-link">내 화장대 루틴 보기 ›</a>
     </div>
-    <div style="display: flex; gap: 10px;">
-      <button type="button" style="flex: 1; padding: 14px; border-radius: 14px; background: #FFFFFF; border: 1.5px solid #2563EB; text-align: center; cursor: pointer;">
-        <span style="display: block; font-size: 12px; color: #2563EB; font-weight: 700; margin-bottom: 2px;">MORNING</span>
-        <span style="font-size: 13.5px; font-weight: 700; color: #18181B;">아침 루틴 완료</span>
+    <div class="diary-routine-grid">
+      <button type="button" class="diary-routine-btn" id="btn-routine-morning" data-routine="morning">
+        <span class="diary-routine-badge">MORNING</span>
+        <span class="diary-routine-label">아침 루틴 완료</span>
       </button>
-      <button type="button" style="flex: 1; padding: 14px; border-radius: 14px; background: #FFFFFF; border: 1px solid #E2E8F0; text-align: center; cursor: pointer;">
-        <span style="display: block; font-size: 12px; color: #64748B; font-weight: 700; margin-bottom: 2px;">NIGHT</span>
-        <span style="font-size: 13.5px; font-weight: 700; color: #18181B;">저녁 루틴 완료</span>
+      <button type="button" class="diary-routine-btn" id="btn-routine-night" data-routine="night">
+        <span class="diary-routine-badge">NIGHT</span>
+        <span class="diary-routine-label">저녁 루틴 완료</span>
       </button>
     </div>
   </div>
 
   {# 4. 한 줄 메모 입력 #}
-  <div style="margin-bottom: 24px;">
-    <h3 style="font-size: 14.5px; font-weight: 700; color: #18181B; margin: 0 0 10px;">피부 일기 메모</h3>
-    <textarea placeholder="새 제품을 써봤거나 특이사항(수면 부족, 식습관 등)을 적어보세요." style="width: 100%; height: 96px; padding: 14px; border-radius: 14px; border: 1px solid #E2E8F0; background: #F8FAFC; font-size: 13px; color: #18181B; resize: none; box-sizing: border-box; outline: none;"></textarea>
+  <div class="diary-section">
+    <div class="diary-section-header">
+      <h3 class="diary-section-title">피부 일기 메모</h3>
+    </div>
+    <textarea class="diary-textarea" id="diary-memo-input" placeholder="새 제품을 써봤거나 특이사항(수면 부족, 식습관 등)을 적어보세요."></textarea>
   </div>
 
   {# 5. 저장 버튼 #}
-  <button type="button" style="width: 100%; height: 48px; border-radius: 14px; background: #18181B; color: #FFFFFF; font-size: 14.5px; font-weight: 700; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;">
-    오늘의 뷰티 다이어리 저장하기
-  </button>
+  <div class="diary-section" style="margin-bottom: 28px;">
+    <button type="button" class="diary-save-btn" id="btn-save-diary">
+      오늘의 뷰티 다이어리 저장하기
+    </button>
+  </div>
+
+  {# 저장 완료 토스트 알림 #}
+  <div class="diary-toast" id="diary-toast-msg">
+    오늘의 뷰티 다이어리가 저장되었어요!
+  </div>
 
 </div>
+
+<script>
+  (function () {
+    const today = new Date();
+    const dateStr = today.getFullYear() + '.' + String(today.getMonth() + 1).padStart(2, '0') + '.' + String(today.getDate()).padStart(2, '0');
+    const storageKey = 'beauty_diary_' + dateStr;
+
+    const dateElem = document.getElementById('diary-current-date');
+    if (dateElem) {
+      const days = ['일', '월', '화', '수', '목', '금', '토'];
+      dateElem.textContent = dateStr + ' (' + days[today.getDay()] + ')';
+    }
+
+    const chips = document.querySelectorAll('.diary-condition-chip');
+    const btnMorning = document.getElementById('btn-routine-morning');
+    const btnNight = document.getElementById('btn-routine-night');
+    const memoInput = document.getElementById('diary-memo-input');
+    const btnSave = document.getElementById('btn-save-diary');
+    const toast = document.getElementById('diary-toast-msg');
+
+    // 1. 컨디션 칩 선택 토글
+    chips.forEach(chip => {
+      chip.addEventListener('click', function () {
+        this.classList.toggle('is-active');
+      });
+    });
+
+    // 2. 루틴 완료 토글
+    if (btnMorning) {
+      btnMorning.addEventListener('click', function () {
+        this.classList.toggle('is-active');
+      });
+    }
+    if (btnNight) {
+      btnNight.addEventListener('click', function () {
+        this.classList.toggle('is-active');
+      });
+    }
+
+    // 3. 기존 저장된 데이터 복원
+    try {
+      const savedData = localStorage.getItem(storageKey);
+      if (savedData) {
+        const parsed = JSON.parse(savedData);
+        if (parsed.conditions && Array.isArray(parsed.conditions)) {
+          chips.forEach(chip => {
+            if (parsed.conditions.includes(chip.getAttribute('data-condition'))) {
+              chip.classList.add('is-active');
+            }
+          });
+        }
+        if (parsed.morning && btnMorning) btnMorning.classList.add('is-active');
+        if (parsed.night && btnNight) btnNight.classList.add('is-active');
+        if (parsed.memo && memoInput) memoInput.value = parsed.memo;
+      }
+    } catch (e) {}
+
+    // 4. 저장 버튼 클릭 이벤트
+    if (btnSave) {
+      btnSave.addEventListener('click', function () {
+        const selectedConditions = [];
+        chips.forEach(chip => {
+          if (chip.classList.contains('is-active')) {
+            selectedConditions.push(chip.getAttribute('data-condition'));
+          }
+        });
+
+        const dataToSave = {
+          date: dateStr,
+          conditions: selectedConditions,
+          morning: btnMorning ? btnMorning.classList.contains('is-active') : false,
+          night: btnNight ? btnNight.classList.contains('is-active') : false,
+          memo: memoInput ? memoInput.value : ''
+        };
+
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(dataToSave));
+        } catch (e) {}
+
+        if (toast) {
+          toast.style.display = 'block';
+          setTimeout(() => {
+            toast.style.display = 'none';
+          }, 2400);
+        }
+      });
+    }
+  })();
+</script>
 {% endblock %}

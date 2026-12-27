@@ -1,133 +1,34 @@
-{# 내 아카이브 & 뷰티 다이어리 (화면설계서 8-3-1, S-00-DIARY) #}
+{# 마이 프로필: 프로필 관리 및 계정 설정 (화면설계서 8-3-1) #}
 {% extends "base.html" %}
-{% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'profile' %}
-{% set is_root_page = true %}
-{% block title %}아카이브 — Beauty Archive{% endblock %}
-{% block page_title %}아카이브{% endblock %}
+{% set show_header = true %}
+{% set show_back = true %}
+{% set back_url = '/home' %}
+{% set show_bottom_tab = true %}
+{% set active_tab = 'me' %}
+{% set is_root_page = false %}
+{% block title %}마이 프로필 — Beauty Archive{% endblock %}
+{% block page_title %}마이 프로필{% endblock %}
 
 {% block content %}
-<div class="diary-page-wrap">
+<div class="me-container">
 
-  {# 1. 상단 날짜 및 상태 카드 (다이어리 헤더) #}
-  <div class="diary-hero-card">
-    <div class="diary-hero-badge">
-      <span class="diary-hero-tag">TODAY'S SKIN NOTE</span>
-      <span class="diary-hero-date" id="diary-current-date">오늘</span>
-    </div>
-    <h2 class="diary-hero-title">
-      {% if profile.nickname %}
-        {{ profile.nickname }}님의 뷰티 다이어리
+  {# 1. 상단 안내: 닉네임 유무에 따른 타이틀 #}
+  <div class="me-title-area">
+    {% if profile.nickname %}
+      <h2 class="me-title-main">{{ profile.nickname }}님의 프로필</h2>
+    {% else %}
+      <h2 class="me-title-main">나의 뷰티 아카이브</h2>
+    {% endif %}
+    <p class="me-title-sub">
+      {% if user_type == 'member' %}
+        <span class="me-status-dot" aria-hidden="true"></span> 회원 계정으로 보관 중이에요
       {% else %}
-        오늘 하루 내 피부는 어땠나요?
+        <span class="me-status-dot is-guest" aria-hidden="true"></span> 현재 기기에 임시 보관 중이에요
       {% endif %}
-    </h2>
-    <p class="diary-hero-desc">
-      스킨케어 루틴과 피부 컨디션을 기록하면 피부 변화 패턴을 분석해 드려요.
     </p>
   </div>
 
-  {# 2. 오늘 피부 컨디션 체크 #}
-  <div class="diary-section">
-    <div class="diary-section-header">
-      <h3 class="diary-section-title">피부 컨디션</h3>
-    </div>
-    <div class="diary-chip-grid" id="diary-condition-chips">
-      <button type="button" class="diary-condition-chip" data-condition="clean">✨ 맑고 촉촉해요</button>
-      <button type="button" class="diary-condition-chip" data-condition="tight">💧 속당김이 있어요</button>
-      <button type="button" class="diary-condition-chip" data-condition="trouble">🔥 붉은기·트러블</button>
-      <button type="button" class="diary-condition-chip" data-condition="oil">🌿 피지·번들거림</button>
-      <button type="button" class="diary-condition-chip" data-condition="dull">😴 푸석하고 칙칙해요</button>
-    </div>
-  </div>
-
-  {# 3. 오늘 바른 루틴 체크 #}
-  <div class="diary-section">
-    <div class="diary-section-header">
-      <h3 class="diary-section-title">오늘 진행한 루틴</h3>
-      <a href="/vanity" class="diary-section-link">내 화장대 루틴 보기 ›</a>
-    </div>
-    <div class="diary-routine-grid">
-      <button type="button" class="diary-routine-btn" id="btn-routine-morning" data-routine="morning">
-        <span class="diary-routine-badge">MORNING</span>
-        <span class="diary-routine-label">아침 루틴 완료</span>
-      </button>
-      <button type="button" class="diary-routine-btn" id="btn-routine-night" data-routine="night">
-        <span class="diary-routine-badge">NIGHT</span>
-        <span class="diary-routine-label">저녁 루틴 완료</span>
-      </button>
-    </div>
-  </div>
-
-  {# 4. 한 줄 메모 입력 #}
-  <div class="diary-section">
-    <div class="diary-section-header">
-      <h3 class="diary-section-title">피부 일기 메모</h3>
-    </div>
-    <textarea class="diary-textarea" id="diary-memo-input" placeholder="새 제품을 써봤거나 특이사항(수면 부족, 식습관 등)을 적어보세요."></textarea>
-  </div>
-
-  {# 5. 저장 버튼 #}
-  <div class="diary-section" style="margin-bottom: 28px;">
-    <button type="button" class="diary-save-btn" id="btn-save-diary">
-      오늘의 뷰티 다이어리 저장하기
-    </button>
-  </div>
-
-  {# 6. 내 아카이브 활동 #}
-  <div class="me-section-block">
-    <div class="me-section-title">내 아카이브 활동</div>
-    <div class="me-archive-grid">
-      <a href="/history" class="me-stat-card me-stat-card-full" aria-label="내 분석·비교 기록">
-        <div class="me-stat-icon-wrap is-history" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-          </svg>
-        </div>
-        <div class="me-stat-info">
-          <span class="me-stat-title">내 분석·비교 기록</span>
-          <span class="me-stat-action">
-            {% if recent_records and recent_records|length > 0 %}
-              {{ recent_records|length }}건 기록 보기 ›
-            {% else %}
-              기록 보기 ›
-            {% endif %}
-          </span>
-        </div>
-      </a>
-
-      <a href="/vanity" class="me-stat-card" aria-label="내 화장대 관리">
-        <div class="me-stat-icon-wrap" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 7h-4V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v3H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
-            <path d="M8 21V11"/>
-            <path d="M16 21V11"/>
-          </svg>
-        </div>
-        <div class="me-stat-info">
-          <span class="me-stat-title">내 화장대 관리</span>
-          <span class="me-stat-action">화장대 보기 ›</span>
-        </div>
-      </a>
-
-      <a href="/categories" class="me-stat-card" aria-label="카테고리 탐색">
-        <div class="me-stat-icon-wrap is-saved" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7"/>
-            <rect x="14" y="3" width="7" height="7"/>
-            <rect x="14" y="14" width="7" height="7"/>
-            <rect x="3" y="14" width="7" height="7"/>
-          </svg>
-        </div>
-        <div class="me-stat-info">
-          <span class="me-stat-title">카테고리 탐색</span>
-          <span class="me-stat-action">성분·제품 찾기 ›</span>
-        </div>
-      </a>
-    </div>
-  </div>
-
-  {# 7. 내 피부 프로필 카드 #}
+  {# 2. 내 피부 프로필 카드 #}
   <div class="me-section-block">
     <div class="me-section-title">내 피부 프로필</div>
     {% if user_type != 'member' %}
@@ -193,7 +94,61 @@
     {% endif %}
   </div>
 
-  {# 8. 개인정보 및 계정 #}
+  {# 3. 내 아카이브 활동 #}
+  <div class="me-section-block">
+    <div class="me-section-title">내 아카이브 활동</div>
+    <div class="me-archive-grid">
+      <a href="/history" class="me-stat-card me-stat-card-full" aria-label="내 분석·비교 기록">
+        <div class="me-stat-icon-wrap is-history" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
+        </div>
+        <div class="me-stat-info">
+          <span class="me-stat-title">내 분석·비교 기록</span>
+          <span class="me-stat-action">
+            {% if recent_records and recent_records|length > 0 %}
+              {{ recent_records|length }}건 기록 보기 ›
+            {% else %}
+              기록 보기 ›
+            {% endif %}
+          </span>
+        </div>
+      </a>
+
+      <a href="/vanity" class="me-stat-card" aria-label="내 화장대 관리">
+        <div class="me-stat-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 7h-4V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v3H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
+            <path d="M8 21V11"/>
+            <path d="M16 21V11"/>
+          </svg>
+        </div>
+        <div class="me-stat-info">
+          <span class="me-stat-title">내 화장대 관리</span>
+          <span class="me-stat-action">화장대 보기 ›</span>
+        </div>
+      </a>
+
+      <a href="/categories" class="me-stat-card" aria-label="카테고리 탐색">
+        <div class="me-stat-icon-wrap is-saved" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7"/>
+            <rect x="14" y="3" width="7" height="7"/>
+            <rect x="14" y="14" width="7" height="7"/>
+            <rect x="3" y="14" width="7" height="7"/>
+          </svg>
+        </div>
+        <div class="me-stat-info">
+          <span class="me-stat-title">카테고리 탐색</span>
+          <span class="me-stat-action">성분·제품 찾기 ›</span>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  {# 4. 개인정보 및 계정 #}
   <div class="me-section-block">
     <div class="me-section-title">개인정보 및 계정</div>
     <div class="me-list-group">
@@ -242,99 +197,5 @@
     <span>© 2026 ROUTINERS</span>
   </div>
 
-  {# 저장 완료 토스트 알림 #}
-  <div class="diary-toast" id="diary-toast-msg">
-    오늘의 뷰티 다이어리가 저장되었어요!
-  </div>
-
 </div>
-
-<script>
-  (function () {
-    const today = new Date();
-    const dateStr = today.getFullYear() + '.' + String(today.getMonth() + 1).padStart(2, '0') + '.' + String(today.getDate()).padStart(2, '0');
-    const storageKey = 'beauty_diary_' + dateStr;
-
-    const dateElem = document.getElementById('diary-current-date');
-    if (dateElem) {
-      const days = ['일', '월', '화', '수', '목', '금', '토'];
-      dateElem.textContent = dateStr + ' (' + days[today.getDay()] + ')';
-    }
-
-    const chips = document.querySelectorAll('.diary-condition-chip');
-    const btnMorning = document.getElementById('btn-routine-morning');
-    const btnNight = document.getElementById('btn-routine-night');
-    const memoInput = document.getElementById('diary-memo-input');
-    const btnSave = document.getElementById('btn-save-diary');
-    const toast = document.getElementById('diary-toast-msg');
-
-    // 1. 컨디션 칩 선택 토글
-    chips.forEach(chip => {
-      chip.addEventListener('click', function () {
-        this.classList.toggle('is-active');
-      });
-    });
-
-    // 2. 루틴 완료 토글
-    if (btnMorning) {
-      btnMorning.addEventListener('click', function () {
-        this.classList.toggle('is-active');
-      });
-    }
-    if (btnNight) {
-      btnNight.addEventListener('click', function () {
-        this.classList.toggle('is-active');
-      });
-    }
-
-    // 3. 기존 저장된 데이터 복원
-    try {
-      const savedData = localStorage.getItem(storageKey);
-      if (savedData) {
-        const parsed = JSON.parse(savedData);
-        if (parsed.conditions && Array.isArray(parsed.conditions)) {
-          chips.forEach(chip => {
-            if (parsed.conditions.includes(chip.getAttribute('data-condition'))) {
-              chip.classList.add('is-active');
-            }
-          });
-        }
-        if (parsed.morning && btnMorning) btnMorning.classList.add('is-active');
-        if (parsed.night && btnNight) btnNight.classList.add('is-active');
-        if (parsed.memo && memoInput) memoInput.value = parsed.memo;
-      }
-    } catch (e) {}
-
-    // 4. 저장 버튼 클릭 이벤트
-    if (btnSave) {
-      btnSave.addEventListener('click', function () {
-        const selectedConditions = [];
-        chips.forEach(chip => {
-          if (chip.classList.contains('is-active')) {
-            selectedConditions.push(chip.getAttribute('data-condition'));
-          }
-        });
-
-        const dataToSave = {
-          date: dateStr,
-          conditions: selectedConditions,
-          morning: btnMorning ? btnMorning.classList.contains('is-active') : false,
-          night: btnNight ? btnNight.classList.contains('is-active') : false,
-          memo: memoInput ? memoInput.value : ''
-        };
-
-        try {
-          localStorage.setItem(storageKey, JSON.stringify(dataToSave));
-        } catch (e) {}
-
-        if (toast) {
-          toast.style.display = 'block';
-          setTimeout(() => {
-            toast.style.display = 'none';
-          }, 2400);
-        }
-      });
-    }
-  })();
-</script>
 {% endblock %}

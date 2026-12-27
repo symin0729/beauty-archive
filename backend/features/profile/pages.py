@@ -148,9 +148,12 @@ def notifications_page(request: Request) -> Response:
 
 
 @router.get("/diary")
-def diary_page(request: Request) -> Response:
-    """뷰티 다이어리 화면."""
-    return _render(request, "features/profile/diary.html", {})
+@router.get("/archive")
+def diary_page(request: Request, db: Session = Depends(get_db)) -> Response:
+    """뷰티 다이어리 화면 (아카이브 탭)."""
+    user_info = get_current_user_info(request, db)
+    profile = service.get_profile(db, user_info["user_id"]) if user_info else {}
+    return _render(request, "features/profile/diary.html", {"profile": profile})
 
 
 @router.get("/me")
