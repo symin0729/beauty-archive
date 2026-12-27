@@ -414,7 +414,7 @@ python data/scripts/postgres_db.py check
 
 ### 7-6-1. 이미 만든 DB에 새 표만 더해요 (`migrate`) `[2026-12-19]`
 
-`init`은 빈 DB에서만 돌아요. 이미 운영 중인 DB에 **새 표**가 생기면 `migrate`로 그 표만 더해요. 지금 대상: 이브 답변 검사 기록 `chat_guard_log`(사용자 번호·질문 원문 없음, planning/11 §8.4), 이브 Gemini 사용량 `chat_usage_counter`(사용자 칸은 해시, §5.4). 이브 질문 처리 단계 기록 `chat_route_log`(질문 원문·사용자 번호 없음, planning/11 v2.6, 2026-12-21 추가 — 발표 후 실행).
+`init`은 빈 DB에서만 돌아요. 이미 운영 중인 DB에 **새 표**가 생기면 `migrate`로 그 표만 더해요. 지금 대상: 이브 답변 검사 기록 `chat_guard_log`(사용자 번호·질문 원문 없음, planning/10 §8.4), 이브 Gemini 사용량 `chat_usage_counter`(사용자 칸은 해시, §5.4). 이브 질문 처리 단계 기록 `chat_route_log`(질문 원문·사용자 번호 없음, planning/10 v2.6, 2026-12-21 추가 — 발표 후 실행).
 
 이브 Gemini를 켤 때 Vercel 환경변수: `GEMINI_API_KEY`(유료 키), `CHATBOT_MODE=live`, 선택 `GEMINI_MODEL`(모델 시험 결과), `LLM_DAILY_LIMIT`(기본 2000), `EVE_USER_PER_MINUTE`(기본 10). 바꾼 뒤 Redeploy.
 

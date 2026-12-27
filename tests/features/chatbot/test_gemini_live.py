@@ -1,4 +1,4 @@
-"""이브 live 모드 (planning/11 §5.4 v2.0). 진짜 Gemini 대신 가짜 응답으로 흐름만 확인한다."""
+"""이브 live 모드 (planning/10 §5.4 v2.0). 진짜 Gemini 대신 가짜 응답으로 흐름만 확인한다."""
 
 from datetime import datetime
 
@@ -85,7 +85,7 @@ def fake_render(monkeypatch, text):
 @requires_real_db
 def test_live_render_passes_guard_uses_gemini_text(live, monkeypatch):
     db, saved = live
-    # 15 보고서 8-2: 주의 답의 목록은 목록으로 둬야 통과해요(목록을 한 문단으로 합치면 규칙 답으로 바뀌어요).
+    # 08 보고서 8-2: 주의 답의 목록은 목록으로 둬야 통과해요(목록을 한 문단으로 합치면 규칙 답으로 바뀌어요).
     text = (service.caution_intro(Q3) + "\n\n보고 있는 달바 비타 캡슐 세럼 나이아신아마이드 5퍼센트의 전성분 기준이에요.\n\n"
             "• 향료: 표기돼 있어요\n• 알레르기 유발 성분: 4개 표기 (시트랄, 리모넨, 헥실신남알, 리날룰)\n"
             "• 레티놀 계열·살리실릭애씨드: 확인되지 않았어요\n\n"
@@ -430,11 +430,11 @@ def test_unconfirmable_prerule_skips_model_and_product_lookup(message, mode, db_
                           compare_product_id=1775, target_product_id=1095)
     assert body["answer_class"] == "cannot_confirm" and body["mode"] == "template"
     assert body["model"] is None and body["facts"] == {}
-    # 흡수·캡슐 질문만 보고 있는 제품의 상세 버튼 1개를 더해요(15 보고서 14번 C안). 제품 조회는 하지 않아요.
+    # 흡수·캡슐 질문만 보고 있는 제품의 상세 버튼 1개를 더해요(08 보고서 14번 C안). 제품 조회는 하지 않아요.
     absorption = body["answer"].startswith(service.ABSORPTION_ANSWER)
     assert [a["url"] for a in body["actions"]] == (["/products/1095"] if absorption else [])
     assert "확인할 수 없어요" in body["answer"]
-    # 함량 질문의 1%는 법령 표시 기준 필수 문장에서만 허용해요(15 보고서 12번).
+    # 함량 질문의 1%는 법령 표시 기준 필수 문장에서만 허용해요(08 보고서 12번).
     assert service.output_guard.validate_output(body["answer"], answer_class="cannot_confirm", facts={},
                                                 must_say=body.get("must_say") or []).ok
 
