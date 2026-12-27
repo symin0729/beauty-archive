@@ -94,10 +94,10 @@ def test_non_home_pages_keep_standard_brand_strip(guest_client):
     assert 'class="mobile-search-link"' in a_header
     assert 'href="/search?purpose=explore' in a_header
 
-    # 3. 아카이브 (/me)
-    me_res = guest_client.get("/me")
-    assert me_res.status_code == 200
-    m_html = me_res.text
+    # 3. 아카이브 (/diary)
+    diary_res = guest_client.get("/diary")
+    assert diary_res.status_code == 200
+    m_html = diary_res.text
     m_header = _get_header_html(m_html)
     assert "brand-strip-home" not in m_html
     assert "/static/img/brand/symbol/beauty-archive_symbol.svg" not in m_header
@@ -164,7 +164,7 @@ def test_bottom_navigation_spec(guest_client):
     assert 'href="/explore" class="tab-item' in html
     assert 'href="/vanity" class="tab-item' in html
     assert 'href="/analysis" class="tab-item' in html
-    assert 'href="/me" class="tab-item' in html
+    assert 'href="/diary" class="tab-item' in html
 
     # 탭 라벨 5개 확인
     assert '<span class="tab-label">홈</span>' in html
