@@ -19,6 +19,7 @@
 .rv-product-new .rv-label, .rv-head .rv-new, .rv-counts .rv-new { color: #2450b8; }
 .rv-product img { width: 88px; height: 88px; margin: 4px 0; border-radius: 12px; object-fit: cover; background: #fff; }
 .rv-product small { color: #5f6070; font-size: 12px; }
+.rv-product-price { color: var(--color-text, #1E293B); font-weight: 600; }
 .rv-product strong { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; word-break: keep-all; }
 .rv-product > :last-child { margin-top: auto; }
 .rv-safe { margin: 12px 0 0; color: #5f6070; font-size: 13px; }

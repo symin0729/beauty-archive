@@ -447,6 +447,23 @@ def test_product_detail_unknown_is_404(guest_client, products):
     assert guest_client.get("/products/9999").status_code == 404
 
 
+def test_product_detail_ingredient_bottom_sheet(guest_client, products):
+    """제품 상세에서 매핑된 성분 탭 시 바텀시트 연동 마크업 및 데이터 속성이 올바르게 렌더링되는지 검증."""
+    res = guest_client.get("/products/8")
+    assert res.status_code == 200
+    html = res.text
+    # 바텀시트 컨테이너 확인
+    assert 'id="ingredient-sheet-overlay"' in html
+    assert 'id="sheet-detail-link"' in html
+    assert 'id="sheet-ingredient-name"' in html
+    assert 'class="ingredient-sheet-handle"' in html
+    # 매핑된 성분(정제수: ingredient_id=1)과 미매핑 성분(향료: ingredient_id="") 확인
+    assert 'data-ingredient-id="1"' in html
+    assert 'is-mapped' in html
+    assert 'is-unmapped' in html
+    assert 'ingredient-more-chevron' in html
+
+
 def test_product_detail_needs_user(client, products):
     res = client.get("/products/8", follow_redirects=False)
     assert res.status_code == 303 and res.headers["location"] == "/"

@@ -1,0 +1,192 @@
+{# 알림 센터 화면 (S-00-NOTIF) #}
+{% extends "base.html" %}
+{% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'notifications' %}
+{% set is_root_page = false %}{% set show_back = true %}{% set back_url = '/home' %}
+{% block title %}알림 — Beauty Archive{% endblock %}
+{% block page_title %}알림{% endblock %}
+
+{% block content %}
+<div class="notifications-page-wrap">
+  
+  {# 1. 상단 상태 요약 탭 / 필터 바 #}
+  <div class="notif-filter-bar">
+    <div class="notif-pill-group" role="tablist" aria-label="알림 카테고리 필터">
+      <button type="button" role="tab" class="notif-pill-btn is-active" data-filter="all" aria-selected="true">전체</button>
+      <button type="button" role="tab" class="notif-pill-btn" data-filter="diary" aria-selected="false">다이어리</button>
+      <button type="button" role="tab" class="notif-pill-btn" data-filter="routine" aria-selected="false">루틴·성분</button>
+    </div>
+    <button type="button" id="btn-read-all-notifs" class="notif-read-all-btn">모두 읽음</button>
+  </div>
+
+  {# 2. 알림 목록 #}
+  <div class="notifications-list" id="notifications-list">
+    
+    {# 알림 1: 뷰티 다이어리 피드백 #}
+    <a href="/diary" class="notif-card" data-category="diary">
+      <div class="notif-icon-box theme-diary">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20h9"/>
+          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+        </svg>
+      </div>
+      <div class="notif-content">
+        <div class="notif-meta">
+          <div class="notif-category-wrap">
+            <span class="notif-category theme-diary">뷰티 다이어리</span>
+            <span class="notif-unread-dot" aria-label="읽지 않음"></span>
+          </div>
+          <span class="notif-time">10분 전</span>
+        </div>
+        <p class="notif-title">
+          오늘의 저녁 루틴 기록 시간이에요!
+        </p>
+        <p class="notif-desc">
+          오늘 하루 피부 컨디션과 사용한 스킨케어 루틴을 기록해보세요.
+        </p>
+      </div>
+    </a>
+
+    {# 알림 2: 성분 밸런스 알림 #}
+    <a href="/analysis" class="notif-card" data-category="routine">
+      <div class="notif-icon-box theme-analysis">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+      </div>
+      <div class="notif-content">
+        <div class="notif-meta">
+          <div class="notif-category-wrap">
+            <span class="notif-category theme-analysis">루틴 성분 분석</span>
+            <span class="notif-unread-dot" aria-label="읽지 않음"></span>
+          </div>
+          <span class="notif-time">1시간 전</span>
+        </div>
+        <p class="notif-title">
+          메인 루틴에 기능성 중복 성분이 감지되었어요
+        </p>
+        <p class="notif-desc">
+          나이아신아마이드 성분이 중복으로 포함되어 있어요. 분석 탭에서 성분 밸런스를 확인하세요.
+        </p>
+      </div>
+    </a>
+
+    {# 알림 3: 내 화장대 관리 #}
+    <a href="/vanity" class="notif-card" data-category="routine">
+      <div class="notif-icon-box theme-vanity">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+      </div>
+      <div class="notif-content">
+        <div class="notif-meta">
+          <div class="notif-category-wrap">
+            <span class="notif-category theme-vanity">화장대 관리</span>
+            <span class="notif-unread-dot" aria-label="읽지 않음"></span>
+          </div>
+          <span class="notif-time">어제</span>
+        </div>
+        <p class="notif-title">
+          새로운 화장대 제품이 등록되었어요
+        </p>
+        <p class="notif-desc">
+          등록한 제품을 메인/서브 루틴에 배치하고 시너지 분석을 시작해보세요.
+        </p>
+      </div>
+    </a>
+
+  </div>
+
+  {# 3. 빈 상태 (Empty State) #}
+  <div id="notif-empty-state" class="notif-empty-state" hidden>
+    <div class="notif-empty-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        <line x1="2" y1="2" x2="22" y2="22"/>
+      </svg>
+    </div>
+    <p class="notif-empty-title">새로운 알림이 없어요</p>
+    <p class="notif-empty-desc">선택한 카테고리의 새로운 소식이 도착하면 알려드릴게요.</p>
+  </div>
+
+  {# 토스트 피드백 컨테이너 #}
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+</div>
+
+<script>
+  (function() {
+    const filterButtons = document.querySelectorAll('.notif-pill-btn');
+    const cards = document.querySelectorAll('.notif-card');
+    const emptyState = document.getElementById('notif-empty-state');
+    const btnReadAll = document.getElementById('btn-read-all-notifs');
+    const toastContainer = document.getElementById('toast-container');
+
+    function showToast(message) {
+      if (!toastContainer) return;
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.textContent = message;
+      toastContainer.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('fade-out');
+        setTimeout(() => toast.remove(), 300);
+      }, 2200);
+    }
+
+    // 1. 카테고리 알약 필터링 제어
+    filterButtons.forEach(btn => {
+      btn.addEventListener('click', function() {
+        const filter = this.dataset.filter;
+
+        filterButtons.forEach(b => {
+          b.classList.remove('is-active');
+          b.setAttribute('aria-selected', 'false');
+        });
+        this.classList.add('is-active');
+        this.setAttribute('aria-selected', 'true');
+
+        let visibleCount = 0;
+        cards.forEach(card => {
+          const cat = card.dataset.category;
+          const match = (filter === 'all' || cat === filter);
+          card.style.display = match ? 'flex' : 'none';
+          if (match) visibleCount++;
+        });
+
+        if (emptyState) {
+          emptyState.hidden = (visibleCount > 0);
+        }
+      });
+    });
+
+    // 2. '모두 읽음' 클릭 시 안읽음 점 해제 및 토스트
+    if (btnReadAll) {
+      btnReadAll.addEventListener('click', function() {
+        const unreadDots = document.querySelectorAll('.notif-unread-dot');
+        unreadDots.forEach(dot => {
+          dot.classList.add('fade-out');
+          setTimeout(() => dot.remove(), 200);
+        });
+        cards.forEach(card => card.classList.add('is-read'));
+        showToast('모든 알림을 읽음 처리했어요.');
+      });
+    }
+
+    // 3. 개별 카드 클릭 시 읽음 처리
+    cards.forEach(card => {
+      card.addEventListener('click', function() {
+        const dot = this.querySelector('.notif-unread-dot');
+        if (dot) {
+          dot.remove();
+        }
+        this.classList.add('is-read');
+      });
+    });
+  })();
+</script>
+{% endblock %}
