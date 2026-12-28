@@ -83,8 +83,11 @@ def search(
         where.append("brand = :brand")
         params["brand"] = brand
     if category:
-        where.append("category = :category")
-        params["category"] = category
+        if category == "skincare":
+            where.append("category IN ('toner', 'ampoule', 'lotion/cream')")
+        else:
+            where.append("category = :category")
+            params["category"] = category
     if functional:
         where.append("product_id IN (SELECT product_id FROM functional_cosmetics_claim WHERE functional_category_id = :functional AND verification_status = 'verified')")
         params["functional"] = functional
@@ -180,8 +183,11 @@ def search_with_ingredients(
     else:
         cond = f"(({name_sql}) OR {ing_sql})"
     if category:
-        cond += " AND category = :category"
-        params["category"] = category
+        if category == "skincare":
+            cond += " AND category IN ('toner', 'ampoule', 'lotion/cream')"
+        else:
+            cond += " AND category = :category"
+            params["category"] = category
     if functional:
         cond += " AND product_id IN (SELECT product_id FROM functional_cosmetics_claim WHERE functional_category_id = :functional AND verification_status = 'verified')"
         params["functional"] = functional

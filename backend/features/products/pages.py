@@ -287,7 +287,8 @@ def explore_page(
     db: Session = Depends(get_db),
 ) -> Response:
     """2.2 탐색 탭 메인 화면: 성분 아카이브 + 제품 둘러보기 및 전용 검색 페이지 이동 트리거."""
-    category = category if category in CATEGORY_LABELS else None
+    valid_categories = set(CATEGORY_LABELS.keys()) | {"skincare"}
+    category = category if category in valid_categories else None
     return render(request, EXPLORE_TEMPLATE, {
         "vanity_product_ids": vanity_service.product_ids(db, user_id),
         "CATEGORY_LABELS": CATEGORY_LABELS,
@@ -303,6 +304,7 @@ def explore_page(
 def categories_page(
     request: Request,
     tab: str = "category",
+    category: str | None = None,
     user_id: int = Depends(require_user_id),
     db: Session = Depends(get_db),
 ) -> Response:
@@ -312,7 +314,8 @@ def categories_page(
     1. category (카테고리): 실제 DB 카테고리 5종 (클렌저, 토너, 앰플, 로션/크림, 선케어) 2단 레이아웃
     2. brand (브랜드): 실제 DB 브랜드 목록 (인기순)
     3. ingredient (성분별): 주요 기능성/인기 성분 목록
-    4. recent (최근 본): localStorage 기반 최근 본 제품
+    4. wishlist (저장): localStorage 기반 저장한 제품
+    5. recent (최근 본): localStorage 기반 최근 본 제품
     """
     from sqlalchemy import text
     
@@ -358,11 +361,12 @@ def categories_page(
             "name": "스킨케어",
             "total_count": (product_category_counts.get("toner", 0) + product_category_counts.get("ampoule", 0) + product_category_counts.get("lotion/cream", 0)),
             "owned_count": vanity_group_counts["skincare"],
+            "vanity_filter_url": "/vanity?tab=owned&category=skincare",
             "subcategories": [
                 {
-                    "code": "",
+                    "code": "skincare",
                     "name": "스킨케어 전체",
-                    "filter_url": "/explore",
+                    "filter_url": "/explore?category=skincare",
                     "count": (product_category_counts.get("toner", 0) + product_category_counts.get("ampoule", 0) + product_category_counts.get("lotion/cream", 0)),
                     "owned_count": vanity_group_counts["skincare"],
                 },
@@ -394,6 +398,7 @@ def categories_page(
             "name": "클렌징",
             "total_count": product_category_counts.get("cleanser", 0),
             "owned_count": vanity_group_counts["cleansing"],
+            "vanity_filter_url": "/vanity?tab=owned&category=cleanser",
             "subcategories": [
                 {
                     "code": "cleanser",
@@ -416,6 +421,7 @@ def categories_page(
             "name": "선케어",
             "total_count": product_category_counts.get("suncare", 0),
             "owned_count": vanity_group_counts["suncare"],
+            "vanity_filter_url": "/vanity?tab=owned&category=suncare",
             "subcategories": [
                 {
                     "code": "suncare",
@@ -438,6 +444,7 @@ def categories_page(
             "name": "전체 보기",
             "total_count": sum(product_category_counts.values()),
             "owned_count": vanity_group_counts["all"],
+            "vanity_filter_url": "/vanity?tab=owned",
             "subcategories": [
                 {
                     "code": "",
@@ -525,7 +532,8 @@ def categories_page(
     ]
 
     return render(request, CATEGORIES_TEMPLATE, {
-        "active_subtab": tab if tab in ("category", "brand", "ingredient", "recent") else "category",
+        "active_subtab": tab if tab in ("category", "brand", "ingredient", "wishlist", "recent") else "category",
+        "selected_category": category or "",
         "category_groups": category_groups,
         "brands_list": brands_list,
         "key_ingredients": key_ingredients,

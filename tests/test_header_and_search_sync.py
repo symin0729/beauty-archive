@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-def test_headers_and_search_synchronization(guest_client):
+def test_headers_and_search_synchronization(guest_client, db_session):
     app_css = Path("frontend/assets/css/app.css").read_text(encoding="utf-8")
     responsive_css = Path("frontend/assets/css/responsive.css").read_text(encoding="utf-8")
 
@@ -40,10 +40,10 @@ def test_headers_and_search_synchronization(guest_client):
             "title": "분석",
             "html": prepare_html(guest_client.get("/analysis").text),
         },
-        "me": {
-            "path": "/me",
-            "title": "마이 아카이브",
-            "html": prepare_html(guest_client.get("/me").text),
+        "diary": {
+            "path": "/diary",
+            "title": "아카이브",
+            "html": prepare_html(guest_client.get("/diary").text),
         },
     }
 
@@ -75,8 +75,8 @@ def test_headers_and_search_synchronization(guest_client):
     explore_html = pages["explore"]["html"]
     assert 'class="mobile-search-link"' not in explore_html
 
-    me_html = pages["me"]["html"]
-    assert 'class="mobile-search-link"' not in me_html
+    diary_html = pages["diary"]["html"]
+    assert 'class="mobile-search-link"' not in diary_html
 
     # 3. Playwright Rendering Verification at 360px, 390px, 430px
     with sync_playwright() as p:
