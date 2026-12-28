@@ -19,7 +19,7 @@ def test_widget_api_selection_and_navigation():
     node = shutil.which('node')
     if not node:
         pytest.skip('위젯 JavaScript 확인에는 Node가 필요해요.')
-    source = (Path(__file__).resolve().parents[3] / 'frontend/common/components/eve_widget.html').read_text()
+    source = (Path(__file__).resolve().parents[3] / 'frontend/features/chatbot/eve_widget.html').read_text()
     # 실제 함수들을 실행해 요청 본문과 실패 시 처리, 이동 주소를 확인해요.
     parts = [
         source[source.index('  var NAV_PATHS'):source.index('  var TEXT')],

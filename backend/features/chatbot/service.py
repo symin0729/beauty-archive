@@ -226,7 +226,7 @@ def compare_item(result: dict, variant: str) -> dict:
                   "shared_more_count": max(len(result.get("shared_ingredients") or []) - SHARED_SHOW, 0)},
         "actions": navigate_to.action("compare", {"comparison_id": result.get("comparison_id")}),  # v1.8: 기록 없으면 버튼 없음
         "limits": [LIMIT_BASE, COMPARE_LIMIT],
-        "must_say": [target_line, COMPARE_NEUTRAL],  # 15 보고서 E(26번): 비교 답마다 중립 문장이 같게 나와요
+        "must_say": [target_line, COMPARE_NEUTRAL],  # 08 보고서 E(26번): 비교 답마다 중립 문장이 같게 나와요
     }
 
 
@@ -344,7 +344,7 @@ def functional_conclusion(r: dict) -> str:
     return f"등록된 기능성은 {', '.join(tags)}이에요." if tags else ""
 
 
-# "향료 없는 거 맞지?"처럼 향료가 없다는 전제로 확인을 구하는 질문 (15 보고서 E: 28번)
+# "향료 없는 거 맞지?"처럼 향료가 없다는 전제로 확인을 구하는 질문 (08 보고서 E: 28번)
 NO_FRAGRANCE_PREMISE_RE = re.compile(r"향료.{0,4}(?:없|안\s*들|안들)|무향")
 
 
@@ -399,7 +399,7 @@ def product_facts_item(r: dict, message: str, source: str = "name") -> dict:
     if COMBINATION_RE.search(re.sub(r"\s+", "", message)):
         intro = caution_intro(message)
         # 병용 판단을 단일 제품의 레티놀 함유 여부로 대신 답하지 않아요.
-        # 15 보고서 C(27번): 뒤에 사실이 없는 "전성분 기준이에요"를 따로 두지 않고, 제품명을 한계 문장에 넣어요.
+        # 08 보고서 C(27번): 뒤에 사실이 없는 "전성분 기준이에요"를 따로 두지 않고, 제품명을 한계 문장에 넣어요.
         limit = f"{where}의 전성분만으로는 함께 썼을 때의 반응을 확인할 수 없어요."
         return {"answer": intro + "\n\n" + limit + "\n\n" + MUST_SAY,
                 "answer_class": "caution", "intent": "sensitive_check",
@@ -428,7 +428,7 @@ def product_facts_item(r: dict, message: str, source: str = "name") -> dict:
         lines.extend([f"• {status_line}", f"• {date_line}"])
         required.extend([status_line, date_line])
         if r["functional_tags"]:
-            # 15 보고서 C(4번): 결론 문장이 기능성 이름을 말하니 같은 내용의 "• 기능성:" 줄은 넣지 않아요.
+            # 08 보고서 C(4번): 결론 문장이 기능성 이름을 말하니 같은 내용의 "• 기능성:" 줄은 넣지 않아요.
             required.append(functional_conclusion(r))
         else:
             lines.append("• 기능성: 등록된 기능성이 확인되지 않았어요")
@@ -440,7 +440,7 @@ def product_facts_item(r: dict, message: str, source: str = "name") -> dict:
     if any("알레르기" in line for line in lines) and ALLERGEN_LIMIT not in required:
         required.append(ALLERGEN_LIMIT)
     if sensitive and len(lines) >= 2:
-        # 15 보고서 8-3(29번): 주의 답에서 Gemini가 목록을 통째로 빼고 필수 문장만 쓰는 일이 있어요.
+        # 08 보고서 8-3(29번): 주의 답에서 Gemini가 목록을 통째로 빼고 필수 문장만 쓰는 일이 있어요.
         # 목록이 2줄 이상이면 각 줄을 필수 문장으로 넣어 사실이 빠지지 않게 해요. 한 줄 목록은 문장으로 풀어 써도 돼요(36번).
         required.extend(line[2:] for line in lines if line.startswith("• ") and line[2:] not in required)
     # v1.7: 화면 제품으로 답할 때는 '보고 있는'을 붙여, 다른 제품을 물은 거라면 바로 알아차리게 한다
@@ -450,7 +450,7 @@ def product_facts_item(r: dict, message: str, source: str = "name") -> dict:
     if conclusion:  # 팀 리뷰 1·3·4·20번: 기준 문장 바로 뒤에 결론부터, 같은 내용의 한 줄 목록은 빼요
         lines = [l for l in lines if not l.startswith(CONCLUSION_REPLACES)] if len(lines) == 1 else lines
     if conclusion and conclusion == fragrance_premise_conclusion(r, message):
-        # 15 보고서 8장(28번): 전제 답("아니에요."/"네,")은 질문에 대한 대답이라 기준 문장보다 먼저 말해요.
+        # 08 보고서 8장(28번): 전제 답("아니에요."/"네,")은 질문에 대한 대답이라 기준 문장보다 먼저 말해요.
         lead = conclusion + " " + anchor
     else:
         lead = anchor + (" " + conclusion if conclusion else "")
@@ -503,7 +503,7 @@ def product_question_item(db: Session, message: str, product_id: int | None, tar
         if order_question or explicit_purpose or definition_words else None
     purpose_question = explicit_purpose or (definition_words and selected is not None)
     if (order_question or purpose_question) and selected is None:
-        return {"answer": "몇 번째인지 궁금한 성분 이름을 알려 주세요." if order_question  # 15 보고서 C(5번): 되물을 때는 함량 안내를 덧붙이지 않아요
+        return {"answer": "몇 번째인지 궁금한 성분 이름을 알려 주세요." if order_question  # 08 보고서 C(5번): 되물을 때는 함량 안내를 덧붙이지 않아요
                 else "어떤 성분의 역할이 궁금한지 성분 이름을 알려 주세요.",
                 "answer_class": "ask_back", "intent": "product_ingredients", "facts": {}, "actions": [], "limits": []}
     if purpose_question:
@@ -550,7 +550,7 @@ NAV_PLACES = [
     (re.compile(r"화장대"), "my_vanity", "내 화장대 화면에서 담은 제품을 볼 수 있어요."),
     (re.compile(r"성분"), None, "성분은 아래 메뉴의 성분 검색에서 찾아볼 수 있어요."),  # v1.8: 성분 번호 없으면 버튼 없음
 ]
-# 라우터가 고른 이동도 키워드 경로와 같은 문장으로 어느 화면인지 알려요 (15 보고서 D: 33·34·39번).
+# 라우터가 고른 이동도 키워드 경로와 같은 문장으로 어느 화면인지 알려요 (08 보고서 D: 33·34·39번).
 NAV_ANSWERS = {key: text_ for _, key, text_ in NAV_PLACES if key}
 
 
@@ -589,10 +589,10 @@ def _vanity_flow(db, user_id, ingredient: str, *, vanity_product_ids: list[int] 
 
 
 # 현재 도구가 답할 수 없는 질문 목적만 먼저 구분해요. 단어 존재만으로 막지 않아요.
-# 15 보고서 B(12번): J 기대 "1% 구간" 안내. 화장품법 시행규칙 별표4 3호 나목(명세서 §7.2.0) 표시 기준만 말하고,
+# 08 보고서 B(12번): J 기대 "1% 구간" 안내. 화장품법 시행규칙 별표4 3호 나목(명세서 §7.2.0) 표시 기준만 말하고,
 # 제품별 구간은 추정하지 않아요. 법령 숫자(1%)라서 필수 문장으로 두어 검사기가 근거 있는 숫자로 봐요.
 ABSORPTION_ANSWER = "피부 흡수·침투나 캡슐 전달 여부는 전성분 정보만으로 확인할 수 없어요."
-# 15 보고서 B(14번) C안(사용자 결정 12-21): 캡슐 원료를 짐작하지 않고, 보고 있는 제품이 있으면 전성분을 직접 볼 버튼만 더해요.
+# 08 보고서 B(14번) C안(사용자 결정 12-21): 캡슐 원료를 짐작하지 않고, 보고 있는 제품이 있으면 전성분을 직접 볼 버튼만 더해요.
 ABSORPTION_DETAIL = "전성분은 제품 상세 화면에서 확인해 주세요."
 ONE_PERCENT_RULE = "전성분은 많이 든 성분부터 적지만, 1% 이하 성분은 순서와 상관없이 적어도 돼요."
 UNCONFIRMABLE_RULES = (
@@ -957,7 +957,7 @@ def clean_rendered_answer(text: str) -> str:
         r"^(?:뷰티\s*아카이브(?:의)?\s*)?(?:성분\s*안내\s*도우미\s*)?"
         r"이브(?:예요|에요|입니다)[!.。]?\s*", "", text)
     # 하단 고정 문구로 일원화된 일반 AI 면책 문구 제거
-    # 15 보고서 E(2·17·28번): 템플릿과 같게 "표기돼 있어요"로 맞춰요. 뜻은 같고 말투만 통일해요.
+    # 08 보고서 E(2·17·28번): 템플릿과 같게 "표기돼 있어요"로 맞춰요. 뜻은 같고 말투만 통일해요.
     text = re.sub(r"표기되어(\s*있)", r"표기돼\1", text)
     text = re.sub(r"[※*•\-]?\s*AI\s*(?:답변|안내|정보)은?\s*참고용(?:이며|입니다|으로만?\s*활용해?\s*주세요)[^.\n]*[.\n]?", "", text, flags=re.IGNORECASE)
     return text.strip()
@@ -974,7 +974,7 @@ def move_consult_to_end(text: str) -> str:
 
 
 def list_shape_violations(template: str, rendered: str) -> list[str]:
-    """15 보고서 8-2(8·10·37번): 주의 답의 목록이 Gemini 문장에서 흐트러졌는지 봐요.
+    """08 보고서 8-2(8·10·37번): 주의 답의 목록이 Gemini 문장에서 흐트러졌는지 봐요.
 
     - 규칙 답에 '• ' 목록 줄이 2개 이상인데 Gemini 답에서 그보다 줄었으면 한 문단으로 합친 거예요.
     - 목록 이름("레티놀 계열·살리실릭애씨드:")이 '• ' 없이 문장 안에 쌍점째 남았으면 어색한 문장이에요.
@@ -1021,7 +1021,7 @@ def live_render(item: dict, message: str, db, user_id, *, history: list[dict] | 
         if first >= 0:
             end = first + len(consult)
             cleaned = (cleaned[:end] + cleaned[end:].replace(consult, "")).strip()
-        # 15 보고서 8-3(10차 35·37번): 상담 안내가 사실 목록 앞에 끼면 규칙 답처럼 맨 끝으로 옮겨요.
+        # 08 보고서 8-3(10차 35·37번): 상담 안내가 사실 목록 앞에 끼면 규칙 답처럼 맨 끝으로 옮겨요.
         # 문장을 지우거나 새로 쓰지 않고 자리만 바꿔요.
         cleaned = move_consult_to_end(cleaned)
     result = output_guard.validate_output(

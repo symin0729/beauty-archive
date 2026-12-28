@@ -1,6 +1,6 @@
 # 뷰티 아카이브 API 명세서
 
-> 문서 버전: **v4.6** · 이브 제품 화면 밖 비교 `base_product_id`, DB에 없는 제품 질문 (2026-12-21, M) · 이전: **v4.5** · 시작 화면 `?intro=1`, 다시 동의해도 계정 유지 (2026-12-21, M) · 이전: **v4.4** · 이브 live 모드(Gemini) (2026-12-19, M) · 이전: **v4.3** · 이브 이동 버튼 화이트리스트 확정 (2026-12-19, M) · 이전: **v4.2** · 이브 제품 성분 조회: 요청 `target_product_id`, 응답 `must_say`, `pick_product` 버튼 (2026-12-19, M) · 이전: **v4.1** · 이브 비교(`compare_products`): 요청 `compare_product_id`, 되묻기 `ask_back`·`pick_compare` 버튼 (2026-12-19, M) · 이전: **v4.0** · 이브(EVE) 챗봇 API 4-25·4-26 추가, 오류 `CHATBOT_DISABLED` (2026-12-19, M) · 이전: **v3.9** · 비교 상세·교체 복귀 및 다운로드 계약 동기화 (2026-12-18, M) · 이전: **v3.8** · 홈·탐색 분리에 따른 `GET /explore` 라우트 신설, 3줄 요약 문장(`summary`) 필드 추가, 화면별 넘기는 값 갱신 (2026-12-17, M) · 이전: **v3.7** · 5장 목적별 등록·교체 검색 데이터·구현 현황 동기화 (2026-12-16, M) · 이전: **v3.6** · 3-4에 결과 화면용 값 설명 추가, 6장 결과 화면 순서 (API 응답은 그대로, 2026-12-16, M) · 이전: **v3.5** · 제품 카드·검색·상세에 `clean_name` 추가 (H-10·J-9, 2026-12-15, M) · 이전: **v3.4** · 3-3 `general_tags`에 성분마다 문헌 근거 요약 `evidences` (태그 B 근거를 MVP 화면에, 2026-12-14, M) · 이전: v3.3 3-3·3-4·3-5 기능성 고시 성분을 식약처 기능성 데이터의 주성분 기준으로 (11개 → 28개, 2026-12-14, M) · 이전: v3.2 5-2 홈 검색에서 성분도 찾기 `ingredient_items`, 4-23 흔한 이름 짝 목록·자동 바꿈 규칙, 5-2 홈 검색 제품 결과에 성분이 든 제품 (S9, 2026-12-14, M) · 이전: v3.1 3-3 기능성 태그에 식약처 번호·SPF·PA (J-2 ⑦, 2026-12-14, M) · v3.0 3-3 `general_tags` 태그 B 채움 (MVP M11, planning/06 v0.3, 2026-12-14, M) · v2.9 Should S9 성분 조회 3-5·4-23·4-24·5장 (H-8, 2026-12-14, M) · v2.8 5-3 구현 현황을 12-13 기준으로(2026-12-13, M) · v2.7 4-9 루틴 분석 #2·#3을 Must(M10)로 · v2.6 4-9 루틴 분석 #2·#3 서버 만듦 · v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
+> 문서 버전: **v4.7** · PRD v6.0 맞춤: 루틴 `day`/`night`/`sub1`/`sub2`·한 단계 여러 제품, 화장대 제품 관리 폼, 제품 등록 요청 4-27 (2026-12-25, M) · 이전: **v4.6** · 이브 제품 화면 밖 비교 `base_product_id`, DB에 없는 제품 질문 (2026-12-21, M) · 이전: **v4.5** · 시작 화면 `?intro=1`, 다시 동의해도 계정 유지 (2026-12-21, M) · 이전: **v4.4** · 이브 live 모드(Gemini) (2026-12-19, M) · 이전: **v4.3** · 이브 이동 버튼 화이트리스트 확정 (2026-12-19, M) · 이전: **v4.2** · 이브 제품 성분 조회: 요청 `target_product_id`, 응답 `must_say`, `pick_product` 버튼 (2026-12-19, M) · 이전: **v4.1** · 이브 비교(`compare_products`): 요청 `compare_product_id`, 되묻기 `ask_back`·`pick_compare` 버튼 (2026-12-19, M) · 이전: **v4.0** · 이브(EVE) 챗봇 API 4-25·4-26 추가, 오류 `CHATBOT_DISABLED` (2026-12-19, M) · 이전: **v3.9** · 비교 상세·교체 복귀 및 다운로드 계약 동기화 (2026-12-18, M) · 이전: **v3.8** · 홈·탐색 분리에 따른 `GET /explore` 라우트 신설, 3줄 요약 문장(`summary`) 필드 추가, 화면별 넘기는 값 갱신 (2026-12-17, M) · 이전: **v3.7** · 5장 목적별 등록·교체 검색 데이터·구현 현황 동기화 (2026-12-16, M) · 이전: **v3.6** · 3-4에 결과 화면용 값 설명 추가, 6장 결과 화면 순서 (API 응답은 그대로, 2026-12-16, M) · 이전: **v3.5** · 제품 카드·검색·상세에 `clean_name` 추가 (H-10·J-9, 2026-12-15, M) · 이전: **v3.4** · 3-3 `general_tags`에 성분마다 문헌 근거 요약 `evidences` (태그 B 근거를 MVP 화면에, 2026-12-14, M) · 이전: v3.3 3-3·3-4·3-5 기능성 고시 성분을 식약처 기능성 데이터의 주성분 기준으로 (11개 → 28개, 2026-12-14, M) · 이전: v3.2 5-2 홈 검색에서 성분도 찾기 `ingredient_items`, 4-23 흔한 이름 짝 목록·자동 바꿈 규칙, 5-2 홈 검색 제품 결과에 성분이 든 제품 (S9, 2026-12-14, M) · 이전: v3.1 3-3 기능성 태그에 식약처 번호·SPF·PA (J-2 ⑦, 2026-12-14, M) · v3.0 3-3 `general_tags` 태그 B 채움 (MVP M11, planning/06 v0.3, 2026-12-14, M) · v2.9 Should S9 성분 조회 3-5·4-23·4-24·5장 (H-8, 2026-12-14, M) · v2.8 5-3 구현 현황을 12-13 기준으로(2026-12-13, M) · v2.7 4-9 루틴 분석 #2·#3을 Must(M10)로 · v2.6 4-9 루틴 분석 #2·#3 서버 만듦 · v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
 > 함께 볼 문서: [`docs/01_공통규칙.md`](01_공통규칙.md) (코드값 1.5, 응답 규칙 3.4, 부록 A~D) · [`docs/planning/02_screen-design.md`](planning/02_screen-design.md) (화면 구성·흐름 원본) · [`docs/planning/01_mvp-scope.md`](planning/01_mvp-scope.md) (Must/Should)
 >
 > **표시**
@@ -128,7 +128,7 @@
 | `ALREADY_IN_VANITY` | 409 | 이미 화장대에 있는 제품을 또 추가함 (AC-03) | 이미 내 화장대에 있는 제품이에요. |
 | `NOT_IN_VANITY` | 404 | 화장대에 없는 제품을 삭제하거나 루틴에 넣으려 함 | 내 화장대에 없는 제품이에요. 먼저 화장대에 추가해 주세요. |
 | `NOT_IN_ROUTINE` | 404 | 그 루틴에 없는 제품을 빼려 함 | 이 루틴에 없는 제품이에요. |
-| `ROUTINE_STEP_OCCUPIED` | 409 | 루틴의 그 단계(카테고리)에 이미 다른 제품이 있는데 `replace`가 `true`가 아님 (한 단계 1개) | 메인 루틴 토너 자리에 '토너 X'가 있어요. '토너 Y'로 바꿀까요? [바꾸기] [취소] (화면설계서 2-7) |
+| `ROUTINE_STEP_OCCUPIED` | 409 | ⏸ v4.7부터 서버가 보내지 않음 (한 단계 여러 제품, PRD v6.0). 옛 화면 호환용으로 코드만 남김. 옛 설명: 그 단계에 다른 제품이 있는데 `replace`가 `true`가 아님 | 메인 루틴 토너 자리에 '토너 X'가 있어요. '토너 Y'로 바꿀까요? [바꾸기] [취소] (화면설계서 2-7) |
 | `CATEGORY_NOT_IN_ROUTINE` | 422 | 루틴 5단계에 없는 카테고리 제품을 루틴에 넣으려 함 | 이 제품은 루틴 단계에 넣을 수 없어요. 그 외 보유 제품으로 보관돼요. |
 | `NO_USER` | 401 | 사용자 쿠키가 없음 (시작 화면에서 동의하기 전) | 처음 화면에서 시작해 주세요. |
 | `INVALID_REQUEST` | 422 | 요청 값 형식이 틀림 (FastAPI 자동 검사 결과도 이 모양으로 바꿔서 보냄) | 입력한 값을 다시 확인해 주세요. |
@@ -412,11 +412,11 @@
 |---|---|---|---|---|
 | 4-1 | `GET /api/products` | 제품 검색 | `products` | Must (M1) |
 | 4-2 | `GET /api/products/{product_id}` | 제품 한 개의 사실 정보 (`ProductFacts`) | `products` | Must (M8의 재료) |
-| 4-3 | `GET /api/vanity` | 내 화장대 (루틴 3개 + 그 외 보유 제품) | `vanity` | Must (M2, M3) |
+| 4-3 | `GET /api/vanity` | 내 화장대 (루틴 4개 + 그 외 보유 제품 + 관리 정보) | `vanity` | Must (M2, M3) |
 | 4-4 | `POST /api/vanity` | 화장대에 추가 + 넣을 루틴 함께 저장 | `vanity` | Must (M2, M3) |
 | 4-5 | `DELETE /api/vanity/{product_id}` | 화장대에서 한 개 삭제 (루틴에서도 빠짐) | `vanity` | Must (M2) |
 | 4-20 | `POST /api/vanity/delete` | 화장대에서 여러 개 골라 삭제 | `vanity` | Must (M2) |
-| 4-6 | `POST /api/routines/{routine_type}/items` | 루틴에 제품 넣기 (자리에 제품이 있으면 바꿀지 확인) | `vanity` | Must (M3) |
+| 4-6 | `POST /api/routines/{routine_type}/items` | 루틴에 제품 넣기 (한 단계 여러 제품, `replace: true`면 그 단계를 이 제품으로 바꿈) | `vanity` | Must (M3) |
 | 4-7 | `DELETE /api/routines/{routine_type}/items/{product_id}` | 루틴에서 제품 빼기 | `vanity` | Must (M3) |
 | 4-8 | `POST /api/analysis/routine` | 루틴 분석 #1: 고른 루틴 분석 | `analysis` | Must (M4, M5) |
 | 4-9 | `POST /api/analysis/replace` | 루틴 분석 #1·#2·#3: 한 단계를 새 제품으로 바꿔 분석 | `analysis` | Must (M10) |
@@ -434,6 +434,7 @@
 | 4-17 | `GET /api/evidence/{source_id}` | 근거·출처 상세 | `evidence` | Should (S3) |
 | 4-23 | `GET /api/ingredients` | 성분 검색 | `ingredients` | Should (S9) |
 | 4-24 | `GET /api/ingredients/{ingredient_id}` | 성분 상세와 이 성분이 든 제품 | `ingredients` | Should (S9) |
+| 4-27 | `POST /api/products/request` | 미등록 제품 등록 요청 (v4.7) | `products` | Must (PRD v6.0 AC-35) |
 | 4-25 | `GET /explore` (화면) | 탐색 탭 화면 (브랜드당 최대 2개 골고루 큐레이션) | `products` | Must |
 
 ### 4-1. 제품 검색 `GET /api/products`
@@ -481,18 +482,20 @@
 {
   "routines": [
     {
-      "routine_type": "main",
+      "routine_type": "day",
+      "title": "아침 루틴",
       "steps": [
-        { "category": "cleanser", "product": { "...ProductSummary...": "" } },
-        { "category": "toner", "product": { "...ProductSummary...": "" } },
-        { "category": "ampoule", "product": null },
-        { "category": "lotion/cream", "product": { "...ProductSummary...": "" } },
-        { "category": "suncare", "product": null }
+        { "category": "cleanser", "products": [ { "...ProductSummary...": "" } ], "product": { "...첫 제품...": "" }, "count": 1 },
+        { "category": "toner", "products": [ { "...토너 A...": "" }, { "...토너 B...": "" } ], "product": { "...토너 A...": "" }, "count": 2 },
+        { "category": "ampoule", "products": [], "product": null, "count": 0 },
+        { "category": "lotion/cream", "products": [ { "...ProductSummary...": "" } ], "product": { "...": "" }, "count": 1 },
+        { "category": "suncare", "products": [], "product": null, "count": 0 }
       ],
-      "count": 3
+      "count": 4
     },
-    { "routine_type": "sub1", "steps": [ "...같은 모양..." ], "count": 1 },
-    { "routine_type": "sub2", "steps": [ "...같은 모양..." ], "count": 0 }
+    { "routine_type": "night", "title": "저녁 루틴", "steps": [ "...같은 모양..." ], "count": 2 },
+    { "routine_type": "sub1", "title": "추가 루틴 1", "steps": [ "...같은 모양..." ], "count": 0 },
+    { "routine_type": "sub2", "title": "추가 루틴 2", "steps": [ "...같은 모양..." ], "count": 0 }
   ],
   "other_products": [
     {
@@ -500,14 +503,16 @@
       "items": [ { "product": { "...ProductSummary...": "" }, "added_at": "2026-12-10T14:30:00+09:00" } ]
     }
   ],
+  "owned_items": [ { "...VanityItemDetail (아래)...": "" } ],
   "vanity_count": 6
 }
 ```
 
 | 필드 | 설명 |
 |---|---|
-| `routines` | 항상 3개 (`main`, `sub1`, `sub2` 순서). 각 루틴의 `steps`는 항상 5개, 루틴 단계 순서. 빈 단계는 `product: null` |
+| `routines` | 🆕 v4.7 항상 4개 (`day` 아침, `night` 저녁, `sub1` 추가 1, `sub2` 추가 2 순서, PRD v6.0). 각 루틴의 `steps`는 항상 5개, 루틴 단계 순서. **한 단계에 제품 여러 개**: `products`(넣은 순서), `count`. `product`는 첫 제품(옛 화면 호환), 빈 단계는 `products: []`·`product: null`. 옛 값 `main`은 서버가 `day`로 읽음 |
 | `other_products` | **어느 루틴에도 넣지 않은** 화장대 제품. 카테고리별로 묶음 (루틴 단계 순서, 그 밖의 카테고리는 맨 뒤). 묶음 안은 최근 추가 순. 제품이 없는 카테고리는 빼고 보냄 |
+| `owned_items` | 🆕 v4.7 보유 제품 전체와 관리 정보 (`VanityItemDetail`: `product`, `added_at`, `opened_at` 개봉일, `expiration_date` 유통기한, `rating` 1~5, `user_notes` 메모, `season` 계절, `is_stored` 보관 여부, `routine_types`·`routine_labels`, `d_day`·`d_day_label` 유통기한까지 남은 날, `status_code`/`status_label` `stored` 보관중 등). **분석에는 쓰지 않고 알림도 없음** (PRD v6.0 AC-34) |
 | `vanity_count` | 화장대 제품 전체 수 (같은 제품이 여러 루틴에 있어도 1개로 셈) |
 
 - 화장대가 비어 있으면 `routines`의 모든 단계가 `null`, `other_products: []`, `vanity_count: 0`. 화면은 첫 제품 등록을 안내합니다 (공통규칙 4.3).
@@ -582,9 +587,9 @@
 
 ### 4-6. 루틴에 제품 넣기 `POST /api/routines/{routine_type}/items`
 
-화면: S-01 그 외 보유 제품 카드의 "메인에 넣기 / 서브1에 넣기 / 서브2에 넣기" (화면설계서 2-7)
+화면: S-01 내 화장대, 화장대 제품 관리 화면의 아침·저녁 선택 (화면설계서 2-1·2-7)
 
-주소의 `routine_type`: `main` / `sub1` / `sub2` (공통규칙 1.5). 다른 값이면 `422 INVALID_REQUEST`
+주소의 `routine_type`: `day` / `night` / `sub1` / `sub2` (공통규칙 1.5, v4.7). 옛 값 `main`·`morning`은 `day`로 읽음. 다른 값이면 `422 INVALID_REQUEST`
 
 요청
 
@@ -595,9 +600,11 @@
 | 필드 | 필수 | 설명 |
 |---|---|---|
 | `product_id` | 예 | 넣을 제품 (화장대에 있어야 함) |
-| `replace` | 아니오 (기본 `false`) | 그 단계에 다른 제품이 있을 때 바꿀지. 처음에는 `false`로 보내고, 사용자가 [바꾸기]를 누르면 `true`로 다시 보냄 |
+| `replace` | 아니오 (기본 `false`) | 🆕 v4.7 `false`: 그 단계에 **함께 추가** (한 단계 여러 제품). `true`: 그 단계의 기존 제품을 모두 빼고 이 제품만 넣음. 빠진 제품은 화장대에 남음 |
 
-응답 `201`: 그 루틴 한 개 (4-3의 `routines` 한 개와 같은 모양) + `"replaced_product_id": 87` (바꾼 게 없으면 `null`)
+응답 `201`: 그 루틴 한 개 (4-3의 `routines` 한 개와 같은 모양) + `"replaced_product_id": null` (v4.7부터 항상 `null`)
+
+**⏸ 아래는 v4.6까지의 "한 단계 1개" 동작이에요. v4.7(PRD v6.0)부터 서버는 409를 보내지 않고 함께 추가해요. 기록용으로 남겨요.**
 
 **자리에 이미 제품이 있을 때 (✅ 12-10, ⓑ 바꿀지 물어보기)**
 
@@ -627,7 +634,7 @@
 - 오류
   - 화장대에 없는 제품 → `404 NOT_IN_VANITY` (화장대에 먼저 추가)
   - 카테고리가 루틴 5단계에 없음 → `422 CATEGORY_NOT_IN_ROUTINE`
-  - 그 단계에 다른 제품이 있고 `replace`가 `false` → `409 ROUTINE_STEP_OCCUPIED` (위)
+  - ~~그 단계에 다른 제품이 있고 `replace`가 `false` → `409 ROUTINE_STEP_OCCUPIED`~~ (v4.7부터 없음, 함께 추가)
   - 같은 제품이 이미 그 루틴에 있음 → 오류 없이 그대로 `201`
 
 ### 4-7. 루틴에서 제품 빼기 `DELETE /api/routines/{routine_type}/items/{product_id}`
@@ -1010,9 +1017,33 @@
 
 ---
 
+### 4-27. 미등록 제품 등록 요청 `POST /api/products/request` — Must (PRD v6.0, AC-35)
+
+화면: 검색 결과가 없을 때의 [제품 등록 요청] → 요청 폼 → 완료 화면 (화면설계서 8-6)
+
+요청
+
+```json
+{ "brand": "브랜드", "product_name": "제품 이름", "category": "toner", "product_url": "https://...", "comment": "자주 쓰는 제품이에요" }
+```
+
+| 필드 | 필수 | 설명 |
+|---|---|---|
+| `brand` | 예 | 브랜드 이름 |
+| `product_name` | 예 | 제품 이름 |
+| `category` | 예 | `CATEGORY_LABELS`의 5개 코드 중 하나 (공통규칙 1.5) |
+| `product_url` | 아니오 | `http://` 또는 `https://`로 시작하는 주소 |
+| `comment` | 아니오 | 남길 말 |
+
+응답 `200`: `request_id`, 보낸 값 그대로, `status`(처음 값은 접수 상태), `created_at`
+
+- 사용자 쿠키가 있어야 합니다 (`401 NO_USER`). 요청 표는 RLS를 켜 둡니다 (PRD v6.0 12.2).
+- 오류: 필수 칸 빔·카테고리 틀림·주소 형식 틀림 → `422 INVALID_REQUEST` (메시지에 고칠 칸 안내)
+- 요청을 받아도 제품이 바로 생기지 않아요. 데이터 담당이 확인해 추가합니다. 처리 결과 알림은 없어요.
+
 ### 4-25. 이브(EVE) 챗봇 질문 `POST /api/eve/chat` — Must (12-19 확정)
 
-같은 처리: `POST /api/chat` (별칭, `/docs`에는 안 보임). 원본 계약: [이브 챗봇 명세서](planning/11_eve-chatbot-spec.md) §5.2.2. 화면: 모든 화면 우측 하단 이브 위젯 (`frontend/common/components/eve_widget.html`, `base.html`에서 불러옴).
+같은 처리: `POST /api/chat` (별칭, `/docs`에는 안 보임). 원본 계약: [이브 챗봇 명세서](planning/10_eve-chatbot-spec.md) §5.2.2. 화면: 모든 화면 우측 하단 이브 위젯 (`frontend/features/chatbot/eve_widget.html`, `base.html`에서 불러옴).
 
 > **지금 상태 (2026-12-19, M):** **mock 모드만** 됩니다. 질문 문장을 보고 시연 Mock JSON(`frontend/assets/data/eve_demo_mock_v1.json`)의 Q1~Q3 답을 그대로 돌려줍니다. 도구 4개 + Gemini로 답하는 live 모드는 다음 단계에서 붙이고, 이 절을 고칩니다. 사용자 쿠키는 보지 않습니다(데모 계정 고정).
 
@@ -1091,10 +1122,16 @@
 | | `POST /profile/reset` | 초기화 후 `/profile`로 이동 | 4-14 | — | `profile` | M6 |
 | | `POST /me/delete` | **내 정보 전체 지우기.** `confirmed`가 없으면 확인 화면("내 정보를 모두 지울까요? 프로필, 화장대 제품 12개, 루틴, 분석·비교 기록이 모두 지워지고 되돌릴 수 없어요." [모두 지우기] [취소])을 보여주고, `confirmed=yes`면 지운 뒤 `/`로 이동 | 4-22 | `common/components/confirm.html` | `profile` | M7 |
 | S-00-2 개인정보 처리방침 | `GET /privacy` | 처리방침 (화면설계서 2-6-1의 ①~④ + ⑤ 쿠키 + 문의처). **동의 전에도 볼 수 있음** (사용자가 없어도 시작 화면으로 보내지 않음) | 없음 | `features/profile/privacy.html` | `profile` | M7 |
-| S-01 내 화장대 (메인) | `GET /vanity` | 루틴 3개, 그 외 보유 제품, 회피 성분 칸(자리만), 분석·교체·비교·프로필 입구 | 4-3 | `features/vanity/vanity.html` | `vanity` | M2, M3 |
+| S-01 내 화장대 (메인) | `GET /vanity` | 루틴 4개(아침·저녁·추가 1·2, 주소 `?routine=`), 그 외 보유 제품, 회피 성분 칸(자리만), 분석·교체·비교·프로필 입구 | 4-3 | `features/vanity/vanity.html` | `vanity` | M2, M3 |
 | | `POST /vanity/delete` | **삭제 확인 → 삭제.** `confirmed`가 없으면 확인 화면("2개를 삭제해요. '토너 X'는 메인 루틴에도 들어 있어서 루틴에서도 빠져요." [삭제] [취소])을 보여주고, `confirmed=yes`면 삭제 후 `/vanity`로 이동. 카드 한 개 삭제와 "선택 삭제" 둘 다 이 주소 | 4-3, 4-20 | `common/components/confirm.html` | `vanity` | M2 |
-| | `POST /routines/{routine_type}/add` | 루틴에 넣은 후 `/vanity`로 이동. **자리에 다른 제품이 있고 `replace`가 없으면** 확인 화면("'토너 X'가 있어요. '토너 Y'로 바꿀까요?" [바꾸기] [취소])을 보여줌. [바꾸기]는 `replace=yes`로 같은 주소에 다시 보냄 | 4-6 | `common/components/confirm.html` | `vanity` | M3 |
+| | `POST /routines/{routine_type}/add` | 루틴에 넣은 후 `/vanity?routine=`로 이동. v4.7부터 한 단계에 함께 추가(확인 화면은 서버가 409를 보낼 때만, 지금은 안 나옴). `replace=yes`면 그 단계를 이 제품으로 바꿈 | 4-6 | `common/components/confirm.html` | `vanity` | M3 |
 | | `POST /routines/{routine_type}/{product_id}/remove` | 루틴에서 뺀 후 `/vanity`로 이동 | 4-7 | — | `vanity` | M3 |
+| 화장대 제품 관리 (v4.7) | `GET /vanity/products/{product_id}?back_url=` | 보유 제품 한 개의 관리 정보(4-3 `owned_items` 한 줄)와 아침·저녁 선택. 화장대에 없으면 `404 NOT_IN_VANITY` | 4-3 (`vanity/service.get_vanity_product_detail`) | `features/vanity/detail.html` | `vanity` | PRD v6.0 AC-34 |
+| | `POST /vanity/products/{product_id}/update` | 폼 칸 `opened_at`, `expiration_date`(날짜), `rating`(1~5, 밖이면 비움), `user_notes`, `season`, `is_stored`·`is_morning`·`is_night`(`1`/`on`이면 켬). 저장 후 `?saved=1`로 같은 화면에 303 이동. 아침·저녁을 켜면 `day`/`night` 루틴에 넣고 끄면 뺌. **JSON `PATCH` API는 만들지 않음** (폼으로 충분, PRD 요청표의 `PATCH`는 이 폼으로 대신) | 없음 | — | `vanity` | AC-34 |
+| | `POST /vanity/add-multiple` | 여러 제품 한 번에 등록, 제품마다 아침·저녁 선택 (`routine_{id}_night` 등) | 4-4 | — | `vanity` | M2 |
+| 제품 등록 요청 (v4.7) | `GET /products/request` | 요청 폼 | 없음 | `features/products/request.html` | `products` | AC-35 |
+| | `POST /products/request` | 저장 후 `/products/request/complete`로 이동, 틀린 칸은 폼에 안내 | 4-27 | — | `products` | AC-35 |
+| | `GET /products/request/complete` | 완료 화면 | 없음 | `features/products/request_complete.html` | `products` | AC-35 |
 | S-00-H 홈 | `GET /home` | 검색창·카테고리 칩·등록된 제품 둘러보기(기본 정렬 앞 24개, 카드마다 화장대에 추가·비교 담기). 하단 탭 첫 번째 (H-6) | 4-1 (검색어 없음) | `features/home/home.html` | `products` | H-6 |
 | S-01-2 제품 상세 | `GET /products/{product_id}` | 제품 한 개의 사실 정보(4-2)와 화장대에 추가·이 제품으로 비교하기. 없는 제품은 `PRODUCT_NOT_FOUND`(404) 안내 화면 (H-6) | 4-2 | `features/products/detail.html` | `products` | H-6 |
 | 성분 검색 | `GET /ingredients?q=` | 검색 전에는 기능성 고시 성분·알레르기 유발 성분 묶음, 검색하면 결과와 [더 보기]. 카드를 누르면 성분 상세 (H-8) | 4-23 | `features/ingredients/search.html` | `ingredients` | Should (S9) |
@@ -1337,10 +1374,10 @@
 | v4.6 | 2026-12-21 | 4-25 이브: 제품 화면 밖에서 비교를 물으면 기준 제품부터 화장대에서 고르게 함(`pick_compare_base` → `pick_compare`, 요청 `base_product_id`). 화장대 제품이 2개 미만이면 안내. "DB에 없는 제품·신제품" 질문은 보고 있는 제품으로 답하지 않고 `product_lookup_fail` + 검색 이동 버튼 | M |
 | v4.5 | 2026-12-21 | 5장 S-00: `GET /?intro=1`이면 쿠키가 있어도 시작 화면(발표 시연용, 일반 `/`는 그대로 `/home`). `POST /start`는 이미 시작한 사용자면 새 비회원을 만들지 않고 쿠키도 바꾸지 않음(다시 동의해도 화장대 유지) | M |
 | v4.4 | 2026-12-19 | 4-25 `mode: "live"`(Gemini 문장, 검사 통과)·`model`(쓴 Gemini 모델 이름, 아니면 null) 실제 값으로 채움. 검사 실패·시간 초과·사용량 초과·키 없음이면 `mode: "template"`. 키워드가 못 잡은 질문은 Gemini가 도구를 고르고 범위 밖이면 `intent: "out_of_scope"` 안내 | M |
-| v4.3 | 2026-12-19 | 4-25 `actions[]`: 화면 이동(`type: "navigate"`)은 최대 1개, `key`는 `my_vanity`·`compare`·`routine_analysis`·`product_detail`·`ingredient_dictionary`·`search`만, `url`은 서버가 채움(프론트는 `url`을 그대로 씀). 비교 기록이 없으면 이동 버튼 없음. 고르기 버튼(`pick_*`)은 최대 8개. 원본 planning/11 §2.6 | M |
+| v4.3 | 2026-12-19 | 4-25 `actions[]`: 화면 이동(`type: "navigate"`)은 최대 1개, `key`는 `my_vanity`·`compare`·`routine_analysis`·`product_detail`·`ingredient_dictionary`·`search`만, `url`은 서버가 채움(프론트는 `url`을 그대로 씀). 비교 기록이 없으면 이동 버튼 없음. 고르기 버튼(`pick_*`)은 최대 8개. 원본 planning/10 §2.6 | M |
 | v4.2 | 2026-12-19 | 4-25 이브 제품 성분 조회(Q3·Q4·일반 성분 질문): 요청 `target_product_id`, 응답 `must_say`(민감 질문에 꼭 들어간 안내 문장), 제품명 후보 되묻기 `actions[].type: "pick_product"`(최대 8개). DB에 없는 제품은 `answer_class: "cannot_confirm"`, `facts: {"found": false}` | M |
 | v4.1 | 2026-12-19 | 4-25 이브 두 제품 비교: 요청 `compare_product_id` 추가. 비교 질문이면 먼저 `answer_class: "ask_back"`와 화장대 제품 버튼(`actions[].type: "pick_compare"`, `product_id`, 최대 8개)을 돌려주고, 고르면 사이트 비교와 같은 숫자(`shared_count` 등)로 답함. `CHATBOT_MODE=template`부터 | M |
-| v4.0 | 2026-12-19 | 이브(EVE) 챗봇 API 추가: 4-25 `POST /api/eve/chat`(별칭 `/api/chat`), 4-26 `GET /api/health`, 2-2 오류 `CHATBOT_DISABLED`. 지금은 mock 모드만. 원본 계약은 planning/11 §5.2 | M |
+| v4.0 | 2026-12-19 | 이브(EVE) 챗봇 API 추가: 4-25 `POST /api/eve/chat`(별칭 `/api/chat`), 4-26 `GET /api/health`, 2-2 오류 `CHATBOT_DISABLED`. 지금은 mock 모드만. 원본 계약은 planning/10 §5.2 | M |
 | v3.9 | 2026-12-18 | HTML 비교 return_url 검증·전달, 제품 상세 compare_url/replacement_context, 개별 삭제·기준 승계, 다운로드 계약 및 전성분 강조 표시를 구현과 동기화. JSON API·저장 형식 유지 | M |
 | v3.7 | 2026-12-16 | 검색 목적별 JSON 등록·부분 실패 처리·routine 파라미터·current_product·교체 선택 템플릿 값 및 화면 구현 현황 보충 | M |
 | v3.6 | 2026-12-16 | 3-4에 "결과 화면에만 쓰는 값" 추가 (전성분·확인 상태·보고번호·태그별 묶음), 6장 결과 화면 순서를 새 표에 맞춤. JSON API 응답 모양·판정 규칙은 그대로 | M |

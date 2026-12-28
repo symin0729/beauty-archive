@@ -2,7 +2,7 @@
 
 > **문서 버전**: v1.0 (2026-12-19)  
 > **대상 서비스**: Beauty Archive (화장품 성분 분석 & 퍼스널 루틴 아카이빙 플랫폼)  
-> **기준 문서**: `CLAUDE.md`, `docs/01_공통규칙.md`, `docs/planning/02_screen-design.md`, `docs/planning/08_home-tab-restructure.md`, `docs/planning/09_final-sprint-and-presentation-plan.md` 및 실제 구현 코드  
+> **기준 문서**: `CLAUDE.md`, `docs/01_공통규칙.md`, `docs/planning/02_screen-design.md`, `docs/planning/08_home-tab-restructure.md`, `docs/archive/planning/01_final-sprint-and-presentation-plan.md` 및 실제 구현 코드  
 > **문서 목적**: 서비스의 5개 탭, 주요 화면, 터치, 버튼, 스크롤, 기능에 대한 전수 감사 및 문제점 도출, 그리고 **추천 구조 / 추천 기능 / 추가할 기능 / 뺄 기능**의 종합 정리.
 
 ---
