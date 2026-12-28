@@ -1494,51 +1494,72 @@
 
   // 화장대에 추가 비동기 처리 및 중복 클릭 방지 (In-place feedback)
 
-  // 화장대에 추가 비동기 처리 및 중복 클릭 방지 (In-place feedback)
+  // 화장대에 추가/제외 토글 비동기 처리
   document.addEventListener('click', async function (e) {
     const btn = e.target.closest('[data-add-to-vanity]');
     if (!btn) return;
     e.preventDefault();
+    e.stopPropagation();
 
     const productId = btn.getAttribute('data-product-id') || btn.value;
     if (!productId || btn.disabled) return;
 
     btn.disabled = true;
-    const prevText = btn.textContent;
-    btn.textContent = '추가 중...';
+    const isCurrentlyOwned = btn.classList.contains('is-owned');
 
-    try {
-      const res = await fetch('/api/vanity', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify({ product_id: parseInt(productId, 10) })
-      });
-
-      if (res.ok) window.beautyTrack('vanity_add_success');
-      if (res.ok || res.status === 409) {
-        // 화장대 탭에서 연 제품 찾기: [화장대에 있어요]를 한 번 더 누르면 취소(화장대에서 빼기)할 수 있게 버튼으로 만든다.
-        const pill = document.createElement(VANITY_TOGGLE ? 'button' : 'span');
-        pill.className = 'pill pill-in-vanity';
-        pill.textContent = '화장대에 있어요';
-        if (VANITY_TOGGLE) {
-          pill.type = 'button';
-          pill.setAttribute('data-remove-from-vanity', '');
-          pill.setAttribute('data-product-id', productId);
-          pill.setAttribute('aria-label', '화장대에 있어요. 누르면 화장대에서 빼요');
-          if (res.ok) addedHere.add(String(productId));
+    if (btn.classList.contains('btn-vanity-float') && isCurrentlyOwned) {
+      // 플로팅 원형 버튼: 화장대에서 제외 (DELETE)
+      try {
+        const res = await fetch('/api/vanity/' + productId, {
+          method: 'DELETE',
+          headers: { 'Accept': 'application/json' }
+        });
+        if (res.ok || res.status === 204) {
+          btn.classList.remove('is-owned');
+          btn.setAttribute('aria-label', '내 화장대에 추가');
+          btn.setAttribute('title', '내 화장대에 추가');
+          showToast('화장대에서 제외했어요.');
+        } else {
+          throw new Error('delete failed');
         }
-        btn.replaceWith(pill);
-        showToast('화장대에 추가했어요.');
-      } else {
-        throw new Error('add failed');
+      } catch (err) {
+        showToast('화장대에서 제외하지 못했어요. 다시 시도해 주세요.', true);
+      } finally {
+        btn.disabled = false;
       }
-    } catch (err) {
-      btn.disabled = false;
-      btn.textContent = prevText;
-      showToast('화장대에 추가하지 못했어요. 다시 시도해 주세요.', true);
+    } else {
+      // 화장대에 추가 (POST)
+      try {
+        const res = await fetch('/api/vanity', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({ product_id: parseInt(productId, 10) })
+        });
+
+        if (res.ok) window.beautyTrack('vanity_add_success');
+        if (res.ok || res.status === 409) {
+          if (btn.classList.contains('btn-vanity-float')) {
+            btn.classList.add('is-owned');
+            btn.setAttribute('aria-label', '내 화장대에 담김');
+            btn.setAttribute('title', '내 화장대에 담김');
+          } else {
+            const pill = document.createElement('span');
+            pill.className = 'pill pill-in-vanity';
+            pill.textContent = '화장대에 있어요';
+            btn.replaceWith(pill);
+          }
+          showToast('화장대에 추가했어요.');
+        } else {
+          throw new Error('add failed');
+        }
+      } catch (err) {
+        showToast('화장대에 추가하지 못했어요. 다시 시도해 주세요.', true);
+      } finally {
+        btn.disabled = false;
+      }
     }
   });
 

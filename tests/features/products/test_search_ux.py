@@ -255,7 +255,7 @@ def test_unified_search_page_layout(guest_client):
     assert 'href="/explore"' in html
     assert 'href="/vanity"' in html
     assert 'href="/analysis"' in html
-    assert 'href="/me"' in html
+    assert 'href="/diary"' in html
 
 
 def test_sticky_filter_chip_bar_visibility_and_integration(guest_client):

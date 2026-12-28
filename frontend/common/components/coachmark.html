@@ -56,7 +56,7 @@
     explore: '<circle cx="12" cy="12" r="9.5"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
     vanity: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><line x1="3.5" y1="13" x2="20.5" y2="13"/><line x1="12" y1="3.5" x2="12" y2="13"/><line x1="9.5" y1="17.5" x2="14.5" y2="17.5"/>',
     analysis: '<line x1="3.5" y1="20.5" x2="20.5" y2="20.5"/><line x1="7.5" y1="20.5" x2="7.5" y2="14.5"/><line x1="12" y1="20.5" x2="12" y2="7.5"/><line x1="16.5" y1="20.5" x2="16.5" y2="11.5"/>',
-    me: '<circle cx="12" cy="7.6" r="3.25"/><path d="M5.2 20.1c.55-3.55 3.25-5.65 6.8-5.65s6.25 2.1 6.8 5.65"/>'
+    me: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8"/><path d="M8 11h6"/>'
   };
   function row(k, name, desc) { return '<li><span class="ic"><svg viewBox="0 0 24 24">' + ICON[k] + '</svg></span><b>' + name + '</b><em>' + desc + '</em></li>'; }
 
@@ -68,7 +68,7 @@
     { sel: '.bottom-tab', title: '아래 메뉴', pad: 4, radius: 999,
       body: '<ul class="coach-menu">' + row('home', '홈', '비교·등록을 바로 시작해요') + row('explore', '탐색', '제품과 성분을 찾아봐요') +
             row('vanity', '화장대', '내 제품과 루틴을 관리해요') + row('analysis', '분석', '루틴 점검과 비교 결과를 봐요') +
-            row('me', '마이 아카이브', '기록과 내 정보를 모아 봐요') + '</ul>' }
+            row('me', '아카이브', '기록과 내 정보를 모아 봐요') + '</ul>' }
   ];
   // 화면에 없는 대상(예: 화장대에 제품이 있어 [제품 등록하기]가 없을 때)은 건너뛴다
   var STEPS = ALL.filter(function (s) { var el = document.querySelector(s.sel); return el && el.offsetParent !== null; });

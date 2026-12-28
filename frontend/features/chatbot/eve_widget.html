@@ -1282,7 +1282,8 @@ body.sheet-open .eve-w .eve-tooltip{
     routine_analysis: /^\/analysis$/,
     product_detail: /^\/products\/[1-9]\d*$/,
     ingredient_dictionary: /^\/ingredients\/[1-9]\d*$/,
-    search: /^\/search\?purpose=vanity$/
+    search: /^\/search\?purpose=vanity$/,
+    product_request: /^\/products\/request(\?.*)?$/
   };
   var TEXT = {
     hello: '안녕하세요, 뷰티 아카이브의 이브예요.\n화장대 제품·전성분·비교를 물어보세요.',
@@ -1348,8 +1349,9 @@ body.sheet-open .eve-w .eve-tooltip{
       return false;
     }
   }
-  function canShowProactiveTip() {
+  function canShowProactiveTip(isZeroResult) {
     if (isTipDisabled() || isTodayMuted()) return false;
+    if (isZeroResult) return true; // 검색 결과 0건일 때는 사용자 도움을 위해 우선 노출
     try {
       var count = parseInt(sessionStorage.getItem(SHOWN_SESSION_KEY) || '0', 10);
       return count < 2; // 한 번의 세션당 최대 2회 노출
@@ -1379,6 +1381,26 @@ body.sheet-open .eve-w .eve-tooltip{
   }
   function getContextualTip() {
     var path = location.pathname;
+
+    // 0. 검색 결과 빈 상태 (Zero-Result) 감지: 검색 페이지 또는 빈 상태 DOM 존재 시
+    var emptySearchEl = document.querySelector('.empty-state-search');
+    if (emptySearchEl || (path.indexOf('/search') !== -1 && document.querySelector('.empty-state'))) {
+      var queryInput = document.getElementById('product-query');
+      var qVal = (queryInput ? queryInput.value.trim() : '') || (new URLSearchParams(location.search).get('q') || '').trim();
+      if (qVal) {
+        return {
+          tip: '‘' + qVal + '’에 오타가 없나요? 등록을 요청해 보세요!',
+          query: qVal + ' 제품 등록하고 싶어',
+          qId: 'Q_EMPTY_SEARCH'
+        };
+      }
+      return {
+        tip: '찾는 제품이 없나요? 오타를 확인하거나 등록을 요청해 보세요!',
+        query: '제품 등록 요청 어떻게 해?',
+        qId: 'Q_EMPTY_SEARCH'
+      };
+    }
+
     if (/^\/products\/\d+/.test(path)) {
       return {
         tip: '이 제품, 내 화장대랑 성분 겹칠까요?',
@@ -1407,24 +1429,32 @@ body.sheet-open .eve-w .eve-tooltip{
     };
   }
   function tryTriggerProactiveTip() {
-    if (!tooltipEl || !canShowProactiveTip() || root.dataset.open === 'true') return;
+    var emptySearchEl = document.querySelector('.empty-state-search') || (location.pathname.indexOf('/search') !== -1 && document.querySelector('.empty-state'));
+    var isZeroResult = !!emptySearchEl;
+    if (!tooltipEl || !canShowProactiveTip(isZeroResult) || root.dataset.open === 'true') return;
     currentTip = getContextualTip();
     if (!currentTip) return;
     tooltipText.textContent = currentTip.tip;
     tooltipEl.hidden = false;
     tooltipEl.classList.remove('is-fading-out');
 
-    // 세션 노출 카운트 증가
-    try {
-      var count = parseInt(sessionStorage.getItem(SHOWN_SESSION_KEY) || '0', 10);
-      sessionStorage.setItem(SHOWN_SESSION_KEY, String(count + 1));
-    } catch (e) {}
+    if (floatOrb) {
+      smile(floatOrb, 1200);
+    }
 
-    // 3.8초 후 자동 페이드아웃
+    // 세션 노출 카운트 증가 (일반 팁일 때만)
+    if (!isZeroResult) {
+      try {
+        var count = parseInt(sessionStorage.getItem(SHOWN_SESSION_KEY) || '0', 10);
+        sessionStorage.setItem(SHOWN_SESSION_KEY, String(count + 1));
+      } catch (e) {}
+    }
+
+    // 4.8초 후 자동 페이드아웃 (검색 빈 상태는 5.2초로 넉넉하게)
     clearTimeout(tipTimer);
     tipTimer = setTimeout(function () {
       hideTooltip(false);
-    }, 3800);
+    }, isZeroResult ? 5200 : 3800);
   }
 
   /* ---- EVE ORB COMPONENT JS (데모 그대로) ---- */
@@ -1657,6 +1687,9 @@ body.sheet-open .eve-w .eve-tooltip{
     });
   }
   function navOf(res) {
+    if (res && res.nav && res.nav.href) {
+      return { href: res.nav.href, label: res.nav.label || '자세히 보기' };
+    }
     var actions = (res && res.actions) ? res.actions : [];
     for (var i = 0; i < actions.length; i++) {
       var a = actions[i];
@@ -1664,7 +1697,7 @@ body.sheet-open .eve-w .eve-tooltip{
       if (a.type === 'pick_compare' || a.type === 'pick_compare_base' || a.type === 'pick_product' || a.key === 'compare_pick' || a.key === 'compare_base_pick' || a.key === 'product_pick') {
         continue;
       }
-      if (a.type === 'navigate' && NAV_PATHS[a.key] && NAV_PATHS[a.key].test(a.url || '')) {
+      if (a.type === 'navigate' && ((NAV_PATHS[a.key] && NAV_PATHS[a.key].test(a.url || '')) || /^\/products\/request/.test(a.url || ''))) {
         return { href: a.url, label: a.label || '자세히 보기' };
       }
     }
@@ -1976,6 +2009,29 @@ body.sheet-open .eve-w .eve-tooltip{
       .finally(function () { clearTimeout(t); });
   }
   function getAnswer(q, id, extraParams, replyTo, history) {
+    // 0. 검색 결과 없음 / 제품 등록 요청 질문 전용 하이브리드 가이드
+    if (id === 'Q_EMPTY_SEARCH' || /등록\s*요청|등록하고\s*싶어|없는\s*제품|등록\s*어떻게/.test(q)) {
+      var queryInput = document.getElementById('product-query');
+      var qVal = (queryInput ? queryInput.value.trim() : '') || (new URLSearchParams(location.search).get('q') || '').trim();
+      var reqUrl = '/products/request?' + (qVal ? 'q=' + encodeURIComponent(qVal) + '&' : '') + 'back_url=' + encodeURIComponent(location.href);
+      return Promise.resolve({
+        answer: qVal 
+          ? '찾으시는 **‘' + qVal + '’** 제품이 아직 DB에 등록되지 않았거나 오타가 있을 수 있어요.\n\n아래 버튼을 누르면 검색어가 자동으로 입력된 등록 요청 폼으로 바로 이동해요! 📝'
+          : '찾으시는 제품이 아직 DB에 등록되지 않았거나 오타가 있을 수 있어요.\n\n아래 버튼을 눌러 제품 등록을 요청해 주시면 저희가 빠르게 검토해서 등록해 드릴게요! 📝',
+        actions: [
+          {
+            type: 'navigate',
+            key: 'product_request',
+            label: '📝 제품 등록 요청하기',
+            url: reqUrl
+          }
+        ],
+        nav: {
+          label: '📝 제품 등록 요청하기',
+          href: reqUrl
+        }
+      });
+    }
     return resolveMode().then(function (mode) {
       if (mode === 'off') return { answer: TEXT.off };
       if (mode === 'live') return callApi(q, extraParams, replyTo, history);
@@ -2508,10 +2564,16 @@ body.sheet-open .eve-w .eve-tooltip{
     });
   }
 
-  // 페이지 진입 1.8초 후 선제 팁 노출 시도
+  // 페이지 진입 후 선제 팁 노출 시도 (검색 빈 상태는 450ms 뒤 빠른 노출, 일반 페이지는 1800ms)
+  var isInitialZeroSearch = document.querySelector('.empty-state-search') || (location.pathname.indexOf('/search') !== -1 && document.querySelector('.empty-state'));
   setTimeout(function () {
     tryTriggerProactiveTip();
-  }, 1800);
+  }, isInitialZeroSearch ? 450 : 1800);
+
+  // 외부(검색창 비동기 갱신 등)에서 호출 가능한 트리거 이벤트 등록
+  window.addEventListener('eve:trigger-tip', function () {
+    setTimeout(tryTriggerProactiveTip, 200);
+  });
 
   // 다시 질문하기 (재시도) 버튼 클릭 이벤트
   messagesEl.addEventListener('click', function (e) {

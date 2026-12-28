@@ -44,7 +44,7 @@ def test_home_and_explore_header_menu_button(guest_client, products):
 
 
 def test_categories_page_status_and_tabs(guest_client, products):
-    """/categories 및 /explore/categories 접속 및 4개 서브탭 확인."""
+    """/categories 및 /explore/categories 접속 및 서브탭 확인."""
     for path in ("/categories", "/explore/categories"):
         resp = guest_client.get(path)
         assert resp.status_code == 200
@@ -52,6 +52,7 @@ def test_categories_page_status_and_tabs(guest_client, products):
         assert "카테고리" in resp.text
         assert "브랜드" in resp.text
         assert "성분별" in resp.text
+        assert "저장" in resp.text
         assert "최근 본" in resp.text
 
 
@@ -67,6 +68,7 @@ def test_categories_page_actual_db_categories(guest_client, products):
     assert "전체 보기" in resp.text
 
     # 세부분류 및 탐색 필터 URL
+    assert "/explore?category=skincare" in resp.text
     assert "/explore?category=toner" in resp.text
     assert "/explore?category=ampoule" in resp.text
     assert "/explore?category=lotion/cream" in resp.text
@@ -88,7 +90,7 @@ def test_categories_page_brands_and_ingredients(guest_client, products):
 
 
 def test_categories_page_vanity_owned_badge(member_client, products):
-    """내 화장대에 제품이 있을 때 보유 N 배지가 표시되고 0개일 때는 미표시되는지 확인."""
+    """내 화장대에 제품이 있을 때 대분류 헤더에 '내 화장대 N개' 배지가 표시되고 세부분류 행에는 중복 표시되지 않는지 확인."""
     # 1. 화장대에 토너(product_id=2) 추가
     add_resp = member_client.post("/api/vanity", json={"product_id": 2})
     assert add_resp.status_code in (200, 201)
@@ -96,10 +98,33 @@ def test_categories_page_vanity_owned_badge(member_client, products):
     # 2. 카테고리 페이지 확인
     resp = member_client.get("/categories")
     assert resp.status_code == 200
-    # 토너 및 스킨케어에 '보유 1' 표시
-    assert "보유 1" in resp.text
-    # 0개인 항목에 '미보유' 텍스트는 없어야 함
+    # 스킨케어 대분류 헤더에 '내 화장대 1개' 및 필터 링크 연결 확인
+    assert 'data-owned-group="skincare"' in resp.text
+    assert 'href="/vanity?tab=owned&amp;category=skincare"' in resp.text
+    # 세부분류 행에는 중복 보유 배지가 없어야 함
+    assert "data-owned-code" not in resp.text
     assert "미보유" not in resp.text
+
+
+def test_categories_page_selected_category_highlight(guest_client, products):
+    """특정 카테고리 파라미터 전달 시 선택 상태 강조(is-selected) 확인."""
+    resp = guest_client.get("/categories?category=toner")
+    assert resp.status_code == 200
+    assert 'subcategory-link is-selected' in resp.text
+    assert 'data-category-code="toner"' in resp.text
+
+
+def test_explore_and_vanity_skincare_category(member_client, products):
+    """스킨케어 전체 탐색(/explore?category=skincare) 및 내 화장대 대분류 필터링 연동 확인."""
+    # 1. 탐색 페이지에서 skincare 카테고리 로드 정상
+    resp_explore = member_client.get("/explore?category=skincare")
+    assert resp_explore.status_code == 200
+
+    # 2. 화장대에 토너 등록 후 vanity owned 페이지 접속
+    member_client.post("/api/vanity", json={"product_id": 2})
+    resp_vanity = member_client.get("/vanity?tab=owned&category=skincare")
+    assert resp_vanity.status_code == 200
+    assert "독도 토너" in resp_vanity.text
 
 
 def test_categories_recent_viewed_tab_elements(guest_client, products):

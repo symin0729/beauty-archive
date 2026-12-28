@@ -109,3 +109,54 @@ def test_task02_e_search_page_initial_rendering(guest_client, db_session):
     assert "location.replace" not in html_all
     assert "즉시렌더링 토너" in html_all
     assert "검색 결과" in html_all
+
+
+def test_task02_f_archive_and_profile_separation(guest_client, member_client):
+    """TASK 02-F: 아카이브 탭(뷰티 다이어리)과 마이 프로필 화면의 책임 분리 및 내비게이션 라우팅 검증."""
+    # 1. 홈 화면(/home): 우측 상단 프로필 링크가 /me 로 연결되고, 하단 홈 탭이 active 상태
+    res_home = guest_client.get("/home")
+    assert res_home.status_code == 200
+    home_html = res_home.text
+    assert 'href="/me" class="header-action-btn" aria-label="마이 프로필"' in home_html
+    assert 'href="/home" class="tab-item active" aria-current="page"' in home_html
+    assert 'href="/diary" class="tab-item active"' not in home_html
+
+    # 2. 아카이브 탭(/diary): 뷰티 다이어리 전용 화면 렌더링, 하단 아카이브 탭 active
+    res_diary = guest_client.get("/diary")
+    assert res_diary.status_code == 200
+    diary_html = res_diary.text
+    # 뷰티 다이어리 필수 요소 포함 확인
+    assert "TODAY'S SKIN NOTE" in diary_html
+    assert "피부 컨디션" in diary_html
+    assert "오늘 진행한 루틴" in diary_html
+    assert "피부 일기 메모" in diary_html
+    assert "오늘의 뷰티 다이어리 저장하기" in diary_html
+    # 프로필 관리 및 계정 관련 요소는 제거됨 확인
+    assert "내 피부 프로필" not in diary_html
+    assert "내 아카이브 활동" not in diary_html
+    assert "개인정보 처리방침" not in diary_html
+    assert "내 정보 전체 지우기" not in diary_html
+    # 내비게이션 활성 상태 확인
+    assert 'href="/diary" class="tab-item active" aria-current="page"' in diary_html
+    assert 'href="/home" class="tab-item active"' not in diary_html
+
+    # 3. 마이 프로필 화면(/me): 프로필 및 활동/계정 관리 화면 렌더링, 하단 아카이브 탭은 비활성
+    res_me = member_client.get("/me")
+    assert res_me.status_code == 200
+    me_html = res_me.text
+    # 프로필 관리/활동/계정 요소 포함 확인
+    assert "내 피부 프로필" in me_html
+    assert "내 아카이브 활동" in me_html
+    assert "개인정보 처리방침" in me_html
+    assert "내 정보 전체 지우기" in me_html
+    assert "내 분석·비교 기록" in me_html
+    assert "내 화장대 관리" in me_html
+    assert "카테고리 탐색" in me_html
+    # 뷰티 다이어리 요소는 제거됨 확인
+    assert "TODAY'S SKIN NOTE" not in me_html
+    assert "오늘의 뷰티 다이어리 저장하기" not in me_html
+    # 하단 아카이브 탭 활성화되지 않음 확인
+    assert 'href="/diary" class="tab-item active"' not in me_html
+    # 상단 뒤로가기 링크 확인
+    assert 'href="/home" class="header-back"' in me_html
+

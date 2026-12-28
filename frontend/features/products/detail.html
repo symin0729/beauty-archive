@@ -67,7 +67,7 @@
       {% if f_status == 'registered' or f_status == 'confirmed' %}
         <span class="pill pill-success">보고 완료</span>
       {% elif f_status == 'not_registered' %}
-        <span class="pill">보고·심사 내역 없음{% if f_checked_at %} ({{ f_checked_at }} 기준){% endif %}</span>
+        <span class="pill">보고·심사 내역 없음</span>
       {% elif f_status == 'unconfirmed' %}
         <span class="pill">확인 전</span>
       {% endif %}
@@ -99,7 +99,7 @@
         {% endfor %}
       </ul>
     {% elif f_status == 'not_registered' %}
-      <p class="text-small muted">식약처 기능성 보고·심사 내역이 확인되지 않은 일반 화장품이에요.{% if f_checked_at %} ({{ f_checked_at }} 기준){% endif %}</p>
+      <p class="text-small muted">식약처 기능성 보고·심사 내역이 확인되지 않은 일반 화장품이에요.{% if f_checked_at %}<br><span class="functional-check-date">보고·심사 내역 없음 ({{ f_checked_at }} 기준)</span>{% endif %}</p>
     {% else %}
       <p class="text-small muted">등록된 식약처 고시 기능성 정보가 없어요.</p>
     {% endif %}
@@ -119,7 +119,7 @@
       {% if g_tags and g_tags|length > 0 %}
         <div class="track-b-disclaimer">
           <span class="track-b-disclaimer-icon">ℹ️</span>
-          <p class="text-small">원료(성분) 자체의 효능 정보예요. 이 제품의 효과를 뜻하지는 않아요.</p>
+          <p class="text-small">원료(성분) 자체의 효능 정보예요.<br>이 제품의 효과를 뜻하지는 않아요.</p>
         </div>
 
         <div class="track-b-chips" role="tablist" aria-label="원료적 효능 태그">
@@ -303,23 +303,105 @@
   {# 5. 전성분 목록 #}
   {% set ing_items = ingredients if ingredients is defined else (product.ingredients if product is defined and product.ingredients is defined else []) %}
   {% set ing_raw = ingredients_raw if ingredients_raw is defined else (product.ingredients_raw if product is defined else '') %}
+
+  {# 성분 분류별 하이라이트 매칭 목록 구성 #}
+  {% set func_names = [] %}
+  {% if funcs %}
+    {% for f in funcs %}
+      {% if f.ingredient_names %}
+        {% for iname in f.ingredient_names %}
+          {% if iname not in func_names %}
+            {% set _ = func_names.append(iname) %}
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+
+  {% set allergen_names = [] %}
+  {% if allergen_items %}
+    {% for a in allergen_items %}
+      {% if a.raw_ingredient_name and a.raw_ingredient_name not in allergen_names %}
+        {% set _ = allergen_names.append(a.raw_ingredient_name) %}
+      {% endif %}
+      {% if a.allergen_name and a.allergen_name not in allergen_names %}
+        {% set _ = allergen_names.append(a.allergen_name) %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+  {% if frag_names %}
+    {% for fn in frag_names %}
+      {% if fn not in allergen_names %}
+        {% set _ = allergen_names.append(fn) %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+
+  {% set oil_names = [] %}
+  {% if oil_data %}
+    {% for o_category in [oil_data.oil, oil_data.essential_oil, oil_data.silicone, oil_data.solubilizer] %}
+      {% if o_category %}
+        {% for oname in o_category %}
+          {% if oname not in oil_names %}
+            {% set _ = oil_names.append(oname) %}
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+
   <section class="card product-detail-section">
     <div class="section-heading">
       <h3>전성분 ({{ ing_items|length if ing_items else (ing_raw.split(',')|length if ing_raw else 0) }}개)</h3>
     </div>
     {% if ing_items and ing_items|length > 0 %}
+    <div class="ingredients-legend" aria-label="성분 분류 하이라이트 안내">
+      <span class="legend-item legend-functional"><span class="legend-dot"></span>기능성</span>
+      <span class="legend-item legend-oil"><span class="legend-dot"></span>오일류</span>
+      <span class="legend-item legend-allergen"><span class="legend-dot"></span>향료·알레르기</span>
+    </div>
+    <p class="ingredients-order-notice">
+      <span>전성분은 함량이 많은 순서대로 표기돼요.</span>
+      <span class="notice-sub">(1% 이하 성분 및 착향제는 순서와 무관해요)</span>
+    </p>
     <ol class="ingredients-list">
       {% for item in ing_items %}
-      <li class="ingredient-item">
+      {% set raw_n = item.raw_ingredient_name if item.raw_ingredient_name is defined else '' %}
+      {% set std_n = item.standard_name if item.standard_name is defined else '' %}
+      {% set is_func = item.is_functional_ingredient or (raw_n and raw_n in func_names) or (std_n and std_n in func_names) %}
+      {% set is_oil = (raw_n and raw_n in oil_names) or (std_n and std_n in oil_names) %}
+      {% set is_allergen = (raw_n and raw_n in allergen_names) or (std_n and std_n in allergen_names) %}
+      {% set ing_id = item.ingredient_id if item.ingredient_id is defined and item.ingredient_id else none %}
+      <li class="ingredient-item{% if is_func %} is-functional{% endif %}{% if is_oil %} is-oil{% endif %}{% if is_allergen %} is-allergen{% endif %}{% if ing_id %} is-mapped{% else %} is-unmapped{% endif %}"
+          data-ingredient-id="{{ ing_id or '' }}"
+          data-raw-name="{{ raw_n }}"
+          data-std-name="{{ std_n }}"
+          role="button"
+          tabindex="0"
+          aria-label="{{ raw_n }} 성분 정보">
         <span class="ingredient-order">{{ item.ingredient_order }}</span>
-        <span class="ingredient-name">{{ item.raw_ingredient_name }}</span>
-        {% if item.standard_name and item.standard_name != item.raw_ingredient_name %}
-          <span class="ingredient-standard muted text-small">({{ item.standard_name }})</span>
+        <span class="ingredient-name">{{ raw_n }}</span>
+        {% if std_n and std_n != raw_n %}
+          <span class="ingredient-standard muted text-small">({{ std_n }})</span>
+        {% endif %}
+        {% if is_func or is_oil or is_allergen %}
+        <span class="ingredient-tags">
+          {% if is_func %}<span class="ing-tag ing-tag-functional">기능성</span>{% endif %}
+          {% if is_oil %}<span class="ing-tag ing-tag-oil">오일류</span>{% endif %}
+          {% if is_allergen %}<span class="ing-tag ing-tag-allergen">알레르기</span>{% endif %}
+        </span>
+        {% endif %}
+        {% if ing_id %}
+        <span class="ingredient-more-chevron" aria-hidden="true">›</span>
         {% endif %}
       </li>
       {% endfor %}
     </ol>
     {% elif ing_raw %}
+    <p class="ingredients-order-notice">
+      <span>전성분은 함량이 많은 순서대로 표기돼요.</span>
+      <span class="notice-sub">(1% 이하 성분 및 착향제는 순서와 무관해요)</span>
+    </p>
     <p class="ingredients-raw text-small">{{ ing_raw }}</p>
     {% else %}
     <p class="text-small muted">등록된 전성분 정보가 없어요.</p>
@@ -333,6 +415,77 @@
   <a href="/search" class="btn btn-primary" style="margin-top: 16px;">제품 검색으로 돌아가기</a>
 </div>
 {% endif %}
+
+{# 성분 요약 바텀시트 #}
+<div id="ingredient-sheet-overlay" class="ingredient-sheet-overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="sheet-ingredient-name">
+  <div class="ingredient-sheet-backdrop" id="ingredient-sheet-backdrop"></div>
+  <div class="ingredient-sheet-panel" id="ingredient-sheet-panel">
+    <div class="ingredient-sheet-handle" id="ingredient-sheet-handle" aria-hidden="true"></div>
+    <div class="ingredient-sheet-header">
+      <div class="sheet-title-group">
+        <div class="sheet-badge-group" id="sheet-badges"></div>
+        <h3 class="sheet-ingredient-title" id="sheet-ingredient-name">성분명</h3>
+        <p class="sheet-ingredient-english text-small muted" id="sheet-ingredient-english"></p>
+      </div>
+      <button type="button" class="sheet-close-btn" id="sheet-close-btn" aria-label="닫기">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="ingredient-sheet-body" id="sheet-body">
+      <!-- 로딩 상태 -->
+      <div class="sheet-loading-wrap" id="sheet-loading">
+        <div class="sheet-spinner"></div>
+        <p class="text-small muted">성분 정보를 불러오고 있어요...</p>
+      </div>
+
+      <!-- 성분 정보 데이터 상태 -->
+      <div class="sheet-data-wrap" id="sheet-data" style="display: none;">
+        <div class="sheet-fact-list">
+          <div class="sheet-fact-item" id="sheet-row-definition" style="display: none;">
+            <span class="sheet-fact-label">기원 및 정의</span>
+            <p class="sheet-fact-text" id="sheet-text-definition"></p>
+          </div>
+          <div class="sheet-fact-item" id="sheet-row-track-a" style="display: none;">
+            <span class="sheet-fact-label">식약처 기능성</span>
+            <p class="sheet-fact-text" id="sheet-text-track-a"></p>
+          </div>
+          <div class="sheet-fact-item" id="sheet-row-track-b" style="display: none;">
+            <span class="sheet-fact-label">연구된 원료 효능</span>
+            <p class="sheet-fact-text" id="sheet-text-track-b"></p>
+          </div>
+          <div class="sheet-fact-item" id="sheet-row-allergen" style="display: none;">
+            <span class="sheet-fact-label">주의 정보</span>
+            <p class="sheet-fact-text text-danger" id="sheet-text-allergen"></p>
+          </div>
+          <div class="sheet-fact-item" id="sheet-row-aliases" style="display: none;">
+            <span class="sheet-fact-label">다른 이름</span>
+            <p class="sheet-fact-text muted" id="sheet-text-aliases"></p>
+          </div>
+          <div class="sheet-fact-item" id="sheet-row-count">
+            <span class="sheet-fact-label">등록 제품</span>
+            <p class="sheet-fact-text" id="sheet-text-count"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 오류 상태 -->
+      <div class="sheet-error-wrap" id="sheet-error" style="display: none;">
+        <p class="text-small text-danger" id="sheet-error-msg">성분 정보를 불러오지 못했어요.</p>
+        <button type="button" class="btn btn-sm btn-secondary" id="sheet-retry-btn">다시 시도</button>
+      </div>
+    </div>
+
+    <div class="ingredient-sheet-footer">
+      <a href="#" class="btn btn-primary btn-block sheet-cta-btn" id="sheet-detail-link">
+        성분 사전 자세히 보기 →
+      </a>
+    </div>
+  </div>
+</div>
 
 {# 토스트 알림 컨테이너 #}
 <div id="toast-container" class="toast-container" aria-live="polite"></div>
@@ -532,6 +685,245 @@
     } catch (err) {}
   })();
   {% endif %}
+
+  // 6. 전성분 요약 바텀시트 동작 (조회, 캐시, 스크롤 보존, 닫기 제스처)
+  const ingredientCache = new Map();
+  let currentIngredientId = null;
+  let savedScrollY = 0;
+
+  const sheetOverlay = document.getElementById('ingredient-sheet-overlay');
+  const sheetPanel = document.getElementById('ingredient-sheet-panel');
+  const sheetCloseBtn = document.getElementById('sheet-close-btn');
+  const sheetBackdrop = document.getElementById('ingredient-sheet-backdrop');
+  const sheetHandle = document.getElementById('ingredient-sheet-handle');
+  const sheetRetryBtn = document.getElementById('sheet-retry-btn');
+
+  function openIngredientSheet(ingredientId, rawName, stdName) {
+    if (!ingredientId) {
+      showToast('아직 상세 정보가 등록되지 않은 성분이에요.');
+      return;
+    }
+
+    currentIngredientId = ingredientId;
+    savedScrollY = window.scrollY || window.pageYOffset || 0;
+
+    const titleEl = document.getElementById('sheet-ingredient-name');
+    const engEl = document.getElementById('sheet-ingredient-english');
+    const badgesEl = document.getElementById('sheet-badges');
+    const detailLink = document.getElementById('sheet-detail-link');
+
+    if (titleEl) titleEl.textContent = stdName || rawName;
+    if (engEl) engEl.textContent = '';
+    if (badgesEl) badgesEl.innerHTML = '';
+    if (detailLink) {
+      const curPath = window.location.pathname + window.location.search;
+      detailLink.href = `/ingredients/${ingredientId}?from=product&back_url=${encodeURIComponent(curPath)}`;
+    }
+
+    if (sheetOverlay) {
+      sheetOverlay.classList.add('is-open');
+      sheetOverlay.setAttribute('aria-hidden', 'false');
+    }
+    document.body.classList.add('ingredient-sheet-locked');
+
+    loadIngredientData(ingredientId);
+  }
+
+  function closeIngredientSheet() {
+    if (!sheetOverlay || !sheetOverlay.classList.contains('is-open')) return;
+    sheetOverlay.classList.remove('is-open');
+    sheetOverlay.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('ingredient-sheet-locked');
+    window.scrollTo(0, savedScrollY);
+  }
+
+  async function loadIngredientData(ingredientId) {
+    const loadingEl = document.getElementById('sheet-loading');
+    const dataEl = document.getElementById('sheet-data');
+    const errorEl = document.getElementById('sheet-error');
+
+    if (loadingEl) loadingEl.style.display = 'flex';
+    if (dataEl) dataEl.style.display = 'none';
+    if (errorEl) errorEl.style.display = 'none';
+
+    if (ingredientCache.has(ingredientId)) {
+      renderIngredientData(ingredientCache.get(ingredientId));
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/ingredients/${ingredientId}?size=1`);
+      if (!res.ok) {
+        throw new Error('FAILED');
+      }
+      const data = await res.json();
+      ingredientCache.set(ingredientId, data);
+      if (currentIngredientId === ingredientId) {
+        renderIngredientData(data);
+      }
+    } catch (err) {
+      if (currentIngredientId === ingredientId) {
+        if (loadingEl) loadingEl.style.display = 'none';
+        if (errorEl) errorEl.style.display = 'flex';
+      }
+    }
+  }
+
+  function renderIngredientData(data) {
+    const loadingEl = document.getElementById('sheet-loading');
+    const dataEl = document.getElementById('sheet-data');
+    const errorEl = document.getElementById('sheet-error');
+
+    const ing = (data && data.ingredient) || {};
+    const titleEl = document.getElementById('sheet-ingredient-name');
+    const engEl = document.getElementById('sheet-ingredient-english');
+    const badgesEl = document.getElementById('sheet-badges');
+
+    if (titleEl) titleEl.textContent = ing.standard_name || titleEl.textContent;
+    if (engEl) engEl.textContent = ing.english_name || '';
+
+    if (badgesEl) {
+      let badgeHtml = '';
+      if (ing.is_functional_ingredient) {
+        badgeHtml += '<span class="sheet-badge sheet-badge-functional">기능성 고시</span>';
+      }
+      if (ing.allergen_name) {
+        badgeHtml += '<span class="sheet-badge sheet-badge-allergen">알레르기 고시</span>';
+      }
+      if (ing.oil_type) {
+        badgeHtml += '<span class="sheet-badge sheet-badge-oil">오일류</span>';
+      }
+      badgesEl.innerHTML = badgeHtml;
+    }
+
+    // KCIA 정의 (오일류 등)
+    const rowDef = document.getElementById('sheet-row-definition');
+    const textDef = document.getElementById('sheet-text-definition');
+    if (data.kcia_definition && data.kcia_definition.trim()) {
+      if (textDef) textDef.textContent = data.kcia_definition.trim();
+      if (rowDef) rowDef.style.display = 'flex';
+    } else {
+      if (rowDef) rowDef.style.display = 'none';
+    }
+
+    // 식약처 기능성 (Track A)
+    const rowTrackA = document.getElementById('sheet-row-track-a');
+    const textTrackA = document.getElementById('sheet-text-track-a');
+    if (data.track_a && data.track_a.length > 0) {
+      const names = data.track_a.map(function (f) { return f.function_name; }).filter(Boolean);
+      if (textTrackA) textTrackA.textContent = names.join(', ');
+      if (rowTrackA) rowTrackA.style.display = 'flex';
+    } else {
+      if (rowTrackA) rowTrackA.style.display = 'none';
+    }
+
+    // 원료적 효능 연구 (Track B)
+    const rowTrackB = document.getElementById('sheet-row-track-b');
+    const textTrackB = document.getElementById('sheet-text-track-b');
+    if (data.track_b && data.track_b.length > 0) {
+      const bNames = data.track_b.map(function (b) { return b.function_name ? b.function_name + ' 관련 연구' : ''; }).filter(Boolean);
+      if (textTrackB) textTrackB.textContent = bNames.length > 0 ? bNames.join(', ') : '원료적 효능 문헌 확인';
+      if (rowTrackB) rowTrackB.style.display = 'flex';
+    } else {
+      if (rowTrackB) rowTrackB.style.display = 'none';
+    }
+
+    // 알레르기 주의 정보
+    const rowAllergen = document.getElementById('sheet-row-allergen');
+    const textAllergen = document.getElementById('sheet-text-allergen');
+    if (ing.allergen_name) {
+      if (textAllergen) textAllergen.textContent = '식약처 고시 알레르기 유발 성분이에요. (' + ing.allergen_name + ')';
+      if (rowAllergen) rowAllergen.style.display = 'flex';
+    } else {
+      if (rowAllergen) rowAllergen.style.display = 'none';
+    }
+
+    // 다른 이름 (Aliases)
+    const rowAliases = document.getElementById('sheet-row-aliases');
+    const textAliases = document.getElementById('sheet-text-aliases');
+    if (data.aliases && data.aliases.length > 0) {
+      if (textAliases) textAliases.textContent = data.aliases.slice(0, 3).join(', ');
+      if (rowAliases) rowAliases.style.display = 'flex';
+    } else {
+      if (rowAliases) rowAliases.style.display = 'none';
+    }
+
+    // 등록 제품 수
+    const textCount = document.getElementById('sheet-text-count');
+    if (textCount) {
+      textCount.textContent = '이 성분이 포함된 제품 ' + (ing.product_count || 0) + '개';
+    }
+
+    if (loadingEl) loadingEl.style.display = 'none';
+    if (errorEl) errorEl.style.display = 'none';
+    if (dataEl) dataEl.style.display = 'block';
+  }
+
+  // 성분 항목 클릭 / 터치 이벤트
+  document.addEventListener('click', function (e) {
+    const item = e.target.closest('.ingredient-item');
+    if (item) {
+      const ingId = item.getAttribute('data-ingredient-id');
+      const rawName = item.getAttribute('data-raw-name');
+      const stdName = item.getAttribute('data-std-name');
+      openIngredientSheet(ingId ? parseInt(ingId, 10) : null, rawName, stdName);
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      const item = e.target.closest('.ingredient-item');
+      if (item && document.activeElement === item) {
+        e.preventDefault();
+        const ingId = item.getAttribute('data-ingredient-id');
+        const rawName = item.getAttribute('data-raw-name');
+        const stdName = item.getAttribute('data-std-name');
+        openIngredientSheet(ingId ? parseInt(ingId, 10) : null, rawName, stdName);
+      }
+    }
+  });
+
+  if (sheetCloseBtn) {
+    sheetCloseBtn.addEventListener('click', closeIngredientSheet);
+  }
+  if (sheetBackdrop) {
+    sheetBackdrop.addEventListener('click', closeIngredientSheet);
+  }
+  if (sheetRetryBtn) {
+    sheetRetryBtn.addEventListener('click', function () {
+      if (currentIngredientId) loadIngredientData(currentIngredientId);
+    });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      closeIngredientSheet();
+    }
+  });
+
+  // 아래로 스와이프 제스처 닫기
+  let startY = 0;
+  let currentDiffY = 0;
+  if (sheetHandle && sheetPanel) {
+    sheetHandle.addEventListener('touchstart', function (e) {
+      startY = e.touches[0].clientY;
+      currentDiffY = 0;
+    }, { passive: true });
+    sheetHandle.addEventListener('touchmove', function (e) {
+      const y = e.touches[0].clientY;
+      currentDiffY = y - startY;
+      if (currentDiffY > 0) {
+        sheetPanel.style.transform = 'translateY(' + currentDiffY + 'px)';
+      }
+    }, { passive: true });
+    sheetHandle.addEventListener('touchend', function () {
+      sheetPanel.style.transform = '';
+      if (currentDiffY > 60) {
+        closeIngredientSheet();
+      }
+      startY = 0;
+      currentDiffY = 0;
+    });
+  }
 })();
 </script>
 {% endblock %}
