@@ -43,7 +43,7 @@ app.include_router(analysis_pages.router)  # 루틴 분석·비교 실행 → �
 app.include_router(analysis_routes.router)
 app.include_router(ingredients_routes.router)  # 4-23·4-24 /api/ingredients (Should S9)
 app.include_router(ingredients_pages.router)  # /ingredients, /ingredients/{id} (Should S9, H-8)
-app.include_router(chatbot_routes.router)  # 이브 챗봇 /api/eve/chat, /api/health (planning/11)
+app.include_router(chatbot_routes.router)  # 이브 챗봇 /api/eve/chat, /api/health (planning/10)
 app.include_router(auth_pages.router)  # /auth/login, /auth/callback, /auth/login-guide, /auth/logout
 
 # 개발용 화면 미리보기: 가짜 데이터로 템플릿 보기 (배포에서는 꺼짐)

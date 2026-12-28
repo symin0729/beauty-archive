@@ -35,7 +35,7 @@ SEED_FILES = [
 USER_TABLES = ('app_user', 'user_profile', 'user_vanity_product', 'user_routine_item', 'analysis_run', 'comparison_run', 'product_registration_request')
 # 번호를 다른 사용자 표에서 참조하거나 사전의 기준이 되는 표는 지우지 않아요.
 LOG_TABLES = ('chat_guard_log', 'chat_route_log')
-COUNTER_TABLES = ('chat_usage_counter',)  # 이브 사용량 세기 (planning/11 §5.4)  # 개인정보 없는 운영 기록 (planning/11 §8.4)
+COUNTER_TABLES = ('chat_usage_counter',)  # 이브 사용량 세기 (planning/10 §5.4)  # 개인정보 없는 운영 기록 (planning/10 §8.4)
 PARENT_TABLES = {'evidence_source', 'product', 'ingredient', 'function', 'allergen', 'ingredient_oil_type', 'profile_option'}
 ALL_TABLES = {table for _, table in SEED_FILES} | set(USER_TABLES) | set(LOG_TABLES) | set(COUNTER_TABLES)
 SCHEMA = ROOT / 'backend/common/schema_postgres.sql'

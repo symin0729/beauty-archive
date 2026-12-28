@@ -78,7 +78,7 @@ def test_combination_answers_question_without_substituting_retinol_presence(mess
     assert item["answer"].startswith("다른 제품과 함께 써도 되는지는 이브가 판단할 수 없어요.")
     assert "레티놀 계열" not in item["answer"] and "알레르기" not in item["answer"]
     assert "retinoid_names" not in item["facts"]
-    # 15 보고서 27번: 사실 없이 남는 기준 문장 대신, 제품명이 든 한계 문장 하나만 있어요.
+    # 08 보고서 27번: 사실 없이 남는 기준 문장 대신, 제품명이 든 한계 문장 하나만 있어요.
     assert "전성분 기준이에요" not in item["answer"]
     assert "보고 있는 검사용 제품의 전성분만으로는 함께 썼을 때의 반응을 확인할 수 없어요." in item["must_say"]
     assert item["answer"].count(service.MUST_SAY) == 1
@@ -462,7 +462,7 @@ def test_route_log_records_router_tool(db_session, monkeypatch):
 
 
 def test_functional_answer_names_tags_once(facts):
-    """15 보고서 4번: 결론 문장에 기능성을 말하면 같은 내용의 목록 줄은 없어요. 확인 상태·기준일은 남아요."""
+    """08 보고서 4번: 결론 문장에 기능성을 말하면 같은 내용의 목록 줄은 없어요. 확인 상태·기준일은 남아요."""
     item = service.product_facts_item(facts, "이 제품 기능성 있나요?", "screen")
     assert "등록된 기능성은 미백이에요." in item["answer"] and "• 기능성:" not in item["answer"]
     assert "• 기능성 확인 상태" in item["answer"] and "• 기능성 확인 기준일" in item["answer"]
@@ -475,7 +475,7 @@ def test_functional_answer_without_tags_keeps_the_line(facts):
 
 
 def test_order_ask_back_has_no_amount_note(monkeypatch):
-    """15 보고서 5번: 성분 이름을 되물을 때는 함량 안내를 붙이지 않아요."""
+    """08 보고서 5번: 성분 이름을 되물을 때는 함량 안내를 붙이지 않아요."""
     monkeypatch.setattr(search_my_vanity, "find_ingredient_in_text", lambda *a: None)
     item = service.product_question_item(object(), "몇 번째 성분이에요?", 1095, None)
     assert item["answer_class"] == "ask_back" and "성분 이름" in item["answer"]
@@ -484,7 +484,7 @@ def test_order_ask_back_has_no_amount_note(monkeypatch):
 
 @pytest.mark.parametrize("message", ["함량 정확히 몇 %예요?", "나이아신아마이드 농도 얼마나 들었어?"])
 def test_exact_amount_answer_explains_one_percent_rule(message):
-    """15 보고서 12번: 함량은 확인 불가로 두고, 1% 이하 성분은 순서와 상관없이 적을 수 있다는 표시 기준을 알려요."""
+    """08 보고서 12번: 함량은 확인 불가로 두고, 1% 이하 성분은 순서와 상관없이 적을 수 있다는 표시 기준을 알려요."""
     item = service.unconfirmable_item(message)
     assert item["answer_class"] == "cannot_confirm"
     assert "확인할 수 없어요" in item["answer"] and "1% 이하 성분은 순서와 상관없이" in item["answer"]
@@ -495,10 +495,10 @@ def test_exact_amount_answer_explains_one_percent_rule(message):
 
 
 def test_wrong_fragrance_premise_answers_no_first(facts):
-    """15 보고서 28번: '향료 없는 거 맞지?'에 향료가 있으면 '아니에요'부터 말하고, 그 결론은 필수 문장이에요."""
+    """08 보고서 28번: '향료 없는 거 맞지?'에 향료가 있으면 '아니에요'부터 말하고, 그 결론은 필수 문장이에요."""
     item = service.product_facts_item(facts, "이 세럼 향료 없는 거 맞지?", "screen")
     first = item["answer"].split("\n")[0]
-    # 15 보고서 8장: 전제 답이 맨 앞, 기준 문장은 그 뒤
+    # 08 보고서 8장: 전제 답이 맨 앞, 기준 문장은 그 뒤
     assert first == "아니에요. 향료가 표기돼 있어요. 보고 있는 검사용 제품의 전성분 기준이에요."
     assert "아니에요. 향료가 표기돼 있어요." in item["must_say"]
     assert "무향" not in item["answer"] and "향료 프리" not in item["answer"]
@@ -515,12 +515,12 @@ def test_plain_fragrance_question_keeps_plain_conclusion(facts):
 
 
 def test_rendered_answer_uses_template_wording():
-    """15 보고서 2·17번: Gemini가 '표기되어 있어요'로 써도 템플릿과 같은 '표기돼 있어요'로 맞춰요."""
+    """08 보고서 2·17번: Gemini가 '표기되어 있어요'로 써도 템플릿과 같은 '표기돼 있어요'로 맞춰요."""
     assert service.clean_rendered_answer("향료가 표기되어 있어요.") == "향료가 표기돼 있어요."
 
 
 def test_compare_answer_requires_neutral_sentence():
-    """15 보고서 26번: 비교 답마다 '겹친다고 좋거나 나쁜 건 아니에요.'가 같게 나와요."""
+    """08 보고서 26번: 비교 답마다 '겹친다고 좋거나 나쁜 건 아니에요.'가 같게 나와요."""
     product = {"name": "가 제품", "fragrance_listed": False, "allergens": []}
     result = {"products": [product, {**product, "name": "나 제품"}], "function_tag_overlap": [],
               "a_only_tags": [], "b_only_tags": [], "shared_count": 3, "shared_ingredients": [],
@@ -530,7 +530,7 @@ def test_compare_answer_requires_neutral_sentence():
 
 
 def test_absorption_answer_adds_detail_button_only_with_screen_product():
-    """15 보고서 14번 C안: 캡슐 원료를 짐작하지 않고, 보고 있는 제품이 있을 때만 제품 상세 버튼과 안내 문장을 더해요."""
+    """08 보고서 14번 C안: 캡슐 원료를 짐작하지 않고, 보고 있는 제품이 있을 때만 제품 상세 버튼과 안내 문장을 더해요."""
     item = service.unconfirmable_item("캡슐이 피부에 흡수되나요?", 1095)
     assert item["answer"] == f"{service.ABSORPTION_ANSWER} {service.ABSORPTION_DETAIL}"
     assert [a["url"] for a in item["actions"]] == ["/products/1095"]
@@ -544,7 +544,7 @@ def test_absorption_answer_adds_detail_button_only_with_screen_product():
     "이 세럼은 최고의 미백 제품이에요.", "최상의 보습감이에요.",
 ])
 def test_guard_blocks_absolute_expressions(text):
-    """15 보고서 7-3: 화장품법 시행규칙 별표 5 2사의 '최고'·'최상'을 막아요."""
+    """08 보고서 7-3: 화장품법 시행규칙 별표 5 2사의 '최고'·'최상'을 막아요."""
     result = service.output_guard.validate_output(text, answer_class="factual", facts={})
     assert not result.ok and any(v.startswith("banned:최") for v in result.violations)
 
@@ -554,7 +554,7 @@ def test_guard_blocks_absolute_expressions(text):
     "전문가 추천 제품이에요.", "임상으로 입증된 효과예요.", "임상시험에서 효능이 검증됐어요.",
 ])
 def test_guard_blocks_expert_endorsement(text):
-    """15 보고서 7-3: 별표 5 2다 — 전문가 추천·임상 입증 단정은 막아요."""
+    """08 보고서 7-3: 별표 5 2다 — 전문가 추천·임상 입증 단정은 막아요."""
     result = service.output_guard.validate_output(text, answer_class="factual", facts={})
     assert "expert_endorsement" in result.violations
 
@@ -579,7 +579,7 @@ LIST_TEMPLATE = ("질환이 있는 피부에 이 제품을 써도 되는지는 �
 
 
 def test_list_shape_catches_flattened_list():
-    """15 보고서 8-2(10·37번): 목록 2줄 이상을 한 문단으로 합치면 걸려요."""
+    """08 보고서 8-2(10·37번): 목록 2줄 이상을 한 문단으로 합치면 걸려요."""
     rendered = ("질환이 있는 피부에 이 제품을 써도 되는지는 이브가 판단할 수 없어요. 보고 있는 검사용 제품의 전성분 기준이에요. "
                 "향료는 표기돼 있고, 알레르기 유발 성분은 4개(시트랄, 리모넨)가 표기돼 있어요. "
                 "사용 여부는 전문의·약사 또는 브랜드 고객센터로 확인해 주세요.")
@@ -587,7 +587,7 @@ def test_list_shape_catches_flattened_list():
 
 
 def test_list_shape_catches_label_colon_in_sentence():
-    """15 보고서 8-2(8번): 목록 이름이 쌍점째 문장 안에 남으면 걸려요."""
+    """08 보고서 8-2(8번): 목록 이름이 쌍점째 문장 안에 남으면 걸려요."""
     template = "판단할 수 없어요.\n\n• 레티놀 계열·살리실릭애씨드: 확인되지 않았어요\n\n상담해 주세요."
     rendered = "판단할 수 없어요. 레티놀 계열·살리실릭애씨드: 확인되지 않았어요. 상담해 주세요."
     assert service.list_shape_violations(template, rendered) == ["list_label_in_sentence:레티놀 계열·살리실릭애씨드"]
@@ -603,7 +603,7 @@ def test_list_shape_allows_kept_list_and_single_line_prose():
 
 
 def test_consult_moves_to_end_when_in_middle():
-    """15 보고서 8-3(10차 35·37번): 상담 안내가 사실 목록 앞에 끼면 맨 끝으로 옮겨요. 문장은 그대로예요."""
+    """08 보고서 8-3(10차 35·37번): 상담 안내가 사실 목록 앞에 끼면 맨 끝으로 옮겨요. 문장은 그대로예요."""
     text = ("이 제품을 써도 되는지와 사용 후 피부 반응은 이브가 판단할 수 없어요. " + service.MUST_SAY
             + " 보고 있는 검사용 제품의 전성분 기준이에요.\n\n• 향료: 표기돼 있어요\n• 알레르기 유발 성분: 4개 표기")
     moved = service.move_consult_to_end(text)
@@ -619,7 +619,7 @@ def test_consult_already_at_end_or_missing_is_unchanged():
 
 
 def test_caution_list_lines_are_must_say_when_two_or_more(facts):
-    """15 보고서 8-3(29번): 주의 답 목록이 2줄 이상이면 각 줄이 필수 문장이라 Gemini가 목록을 통째로 빼지 못해요."""
+    """08 보고서 8-3(29번): 주의 답 목록이 2줄 이상이면 각 줄이 필수 문장이라 Gemini가 목록을 통째로 빼지 못해요."""
     item = service.product_facts_item(facts, "여드름 피부인데 이거 쓰면 트러블 나?", "screen")
     bullets = [l[2:] for l in item["answer"].splitlines() if l.startswith("• ")]
     assert len(bullets) >= 2 and all(b in item["must_say"] for b in bullets)
