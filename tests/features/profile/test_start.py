@@ -98,3 +98,110 @@ def test_start_again_still_needs_checks(client, db_session):
     res = client.post("/start", data={"agree_terms": "on"}, follow_redirects=False)
     assert res.status_code == 422
     assert len(_users(db_session)) == 1
+
+
+def _users_with_consent(Session):
+    with Session() as db:
+        return db.execute(
+            text(
+                "SELECT user_type, guest_token, terms_version, terms_agreed_at, skin_condition_agreed, skin_condition_agreed_at FROM app_user"
+            )
+        ).all()
+
+
+def test_start_with_optional_skin_condition_agreed(client, db_session):
+    """선택 약관인 피부 상태 정보 수집·이용에 동의하면 동의 여부와 일시가 저장된다."""
+    res = client.post(
+        "/start",
+        data={
+            "agree_terms": "on",
+            "age_confirmed": "on",
+            "skin_condition_agreed": "on",
+        },
+        follow_redirects=False,
+    )
+    assert res.status_code == 303
+    assert res.headers["location"] == "/home"
+
+    users = _users_with_consent(db_session)
+    assert len(users) == 1
+    _, _, _, _, agreed, agreed_at = users[0]
+    assert agreed == 1
+    assert agreed_at is not None
+    assert len(agreed_at) > 0
+
+
+def test_start_without_optional_skin_condition_agreed(client, db_session):
+    """선택 약관에 동의하지 않아도 필수를 만족하면 시작할 수 있고, 동의 여부는 0, 일시는 None으로 남는다."""
+    res = client.post(
+        "/start",
+        data={
+            "agree_terms": "on",
+            "age_confirmed": "on",
+        },
+        follow_redirects=False,
+    )
+    assert res.status_code == 303
+    assert res.headers["location"] == "/home"
+
+    users = _users_with_consent(db_session)
+    assert len(users) == 1
+    _, _, _, _, agreed, agreed_at = users[0]
+    assert agreed == 0
+    assert agreed_at is None
+
+
+def test_start_returning_user_can_update_optional_consent(client, db_session):
+    """기존 사용자가 추후 선택 동의를 체크하고 다시 요청하면 선택 동의 상태가 업데이트된다."""
+    # 1. 처음에는 선택 동의 없이 시작
+    client.post(
+        "/start",
+        data={"agree_terms": "on", "age_confirmed": "on"},
+        follow_redirects=False,
+    )
+    users = _users_with_consent(db_session)
+    assert users[0][4] == 0
+
+    # 2. 다시 /start 에서 선택 동의 포함하여 제출
+    res = client.post(
+        "/start",
+        data={
+            "agree_terms": "on",
+            "age_confirmed": "on",
+            "skin_condition_agreed": "on",
+        },
+        follow_redirects=False,
+    )
+    assert res.status_code == 303
+    users_after = _users_with_consent(db_session)
+    assert len(users_after) == 1
+    assert users_after[0][4] == 1
+    assert users_after[0][5] is not None
+
+
+def test_start_html_contains_optional_skin_condition_consent(client):
+    """시안(SVG) 기준 선택 피부정보 동의 UI 마크업, 안내 문구, 모달 링크 및 전체 동의 분리 검증."""
+    res = client.get("/", follow_redirects=False)
+    assert res.status_code == 200
+    html = res.text
+
+    # SVG 아이디 및 요소 확인
+    assert 'id="optional-consent-skin-condition"' in html
+    assert 'id="skin_condition_agreed"' in html
+    assert 'name="skin_condition_agreed"' in html
+    assert "[선택]" in html
+    assert "피부 상태 정보 수집·이용 동의" in html
+    assert "붉은기·트러블 등 피부 상태 정보 수집 및 보관" in html
+
+    # 클래스 분리 검증: 필수 항목은 req-term-check, 선택 항목은 opt-term-check
+    assert 'class="opt-term-check"' in html
+    # 전체 동의 스크립트가 .req-term-check 만 선택하여 전체 동의 시 선택 약관은 체크되지 않음을 보장
+    assert "document.querySelectorAll('.req-term-check')" in html
+
+    # 모달 연동 및 상세 내용 안내 검증
+    assert "openStartModal('skinConditionModal')" in html
+    assert 'id="skinConditionModal"' in html
+    assert "피부 상태 정보 수집·이용 안내" in html
+    assert "붉은기, 속당김, 트러블, 피지·유분" in html
+    assert "[보유 기간 정책 확정 후 반영 예정 / 회원 탈퇴 또는 동의 철회 시 즉시 파기]" in html
+
