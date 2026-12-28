@@ -274,3 +274,20 @@ CREATE TABLE product_registration_request (
     created_at    TEXT NOT NULL
 );
 CREATE INDEX idx_product_registration_request_user ON product_registration_request(user_id, created_at);
+
+-- 뷰티 다이어리 (아카이브 화면)
+CREATE TABLE daily_skin_notes (
+    id                          INTEGER PRIMARY KEY,
+    user_id                     INTEGER NOT NULL REFERENCES app_user(user_id) ON DELETE CASCADE,
+    record_date                 TEXT NOT NULL,
+    skin_conditions             TEXT NOT NULL DEFAULT '[]',
+    morning_routine_completed   BOOLEAN NOT NULL DEFAULT 0,
+    evening_routine_completed   BOOLEAN NOT NULL DEFAULT 0,
+    selected_product_ids        TEXT NOT NULL DEFAULT '[]',
+    memo                        TEXT NOT NULL DEFAULT '',
+    created_at                  TEXT NOT NULL,
+    updated_at                  TEXT NOT NULL,
+    CONSTRAINT uq_daily_skin_notes_user_date UNIQUE (user_id, record_date)
+);
+CREATE INDEX idx_daily_skin_notes_user_date ON daily_skin_notes(user_id, record_date DESC);
+

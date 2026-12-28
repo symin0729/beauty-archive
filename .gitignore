@@ -27,3 +27,7 @@ gtm_*.json
 
 # 이브 모델 시험 결과 (로컬 전용)
 tools/eve_eval/results/
+
+# 캡처 스크린샷 (로컬 검증용)
+captured_screens/
+

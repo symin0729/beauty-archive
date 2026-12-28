@@ -1387,16 +1387,9 @@ body.sheet-open .eve-w .eve-tooltip{
     if (emptySearchEl || (path.indexOf('/search') !== -1 && document.querySelector('.empty-state'))) {
       var queryInput = document.getElementById('product-query');
       var qVal = (queryInput ? queryInput.value.trim() : '') || (new URLSearchParams(location.search).get('q') || '').trim();
-      if (qVal) {
-        return {
-          tip: '‘' + qVal + '’에 오타가 없나요? 등록을 요청해 보세요!',
-          query: qVal + ' 제품 등록하고 싶어',
-          qId: 'Q_EMPTY_SEARCH'
-        };
-      }
       return {
-        tip: '찾는 제품이 없나요? 오타를 확인하거나 등록을 요청해 보세요!',
-        query: '제품 등록 요청 어떻게 해?',
+        tip: '찾으시는 제품이 없나요? 제품 등록을 요청해 보세요!',
+        query: qVal ? (qVal + ' 제품 등록하고 싶어') : '제품 등록 요청 어떻게 해?',
         qId: 'Q_EMPTY_SEARCH'
       };
     }
@@ -2016,8 +2009,8 @@ body.sheet-open .eve-w .eve-tooltip{
       var reqUrl = '/products/request?' + (qVal ? 'q=' + encodeURIComponent(qVal) + '&' : '') + 'back_url=' + encodeURIComponent(location.href);
       return Promise.resolve({
         answer: qVal 
-          ? '찾으시는 **‘' + qVal + '’** 제품이 아직 DB에 등록되지 않았거나 오타가 있을 수 있어요.\n\n아래 버튼을 누르면 검색어가 자동으로 입력된 등록 요청 폼으로 바로 이동해요! 📝'
-          : '찾으시는 제품이 아직 DB에 등록되지 않았거나 오타가 있을 수 있어요.\n\n아래 버튼을 눌러 제품 등록을 요청해 주시면 저희가 빠르게 검토해서 등록해 드릴게요! 📝',
+          ? '찾으시는 제품이 없나요? 제품 등록을 요청해 보세요!\n\n‘**' + qVal + '**’ 검색어가 자동으로 입력된 등록 요청 폼으로 바로 이동할 수 있어요. 📝'
+          : '찾으시는 제품이 없나요? 제품 등록을 요청해 보세요!\n\n아래 버튼을 눌러 제품 등록을 요청해 주시면 저희가 빠르게 검토해서 등록해 드릴게요! 📝',
         actions: [
           {
             type: 'navigate',
