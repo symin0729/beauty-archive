@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from backend.common.errors import register_error_handlers
-from backend.config import DEV_PREVIEW_ENABLED, STATIC_DIR
+from backend.config import BASE_DIR, DEV_PREVIEW_ENABLED, STATIC_DIR
 from backend.features.analysis import pages as analysis_pages
 from backend.features.analysis import routes as analysis_routes
 from backend.features.auth import pages as auth_pages
@@ -25,11 +25,14 @@ from backend.features.vanity import routes as vanity_routes
 app = FastAPI(title="Beauty Archive")
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+if (BASE_DIR / "public").exists():
+    app.mount("/public", StaticFiles(directory=str(BASE_DIR / "public")), name="public")
 register_error_handlers(app)
 
 # 기능 라우터
 app.include_router(profile_routes.router)  # 4-12~4-15 /api/profile
 app.include_router(profile_routes.me_router)  # 4-22 /api/me
+app.include_router(profile_routes.diary_router)  # /api/diary (아카이브 다이어리)
 app.include_router(profile_pages.router)  # S-00 시작, S-00-1 프로필
 app.include_router(products_routes.router)  # 4-1·4-2 /api/products
 app.include_router(products_pages.router)  # /search (화장대 추가·비교 담기·교체)

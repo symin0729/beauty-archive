@@ -32,7 +32,7 @@ SEED_FILES = [
     ('ingredient_oil_types.csv', 'ingredient_oil_type'), ('product_oil_ingredients.csv', 'product_oil_ingredient'),
     ('profile_options.csv', 'profile_option'),
 ]
-USER_TABLES = ('app_user', 'user_profile', 'user_vanity_product', 'user_routine_item', 'analysis_run', 'comparison_run', 'product_registration_request')
+USER_TABLES = ('app_user', 'user_profile', 'user_vanity_product', 'user_routine_item', 'analysis_run', 'comparison_run', 'product_registration_request', 'daily_skin_notes')
 # 번호를 다른 사용자 표에서 참조하거나 사전의 기준이 되는 표는 지우지 않아요.
 LOG_TABLES = ('chat_guard_log', 'chat_route_log')
 COUNTER_TABLES = ('chat_usage_counter',)  # 이브 사용량 세기 (planning/10 §5.4)  # 개인정보 없는 운영 기록 (planning/10 §8.4)
@@ -210,7 +210,8 @@ def grant_runtime(conn, role: str):
     for table in COUNTER_TABLES:
         conn.execute(text(f'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public."{table}" TO "{role}"'))
     for table, column in (('app_user', 'user_id'), ('analysis_run', 'analysis_id'), ('comparison_run', 'comparison_id'),
-                          ('chat_guard_log', 'log_id'), ('chat_route_log', 'log_id'), ('product_registration_request', 'request_id')):
+                          ('chat_guard_log', 'log_id'), ('chat_route_log', 'log_id'), ('product_registration_request', 'request_id'),
+                          ('daily_skin_notes', 'id')):
         sequence = conn.execute(text('SELECT pg_get_serial_sequence(:table, :column)'), {'table': f'public.{table}', 'column': column}).scalar_one()
         conn.execute(text(f'GRANT USAGE ON SEQUENCE {sequence} TO "{role}"'))
 

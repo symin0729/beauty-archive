@@ -10,8 +10,8 @@ def test_search_empty_state_shows_request_cta(guest_client, db_session):
     html = res.text
 
     # 빈 상태 문구 및 CTA 버튼
-    assert "찾는 제품이 아직 등록되지 않았어요." in html
-    assert "검색어를 확인하거나 다른 카테고리를 선택해 보세요." in html
+    assert "찾으시는 제품이 없나요?" in html
+    assert "다른 검색어나 카테고리를 확인해 보세요." in html
     assert "+ 제품 등록 요청하기" in html
     assert "/products/request" in html
     assert "q=%EC%97%86%EB%8A%94%ED%99%94%EC%9E%A5%ED%92%88%EC%9D%B4%EB%A6%84XYZ" in html
@@ -149,7 +149,7 @@ def test_search_results_exist_does_not_show_request_cta(guest_client, db_session
     assert res.status_code == 200
     html = res.text
     assert "btn-product-request-cta" not in html
-    assert "찾는 제품이 아직 등록되지 않았어요." not in html
+    assert '<div class="empty-state empty-state-search">' not in html
 
 
 def test_product_request_optional_fields_empty(guest_client, db_session):

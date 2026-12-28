@@ -38,3 +38,41 @@ class ProfileIn(BaseModel):
     skin_concerns_agreed: bool = False
     skin_concerns: list[str] = []
     skin_concerns_other: str | None = None
+
+
+# ── 다이어리 (아카이브) ─────────────────────────────────
+
+
+class SelectedProductInfo(BaseModel):
+    product_id: int
+    product_name: str
+    brand: str
+
+
+class DiaryRecordIn(BaseModel):
+    record_date: str | None = None
+    skin_conditions: list[str] = []
+    morning_routine_completed: bool = False
+    evening_routine_completed: bool = False
+    selected_product_ids: list[int] = []
+    memo: str = ""
+
+
+class DiaryRecordOut(BaseModel):
+    id: int
+    user_id: int
+    record_date: str
+    skin_conditions: list[str]
+    morning_routine_completed: bool
+    evening_routine_completed: bool
+    selected_product_ids: list[int]
+    selected_products: list[SelectedProductInfo] = []
+    memo: str
+    created_at: str
+    updated_at: str
+
+
+class DiaryHistoryOut(BaseModel):
+    records: list[DiaryRecordOut]
+    total_count: int
+

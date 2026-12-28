@@ -3,13 +3,16 @@
 routes.py(JSON API)와 pages.py(화면 주소)가 같은 함수를 쓴다.
 """
 
+from datetime import datetime
 import secrets
 
 from sqlalchemy.orm import Session
 
 from backend.common.auth import hash_token
-from backend.common.clock import now_iso  # 날짜·시각은 한국 시간으로 (API 명세서 2장 "날짜·시각")
+from backend.common.clock import KST, now_iso  # 날짜·시각은 한국 시간으로 (API 명세서 2장 "날짜·시각")
+from backend.common.errors import AppError
 from backend.config import TERMS_VERSION
+from backend.features.products import service as products_service
 from backend.features.profile import repository
 from backend.features.vanity import service as vanity_service
 
@@ -193,3 +196,143 @@ def delete_me_message(db: Session, user_id: int) -> str:
 def delete_me(db: Session, user_id: int) -> None:
     """4-22 사용자와 모든 데이터를 지운다. 되돌릴 수 없다. 쿠키 지우기는 routes·pages가 한다."""
     repository.delete_user(db, user_id)
+
+
+# ── 다이어리 (아카이브) ─────────────────────────────────
+
+
+def _populate_selected_products(db: Session, note: dict) -> dict:
+    """제품 정보 (id, 이름, 브랜드) 채우기."""
+    pids = note.get("selected_product_ids") or []
+    if not pids:
+        note["selected_products"] = []
+        return note
+    summaries = products_service.get_summaries(db, pids)
+    note["selected_products"] = [
+        {
+            "product_id": s["product_id"],
+            "product_name": s["product_name"],
+            "brand": s["brand"],
+        }
+        for s in summaries
+    ]
+    return note
+
+
+def _validate_diary_input(data: dict) -> None:
+    """최소 1개 항목(피부 컨디션, 루틴, 제품, 메모) 입력 여부 검증."""
+    conditions = data.get("skin_conditions") or []
+    morning = bool(data.get("morning_routine_completed"))
+    evening = bool(data.get("evening_routine_completed"))
+    products = data.get("selected_product_ids") or []
+    memo = (data.get("memo") or "").strip()
+
+    if not (conditions or morning or evening or products or memo):
+        raise AppError(
+            "INVALID_REQUEST",
+            message="최소 1개 이상의 항목(피부 컨디션, 루틴 완료, 사용 제품, 메모)을 입력해주세요.",
+        )
+
+
+def save_diary_record(db: Session, user_id: int, data: dict) -> dict:
+    """다이어리 기록 저장 (당일 또는 지정일 UPSERT)."""
+    _validate_diary_input(data)
+
+    record_date = (data.get("record_date") or "").strip()
+    if not record_date:
+        record_date = datetime.now(KST).strftime("%Y-%m-%d")
+
+    conditions = [str(c).strip() for c in (data.get("skin_conditions") or []) if str(c).strip()]
+    morning = bool(data.get("morning_routine_completed"))
+    evening = bool(data.get("evening_routine_completed"))
+    products = [int(p) for p in (data.get("selected_product_ids") or [])]
+    memo = (data.get("memo") or "").strip()
+    now_ts = now_iso()
+
+    note_id = repository.upsert_daily_skin_note(
+        db,
+        user_id=user_id,
+        record_date=record_date,
+        skin_conditions=conditions,
+        morning_routine_completed=morning,
+        evening_routine_completed=evening,
+        selected_product_ids=products,
+        memo=memo,
+        now_ts=now_ts,
+    )
+
+    note = repository.select_daily_skin_note_by_id(db, note_id, user_id)
+    return _populate_selected_products(db, note)
+
+
+def get_today_diary_record(db: Session, user_id: int, today_str: str | None = None) -> dict | None:
+    """오늘 날짜 다이어리 기록 조회 (없으면 None)."""
+    date_str = today_str or datetime.now(KST).strftime("%Y-%m-%d")
+    note = repository.select_daily_skin_note_by_date(db, user_id, date_str)
+    return _populate_selected_products(db, note) if note else None
+
+
+def get_diary_record_by_date(db: Session, user_id: int, date_str: str) -> dict | None:
+    """특정 날짜 다이어리 기록 조회 (없으면 None)."""
+    note = repository.select_daily_skin_note_by_date(db, user_id, date_str)
+    return _populate_selected_products(db, note) if note else None
+
+
+def get_diary_record_by_id(db: Session, user_id: int, note_id: int) -> dict:
+    """특정 ID 다이어리 기록 상세 조회 (본인 기록 검증)."""
+    note = repository.select_daily_skin_note_by_id(db, note_id, user_id)
+    if not note:
+        raise AppError("DIARY_NOT_FOUND")
+    return _populate_selected_products(db, note)
+
+
+def update_diary_record_by_id(db: Session, user_id: int, note_id: int, data: dict) -> dict:
+    """과거 다이어리 기록 수정 (소유자 확인 필수)."""
+    existing = repository.select_daily_skin_note_by_id(db, note_id, user_id)
+    if not existing:
+        raise AppError("DIARY_NOT_FOUND")
+
+    _validate_diary_input(data)
+
+    conditions = [str(c).strip() for c in (data.get("skin_conditions") or []) if str(c).strip()]
+    morning = bool(data.get("morning_routine_completed"))
+    evening = bool(data.get("evening_routine_completed"))
+    products = [int(p) for p in (data.get("selected_product_ids") or [])]
+    memo = (data.get("memo") or "").strip()
+    now_ts = now_iso()
+
+    success = repository.update_daily_skin_note_by_id(
+        db,
+        note_id=note_id,
+        user_id=user_id,
+        skin_conditions=conditions,
+        morning_routine_completed=morning,
+        evening_routine_completed=evening,
+        selected_product_ids=products,
+        memo=memo,
+        now_ts=now_ts,
+    )
+    if not success:
+        raise AppError("DIARY_NOT_FOUND")
+
+    updated = repository.select_daily_skin_note_by_id(db, note_id, user_id)
+    return _populate_selected_products(db, updated)
+
+
+def delete_diary_record_by_id(db: Session, user_id: int, note_id: int) -> None:
+    """다이어리 기록 삭제 (본인 기록 검증)."""
+    success = repository.delete_daily_skin_note_by_id(db, note_id, user_id)
+    if not success:
+        raise AppError("DIARY_NOT_FOUND")
+
+
+def get_diary_history(
+    db: Session, user_id: int, limit: int = 50, offset: int = 0, month: str | None = None
+) -> dict:
+    """다이어리 과거 기록 목록 조회 (최신순)."""
+    records = repository.select_daily_skin_notes_history(
+        db, user_id, limit=limit, offset=offset, month=month
+    )
+    populated = [_populate_selected_products(db, r) for r in records]
+    return {"records": populated, "total_count": len(populated)}
+

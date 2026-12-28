@@ -29,6 +29,7 @@ from backend.common.templates import render
 from backend.config import APP_ENV, FRONTEND_DIR, PRIVACY_CONTACT, TERMS_VERSION
 from backend.features.analysis import service as analysis_service
 from backend.features.profile import service
+from backend.features.vanity import service as vanity_service
 
 router = APIRouter(include_in_schema=False)
 
@@ -152,8 +153,25 @@ def notifications_page(request: Request) -> Response:
 def diary_page(request: Request, db: Session = Depends(get_db)) -> Response:
     """뷰티 다이어리 화면 (아카이브 탭)."""
     user_info = get_current_user_info(request, db)
-    profile = service.get_profile(db, user_info["user_id"]) if user_info else {}
-    return _render(request, "features/profile/diary.html", {"profile": profile})
+    if user_info is None:
+        return RedirectResponse("/", status_code=303)
+    user_id = user_info["user_id"]
+    user_type = user_info["user_type"]
+    profile = service.get_profile(db, user_id)
+    vanity = vanity_service.get_vanity(db, user_id)
+    vanity_products = vanity.get("owned_items", [])
+    today_record = service.get_today_diary_record(db, user_id)
+    return _render(
+        request,
+        "features/profile/diary.html",
+        {
+            "profile": profile,
+            "vanity_products": vanity_products,
+            "today_record": today_record,
+            "user_id": user_id,
+            "user_type": user_type,
+        },
+    )
 
 
 @router.get("/me")

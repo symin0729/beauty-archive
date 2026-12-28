@@ -36,7 +36,7 @@ def test_search_catalog_only_after_query(guest_client, db_session):
     assert '테스트 토너' in results.text
     assert 'class="card search-result"' in results.text
     assert '검색 결과' in results.text
-    assert '찾는 제품이 아직 등록되지 않았어요.' in guest_client.get('/search?q=없는제품').text
+    assert '찾으시는 제품이 없나요?' in guest_client.get('/search?q=없는제품').text
 
 
 def test_search_category_and_query_intersection(guest_client, db_session):
@@ -47,7 +47,7 @@ def test_search_category_and_query_intersection(guest_client, db_session):
     assert 'value="toner" selected' in category.text
     combined = guest_client.get('/search?purpose=compare&q=크림&category=toner')
     assert 'class="card search-result"' not in combined.text
-    assert '찾는 제품이 아직 등록되지 않았어요.' in combined.text
+    assert '찾으시는 제품이 없나요?' in combined.text
     selected = guest_client.get('/search?purpose=compare&category=toner&base_product_id=2')
     assert 'name="base_product_id" value="2"' in selected.text
     assert '테스트 크림' in selected.text  # 검색 필터를 바꿔도 담은 제품은 남는다.
