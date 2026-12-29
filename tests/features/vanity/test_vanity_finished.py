@@ -159,3 +159,29 @@ def test_web_page_finish_and_restore_form(guest_client, vanity_products):
     v2 = guest_client.get("/api/vanity").json()
     assert v2["vanity_count"] == 1
     assert v2["finished_count"] == 0
+
+
+def test_finish_and_restore_short_route_aliases(guest_client, vanity_products):
+    """단축 경로 /api/vanity/{id}/finish 및 /restore (POST 및 PATCH) 동작 테스트."""
+    guest_client.post("/api/vanity", json={"product_id": 30, "routine_types": []})
+
+    # POST 단축 경로 finish
+    finish_res = guest_client.post("/api/vanity/30/finish")
+    assert finish_res.status_code == 200
+    assert finish_res.json()["is_finished"] is True
+
+    # PATCH 단축 경로 restore
+    restore_res = guest_client.patch("/api/vanity/30/restore")
+    assert restore_res.status_code == 200
+    assert restore_res.json()["is_finished"] is False
+
+    # PATCH 단축 경로 finish
+    finish_patch = guest_client.patch("/api/vanity/30/finish")
+    assert finish_patch.status_code == 200
+    assert finish_patch.json()["is_finished"] is True
+
+    # POST 단축 경로 restore
+    restore_post = guest_client.post("/api/vanity/30/restore")
+    assert restore_post.status_code == 200
+    assert restore_post.json()["is_finished"] is False
+

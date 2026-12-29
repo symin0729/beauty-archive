@@ -49,12 +49,16 @@ def delete_product(product_id: int, user_id: int = Depends(require_user_id), db:
     return Response(status_code=204)
 
 
+@router.post("/{product_id}/finish", response_model=FinishProductOut, summary="4-31 다 썼어요 전환 (단축 경로)")
+@router.patch("/{product_id}/finish", response_model=FinishProductOut, summary="4-31 다 썼어요 전환 (PATCH 단축 경로)")
 @router.post("/products/{product_id}/finish", response_model=FinishProductOut, summary="4-31 다 썼어요 전환")
 @router.patch("/products/{product_id}/finish", response_model=FinishProductOut, summary="4-31 다 썼어요 전환 (PATCH)")
 def finish_product(product_id: int, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
     return service.finish_product(db, user_id, product_id)
 
 
+@router.post("/{product_id}/restore", response_model=RestoreProductOut, summary="4-32 다 썼어요 복원 (단축 경로)")
+@router.patch("/{product_id}/restore", response_model=RestoreProductOut, summary="4-32 다 썼어요 복원 (PATCH 단축 경로)")
 @router.post("/products/{product_id}/restore", response_model=RestoreProductOut, summary="4-32 다 썼어요 복원")
 @router.patch("/products/{product_id}/restore", response_model=RestoreProductOut, summary="4-32 다 썼어요 복원 (PATCH)")
 def restore_product(product_id: int, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):

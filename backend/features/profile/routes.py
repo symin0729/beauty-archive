@@ -17,6 +17,8 @@ from backend.features.profile.schemas import (
     Profile,
     ProfileIn,
     ProfileOptions,
+    SkinConsentIn,
+    SkinConsentOut,
 )
 
 router = APIRouter(prefix="/api/profile", tags=["profile"])
@@ -47,6 +49,20 @@ def delete_profile(user_id: int = Depends(require_member_user_id), db: Session =
 @router.get("/options", response_model=ProfileOptions, summary="4-15 프로필 선택지")
 def get_options(db: Session = Depends(get_db)):
     return service.get_options(db)
+
+
+@me_router.get("/skin-consent", response_model=SkinConsentOut, summary="4-36 선택 피부 상태 정보 동의 상태 조회")
+def get_skin_consent(user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
+    """선택 피부 상태 정보 수집·이용 동의 여부 및 동의 시각을 조회한다."""
+    return service.get_skin_condition_consent(db, user_id)
+
+
+@me_router.patch("/skin-consent", response_model=SkinConsentOut, summary="4-36 선택 피부 상태 정보 동의 상태 변경")
+def patch_skin_consent(
+    body: SkinConsentIn, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)
+):
+    """선택 피부 상태 정보 수집·이용 동의 여부를 변경한다 (동의/철회)."""
+    return service.update_skin_condition_consent(db, user_id, body.skin_condition_agreed)
 
 
 @me_router.delete("", status_code=204, summary="4-22 내 정보 전체 지우기")

@@ -188,6 +188,7 @@ H와 J 문서의 요청함에서 나에게 온 요청 중 아직 처리 안 한 
 
 | 날짜 | 한 일 | 다른 사람이 알 것 |
 |---|---|---|
+| 12-29 | 프론트엔드(H) 연동 지원 및 에러 핸들링 보강: 4-36 선택 피부 상태 정보 동의 조회/변경 API(`GET/PATCH /api/me/skin-consent`) 추가, 화장대 다 썼어요/복원 단축 경로(`/api/vanity/{product_id}/finish`, `/restore`) 호환 지원 추가, 단위/통합 테스트 2개 추가(전체 765개 통과), API 명세서 v5.5 갱신 | H: 선택 피부 상태 정보 동의 API(4-36) 및 화장대 다 썼어요/복원 단축 경로 연동 가이드 제공 (명세 v5.5) |
 | 12-29 | 배포 DB(Supabase/PostgreSQL) 스키마 마이그레이션 점검 및 스크립트 동기화: `data/scripts/postgres_db.py` 내 `daily_skin_notes` 마이그레이션 스키마를 정식 스펙(`morning_routine_completed`, `evening_routine_completed`, `selected_product_ids`, `memo`)으로 동기화 및 이전 초안 컬럼명 RENAME 호환성 로직 추가, 누락된 `app_user`(`skin_condition_agreed`, `skin_condition_agreed_at`) 및 `user_vanity_product`(`is_stored`, `is_finished`, `finished_at`) ALTER TABLE 문 보강, MIGRATIONS-스키마 일치 검증 단위 테스트 추가 (`tests/test_postgres_seed.py`) | 없음 (배포 DB 마이그레이션 시 자동 반영) |
 | 12-29 | v2 D10 구현: 대체 상품(다른 제품 찾아보기) 탐색 API(4-35, GET /api/products/{product_id}/alternatives) 구현, 기준 제품 제외 및 카테고리/기능성(same_functional)/무향료/무알레르겐/가격/정렬 필터링, 단위/통합 테스트 7개 추가(전체 762개 통과), API 명세서 v5.4 및 v2 MVP 범위 D10 확정 반영 | H: 제품 상세 또는 다이어리/화장대 "다른 제품 찾아보기" 연동용 대체 상품 탐색 API(4-35) 사용 가능 (명세 v5.4) |
 | 12-29 | v2 V6 구현: 뷰티 다이어리(아카이브)와 제품별 사용 기록 연계 (SelectedProductInfo 내 my_latest_usage_log 및 당일 작성된 day_usage_logs 연동, 통합 테스트 2개 추가 통과, API 명세서 v5.3 4-34 반영) | H: 다이어리 조회(`GET /api/diary/today`, `GET /api/diary/{id}`, `GET /api/diary/date/{date}`) 시 선택 제품의 최신 평가(`my_latest_usage_log`)와 당일 제품 사용 평가 목록(`day_usage_logs`) 연동 가능 (명세 v5.3) |

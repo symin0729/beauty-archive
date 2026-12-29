@@ -1,6 +1,6 @@
 # 뷰티 아카이브 API 명세서
 
-> 문서 버전: **v5.4** · v2 D10 대체 상품(다른 제품 찾아보기) 탐색 API(4-35) 추가 (2026-12-29, M) · 이전: **v5.3** · v2 V6 뷰티 다이어리(아카이브) API(4-34) 및 제품별 사용 기록(`my_latest_usage_log`, `day_usage_logs`) 연계 (2026-12-29, M) · 이전: **v5.2** · v2 V5 이브의 내 사용 기록 요약(`search_my_usage_logs`, 인텐트 `usage_log_summary`) 및 되묻기 액션(`pick_usage_log_product`) 연동 (2026-12-29, M) · 이전: **v5.1** · v2 V3 제품별 사용 기록 수정 API(4-33) 및 v2 V4 제품 상세(4-2)·비교(4-11·4-18) 내 최근 내 평가(`my_latest_usage_log`) 연동 (2026-12-29, M) · 이전: **v5.0** · v2 V2 다 쓴 제품 기록 남기기 API(4-31·4-32) 및 `user_vanity_product` 완료 상태(`is_finished`, `finished_at`) 추가 (2026-12-29, M) · 이전: **v4.9** · v2 V1 제품별 사용 기록 누적 API(4-28~4-30) 및 `product_usage_log` 스키마 추가 (2026-12-29, M) · 이전: **v4.8** · H-12 온보딩 [선택] 피부 상태 정보 수집·이용 동의(`skin_condition_agreed`) 파라미터 및 사용자 테이블 스키마 동기화 (2026-12-29, M) · 이전: **v4.7** · PRD v6.0 맞춤: 루틴 `day`/`night`/`sub1`/`sub2`·한 단계 여러 제품, 화장대 제품 관리 폼, 제품 등록 요청 4-27 (2026-12-25, M) · 이전: **v4.6** · 이브 제품 화면 밖 비교 `base_product_id`, DB에 없는 제품 질문 (2026-12-21, M) · 이전: **v4.5** · 시작 화면 `?intro=1`, 다시 동의해도 계정 유지 (2026-12-21, M) · 이전: **v4.4** · 이브 live 모드(Gemini) (2026-12-19, M) · 이전: **v4.3** · 이브 이동 버튼 화이트리스트 확정 (2026-12-19, M) · 이전: **v4.2** · 이브 제품 성분 조회: 요청 `target_product_id`, 응답 `must_say`, `pick_product` 버튼 (2026-12-19, M) · 이전: **v4.1** · 이브 비교(`compare_products`): 요청 `compare_product_id`, 되묻기 `ask_back`·`pick_compare` 버튼 (2026-12-19, M) · 이전: **v4.0** · 이브(EVE) 챗봇 API 4-25·4-26 추가, 오류 `CHATBOT_DISABLED` (2026-12-19, M) · 이전: **v3.9** · 비교 상세·교체 복귀 및 다운로드 계약 동기화 (2026-12-18, M) · 이전: **v3.8** · 홈·탐색 분리에 따른 `GET /explore` 라우트 신설, 3줄 요약 문장(`summary`) 필드 추가, 화면별 넘기는 값 갱신 (2026-12-17, M) · 이전: **v3.7** · 5장 목적별 등록·교체 검색 데이터·구현 현황 동기화 (2026-12-16, M) · 이전: **v3.6** · 3-4에 결과 화면용 값 설명 추가, 6장 결과 화면 순서 (API 응답은 그대로, 2026-12-16, M) · 이전: **v3.5** · 제품 카드·검색·상세에 `clean_name` 추가 (H-10·J-9, 2026-12-15, M) · 이전: **v3.4** · 3-3 `general_tags`에 성분마다 문헌 근거 요약 `evidences` (태그 B 근거를 MVP 화면에, 2026-12-14, M) · 이전: v3.3 3-3·3-4·3-5 기능성 고시 성분을 식약처 기능성 데이터의 주성분 기준으로 (11개 → 28개, 2026-12-14, M) · 이전: v3.2 5-2 홈 검색에서 성분도 찾기 `ingredient_items`, 4-23 흔한 이름 짝 목록·자동 바꿈 규칙, 5-2 홈 검색 제품 결과에 성분이 든 제품 (S9, 2026-12-14, M) · 이전: v3.1 3-3 기능성 태그에 식약처 번호·SPF·PA (J-2 ⑦, 2026-12-14, M) · v3.0 3-3 `general_tags` 태그 B 채움 (MVP M11, planning/06 v0.3, 2026-12-14, M) · v2.9 Should S9 성분 조회 3-5·4-23·4-24·5장 (H-8, 2026-12-14, M) · v2.8 5-3 구현 현황을 12-13 기준으로(2026-12-13, M) · v2.7 4-9 루틴 분석 #2·#3을 Must(M10)로 · v2.6 4-9 루틴 분석 #2·#3 서버 만듦 · v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
+> 문서 버전: **v5.5** · 4-36 선택 피부 상태 정보 동의 조회·변경 API 및 화장대 다 썼어요/복원 단축 경로 추가 (2026-12-29, M) · 이전: **v5.4** · v2 D10 대체 상품(다른 제품 찾아보기) 탐색 API(4-35) 추가 (2026-12-29, M) · 이전: **v5.3** · v2 V6 뷰티 다이어리(아카이브) API(4-34) 및 제품별 사용 기록(`my_latest_usage_log`, `day_usage_logs`) 연계 (2026-12-29, M) · 이전: **v5.2** · v2 V5 이브의 내 사용 기록 요약(`search_my_usage_logs`, 인텐트 `usage_log_summary`) 및 되묻기 액션(`pick_usage_log_product`) 연동 (2026-12-29, M) · 이전: **v5.1** · v2 V3 제품별 사용 기록 수정 API(4-33) 및 v2 V4 제품 상세(4-2)·비교(4-11·4-18) 내 최근 내 평가(`my_latest_usage_log`) 연동 (2026-12-29, M) · 이전: **v5.0** · v2 V2 다 쓴 제품 기록 남기기 API(4-31·4-32) 및 `user_vanity_product` 완료 상태(`is_finished`, `finished_at`) 추가 (2026-12-29, M) · 이전: **v4.9** · v2 V1 제품별 사용 기록 누적 API(4-28~4-30) 및 `product_usage_log` 스키마 추가 (2026-12-29, M) · 이전: **v4.8** · H-12 온보딩 [선택] 피부 상태 정보 수집·이용 동의(`skin_condition_agreed`) 파라미터 및 사용자 테이블 스키마 동기화 (2026-12-29, M) · 이전: **v4.7** · PRD v6.0 맞춤: 루틴 `day`/`night`/`sub1`/`sub2`·한 단계 여러 제품, 화장대 제품 관리 폼, 제품 등록 요청 4-27 (2026-12-25, M) · 이전: **v4.6** · 이브 제품 화면 밖 비교 `base_product_id`, DB에 없는 제품 질문 (2026-12-21, M) · 이전: **v4.5** · 시작 화면 `?intro=1`, 다시 동의해도 계정 유지 (2026-12-21, M) · 이전: **v4.4** · 이브 live 모드(Gemini) (2026-12-19, M) · 이전: **v4.3** · 이브 이동 버튼 화이트리스트 확정 (2026-12-19, M) · 이전: **v4.2** · 이브 제품 성분 조회: 요청 `target_product_id`, 응답 `must_say`, `pick_product` 버튼 (2026-12-19, M) · 이전: **v4.1** · 이브 비교(`compare_products`): 요청 `compare_product_id`, 되묻기 `ask_back`·`pick_compare` 버튼 (2026-12-19, M) · 이전: **v4.0** · 이브(EVE) 챗봇 API 4-25·4-26 추가, 오류 `CHATBOT_DISABLED` (2026-12-19, M) · 이전: **v3.9** · 비교 상세·교체 복귀 및 다운로드 계약 동기화 (2026-12-18, M) · 이전: **v3.8** · 홈·탐색 분리에 따른 `GET /explore` 라우트 신설, 3줄 요약 문장(`summary`) 필드 추가, 화면별 넘기는 값 갱신 (2026-12-17, M) · 이전: **v3.7** · 5장 목적별 등록·교체 검색 데이터·구현 현황 동기화 (2026-12-16, M) · 이전: **v3.6** · 3-4에 결과 화면용 값 설명 추가, 6장 결과 화면 순서 (API 응답은 그대로, 2026-12-16, M) · 이전: **v3.5** · 제품 카드·검색·상세에 `clean_name` 추가 (H-10·J-9, 2026-12-15, M) · 이전: **v3.4** · 3-3 `general_tags`에 성분마다 문헌 근거 요약 `evidences` (태그 B 근거를 MVP 화면에, 2026-12-14, M) · 이전: v3.3 3-3·3-4·3-5 기능성 고시 성분을 식약처 기능성 데이터의 주성분 기준으로 (11개 → 28개, 2026-12-14, M) · 이전: v3.2 5-2 홈 검색에서 성분도 찾기 `ingredient_items`, 4-23 흔한 이름 짝 목록·자동 바꿈 규칙, 5-2 홈 검색 제품 결과에 성분이 든 제품 (S9, 2026-12-14, M) · 이전: v3.1 3-3 기능성 태그에 식약처 번호·SPF·PA (J-2 ⑦, 2026-12-14, M) · v3.0 3-3 `general_tags` 태그 B 채움 (MVP M11, planning/06 v0.3, 2026-12-14, M) · v2.9 Should S9 성분 조회 3-5·4-23·4-24·5장 (H-8, 2026-12-14, M) · v2.8 5-3 구현 현황을 12-13 기준으로(2026-12-13, M) · v2.7 4-9 루틴 분석 #2·#3을 Must(M10)로 · v2.6 4-9 루틴 분석 #2·#3 서버 만듦 · v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
 > 함께 볼 문서: [`docs/01_공통규칙.md`](01_공통규칙.md) (코드값 1.5, 응답 규칙 3.4, 부록 A~D) · [`docs/planning/02_screen-design.md`](planning/02_screen-design.md) (화면 구성·흐름 원본) · [`docs/planning/01_mvp-scope.md`](planning/01_mvp-scope.md) (Must/Should)
 >
 > **표시**
@@ -435,6 +435,7 @@
 | 4-14 | `DELETE /api/profile` | 프로필 초기화 | `profile` | Must (M6) |
 | 4-15 | `GET /api/profile/options` | 프로필 선택지 목록 | `profile` | Must (M6) |
 | 4-22 | `DELETE /api/me` | 내 정보 전체 지우기 (사용자와 모든 데이터) | `profile` | Must (M7) |
+| 4-36 | `GET /api/me/skin-consent`<br>`PATCH /api/me/skin-consent` | 선택 피부 상태 정보 수집·이용 동의 조회 및 변경 | `profile` | Must (v2 V6) |
 | 4-16 | `GET /api/products/{product_id}/functional` | 기능성(트랙 A) 원문 정보 | `functional` | Should (S1) |
 | 4-17 | `GET /api/evidence/{source_id}` | 근거·출처 상세 | `evidence` | Should (S3) |
 | 4-23 | `GET /api/ingredients` | 성분 검색 | `ingredients` | Should (S9) |
@@ -1191,6 +1192,8 @@
 
 ### 4-31. 화장대 제품 "다 썼어요" 전환 `POST /api/vanity/products/{product_id}/finish` (또는 `PATCH`) — Must (v2 V2)
 
+> **단축 경로 호환**: `POST/PATCH /api/vanity/{product_id}/finish` 도 동일하게 지원합니다.
+
 화장대에 보유 중인 제품을 "다 썼어요" 상태로 전환합니다. 전환 시 활성 루틴(`user_routine_item`)에서는 자동으로 제외되지만, 해당 제품에 남겨둔 사용 기록(`product_usage_log`)은 온전히 보존됩니다.
 
 응답 `200`
@@ -1209,6 +1212,8 @@
 - 오류: 내 화장대에 없는 제품 → `404 NOT_IN_VANITY` · 비회원/회원 쿠키 없음 → `401 NO_USER`
 
 ### 4-32. 화장대 제품 "다 썼어요" 복원 `POST /api/vanity/products/{product_id}/restore` (또는 `PATCH`) — Must (v2 V2)
+
+> **단축 경로 호환**: `POST/PATCH /api/vanity/{product_id}/restore` 도 동일하게 지원합니다.
 
 "다 썼어요" 상태의 제품을 다시 사용 중(활성 화장대)으로 복원합니다. 복원 시 `is_finished=false`, `finished_at=null`로 초기화됩니다.
 
@@ -1416,6 +1421,31 @@
 ```
 
 - 오류: 기준 제품을 찾을 수 없음 → `404 PRODUCT_NOT_FOUND`
+
+### 4-36. 선택 피부 상태 정보 동의 조회 및 변경 — Must (v2 V6)
+
+`GET /api/me/skin-consent`  
+`PATCH /api/me/skin-consent`
+
+온보딩 시작 화면(`/start`) 이후에도 사용자가 뷰티 다이어리(아카이브) 화면 등에서 [선택] 피부 상태 정보 수집·이용 동의 상태를 비동기로 확인하고, 인페이지 동의 모달을 통해 동의 상태를 즉시 변경(`true`/`false`)할 수 있는 API입니다.
+
+#### 요청 본문 (`PATCH /api/me/skin-consent`)
+```json
+{
+  "skin_condition_agreed": true
+}
+```
+
+#### 응답 `200` (`GET` 및 `PATCH` 공통)
+```json
+{
+  "skin_condition_agreed": true,
+  "skin_condition_agreed_at": "2026-12-29T17:15:00+09:00"
+}
+```
+
+- 동의 철회(`skin_condition_agreed: false`) 시 `skin_condition_agreed_at`은 `null`로 초기화됩니다.
+- 오류: 비회원/회원 쿠키 없음 → `401 NO_USER` · 유효하지 않은 본문 → `422 INVALID_REQUEST`
 
 ---
 
@@ -1681,6 +1711,8 @@
 
 | 버전 | 날짜 | 내용 | 작성 |
 |---|---|---|---|
+| v5.5 | 2026-12-29 | 4-36 선택 피부 상태 정보 동의 조회·변경 API(`GET/PATCH /api/me/skin-consent`) 및 4-31·4-32 화장대 다 썼어요/복원 단축 경로(`/api/vanity/{product_id}/finish`, `/restore`) 호환 지원 추가 | M |
+| v5.4 | 2026-12-29 | v2 D10 대체 상품(다른 제품 찾아보기) 탐색 API 추가: 4-35 `GET /api/products/{product_id}/alternatives` (카테고리·기능성·알레르겐·향료·가격 필터 및 다중 정렬 지원) | M |
 | v5.3 | 2026-12-29 | v2 V6 뷰티 다이어리(아카이브) API 및 제품별 사용 기록 연계: 4-34 다이어리 CRUD API 및 선택 제품 최신 평가(`my_latest_usage_log`), 당일 평가 기록(`day_usage_logs`) 연동 명시 | M |
 | v5.2 | 2026-12-29 | v2 V5 이브의 내 사용 기록 요약 기능 연동: 4-25 이브 챗봇 5번째 도구 `search_my_usage_logs`, 인텐트 `usage_log_summary`, 되묻기 액션 `pick_usage_log_product`, D7 원칙(메모 비전달) 명시 | M |
 | v5.1 | 2026-12-29 | v2 V3 제품별 사용 기록 수정 API 추가: 4-33 수정(`PUT /api/products/{product_id}/usage-logs/{log_id}`) 및 v2 V4 제품 상세(4-2)·비교(4-11·4-18) `my_latest_usage_log` 연동 | M |
