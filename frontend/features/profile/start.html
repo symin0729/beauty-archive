@@ -257,7 +257,7 @@
                 <input type="checkbox" name="agree_terms" id="agree_terms" value="on" class="req-term-check"
                   onchange="handleSingleTermChange()">
                 <span class="custom-check-box"></span>
-                <span class="check-text"><span class="badge-req">[필수]</span> 서비스 이용을 위한 정보 수집·이용에 동의해요</span>
+                <span class="check-text"><span class="badge-req">[필수]</span> 서비스 이용을 위한 정보 수집·이용 동의</span>
               </label>
               <button type="button" class="legal-detail-btn" onclick="openStartModal('termsModal')">자세히</button>
             </div>
@@ -279,6 +279,25 @@
                 <span class="custom-check-box"></span>
                 <span class="check-text"><span class="badge-req">[필수]</span> 만 14세 이상이에요</span>
               </label>
+            </div>
+          </div>
+
+          {# 구분선 2 (SVG Vector_17) #}
+          <div class="terms-optional-divider" role="separator" aria-hidden="true"></div>
+
+          {# 3. 선택 동의: 피부 상태 정보 수집·이용 동의 (SVG id="optional-consent-skin-condition") #}
+          <div class="optional-consent-group" id="optional-consent-skin-condition">
+            <div class="check-item-row optional-item-row">
+              <label class="custom-check-label">
+                <input type="checkbox" name="skin_condition_agreed" id="skin_condition_agreed" value="on" class="opt-term-check"
+                  onchange="handleOptionalTermChange()">
+                <span class="custom-check-box opt-check-box"></span>
+                <span class="check-text"><span class="badge-opt">[선택]</span> <span class="check-text-bold">피부 상태 정보 수집·이용 동의</span></span>
+              </label>
+              <button type="button" class="legal-detail-btn opt-detail-btn" onclick="openStartModal('skinConditionModal')">자세히</button>
+            </div>
+            <div class="optional-desc-row">
+              <p class="optional-desc-text">붉은기·트러블 등 피부 상태 정보 수집 및 보관</p>
             </div>
           </div>
 
@@ -343,6 +362,41 @@
       <p class="u-mt-8">피부 질환이나 이상 증상이 있는 경우 반드시 전문 의료진과 상담해 주시기 바랍니다.</p>
     </div>
     <div class="modal-footer">
+      <button type="button" class="btn btn-secondary modal-confirm-btn"
+        onclick="closeStartModal('medicalModal')">확인</button>
+    </div>
+  </div>
+</div>
+
+<div id="skinConditionModal" class="modal-backdrop" onclick="closeStartModalOnBackdrop(event, 'skinConditionModal')">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title">피부 상태 정보 수집·이용 안내</h2>
+      <button type="button" class="modal-close-btn" onclick="closeStartModal('skinConditionModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p><strong>① 수집하는 정보</strong></p>
+      <ul>
+        <li>사용자가 직접 기록·선택한 피부 상태 및 컨디션 정보 (붉은기, 속당김, 트러블, 피지·유분 등)</li>
+      </ul>
+      <p class="u-mt-10"><strong>② 이용 목적</strong></p>
+      <ul>
+        <li>뷰티 다이어리(아카이브) 내 피부 상태 기록 보관 및 개인 맞춤 변화 확인</li>
+      </ul>
+      <p class="u-mt-10"><strong>③ 보유 및 이용 기간</strong></p>
+      <ul>
+        <li>[보유 기간 정책 확정 후 반영 예정 / 회원 탈퇴 또는 동의 철회 시 즉시 파기]</li>
+      </ul>
+      <p class="u-mt-10"><strong>④ 동의 거부 권리 및 불이익</strong></p>
+      <p class="u-mt-4 text-muted">본 동의는 선택 사항으로, 동의하지 않아도 뷰티 아카이브의 기본 서비스 및 아카이브(루틴 완료, 화장품 기록, 메모 등) 기능을 모두 이용하실 수 있어요. 다만 피부 상태 정보 저장 기능은 제한돼요.</p>
+      <p class="u-mt-10"><a href="/privacy?from=start&amp;back_url=/start" class="link-privacy-detail" target="_blank">개인정보 처리방침 전체 보기 &gt;</a></p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary modal-confirm-btn"
+        onclick="closeStartModal('skinConditionModal')">확인</button>
+    </div>
+  </div>
+</div>
       <button type="button" class="btn btn-secondary modal-confirm-btn"
         onclick="closeStartModal('medicalModal')">확인</button>
     </div>
@@ -939,7 +993,7 @@
     position: fixed;
     inset: 0;
     z-index: 250;
-    background-color: rgba(0, 0, 0, 0.45);
+    background-color: rgba(17, 24, 39, 0.22);
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
     display: flex;
@@ -963,7 +1017,7 @@
     border-radius: 28px 28px 0 0;
     box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.16);
     box-sizing: border-box;
-    padding: 10px 20px calc(env(safe-area-inset-bottom, 0px) + 24px);
+    padding: 12px 24px calc(env(safe-area-inset-bottom, 0px) + 24px);
     max-height: 88vh;
     max-height: 88dvh;
     overflow-y: auto;
@@ -979,19 +1033,19 @@
   .terms-sheet-handle-wrap {
     display: flex;
     justify-content: center;
-    padding: 2px 0 16px;
+    padding: 4px 0 16px;
     cursor: pointer;
   }
 
   .terms-sheet-handle {
-    width: 44px;
+    width: 40px;
     height: 4px;
     border-radius: 2px;
     background-color: #D1D5DB;
   }
 
   .terms-sheet-header {
-    margin-bottom: 22px;
+    margin-bottom: 20px;
   }
 
   .terms-header-box {
@@ -999,21 +1053,21 @@
   }
 
   .terms-main-title {
-    font-size: 21px;
-    font-weight: 800;
-    color: #111827;
+    font-size: 22px;
+    font-weight: 700;
+    color: #1F2937;
     margin: 0 0 6px;
-    letter-spacing: -0.6px;
+    letter-spacing: 0em;
     line-height: 1.35;
   }
 
   .terms-sub-desc {
-    font-size: 13.5px;
+    font-size: 13px;
     color: #6B7280;
     margin: 0;
     line-height: 1.45;
-    letter-spacing: -0.3px;
-    font-weight: 500;
+    letter-spacing: 0em;
+    font-weight: 400;
   }
 
   .terms-sheet-body {
@@ -1022,21 +1076,21 @@
 
   /* 1. 전체 동의 및 하단 구분선 */
   .check-all-row {
-    padding: 0 0 8px;
-    margin-bottom: 8px;
-    border-bottom: 1px solid #EDEDED;
+    padding: 0 0 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #E5E7EB;
     min-height: 48px;
     display: flex;
     align-items: center;
     width: 100%;
   }
 
-  /* 2. 개별 항목 리스트 (1줄 유지) */
+  /* 2. 개별 항목 리스트 */
   .check-items-list {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-bottom: 20px;
+    gap: 8px;
+    margin-bottom: 0;
     width: 100%;
   }
 
@@ -1044,15 +1098,15 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
-    min-height: 48px;
+    gap: 8px;
+    min-height: 44px;
     white-space: nowrap;
     width: 100%;
   }
 
   .custom-check-label {
     position: relative;
-    min-height: 48px;
+    min-height: 44px;
     display: flex;
     align-items: center;
     gap: 9px;
@@ -1074,15 +1128,15 @@
   }
 
   .custom-check-label input[type="checkbox"]:focus-visible + .custom-check-box {
-    outline: 2px solid #2563EB;
+    outline: 2px solid #4A6CF7;
     outline-offset: 2px;
   }
 
   .custom-check-box {
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
     border-radius: 6px;
-    border: 1.8px solid #D1D5DB;
+    border: 1.6px solid #D1D5DB;
     background: #FFFFFF;
     display: flex;
     align-items: center;
@@ -1095,16 +1149,16 @@
     content: "";
     display: none;
     width: 5px;
-    height: 9px;
+    height: 10px;
     border: solid #FFFFFF;
-    border-width: 0 2px 2px 0;
+    border-width: 0 2.2px 2.2px 0;
     transform: rotate(45deg);
     margin-top: -2px;
   }
 
   .custom-check-label input[type="checkbox"]:checked+.custom-check-box {
-    background-color: #2563EB;
-    border-color: #2563EB;
+    background-color: #4A6CF7;
+    border-color: #4A6CF7;
   }
 
   .custom-check-label input[type="checkbox"]:checked+.custom-check-box::after {
@@ -1112,19 +1166,19 @@
   }
 
   .check-text-main {
-    font-size: 16px;
+    font-size: 15.5px;
     font-weight: 700;
-    color: #111827;
-    letter-spacing: -0.4px;
+    color: #1F2937;
+    letter-spacing: 0em;
     white-space: nowrap;
   }
 
   .check-text {
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 400;
     color: #1F2937;
-    letter-spacing: -0.4px;
-    line-height: 1.2;
+    letter-spacing: 0em;
+    line-height: 1.3;
     display: inline-flex;
     align-items: center;
     white-space: nowrap;
@@ -1133,8 +1187,9 @@
   }
 
   .badge-req {
-    color: #2563EB;
+    color: #4A6CF7;
     font-weight: 700;
+    font-size: 13px;
     margin-right: 4px;
     white-space: nowrap;
     flex-shrink: 0;
@@ -1143,9 +1198,9 @@
   .legal-detail-btn {
     background: none;
     border: none;
-    padding: 2px 0 2px 6px;
+    padding: 4px 0 4px 6px;
     font-size: 12px;
-    color: #888888;
+    color: #9CA3AF;
     text-decoration: underline;
     cursor: pointer;
     flex-shrink: 0;
@@ -1156,22 +1211,79 @@
     color: #4B5563;
   }
 
+  /* 구분선 (필수 항목과 선택 항목 사이) */
+  .terms-optional-divider {
+    height: 1px;
+    background-color: #F3F4F6;
+    margin: 12px 0 10px;
+    width: 100%;
+  }
+
+  /* 3. 선택 동의: 피부 상태 정보 수집·이용 동의 */
+  .optional-consent-group {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 8px;
+  }
+
+  .opt-check-box {
+    border-color: #9CA3AF;
+  }
+
+  .badge-opt {
+    color: #6B7280;
+    font-weight: 700;
+    font-size: 13px;
+    margin-right: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .check-text-bold {
+    font-weight: 700;
+    color: #1F2937;
+  }
+
+  .opt-detail-btn {
+    color: #6B7280;
+  }
+
+  .opt-detail-btn:hover {
+    color: #374151;
+  }
+
+  .optional-desc-row {
+    padding-left: 31px;
+    margin-top: -2px;
+    margin-bottom: 4px;
+  }
+
+  .optional-desc-text {
+    font-size: 11.5px;
+    color: #6B7280;
+    margin: 0;
+    line-height: 1.4;
+    letter-spacing: 0em;
+  }
+
   .sheet-bottom-action-box {
     width: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
+    margin-top: 14px;
   }
 
   /* 시작하기 버튼 */
   .btn-start-submit {
     width: 100%;
-    height: 52px;
-    border-radius: 14px;
+    height: 54px;
+    border-radius: 16px;
     border: none;
-    font-size: 15.5px;
+    font-size: 16px;
     font-weight: 700;
-    letter-spacing: -0.3px;
+    letter-spacing: 0em;
     transition: all 0.2s ease;
     background-color: #D1D5DB;
     color: #FFFFFF;
@@ -1182,24 +1294,24 @@
   }
 
   .btn-start-submit.is-active {
-    background-color: #2563EB;
+    background-color: #4A6CF7;
     color: #FFFFFF;
     cursor: pointer;
-    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    box-shadow: 0 4px 14px rgba(74, 108, 247, 0.35);
   }
 
   .btn-start-submit.is-active:active {
-    background-color: #1D4ED8;
+    background-color: #3859E0;
     transform: scale(0.985);
   }
 
   .privacy-link-row {
-    margin-top: 16px;
+    margin-top: 20px;
     text-align: center;
   }
 
   .privacy-external-link {
-    font-size: 12px;
+    font-size: 12.5px;
     color: #9CA3AF;
     text-decoration: underline;
   }
@@ -1418,12 +1530,17 @@
       if (e.key === 'Escape' || e.key === 'Esc') {
         var termsModal = document.getElementById('termsModal');
         var medicalModal = document.getElementById('medicalModal');
+        var skinModal = document.getElementById('skinConditionModal');
         if (termsModal && termsModal.classList.contains('is-open')) {
           closeStartModal('termsModal');
           return;
         }
         if (medicalModal && medicalModal.classList.contains('is-open')) {
           closeStartModal('medicalModal');
+          return;
+        }
+        if (skinModal && skinModal.classList.contains('is-open')) {
+          closeStartModal('skinConditionModal');
           return;
         }
         if (step2Screen && step2Screen.classList.contains('is-active')) {
@@ -1459,6 +1576,10 @@
         checkAll.checked = allChecked;
       }
       checkAllTermRequirements();
+    };
+
+    window.handleOptionalTermChange = function () {
+      // 선택 동의 항목은 필수 동의(전체 동의 및 제출 활성화)에 영향을 주지 않으며 독립적으로 관리됩니다.
     };
 
     function checkAllTermRequirements() {

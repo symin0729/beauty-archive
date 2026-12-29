@@ -82,6 +82,48 @@ class GeneralTag(BaseModel):
     evidences: list[GeneralTagEvidence] = []  # v3.4: 성분마다 근거 요약, ingredient_names와 같은 순서
 
 
+class ProductUsageLogIn(BaseModel):
+    """v2 V1: 제품별 사용 기록 입력"""
+
+    rating: int  # 1~5
+    repurchase_intent: str  # 'yes', 'maybe', 'no'
+    feel_tags: list[str] = []
+    recorded_date: str | None = None  # YYYY-MM-DD (생략 시 오늘)
+    season: str | None = None  # 'spring', 'summer', 'autumn', 'winter' (생략 시 날짜 기준 자동 계산)
+    memo: str = ""
+
+
+class ProductUsageLogUpdateIn(ProductUsageLogIn):
+    """v2 V3: 제품별 사용 기록 수정 입력"""
+
+    pass
+
+
+class ProductUsageLogOut(BaseModel):
+    """v2 V1: 제품별 사용 기록 출력"""
+
+    log_id: int
+    user_id: int
+    product_id: int
+    rating: int
+    repurchase_intent: str
+    feel_tags: list[str]
+    recorded_date: str
+    season: str
+    memo: str
+    created_at: str
+    updated_at: str
+
+
+class ProductUsageLogList(BaseModel):
+    """v2 V1: 제품별 사용 기록 목록 (최신순)"""
+
+    items: list[ProductUsageLogOut]
+    total: int
+    latest_rating: int | None = None
+    latest_repurchase_intent: str | None = None
+
+
 class ProductFacts(BaseModel):
     """3-3 제품 한 개의 사실 정보 (판정 없음)"""
 
@@ -98,6 +140,7 @@ class ProductFacts(BaseModel):
     oil_ingredients: OilIngredients | None = None  # v2.4: 전성분이 없으면 null (예전 저장 기록도 null)
     general_tags: list[GeneralTag] | None = None  # v3.0: 전성분이 없으면 null (예전 저장 기록도 null)
     source: SourceInfo | None
+    my_latest_usage_log: ProductUsageLogOut | None = None  # v2 V4: 최근 내 사용 기록 (로그인 시, 없으면 null)
 
 
 class ProductDetail(ProductFacts):
@@ -127,3 +170,29 @@ class ProductRegistrationRequestOut(BaseModel):
     comment: str | None = None
     status: str
     created_at: str
+
+
+class AlternativeFilterConditions(BaseModel):
+    """대체 상품 탐색 시 적용된 필터 조건 (v2 D10)"""
+
+    category: str
+    functional: str | None = None
+    allergen_free: bool = False
+    fragrance_free: bool = False
+    min_price: int | None = None
+    max_price: int | None = None
+    sort: str = "default"
+
+
+class ProductAlternativesOut(BaseModel):
+    """대체 상품 탐색 응답 (v2 D10)"""
+
+    base_product: ProductSummary
+    applied_conditions: AlternativeFilterConditions
+    items: list[ProductSummary]
+    total: int
+    page: int
+    size: int
+
+
+

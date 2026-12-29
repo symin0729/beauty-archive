@@ -29,6 +29,7 @@ from backend.common.templates import render
 from backend.config import APP_ENV, FRONTEND_DIR, PRIVACY_CONTACT, TERMS_VERSION
 from backend.features.analysis import service as analysis_service
 from backend.features.profile import service
+from backend.features.vanity import service as vanity_service
 
 router = APIRouter(include_in_schema=False)
 
@@ -57,6 +58,7 @@ def _start_page(request: Request, errors: dict[str, str], status_code: int = 200
         '<form method="post" action="/start">'
         '<label><input type="checkbox" name="agree_terms" value="on"> [필수] 정보 수집·이용에 동의해요</label><br>'
         '<label><input type="checkbox" name="age_confirmed" value="on"> [필수] 만 14세 이상이에요</label><br>'
+        '<label><input type="checkbox" name="skin_condition_agreed" value="on"> [선택] 피부 상태 정보 수집·이용 동의</label><br>'
         "<button>동의하고 시작하기</button></form>",
         status_code=status_code,
     )
@@ -79,6 +81,7 @@ def start(
     request: Request,
     agree_terms: str | None = Form(None),
     age_confirmed: str | None = Form(None),
+    skin_condition_agreed: str | None = Form(None),
     db: Session = Depends(get_db),
 ) -> Response:
     errors = service.check_start(agree_terms == "on", age_confirmed == "on")
@@ -88,10 +91,13 @@ def start(
 
     # 이미 동의하고 시작한 사람(비회원·회원)은 새 비회원을 만들지 않는다.
     # 새로 만들면 쿠키가 바뀌어 담아 둔 화장대가 사라진 것처럼 보인다 (2026-12-21).
-    if get_current_user_id(request, db) is not None:
+    current_uid = get_current_user_id(request, db)
+    if current_uid is not None:
+        if skin_condition_agreed == "on":
+            service.update_skin_condition_consent(db, current_uid, True)
         return RedirectResponse("/home", status_code=303)
 
-    token = service.create_guest(db)
+    token = service.create_guest(db, skin_condition_agreed=(skin_condition_agreed == "on"))
     response = RedirectResponse("/home", status_code=303)  # 동의 후 홈 (H-6). 프로필 저장 후는 /vanity 그대로
     response.set_cookie(
         GUEST_COOKIE,
@@ -152,8 +158,27 @@ def notifications_page(request: Request) -> Response:
 def diary_page(request: Request, db: Session = Depends(get_db)) -> Response:
     """뷰티 다이어리 화면 (아카이브 탭)."""
     user_info = get_current_user_info(request, db)
-    profile = service.get_profile(db, user_info["user_id"]) if user_info else {}
-    return _render(request, "features/profile/diary.html", {"profile": profile})
+    if user_info is None:
+        return RedirectResponse("/", status_code=303)
+    user_id = user_info["user_id"]
+    user_type = user_info["user_type"]
+    profile = service.get_profile(db, user_id)
+    vanity = vanity_service.get_vanity(db, user_id)
+    vanity_products = vanity.get("owned_items", [])
+    today_record = service.get_today_diary_record(db, user_id)
+    skin_condition_consent = service.get_skin_condition_consent(db, user_id)
+    return _render(
+        request,
+        "features/profile/diary.html",
+        {
+            "profile": profile,
+            "vanity_products": vanity_products,
+            "today_record": today_record,
+            "skin_condition_consent": skin_condition_consent,
+            "user_id": user_id,
+            "user_type": user_type,
+        },
+    )
 
 
 @router.get("/me")

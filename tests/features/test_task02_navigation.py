@@ -126,11 +126,10 @@ def test_task02_f_archive_and_profile_separation(guest_client, member_client):
     assert res_diary.status_code == 200
     diary_html = res_diary.text
     # 뷰티 다이어리 필수 요소 포함 확인
-    assert "TODAY'S SKIN NOTE" in diary_html
+    assert "아카이브" in diary_html
     assert "피부 컨디션" in diary_html
-    assert "오늘 진행한 루틴" in diary_html
-    assert "피부 일기 메모" in diary_html
-    assert "오늘의 뷰티 다이어리 저장하기" in diary_html
+    assert "루틴 완료" in diary_html
+    assert "기록 저장" in diary_html
     # 프로필 관리 및 계정 관련 요소는 제거됨 확인
     assert "내 피부 프로필" not in diary_html
     assert "내 아카이브 활동" not in diary_html

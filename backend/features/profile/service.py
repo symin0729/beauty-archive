@@ -3,13 +3,16 @@
 routes.py(JSON API)와 pages.py(화면 주소)가 같은 함수를 쓴다.
 """
 
+from datetime import datetime
 import secrets
 
 from sqlalchemy.orm import Session
 
 from backend.common.auth import hash_token
-from backend.common.clock import now_iso  # 날짜·시각은 한국 시간으로 (API 명세서 2장 "날짜·시각")
+from backend.common.clock import KST, now_iso  # 날짜·시각은 한국 시간으로 (API 명세서 2장 "날짜·시각")
+from backend.common.errors import AppError
 from backend.config import TERMS_VERSION
+from backend.features.products import service as products_service
 from backend.features.profile import repository
 from backend.features.vanity import service as vanity_service
 
@@ -33,15 +36,37 @@ def check_start(agree_terms: bool, age_confirmed: bool) -> dict[str, str]:
     return errors
 
 
-def create_guest(db: Session) -> str:
+def create_guest(db: Session, skin_condition_agreed: bool = False) -> str:
     """정책에 동의한 비회원을 만들고, 쿠키에 넣을 토큰을 돌려준다 (API 명세서 1-1).
 
     check_start()가 {}일 때만 부른다. 만 14세 확인은 따로 저장하지 않고 동의 기록에 포함된다.
+    피부 상태 정보 수집·이용 동의는 선택 동의로 저장된다.
     """
     token = secrets.token_urlsafe(32)  # 추측할 수 없는 임의 문자열
+    now = now_iso()
+    skin_agreed_at = now if skin_condition_agreed else None
     # DB에는 변환한 값만 저장하고, 원래 토큰은 쿠키로만 보낸다
-    repository.insert_guest_user(db, hash_token(token), TERMS_VERSION, now_iso())
+    repository.insert_guest_user(
+        db,
+        hash_token(token),
+        TERMS_VERSION,
+        now,
+        skin_condition_agreed=skin_condition_agreed,
+        skin_condition_agreed_at=skin_agreed_at,
+    )
     return token
+
+
+def get_skin_condition_consent(db: Session, user_id: int) -> dict:
+    """피부 상태 정보 수집·이용 동의 상태 및 시각 조회."""
+    return repository.select_skin_condition_consent(db, user_id)
+
+
+def update_skin_condition_consent(db: Session, user_id: int, agreed: bool) -> dict:
+    """피부 상태 정보 수집·이용 동의 상태 갱신."""
+    now = now_iso() if agreed else None
+    repository.update_skin_condition_consent(db, user_id, agreed, now)
+    return repository.select_skin_condition_consent(db, user_id)
 
 
 # ── S-00-1 프로필 (API 명세서 4-12 ~ 4-15) ────────────────────
@@ -193,3 +218,251 @@ def delete_me_message(db: Session, user_id: int) -> str:
 def delete_me(db: Session, user_id: int) -> None:
     """4-22 사용자와 모든 데이터를 지운다. 되돌릴 수 없다. 쿠키 지우기는 routes·pages가 한다."""
     repository.delete_user(db, user_id)
+
+
+# ── 다이어리 (아카이브) ─────────────────────────────────
+
+
+def _populate_selected_products(db: Session, note: dict) -> dict:
+    """제품 정보 (id, 이름, 브랜드, 이미지, 최근 내 사용 기록) 및 당일 작성된 제품별 사용 기록 채우기."""
+    if not note:
+        return note
+
+    user_id = note.get("user_id")
+    record_date = note.get("record_date")
+
+    pids = note.get("selected_product_ids") or []
+    if pids:
+        summaries = products_service.get_summaries(db, pids)
+        latest_logs = (
+            products_service.get_latest_usage_logs_for_products(db, user_id, pids)
+            if user_id
+            else {}
+        )
+        note["selected_products"] = [
+            {
+                "product_id": s["product_id"],
+                "product_name": s["product_name"],
+                "clean_name": s.get("clean_name"),
+                "brand": s["brand"],
+                "image_url": s.get("image_url"),
+                "my_latest_usage_log": latest_logs.get(s["product_id"]),
+            }
+            for s in summaries
+        ]
+    else:
+        note["selected_products"] = []
+
+    if user_id and record_date:
+        note["day_usage_logs"] = products_service.get_usage_logs_by_date(db, user_id, record_date)
+    else:
+        note["day_usage_logs"] = []
+
+    return note
+
+
+def _validate_diary_input(data: dict) -> None:
+    """최소 1개 항목(피부 컨디션, 루틴, 제품, 메모) 입력 여부 검증."""
+    conditions = data.get("skin_conditions") or []
+    morning = bool(data.get("morning_routine_completed"))
+    evening = bool(data.get("evening_routine_completed"))
+    products = data.get("selected_product_ids") or []
+    memo = (data.get("memo") or "").strip()
+
+    if not (conditions or morning or evening or products or memo):
+        raise AppError(
+            "INVALID_REQUEST",
+            message="최소 1개 이상의 항목(피부 컨디션, 루틴 완료, 사용 제품, 메모)을 입력해주세요.",
+        )
+
+
+def save_diary_record(db: Session, user_id: int, data: dict) -> dict:
+    """다이어리 기록 저장 (당일 또는 지정일 UPSERT)."""
+    consent = repository.select_skin_condition_consent(db, user_id)
+    skin_agreed = consent.get("skin_condition_agreed", False)
+
+    conditions = [str(c).strip() for c in (data.get("skin_conditions") or []) if str(c).strip()]
+    if not skin_agreed:
+        if conditions:
+            morning = bool(data.get("morning_routine_completed"))
+            evening = bool(data.get("evening_routine_completed"))
+            products = data.get("selected_product_ids") or []
+            memo = (data.get("memo") or "").strip()
+            if not (morning or evening or products or memo):
+                raise AppError(
+                    "INVALID_REQUEST",
+                    message="피부 상태 정보를 저장하려면 먼저 수집·이용 동의가 필요해요.",
+                )
+            conditions = []
+
+    clean_data = {**data, "skin_conditions": conditions}
+    _validate_diary_input(clean_data)
+
+    record_date = (clean_data.get("record_date") or "").strip()
+    if not record_date:
+        record_date = datetime.now(KST).strftime("%Y-%m-%d")
+
+    morning = bool(clean_data.get("morning_routine_completed"))
+    evening = bool(clean_data.get("evening_routine_completed"))
+    products = [int(p) for p in (clean_data.get("selected_product_ids") or [])]
+    memo = (clean_data.get("memo") or "").strip()
+    now_ts = now_iso()
+
+    note_id = repository.upsert_daily_skin_note(
+        db,
+        user_id=user_id,
+        record_date=record_date,
+        skin_conditions=conditions,
+        morning_routine_completed=morning,
+        evening_routine_completed=evening,
+        selected_product_ids=products,
+        memo=memo,
+        now_ts=now_ts,
+    )
+
+    note = repository.select_daily_skin_note_by_id(db, note_id, user_id)
+    return _populate_selected_products(db, note)
+
+
+def get_today_diary_record(db: Session, user_id: int, today_str: str | None = None) -> dict | None:
+    """오늘 날짜 다이어리 기록 조회 (없으면 None)."""
+    date_str = today_str or datetime.now(KST).strftime("%Y-%m-%d")
+    note = repository.select_daily_skin_note_by_date(db, user_id, date_str)
+    return _populate_selected_products(db, note) if note else None
+
+
+def get_diary_record_by_date(db: Session, user_id: int, date_str: str) -> dict | None:
+    """특정 날짜 다이어리 기록 조회 (없으면 None)."""
+    note = repository.select_daily_skin_note_by_date(db, user_id, date_str)
+    return _populate_selected_products(db, note) if note else None
+
+
+def get_diary_record_by_id(db: Session, user_id: int, note_id: int) -> dict:
+    """특정 ID 다이어리 기록 상세 조회 (본인 기록 검증)."""
+    note = repository.select_daily_skin_note_by_id(db, note_id, user_id)
+    if not note:
+        raise AppError("DIARY_NOT_FOUND")
+    return _populate_selected_products(db, note)
+
+
+def update_diary_record_by_id(db: Session, user_id: int, note_id: int, data: dict) -> dict:
+    """과거 다이어리 기록 수정 (소유자 확인 필수)."""
+    existing = repository.select_daily_skin_note_by_id(db, note_id, user_id)
+    if not existing:
+        raise AppError("DIARY_NOT_FOUND")
+
+    consent = repository.select_skin_condition_consent(db, user_id)
+    skin_agreed = consent.get("skin_condition_agreed", False)
+
+    conditions = [str(c).strip() for c in (data.get("skin_conditions") or []) if str(c).strip()]
+    if not skin_agreed:
+        if conditions:
+            morning = bool(data.get("morning_routine_completed"))
+            evening = bool(data.get("evening_routine_completed"))
+            products = data.get("selected_product_ids") or []
+            memo = (data.get("memo") or "").strip()
+            if not (morning or evening or products or memo):
+                raise AppError(
+                    "INVALID_REQUEST",
+                    message="피부 상태 정보를 저장하려면 먼저 수집·이용 동의가 필요해요.",
+                )
+            conditions = []
+
+    clean_data = {**data, "skin_conditions": conditions}
+    _validate_diary_input(clean_data)
+
+    morning = bool(clean_data.get("morning_routine_completed"))
+    evening = bool(clean_data.get("evening_routine_completed"))
+    products = [int(p) for p in (clean_data.get("selected_product_ids") or [])]
+    memo = (clean_data.get("memo") or "").strip()
+    now_ts = now_iso()
+
+    success = repository.update_daily_skin_note_by_id(
+        db,
+        note_id=note_id,
+        user_id=user_id,
+        skin_conditions=conditions,
+        morning_routine_completed=morning,
+        evening_routine_completed=evening,
+        selected_product_ids=products,
+        memo=memo,
+        now_ts=now_ts,
+    )
+    if not success:
+        raise AppError("DIARY_NOT_FOUND")
+
+    updated = repository.select_daily_skin_note_by_id(db, note_id, user_id)
+    return _populate_selected_products(db, updated)
+
+
+def delete_diary_record_by_id(db: Session, user_id: int, note_id: int) -> None:
+    """다이어리 기록 삭제 (본인 기록 검증)."""
+    success = repository.delete_daily_skin_note_by_id(db, note_id, user_id)
+    if not success:
+        raise AppError("DIARY_NOT_FOUND")
+
+
+def get_diary_history(
+    db: Session, user_id: int, limit: int = 50, offset: int = 0, month: str | None = None
+) -> dict:
+    """다이어리 과거 기록 목록 조회 (최신순, N+1 방지 일괄 조회 적용)."""
+    records = repository.select_daily_skin_notes_history(
+        db, user_id, limit=limit, offset=offset, month=month
+    )
+    populated = _populate_diary_records_batch(db, user_id, records)
+    return {"records": populated, "total_count": len(populated)}
+
+
+def _populate_diary_records_batch(db: Session, user_id: int, records: list[dict]) -> list[dict]:
+    """다이어리 목록 조회 시 N+1 쿼리를 방지하기 위해 일괄 조회 후 메모리에서 조립."""
+    if not records:
+        return []
+
+    all_pids: set[int] = set()
+    dates: list[str] = []
+    for r in records:
+        for pid in (r.get("selected_product_ids") or []):
+            try:
+                all_pids.add(int(pid))
+            except (ValueError, TypeError):
+                pass
+        d = r.get("record_date")
+        if d:
+            dates.append(d)
+
+    summaries_map = {
+        s["product_id"]: s
+        for s in (products_service.get_summaries(db, list(all_pids)) if all_pids else [])
+    }
+    latest_logs_map = (
+        products_service.get_latest_usage_logs_for_products(db, user_id, list(all_pids))
+        if all_pids
+        else {}
+    )
+    logs_by_date = (
+        products_service.get_usage_logs_by_dates(db, user_id, dates)
+        if dates
+        else {}
+    )
+
+    for r in records:
+        pids = r.get("selected_product_ids") or []
+        r["selected_products"] = [
+            {
+                "product_id": s["product_id"],
+                "product_name": s["product_name"],
+                "clean_name": s.get("clean_name"),
+                "brand": s["brand"],
+                "image_url": s.get("image_url"),
+                "my_latest_usage_log": latest_logs_map.get(s["product_id"]),
+            }
+            for pid in pids
+            if pid in summaries_map
+            for s in [summaries_map[pid]]
+        ]
+        r_date = r.get("record_date")
+        r["day_usage_logs"] = logs_by_date.get(r_date, []) if r_date else []
+
+    return records
+
+

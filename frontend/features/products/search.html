@@ -409,10 +409,10 @@
           </article>
           {% else %}
           <div class="empty-state empty-state-search">
-            <img src="/static/img/brand/symbol/beauty-archive_symbol.svg" alt="" class="empty-state-symbol">
-            <p class="empty-state-title">찾는 제품이 아직 등록되지 않았어요.</p>
-            <span class="muted empty-state-desc">검색어를 확인하거나 다른 카테고리를 선택해 보세요.</span>
-            <div class="empty-state-actions" style="margin-top: 16px;">
+            <img src="/static/img/search-empty.png" alt="스포이트에서 떨어지는 화장품 방울" class="empty-search-3d-img" style="width: 128px; max-width: 100%; max-height: 144px; height: auto; object-fit: contain; mix-blend-mode: multiply; display: block; margin: 0 auto 8px;">
+            <p class="empty-state-title" style="margin-bottom: 6px;">찾으시는 제품이 없나요?</p>
+            <span class="muted empty-state-desc" style="display: block; margin-bottom: 0;">다른 검색어나 카테고리를 확인해 보세요.</span>
+            <div class="empty-state-actions" style="margin-top: 14px;">
               <a href="/products/request?{% if q %}q={{ q|urlencode }}&amp;{% endif %}{% if category %}category={{ category|urlencode }}&amp;{% endif %}back_url={{ request.url|urlencode }}" class="btn btn-primary btn-product-request-cta" id="btn-product-request-cta">+ 제품 등록 요청하기</a>
             </div>
           </div>

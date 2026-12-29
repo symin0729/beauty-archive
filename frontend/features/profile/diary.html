@@ -2,170 +2,1488 @@
 {% extends "base.html" %}
 {% set show_header = true %}{% set show_bottom_tab = true %}{% set active_tab = 'archive' %}
 {% set is_root_page = true %}
+{% set hide_eve_widget = true %}
 {% block title %}아카이브 — Beauty Archive{% endblock %}
 {% block page_title %}아카이브{% endblock %}
 
 {% block content %}
+<style>
+  /* 상단 다이어리 탭 구분선 제거 및 통일 */
+  .diary-tab-nav {
+    border-bottom: none !important;
+    box-shadow: none !important;
+  }
+  .diary-tab-nav::after {
+    display: none !important;
+    content: none !important;
+  }
+  .diary-tab-btn {
+    border: none !important;
+    border-bottom: 2.5px solid transparent !important;
+    box-shadow: none !important;
+  }
+  .diary-tab-btn.is-active {
+    color: var(--color-action, #2563EB) !important;
+    border-bottom: 2.5px solid var(--color-action, #2563EB) !important;
+  }
+  .diary-tab-btn::after,
+  .diary-tab-btn.is-active::after {
+    display: none !important;
+    content: none !important;
+  }
+
+  /* 피부 컨디션 알약 탭 높이 축소 (공용 칩 규격 30px / radius 9999px) */
+  .diary-chips-wrap {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .diary-chip {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    max-height: 30px !important;
+    padding: 0 4px !important;
+    border-radius: 9999px !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    background: #F8FAFC !important;
+    border: 1px solid #E2E8F0 !important;
+    color: #475569 !important;
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1 !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+    position: relative !important;
+  }
+  .diary-chip:hover {
+    border-color: #CBD5E1 !important;
+    color: #334155 !important;
+  }
+  .diary-chip.is-active {
+    background: #EFF6FF !important;
+    border-color: #2563EB !important;
+    border-width: 1.2px !important;
+    color: #1D4ED8 !important;
+    font-weight: 600 !important;
+  }
+  .diary-chip .diary-chip-text,
+  .diary-chip .chip-label {
+    display: inline-block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    min-height: 0 !important;
+    font-size: 12px !important;
+    color: inherit !important;
+    font-weight: inherit !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    box-shadow: none !important;
+  }
+</style>
 <div class="diary-page-wrap">
 
-  {# 1. 상단 날짜 및 상태 카드 (다이어리 헤더) #}
-  <div class="diary-hero-card">
-    <div class="diary-hero-badge">
-      <span class="diary-hero-tag">TODAY'S SKIN NOTE</span>
-      <span class="diary-hero-date" id="diary-current-date">오늘</span>
-    </div>
-    <h2 class="diary-hero-title">
-      {% if profile and profile.nickname %}
-        {{ profile.nickname }}님의 뷰티 다이어리
-      {% else %}
-        오늘 하루 내 피부는 어땠나요?
-      {% endif %}
-    </h2>
-    <p class="diary-hero-desc">
-      스킨케어 루틴과 피부 컨디션을 기록하면 피부 변화 패턴을 분석해 드려요.
-    </p>
-  </div>
+  {# 1. 상단 탭 네비게이션: 오늘의 기록 vs 지난 기록 #}
+  <nav class="diary-tab-nav" aria-label="다이어리 탭">
+    <button type="button" class="diary-tab-btn is-active" id="tab-btn-today" data-tab="today">오늘의 기록</button>
+    <button type="button" class="diary-tab-btn" id="tab-btn-past" data-tab="past">지난 기록</button>
+  </nav>
 
-  {# 2. 오늘 피부 컨디션 체크 #}
-  <div class="diary-section">
-    <div class="diary-section-header">
-      <h3 class="diary-section-title">피부 컨디션</h3>
-    </div>
-    <div class="diary-chip-grid" id="diary-condition-chips">
-      <button type="button" class="diary-condition-chip" data-condition="clean">✨ 맑고 촉촉해요</button>
-      <button type="button" class="diary-condition-chip" data-condition="tight">💧 속당김이 있어요</button>
-      <button type="button" class="diary-condition-chip" data-condition="trouble">🔥 붉은기·트러블</button>
-      <button type="button" class="diary-condition-chip" data-condition="oil">🌿 피지·번들거림</button>
-      <button type="button" class="diary-condition-chip" data-condition="dull">😴 푸석하고 칙칙해요</button>
-    </div>
-  </div>
+  {# 2. [오늘의 기록] 패널 #}
+  <section class="diary-panel" id="panel-today" aria-label="오늘의 기록">
 
-  {# 3. 오늘 바른 루틴 체크 #}
-  <div class="diary-section">
-    <div class="diary-section-header">
-      <h3 class="diary-section-title">오늘 진행한 루틴</h3>
-      <a href="/vanity" class="diary-section-link">내 화장대 루틴 보기 ›</a>
+    {# 피부 컨디션 · 복수 선택 #}
+    <div class="diary-section">
+      <div class="diary-row-header">
+        <h2 class="diary-row-title">피부 컨디션 · 복수 선택</h2>
+        <span class="diary-row-count" id="condition-count">0개 선택됨</span>
+      </div>
+      <div class="diary-chips-wrap" id="today-chips-wrap">
+        <button type="button" class="diary-chip" data-condition="calm">
+          <span class="diary-chip-text">평온</span>
+        </button>
+        <button type="button" class="diary-chip" data-condition="dry">
+          <span class="diary-chip-text">수분 부족</span>
+        </button>
+        <button type="button" class="diary-chip" data-condition="sensitive">
+          <span class="diary-chip-text">민감</span>
+        </button>
+        <button type="button" class="diary-chip" data-condition="trouble">
+          <span class="diary-chip-text">트러블</span>
+        </button>
+        <button type="button" class="diary-chip" data-condition="oily">
+          <span class="diary-chip-text">유분 과다</span>
+        </button>
+      </div>
     </div>
-    <div class="diary-routine-grid">
-      <button type="button" class="diary-routine-btn" id="btn-routine-morning" data-routine="morning">
-        <span class="diary-routine-badge">MORNING</span>
-        <span class="diary-routine-label">아침 루틴 완료</span>
-      </button>
-      <button type="button" class="diary-routine-btn" id="btn-routine-night" data-routine="night">
-        <span class="diary-routine-badge">NIGHT</span>
-        <span class="diary-routine-label">저녁 루틴 완료</span>
-      </button>
+
+    <hr class="diary-divider">
+
+    {# 루틴 완료 #}
+    <div class="diary-section">
+      <div class="diary-row-header">
+        <h2 class="diary-row-title">루틴 완료</h2>
+      </div>
+      <div class="diary-routine-row" id="row-routine-morning" role="checkbox" aria-checked="false" tabindex="0">
+        <div class="diary-routine-left">
+          <div class="diary-routine-box">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <span class="diary-routine-title">아침 루틴</span>
+        </div>
+        <span class="diary-routine-state" id="text-routine-morning">미완료</span>
+      </div>
+
+      <hr class="diary-divider">
+
+      <div class="diary-routine-row" id="row-routine-evening" role="checkbox" aria-checked="false" tabindex="0">
+        <div class="diary-routine-left">
+          <div class="diary-routine-box">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <span class="diary-routine-title">저녁 루틴</span>
+        </div>
+        <span class="diary-routine-state" id="text-routine-evening">미완료</span>
+      </div>
     </div>
-  </div>
 
-  {# 4. 한 줄 메모 입력 #}
-  <div class="diary-section">
-    <div class="diary-section-header">
-      <h3 class="diary-section-title">피부 일기 메모</h3>
+    <hr class="diary-divider">
+
+    {# 사용 제품 (선택) -> 오늘 사용한 제품 (선택) #}
+    <div class="diary-section">
+      <div class="diary-row-header">
+        <h2 class="diary-row-title">오늘 사용한 제품 (선택)</h2>
+        <button type="button" class="diary-row-action" id="btn-pick-product">+ 화장대에서 선택</button>
+      </div>
+      <div class="diary-products-list" id="today-products-list">
+        {# 동적으로 선택된 제품들이 추가됨 #}
+      </div>
+      <div class="diary-product-empty" id="today-products-empty">
+        <span class="diary-empty-txt">아직 선택한 제품이 없어요</span>
+        <button type="button" class="diary-row-action" id="btn-pick-product-inline">화장대에서 선택</button>
+      </div>
     </div>
-    <textarea class="diary-textarea" id="diary-memo-input" placeholder="새 제품을 써봤거나 특이사항(수면 부족, 식습관 등)을 적어보세요."></textarea>
-  </div>
 
-  {# 5. 저장 버튼 #}
-  <div class="diary-section" style="margin-bottom: 28px;">
-    <button type="button" class="diary-save-btn" id="btn-save-diary">
-      오늘의 뷰티 다이어리 저장하기
-    </button>
-  </div>
+    <hr class="diary-divider">
 
-  {# 저장 완료 토스트 알림 #}
-  <div class="diary-toast" id="diary-toast-msg">
-    오늘의 뷰티 다이어리가 저장되었어요!
-  </div>
+    {# 메모 (선택) #}
+    <div class="diary-section">
+      <div class="diary-row-header">
+        <h2 class="diary-row-title">메모 (선택)</h2>
+      </div>
+      <textarea class="diary-memo-box" id="today-memo"
+        placeholder="난방 때문에 오후에 속당김과 붉은기가 살짝 올라옴. 저녁 세안 후 세럼을 한 번 더 레이어링할 예정."></textarea>
+    </div>
+
+    <hr class="diary-divider">
+
+    {# 상태 하단 푸터 & 액션 버튼 #}
+    <div class="diary-status-line">
+      <span class="diary-status-msg" id="today-status-msg">아직 기록으로 저장되지 않았어요</span>
+    </div>
+
+    <div class="diary-btn-row">
+      <button type="button" class="btn-diary-draft" id="btn-today-draft" style="display: none;" aria-hidden="true">임시저장</button>
+      <button type="button" class="btn-diary-save" id="btn-today-save">기록 저장</button>
+    </div>
+
+  </section>
+
+  {# 3. [지난 기록] 패널 #}
+  <section class="diary-panel" id="panel-past" aria-label="지난 기록" style="display: none;">
+
+    {# 캘린더 그리드 #}
+    <div class="diary-cal-grid" id="past-calendar-grid">
+      <div class="diary-cal-head">일</div>
+      <div class="diary-cal-head">월</div>
+      <div class="diary-cal-head">화</div>
+      <div class="diary-cal-head">수</div>
+      <div class="diary-cal-head">목</div>
+      <div class="diary-cal-head">금</div>
+      <div class="diary-cal-head">토</div>
+      {# 일자 셀 동적 렌더링 #}
+    </div>
+
+    <hr class="diary-divider-major">
+
+    {# 선택 날짜 상세 요약 카드 #}
+    <div class="diary-sel-card" id="past-selected-summary">
+      <div class="diary-sel-top">
+        <span class="diary-sel-title" id="past-sel-title">날짜를 선택해 주세요</span>
+        <button type="button" class="diary-sel-btn" id="past-sel-btn" style="display: none;">상세 · 수정</button>
+      </div>
+      <div class="diary-sel-sub" id="past-sel-sub"></div>
+      <div class="diary-sel-memo" id="past-sel-memo"></div>
+      <div class="diary-sel-empty-row" id="past-sel-empty" style="display: none;">
+        <span class="diary-sel-empty-txt" id="past-sel-empty-txt">기록이 없어요</span>
+        <button type="button" class="diary-sel-btn" id="past-sel-create-btn">기록 남기기</button>
+      </div>
+    </div>
+
+    <hr class="diary-divider-major">
+
+    {# 최근 기록 목록 #}
+    <div class="diary-section">
+      <div class="diary-row-header">
+        <h2 class="diary-row-title">최근 기록 · 탭하여 상세 보기 및 수정</h2>
+      </div>
+      <div class="diary-history-list" id="past-history-list">
+        {# 과거 기록 목록 동적 생성 #}
+      </div>
+      <div id="past-history-empty" style="display: none; padding: 24px 0; text-align: center; color: #94A3B8; font-size: 13.5px;">
+        아직 작성된 지난 기록이 없어요.
+      </div>
+    </div>
+
+  </section>
 
 </div>
 
-<script>
-  (function () {
-    const today = new Date();
-    const dateStr = today.getFullYear() + '.' + String(today.getMonth() + 1).padStart(2, '0') + '.' + String(today.getDate()).padStart(2, '0');
-    const storageKey = 'beauty_diary_' + dateStr;
+{# 4. 화장대 제품 선택 바텀시트 모달 #}
+<div class="diary-sheet-backdrop" id="sheet-picker-backdrop" hidden>
+  <div class="diary-sheet" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+    <div class="diary-sheet-head">
+      <h3 class="diary-sheet-title" id="picker-title">화장대 제품 선택</h3>
+      <button type="button" class="diary-sheet-close" id="btn-close-picker" aria-label="닫기">×</button>
+    </div>
+    <div style="padding: 0 16px 8px; font-size: 12.5px; color: #64748B;">
+      오늘 실제로 사용한 제품을 내 화장대에서 선택해 주세요.
+    </div>
+    <div class="diary-sheet-body" id="picker-products-body">
+      {# 화장대 제품 리스트 #}
+    </div>
+    <div class="diary-sheet-foot">
+      <button type="button" class="btn-diary-draft" id="btn-cancel-picker">취소</button>
+      <button type="button" class="btn-diary-save" id="btn-confirm-picker">선택 완료</button>
+    </div>
+  </div>
+</div>
 
-    const dateElem = document.getElementById('diary-current-date');
-    if (dateElem) {
-      const days = ['일', '월', '화', '수', '목', '금', '토'];
-      dateElem.textContent = dateStr + ' (' + days[today.getDay()] + ')';
+{# 5. 기록 상세 및 수정 바텀시트 모달 #}
+<div class="diary-sheet-backdrop" id="sheet-detail-backdrop" hidden>
+  <div class="diary-sheet" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+    <div class="diary-sheet-head">
+      <h3 class="diary-sheet-title" id="detail-title">기록 상세</h3>
+      <button type="button" class="diary-sheet-close" id="btn-close-detail" aria-label="닫기">×</button>
+    </div>
+    <div class="diary-sheet-body" id="detail-content-body">
+      {# 보기 모드 또는 수정 모드 내용 #}
+    </div>
+    <div class="diary-sheet-foot" id="detail-foot-actions">
+      {# 동적 버튼 (수정하기, 삭제하기, 저장하기 등) #}
+    </div>
+  </div>
+</div>
+
+{# 저장/알림 토스트 #}
+<div class="diary-toast" id="diary-toast-msg" role="status" aria-live="polite"></div>
+
+{# 서버 데이터 전달 #}
+<script id="server-user-info" type="application/json">
+  {"user_id": {{ user_id | tojson | safe if (user_id is defined and user_id) else 'null' }}, "user_type": {{ user_type | tojson | safe if (user_type is defined and user_type) else 'null' }}}
+</script>
+<script id="server-vanity-data" type="application/json">
+  {{ (vanity_products if (vanity_products is defined and vanity_products) else []) | tojson | safe }}
+</script>
+<script id="server-today-record" type="application/json">
+  {{ (today_record if (today_record is defined and today_record) else None) | tojson | safe }}
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  // 1. 컨디션 명칭 매핑
+  const CONDITION_LABELS = {
+    'calm': '평온',
+    'dry': '수분 부족',
+    'sensitive': '민감',
+    'trouble': '트러블',
+    'oily': '유분 과다'
+  };
+
+  // 2. 서버 데이터 파싱
+  let vanityProducts = [];
+  try {
+    const rawVanity = document.getElementById('server-vanity-data').textContent;
+    vanityProducts = JSON.parse(rawVanity) || [];
+  } catch (e) {
+    vanityProducts = [];
+  }
+
+  let serverToday = null;
+  try {
+    const rawToday = document.getElementById('server-today-record').textContent;
+    serverToday = JSON.parse(rawToday);
+  } catch (e) {
+    serverToday = null;
+  }
+
+  // 3. 오늘 날짜 및 상태
+  function getLocalDateString(d) {
+    const date = d || new Date();
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function formatDisplayDate(dateStr) {
+    // dateStr: YYYY-MM-DD
+    if (!dateStr) return '';
+    const parts = dateStr.split('-');
+    if (parts.length < 3) return dateStr;
+    const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+    const days = ['일', '월', '화', '수', '목', '금', '토'];
+    return `${parts[0]}년 ${parseInt(parts[1], 10)}월 ${parseInt(parts[2], 10)}일 (${days[d.getDay()]})`;
+  }
+
+  function formatShortDate(dateStr) {
+    if (!dateStr) return '';
+    const parts = dateStr.split('-');
+    if (parts.length < 3) return dateStr;
+    const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+    const days = ['일', '월', '화', '수', '목', '금', '토'];
+    return `${parseInt(parts[1], 10)}월 ${parseInt(parts[2], 10)}일`;
+  }
+
+  function formatTime(isoStr) {
+    if (!isoStr) return '';
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return '';
+    const h = String(d.getHours()).padStart(2, '0');
+    const min = String(d.getMinutes()).padStart(2, '0');
+    return `${h}:${min}`;
+  }
+
+  // 사용자 식별자 기반 임시저장 격리
+  let currentUserId = null;
+  try {
+    const rawUser = document.getElementById('server-user-info')?.textContent;
+    if (rawUser) {
+      const uInfo = JSON.parse(rawUser);
+      currentUserId = uInfo.user_id || null;
+    }
+  } catch (e) {}
+
+  const todayStr = getLocalDateString();
+  const userPrefix = currentUserId ? `u${currentUserId}_` : 'anon_';
+  const draftStorageKey = `beauty_archive_diary_draft_${userPrefix}${todayStr}`;
+
+  // 게스트 -> 회원 승격 시 anon_ 임시저장 마이그레이션 및 타 사용자 격리
+  if (currentUserId) {
+    try {
+      const anonKey = `beauty_archive_diary_draft_anon_${todayStr}`;
+      const anonDraft = localStorage.getItem(anonKey);
+      const userDraft = localStorage.getItem(draftStorageKey);
+      if (anonDraft && !userDraft) {
+        localStorage.setItem(draftStorageKey, anonDraft);
+        localStorage.removeItem(anonKey);
+      }
+    } catch (e) {}
+  }
+
+  // DOM 요소
+  const tabBtnToday = document.getElementById('tab-btn-today');
+  const tabBtnPast = document.getElementById('tab-btn-past');
+  const panelToday = document.getElementById('panel-today');
+  const panelPast = document.getElementById('panel-past');
+
+  const headTodayGroup = document.getElementById('diary-head-today');
+  const headPastGroup = document.getElementById('diary-head-past');
+  const headDate = document.getElementById('diary-head-date');
+  const headStatus = document.getElementById('diary-head-status');
+  const headMonthText = document.getElementById('diary-current-month-text');
+  const headPrevMonth = document.getElementById('diary-prev-month');
+  const headNextMonth = document.getElementById('diary-next-month');
+
+  const conditionChips = document.querySelectorAll('#today-chips-wrap .diary-chip');
+  const conditionCount = document.getElementById('condition-count');
+  const rowMorning = document.getElementById('row-routine-morning');
+  const textMorning = document.getElementById('text-routine-morning');
+  const rowEvening = document.getElementById('row-routine-evening');
+  const textEvening = document.getElementById('text-routine-evening');
+
+  const todayProductsList = document.getElementById('today-products-list');
+  const todayProductsEmpty = document.getElementById('today-products-empty');
+  const btnPickProduct = document.getElementById('btn-pick-product');
+  const btnPickProductInline = document.getElementById('btn-pick-product-inline');
+
+  const todayMemo = document.getElementById('today-memo');
+  const todayStatusMsg = document.getElementById('today-status-msg');
+  const btnTodayDraft = document.getElementById('btn-today-draft');
+  const btnTodaySave = document.getElementById('btn-today-save');
+
+  const toastEl = document.getElementById('diary-toast-msg');
+
+  // 모달 요소
+  const pickerBackdrop = document.getElementById('sheet-picker-backdrop');
+  const pickerBody = document.getElementById('picker-products-body');
+  const btnClosePicker = document.getElementById('btn-close-picker');
+  const btnCancelPicker = document.getElementById('btn-cancel-picker');
+  const btnConfirmPicker = document.getElementById('btn-confirm-picker');
+
+  const detailBackdrop = document.getElementById('sheet-detail-backdrop');
+  const detailTitle = document.getElementById('detail-title');
+  const detailBody = document.getElementById('detail-content-body');
+  const detailActions = document.getElementById('detail-foot-actions');
+  const btnCloseDetail = document.getElementById('btn-close-detail');
+
+  // 지난 기록 상태
+  let pastHistoryNotes = [];
+  let historyMap = {}; // { 'YYYY-MM-DD': note }
+  let currentCalYear = new Date().getFullYear();
+  let currentCalMonth = new Date().getMonth(); // 0~11
+  let selectedDateStr = todayStr;
+
+  // 오늘의 기록 클라이언트 상태
+  let todaySelectedProductIds = [];
+
+  // 토스트 함수
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.style.display = 'block';
+    setTimeout(() => {
+      toastEl.style.display = 'none';
+    }, 2500);
+  }
+
+  // 4. 헤더 날짜 세팅
+  if (headDate) {
+    headDate.textContent = formatDisplayDate(todayStr);
+  }
+
+  // 5. 탭 전환 제어
+  function switchTab(tab) {
+    if (tab === 'today') {
+      tabBtnToday.classList.add('is-active');
+      tabBtnPast.classList.remove('is-active');
+      panelToday.style.display = 'block';
+      panelPast.style.display = 'none';
+      if (headTodayGroup) headTodayGroup.style.display = 'flex';
+      if (headPastGroup) headPastGroup.style.display = 'none';
+    } else {
+      tabBtnPast.classList.add('is-active');
+      tabBtnToday.classList.remove('is-active');
+      panelPast.style.display = 'block';
+      panelToday.style.display = 'none';
+      if (headTodayGroup) headTodayGroup.style.display = 'none';
+      if (headPastGroup) headPastGroup.style.display = 'flex';
+      loadPastHistory();
+    }
+  }
+
+  tabBtnToday.addEventListener('click', () => switchTab('today'));
+  tabBtnPast.addEventListener('click', () => switchTab('past'));
+
+  // 6. 피부 컨디션 칩 선택 제어
+  function updateConditionCount() {
+    let count = 0;
+    conditionChips.forEach(chip => {
+      const code = chip.getAttribute('data-condition');
+      const label = CONDITION_LABELS[code] || code;
+      const labelEl = chip.querySelector('.diary-chip-text, .chip-label');
+      if (chip.classList.contains('is-active')) {
+        count++;
+        if (labelEl) labelEl.textContent = '✓ ' + label;
+      } else {
+        if (labelEl) labelEl.textContent = label;
+      }
+    });
+    conditionCount.textContent = `${count}개 선택됨`;
+  }
+
+  conditionChips.forEach(chip => {
+    chip.addEventListener('click', function () {
+      this.classList.toggle('is-active');
+      updateConditionCount();
+      autoSaveDraft();
+    });
+  });
+
+  // 7. 루틴 완료 토글 제어
+  function toggleRoutine(row, textEl) {
+    const isNowActive = !row.classList.contains('is-active');
+    row.classList.toggle('is-active', isNowActive);
+    row.setAttribute('aria-checked', isNowActive ? 'true' : 'false');
+    textEl.textContent = isNowActive ? '완료' : '미완료';
+    autoSaveDraft();
+  }
+
+  rowMorning.addEventListener('click', () => toggleRoutine(rowMorning, textMorning));
+  rowMorning.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      toggleRoutine(rowMorning, textMorning);
+    }
+  });
+
+  rowEvening.addEventListener('click', () => toggleRoutine(rowEvening, textEvening));
+  rowEvening.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      toggleRoutine(rowEvening, textEvening);
+    }
+  });
+
+  // 8. 사용 제품 목록 렌더링
+  function findProductById(pid) {
+    for (let item of vanityProducts) {
+      const p = item.product || item;
+      if (p && p.product_id === pid) {
+        return p;
+      }
+    }
+    return null;
+  }
+
+  function renderSelectedProducts() {
+    todayProductsList.innerHTML = '';
+    if (todaySelectedProductIds.length === 0) {
+      todayProductsEmpty.style.display = 'flex';
+      return;
+    }
+    todayProductsEmpty.style.display = 'none';
+
+    todaySelectedProductIds.forEach(pid => {
+      const prod = findProductById(pid);
+      const name = prod ? (prod.product_name || prod.name) : `제품 (${pid})`;
+      const brand = prod ? (prod.brand || '') : '';
+
+      const itemDiv = document.createElement('div');
+      itemDiv.className = 'diary-product-item';
+      itemDiv.innerHTML = `
+        <span class="diary-product-name">${escapeHtml(name)}</span>
+        <div class="diary-product-right">
+          <span class="diary-product-brand">${escapeHtml(brand)}</span>
+          <button type="button" class="diary-product-del" data-remove-pid="${pid}" aria-label="삭제">×</button>
+        </div>
+      `;
+      todayProductsList.appendChild(itemDiv);
+    });
+
+    // 삭제 버튼 바인딩
+    todayProductsList.querySelectorAll('.diary-product-del').forEach(btn => {
+      btn.addEventListener('click', function () {
+        const pid = parseInt(this.getAttribute('data-remove-pid'), 10);
+        todaySelectedProductIds = todaySelectedProductIds.filter(id => id !== pid);
+        renderSelectedProducts();
+        autoSaveDraft();
+      });
+    });
+  }
+
+  // 9. 화장대 제품 선택 모달 열기/닫기
+  let tempPickedIds = [];
+
+  function openProductPicker() {
+    tempPickedIds = [...todaySelectedProductIds];
+    renderPickerProducts();
+    pickerBackdrop.hidden = false;
+  }
+
+  function closeProductPicker() {
+    pickerBackdrop.hidden = true;
+  }
+
+  function renderPickerProducts() {
+    pickerBody.innerHTML = '';
+    if (!vanityProducts || vanityProducts.length === 0) {
+      pickerBody.innerHTML = `
+        <div style="text-align: center; padding: 28px 0; color: #64748B; font-size: 13.5px;">
+          화장대에 등록된 제품이 없어요.<br>
+          <a href="/vanity" style="color: #2563EB; font-weight: 700; margin-top: 8px; display: inline-block;">화장대에서 제품 추가하기 ›</a>
+        </div>
+      `;
+      return;
     }
 
-    const chips = document.querySelectorAll('.diary-condition-chip');
-    const btnMorning = document.getElementById('btn-routine-morning');
-    const btnNight = document.getElementById('btn-routine-night');
-    const memoInput = document.getElementById('diary-memo-input');
-    const btnSave = document.getElementById('btn-save-diary');
-    const toast = document.getElementById('diary-toast-msg');
+    vanityProducts.forEach(item => {
+      const p = item.product || item;
+      if (!p) return;
+      const isSelected = tempPickedIds.includes(p.product_id);
 
-    // 1. 컨디션 칩 선택 토글
-    chips.forEach(chip => {
-      chip.addEventListener('click', function () {
-        this.classList.toggle('is-active');
+      const div = document.createElement('div');
+      div.className = 'diary-picker-item' + (isSelected ? ' is-selected' : '');
+      div.setAttribute('data-pid', p.product_id);
+      div.innerHTML = `
+        <div class="diary-picker-check">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <div class="diary-picker-info">
+          <div class="diary-picker-name">${escapeHtml(p.product_name || p.name)}</div>
+          <div class="diary-picker-brand">${escapeHtml(p.brand || '')}</div>
+        </div>
+      `;
+
+      div.addEventListener('click', function () {
+        const pid = p.product_id;
+        if (tempPickedIds.includes(pid)) {
+          tempPickedIds = tempPickedIds.filter(id => id !== pid);
+          this.classList.remove('is-selected');
+        } else {
+          tempPickedIds.push(pid);
+          this.classList.add('is-selected');
+        }
+        btnConfirmPicker.textContent = `선택 완료 (${tempPickedIds.length}개)`;
+      });
+
+      pickerBody.appendChild(div);
+    });
+
+    btnConfirmPicker.textContent = `선택 완료 (${tempPickedIds.length}개)`;
+  }
+
+  btnPickProduct.addEventListener('click', openProductPicker);
+  btnPickProductInline.addEventListener('click', openProductPicker);
+  btnClosePicker.addEventListener('click', closeProductPicker);
+  btnCancelPicker.addEventListener('click', closeProductPicker);
+  pickerBackdrop.addEventListener('click', (e) => {
+    if (e.target === pickerBackdrop) closeProductPicker();
+  });
+
+  btnConfirmPicker.addEventListener('click', () => {
+    todaySelectedProductIds = [...tempPickedIds];
+    renderSelectedProducts();
+    closeProductPicker();
+    autoSaveDraft();
+  });
+
+  // 10. 단일 상태 문구 제어
+  function updateDraftStatusNotice(state, customMsg) {
+    if (!todayStatusMsg) return;
+    if (state === 'draft') {
+      todayStatusMsg.textContent = '자동 임시저장됨 · 아직 기록으로 저장되지 않았어요';
+      todayStatusMsg.className = 'diary-status-msg is-draft';
+    } else if (state === 'saved') {
+      todayStatusMsg.textContent = '오늘의 기록이 저장되었어요';
+      todayStatusMsg.className = 'diary-status-msg is-saved';
+    } else if (state === 'error') {
+      todayStatusMsg.textContent = customMsg || '저장에 실패했어요. 다시 시도해 주세요.';
+      todayStatusMsg.className = 'diary-status-msg is-error';
+    } else {
+      todayStatusMsg.textContent = customMsg || '아직 작성 중인 기록이 없어요';
+      todayStatusMsg.className = 'diary-status-msg';
+    }
+  }
+
+  function hasFormChangedFromServer(formData, serverData) {
+    if (!serverData) return true;
+    const sConds = (serverData.skin_conditions || []).slice().sort();
+    const fConds = (formData.skin_conditions || []).slice().sort();
+    if (JSON.stringify(sConds) !== JSON.stringify(fConds)) return true;
+
+    const sMorning = Boolean(serverData.morning_routine_completed || serverData.morning_routine);
+    const sEvening = Boolean(serverData.evening_routine_completed || serverData.evening_routine);
+    if (formData.morning_routine_completed !== sMorning) return true;
+    if (formData.evening_routine_completed !== sEvening) return true;
+
+    const sPids = (serverData.selected_product_ids || serverData.used_product_ids || []).slice().sort();
+    const fPids = (formData.selected_product_ids || []).slice().sort();
+    if (JSON.stringify(sPids) !== JSON.stringify(fPids)) return true;
+
+    const sMemo = (serverData.memo || '').trim();
+    const fMemo = (formData.memo || '').trim();
+    if (sMemo !== fMemo) return true;
+
+    return false;
+  }
+
+  function autoSaveDraft() {
+    const data = collectTodayFormData();
+
+    if (isFormEmpty(data)) {
+      if (serverToday) {
+        updateDraftStatusNotice('saved');
+      } else {
+        try { localStorage.removeItem(draftStorageKey); } catch (e) {}
+        updateDraftStatusNotice('empty');
+      }
+      return;
+    }
+
+    if (serverToday && !hasFormChangedFromServer(data, serverToday)) {
+      try { localStorage.removeItem(draftStorageKey); } catch (e) {}
+      updateDraftStatusNotice('saved');
+      return;
+    }
+
+    data.saved_at = new Date().toISOString();
+    try {
+      localStorage.setItem(draftStorageKey, JSON.stringify(data));
+      const verify = localStorage.getItem(draftStorageKey);
+      if (verify) {
+        updateDraftStatusNotice('draft');
+      } else {
+        updateDraftStatusNotice('error', '임시저장에 실패했어요.');
+      }
+    } catch (e) {
+      updateDraftStatusNotice('error', '임시저장에 실패했어요.');
+    }
+  }
+
+  // 메모 디바운스 자동 임시저장
+  let memoDebounceTimer = null;
+  if (todayMemo) {
+    todayMemo.addEventListener('input', () => {
+      clearTimeout(memoDebounceTimer);
+      memoDebounceTimer = setTimeout(() => {
+        autoSaveDraft();
+      }, 300);
+    });
+    todayMemo.addEventListener('blur', () => {
+      clearTimeout(memoDebounceTimer);
+      autoSaveDraft();
+    });
+  }
+
+  // 11. 폼 데이터 수집
+  function collectTodayFormData() {
+    const selectedConditions = [];
+    conditionChips.forEach(chip => {
+      if (chip.classList.contains('is-active')) {
+        selectedConditions.push(chip.getAttribute('data-condition'));
+      }
+    });
+
+    const morningRoutine = rowMorning.classList.contains('is-active');
+    const eveningRoutine = rowEvening.classList.contains('is-active');
+    const memo = todayMemo.value.trim();
+
+    return {
+      record_date: todayStr,
+      skin_conditions: selectedConditions,
+      morning_routine_completed: morningRoutine,
+      evening_routine_completed: eveningRoutine,
+      selected_product_ids: [...todaySelectedProductIds],
+      memo: memo
+    };
+  }
+
+  function isFormEmpty(data) {
+    return (!data.skin_conditions || data.skin_conditions.length === 0) &&
+      !data.morning_routine_completed &&
+      !data.evening_routine_completed &&
+      (!data.selected_product_ids || data.selected_product_ids.length === 0) &&
+      !data.memo;
+  }
+
+  // 12. 임시저장 버튼 클릭 핸들러 (수동 트리거 지원)
+  if (btnTodayDraft) {
+    btnTodayDraft.addEventListener('click', () => {
+      autoSaveDraft();
+      showToast('임시저장되었어요. 아직 서버에는 반영되지 않았어요.');
+    });
+  }
+
+  // 13. 최종 기록 저장 버튼 클릭 핸들러
+  btnTodaySave.addEventListener('click', async () => {
+    const data = collectTodayFormData();
+
+    if (isFormEmpty(data)) {
+      showToast('최소 한 가지 이상 입력하거나 선택해 주세요.');
+      return;
+    }
+
+    try {
+      btnTodaySave.disabled = true;
+      btnTodaySave.textContent = '저장 중...';
+
+      const res = await fetch('/api/diary', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+
+      if (!res.ok) {
+        if (res.status === 401) {
+          showToast('로그인이 만료되었거나 세션이 없어요. 시작 화면으로 이동합니다.');
+          setTimeout(() => { window.location.href = '/'; }, 1200);
+          return;
+        }
+        const errData = await res.json().catch(() => ({}));
+        const errMsg = errData.error?.message || errData.message || (typeof errData.detail === 'string' ? errData.detail : '') || (res.status === 404 ? '서버 API 경로(/api/diary)를 찾을 수 없어요. 서버 재시작이 필요해요.' : '저장에 실패했어요.');
+        throw new Error(errMsg);
+      }
+
+      const savedRecord = await res.json();
+      serverToday = savedRecord;
+
+      // 임시저장 데이터 제거
+      try { localStorage.removeItem(draftStorageKey); } catch (e) {}
+
+      updateDraftStatusNotice('saved');
+      showToast('오늘의 기록이 저장되었어요');
+
+      // 지난 기록 캐시 갱신
+      historyMap[todayStr] = savedRecord;
+    } catch (err) {
+      updateDraftStatusNotice('error', err.message || '저장에 실패했어요. 다시 시도해 주세요.');
+      showToast(err.message || '저장에 실패했어요.');
+    } finally {
+      btnTodaySave.disabled = false;
+      btnTodaySave.textContent = '기록 저장';
+    }
+  });
+
+  // 14. 초기 데이터 로드 (서버 기록 우선, 없으면 임시저장 복원)
+  function initTodayData() {
+    let restoredFromDraft = false;
+
+    // A. 로컬스토리지 임시저장 확인
+    let draftData = null;
+    try {
+      const raw = localStorage.getItem(draftStorageKey);
+      if (raw) draftData = JSON.parse(raw);
+    } catch (e) {}
+
+    let dataToApply = null;
+
+    if (serverToday) {
+      // 서버 기록이 존재할 때
+      if (draftData && draftData.saved_at && serverToday.updated_at &&
+          new Date(draftData.saved_at) > new Date(serverToday.updated_at)) {
+        // 임시저장이 더 최신인 경우
+        dataToApply = draftData;
+        restoredFromDraft = true;
+      } else {
+        dataToApply = serverToday;
+        restoredFromDraft = false;
+      }
+    } else if (draftData) {
+      dataToApply = draftData;
+      restoredFromDraft = true;
+    }
+
+    if (dataToApply) {
+      // 컨디션 칩 세팅
+      if (Array.isArray(dataToApply.skin_conditions)) {
+        conditionChips.forEach(chip => {
+          const code = chip.getAttribute('data-condition');
+          if (dataToApply.skin_conditions.includes(code)) {
+            chip.classList.add('is-active');
+          } else {
+            chip.classList.remove('is-active');
+          }
+        });
+        updateConditionCount();
+      }
+
+      // 루틴 세팅
+      if (dataToApply.morning_routine_completed || dataToApply.morning_routine) {
+        rowMorning.classList.add('is-active');
+        rowMorning.setAttribute('aria-checked', 'true');
+        textMorning.textContent = '완료';
+      } else {
+        rowMorning.classList.remove('is-active');
+        rowMorning.setAttribute('aria-checked', 'false');
+        textMorning.textContent = '미완료';
+      }
+      if (dataToApply.evening_routine_completed || dataToApply.evening_routine) {
+        rowEvening.classList.add('is-active');
+        rowEvening.setAttribute('aria-checked', 'true');
+        textEvening.textContent = '완료';
+      } else {
+        rowEvening.classList.remove('is-active');
+        rowEvening.setAttribute('aria-checked', 'false');
+        textEvening.textContent = '미완료';
+      }
+
+      // 사용 제품 세팅
+      const pids = dataToApply.selected_product_ids || dataToApply.used_product_ids;
+      if (Array.isArray(pids)) {
+        todaySelectedProductIds = [...pids];
+        renderSelectedProducts();
+      }
+
+      // 메모 세팅
+      if (dataToApply.memo) {
+        todayMemo.value = dataToApply.memo;
+      }
+
+      if (restoredFromDraft) {
+        updateDraftStatusNotice('draft');
+      } else if (serverToday) {
+        updateDraftStatusNotice('saved');
+      } else {
+        updateDraftStatusNotice('empty');
+      }
+    } else {
+      updateConditionCount();
+      renderSelectedProducts();
+      updateDraftStatusNotice(serverToday ? 'saved' : 'empty');
+    }
+  }
+
+  // 15. 지난 기록 API 호출 및 캘린더 구성
+  const loadedMonths = new Set();
+
+  async function fetchMonthHistory(year, month) {
+    const monthStr = `${year}-${String(month + 1).padStart(2, '0')}`;
+    if (loadedMonths.has(monthStr)) return;
+
+    try {
+      const res = await fetch(`/api/diary/history?month=${monthStr}&limit=50`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const records = (data && Array.isArray(data.records)) ? data.records : (Array.isArray(data) ? data : []);
+      records.forEach(note => {
+        historyMap[note.record_date] = note;
+      });
+      loadedMonths.add(monthStr);
+      renderCalendar();
+      if (selectedDateStr.startsWith(monthStr)) {
+        renderSelectedSummary(selectedDateStr);
+      }
+    } catch (e) {
+      // 네트워크 장애 시 기존 상태 유지
+    }
+  }
+
+  async function loadPastHistory() {
+    try {
+      const res = await fetch('/api/diary/history');
+      if (!res.ok) throw new Error();
+      const list = await res.json();
+      pastHistoryNotes = (list && Array.isArray(list.records)) ? list.records : (Array.isArray(list) ? list : []);
+      historyMap = {};
+      pastHistoryNotes.forEach(note => {
+        historyMap[note.record_date] = note;
+      });
+      const curMonthStr = `${currentCalYear}-${String(currentCalMonth + 1).padStart(2, '0')}`;
+      loadedMonths.add(curMonthStr);
+      renderCalendar();
+      renderSelectedSummary(selectedDateStr);
+      renderPastHistoryList();
+    } catch (e) {
+      renderCalendar();
+      renderSelectedSummary(selectedDateStr);
+      renderPastHistoryList();
+    }
+  }
+
+  // 16. 캘린더 렌더링
+  function renderCalendar() {
+    const year = currentCalYear;
+    const month = currentCalMonth; // 0~11
+
+    if (headMonthText) {
+      headMonthText.textContent = `${year}년 ${month + 1}월`;
+    }
+
+    // 헤더 행을 제외한 기존 일자 셀 초기화
+    const cells = document.querySelectorAll('#past-calendar-grid .diary-cal-cell');
+    cells.forEach(c => c.remove());
+
+    const firstDay = new Date(year, month, 1).getDay(); // 시작 요일 (0: 일요일)
+    const lastDate = new Date(year, month + 1, 0).getDate(); // 이번 달 마지막 날짜
+    const prevMonthLastDate = new Date(year, month, 0).getDate(); // 지난 달 마지막 날짜
+
+    const calGrid = document.getElementById('past-calendar-grid');
+
+    // 이전 달 빈 날짜 채우기
+    for (let i = firstDay - 1; i >= 0; i--) {
+      const dNum = prevMonthLastDate - i;
+      const cell = document.createElement('div');
+      cell.className = 'diary-cal-cell is-other-month';
+      cell.innerHTML = `<span class="diary-cal-num">${dNum}</span>`;
+      calGrid.appendChild(cell);
+    }
+
+    // 이번 달 날짜 채우기
+    for (let d = 1; d <= lastDate; d++) {
+      const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const cell = document.createElement('div');
+      cell.className = 'diary-cal-cell';
+      cell.setAttribute('data-date', dStr);
+
+      if (dStr === todayStr) {
+        cell.classList.add('is-today');
+      }
+      if (dStr === selectedDateStr) {
+        cell.classList.add('is-selected');
+      }
+
+      const hasNote = Boolean(historyMap[dStr]);
+      cell.innerHTML = `
+        <span class="diary-cal-num">${d}</span>
+        ${hasNote ? '<span class="diary-cal-dot"></span>' : ''}
+      `;
+
+      cell.addEventListener('click', () => {
+        document.querySelectorAll('#past-calendar-grid .diary-cal-cell').forEach(c => c.classList.remove('is-selected'));
+        cell.classList.add('is-selected');
+        selectedDateStr = dStr;
+        renderSelectedSummary(dStr);
+      });
+
+      calGrid.appendChild(cell);
+    }
+
+    // 다음 달 잔여 요일 채우기 (7의 배수 맞춤)
+    const totalRendered = firstDay + lastDate;
+    const nextDays = (7 - (totalRendered % 7)) % 7;
+    for (let n = 1; n <= nextDays; n++) {
+      const cell = document.createElement('div');
+      cell.className = 'diary-cal-cell is-other-month';
+      cell.innerHTML = `<span class="diary-cal-num">${n}</span>`;
+      calGrid.appendChild(cell);
+    }
+  }
+
+  // 월 이동 네비게이션
+  if (headPrevMonth) {
+    headPrevMonth.addEventListener('click', () => {
+      currentCalMonth--;
+      if (currentCalMonth < 0) {
+        currentCalMonth = 11;
+        currentCalYear--;
+      }
+      renderCalendar();
+      fetchMonthHistory(currentCalYear, currentCalMonth);
+    });
+  }
+  if (headNextMonth) {
+    headNextMonth.addEventListener('click', () => {
+      currentCalMonth++;
+      if (currentCalMonth > 11) {
+        currentCalMonth = 0;
+        currentCalYear++;
+      }
+      renderCalendar();
+      fetchMonthHistory(currentCalYear, currentCalMonth);
+    });
+  }
+
+  // 17. 선택된 날짜 상세 요약 렌더링
+  const pastSelTitle = document.getElementById('past-sel-title');
+  const pastSelBtn = document.getElementById('past-sel-btn');
+  const pastSelSub = document.getElementById('past-sel-sub');
+  const pastSelMemo = document.getElementById('past-sel-memo');
+  const pastSelEmpty = document.getElementById('past-sel-empty');
+  const pastSelEmptyTxt = document.getElementById('past-sel-empty-txt');
+  const pastSelCreateBtn = document.getElementById('past-sel-create-btn');
+
+  function renderSelectedSummary(dStr) {
+    const note = historyMap[dStr];
+    const dateFormatted = formatShortDate(dStr);
+
+    if (note) {
+      // 기록이 있는 날
+      pastSelEmpty.style.display = 'none';
+      pastSelBtn.style.display = 'inline-block';
+      pastSelSub.style.display = 'block';
+      pastSelMemo.style.display = 'block';
+
+      const conditionsText = (note.skin_conditions || []).map(c => CONDITION_LABELS[c] || c).join(', ') || '컨디션 미입력';
+      pastSelTitle.textContent = `${dateFormatted} · ${conditionsText}`;
+
+      // 루틴 텍스트
+      let routineTxt = '루틴 미완료';
+      const mDone = Boolean(note.morning_routine_completed || note.morning_routine);
+      const eDone = Boolean(note.evening_routine_completed || note.evening_routine);
+      if (mDone && eDone) routineTxt = '아침/저녁 완료';
+      else if (mDone) routineTxt = '아침 완료';
+      else if (eDone) routineTxt = '저녁 완료';
+
+      // 제품 텍스트
+      let productsTxt = '';
+      const prods = note.selected_products || note.used_products || [];
+      if (prods.length > 0) {
+        productsTxt = ' · ' + prods.map(p => p.product_name || p.name).join(', ');
+      }
+
+      pastSelSub.textContent = `저장됨 · ${routineTxt}${productsTxt}`;
+      pastSelMemo.textContent = note.memo || '작성된 메모가 없어요.';
+
+      pastSelBtn.onclick = () => openRecordDetailModal(note);
+    } else {
+      // 기록이 없는 날
+      pastSelTitle.textContent = `${dateFormatted}`;
+      pastSelBtn.style.display = 'none';
+      pastSelSub.style.display = 'none';
+      pastSelMemo.style.display = 'none';
+      pastSelEmpty.style.display = 'flex';
+      pastSelEmptyTxt.textContent = '작성된 기록이 없어요';
+
+      pastSelCreateBtn.onclick = () => {
+        if (dStr === todayStr) {
+          switchTab('today');
+        } else {
+          // 과거 날짜 신규 기록용 모달 열기
+          openNewPastRecordModal(dStr);
+        }
+      };
+    }
+  }
+
+  // 18. 최근 기록 목록 렌더링
+  const pastHistoryList = document.getElementById('past-history-list');
+  const pastHistoryEmpty = document.getElementById('past-history-empty');
+
+  function renderPastHistoryList() {
+    pastHistoryList.innerHTML = '';
+    if (!pastHistoryNotes || pastHistoryNotes.length === 0) {
+      pastHistoryEmpty.style.display = 'block';
+      return;
+    }
+    pastHistoryEmpty.style.display = 'none';
+
+    pastHistoryNotes.forEach(note => {
+      const itemDiv = document.createElement('div');
+      itemDiv.className = 'diary-history-item';
+
+      const conditionsText = (note.skin_conditions || []).map(c => CONDITION_LABELS[c] || c).join(', ');
+      const mDone = Boolean(note.morning_routine_completed || note.morning_routine);
+      const eDone = Boolean(note.evening_routine_completed || note.evening_routine);
+      let routineTxt = '';
+      if (mDone && eDone) routineTxt = ' · 아침/저녁';
+      else if (mDone) routineTxt = ' · 아침';
+      else if (eDone) routineTxt = ' · 저녁';
+
+      itemDiv.innerHTML = `
+        <div class="diary-history-top">
+          <span class="diary-history-date">${formatShortDate(note.record_date)}</span>
+          <div class="diary-history-meta">
+            <span>${escapeHtml(conditionsText || '컨디션')}${escapeHtml(routineTxt)}</span>
+            <span class="diary-history-arrow">›</span>
+          </div>
+        </div>
+        <div class="diary-history-memo">${escapeHtml(note.memo || '메모 없음')}</div>
+        <hr class="diary-divider" style="margin: 10px 0 0;">
+      `;
+
+      itemDiv.addEventListener('click', () => openRecordDetailModal(note));
+      pastHistoryList.appendChild(itemDiv);
+    });
+  }
+
+  // 19. 기록 상세 및 수정 모달
+  function openRecordDetailModal(note) {
+    const noteId = note.id || note.note_id;
+    detailTitle.textContent = `${formatShortDate(note.record_date)} 기록 상세`;
+
+    const conditionsText = (note.skin_conditions || []).map(c => CONDITION_LABELS[c] || c).join(', ') || '없음';
+    const mDone = Boolean(note.morning_routine_completed || note.morning_routine);
+    const eDone = Boolean(note.evening_routine_completed || note.evening_routine);
+    let routineTxt = '미완료';
+    if (mDone && eDone) routineTxt = '아침 완료, 저녁 완료';
+    else if (mDone) routineTxt = '아침 완료';
+    else if (eDone) routineTxt = '저녁 완료';
+
+    let prodsHtml = '<span style="color: #94A3B8;">선택된 제품 없음</span>';
+    const prods = note.selected_products || note.used_products || [];
+    if (prods.length > 0) {
+      prodsHtml = prods.map(p => `
+        <div style="padding: 4px 0; font-size: 13.5px; color: #0F172A;">
+          <strong>${escapeHtml(p.product_name || p.name)}</strong>
+          ${p.brand ? `<span style="color: #64748B; font-size: 12px; margin-left: 6px;">${escapeHtml(p.brand)}</span>` : ''}
+        </div>
+      `).join('');
+    }
+
+    detailBody.innerHTML = `
+      <div style="margin-bottom: 14px;">
+        <div style="font-size: 12px; font-weight: 700; color: #64748B; margin-bottom: 4px;">피부 컨디션</div>
+        <div style="font-size: 14px; font-weight: 600; color: #2563EB;">${escapeHtml(conditionsText)}</div>
+      </div>
+      <div style="margin-bottom: 14px;">
+        <div style="font-size: 12px; font-weight: 700; color: #64748B; margin-bottom: 4px;">루틴 완료</div>
+        <div style="font-size: 14px; color: #0F172A;">${escapeHtml(routineTxt)}</div>
+      </div>
+      <div style="margin-bottom: 14px;">
+        <div style="font-size: 12px; font-weight: 700; color: #64748B; margin-bottom: 4px;">사용 제품</div>
+        <div>${prodsHtml}</div>
+      </div>
+      <div style="margin-bottom: 14px;">
+        <div style="font-size: 12px; font-weight: 700; color: #64748B; margin-bottom: 4px;">메모</div>
+        <div style="font-size: 13.5px; color: #334155; line-height: 1.5; background: #F8FAFC; padding: 10px; border-radius: 8px;">
+          ${escapeHtml(note.memo || '작성된 메모가 없어요.')}
+        </div>
+      </div>
+    `;
+
+    detailActions.innerHTML = `
+      <button type="button" class="btn-diary-draft" id="btn-modal-delete" style="color: #EF4444; border-color: #FECACA;">삭제하기</button>
+      <button type="button" class="btn-diary-save" id="btn-modal-edit">수정하기</button>
+    `;
+
+    // 삭제 버튼
+    document.getElementById('btn-modal-delete').addEventListener('click', async () => {
+      if (!confirm('이 기록을 삭제할까요?\n삭제된 기록은 복구할 수 없어요.')) return;
+      try {
+        const res = await fetch(`/api/diary/${noteId}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error('삭제에 실패했어요.');
+        showToast('기록이 삭제되었어요.');
+        closeDetailModal();
+        if (note.record_date === todayStr) {
+          serverToday = null;
+          initTodayData();
+        }
+        loadPastHistory();
+      } catch (err) {
+        showToast(err.message || '삭제에 실패했어요.');
+      }
+    });
+
+    // 수정 버튼 클릭 -> 인라인 수정 모드로 전환
+    document.getElementById('btn-modal-edit').addEventListener('click', () => {
+      openRecordEditForm(note);
+    });
+
+    detailBackdrop.hidden = false;
+  }
+
+  // 수정 모드 폼
+  function openRecordEditForm(note) {
+    const noteId = note.id || note.note_id;
+    detailTitle.textContent = `${formatShortDate(note.record_date)} 기록 수정`;
+
+    let editConditions = [...(note.skin_conditions || [])];
+    let editMorning = Boolean(note.morning_routine_completed || note.morning_routine);
+    let editEvening = Boolean(note.evening_routine_completed || note.evening_routine);
+    let editProductIds = [...(note.selected_product_ids || note.used_product_ids || [])];
+
+    function renderEditChipsHtml() {
+      return Object.entries(CONDITION_LABELS).map(([code, label]) => {
+        const isActive = editConditions.includes(code);
+        return `
+          <button type="button" class="diary-chip ${isActive ? 'is-active' : ''}" data-edit-cond="${code}" style="margin: 3px;">
+            <span class="diary-chip-text">${isActive ? '✓ ' + label : label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    detailBody.innerHTML = `
+      <div style="margin-bottom: 14px;">
+        <div style="font-size: 12px; font-weight: 700; color: #64748B; margin-bottom: 6px;">피부 컨디션</div>
+        <div class="diary-chips-wrap" id="edit-chips-wrap">${renderEditChipsHtml()}</div>
+      </div>
+      <div style="margin-bottom: 14px;">
+        <div style="font-size: 12px; font-weight: 700; color: #64748B; margin-bottom: 6px;">루틴 완료</div>
+        <label style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; cursor: pointer;">
+          <input type="checkbox" id="edit-morning-check" ${editMorning ? 'checked' : ''} style="width: 18px; height: 18px;">
+          <span style="font-size: 14px; font-weight: 600;">아침 루틴 완료</span>
+        </label>
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+          <input type="checkbox" id="edit-evening-check" ${editEvening ? 'checked' : ''} style="width: 18px; height: 18px;">
+          <span style="font-size: 14px; font-weight: 600;">저녁 루틴 완료</span>
+        </label>
+      </div>
+      <div style="margin-bottom: 14px;">
+        <div style="font-size: 12px; font-weight: 700; color: #64748B; margin-bottom: 6px;">사용 제품</div>
+        <div id="edit-products-list" style="margin-bottom: 6px;"></div>
+        <button type="button" class="diary-row-action" id="btn-edit-pick-prod">+ 제품 추가/변경</button>
+      </div>
+      <div style="margin-bottom: 14px;">
+        <div style="font-size: 12px; font-weight: 700; color: #64748B; margin-bottom: 6px;">메모</div>
+        <textarea class="diary-memo-box" id="edit-memo-input" style="min-height: 80px;">${escapeHtml(note.memo || '')}</textarea>
+      </div>
+    `;
+
+    // 칩 클릭 토글
+    const editChipsWrap = document.getElementById('edit-chips-wrap');
+    editChipsWrap.querySelectorAll('.diary-chip').forEach(btn => {
+      btn.addEventListener('click', function () {
+        const code = this.getAttribute('data-edit-cond');
+        const labelEl = this.querySelector('.diary-chip-text, .chip-label');
+        if (editConditions.includes(code)) {
+          editConditions = editConditions.filter(c => c !== code);
+          this.classList.remove('is-active');
+          if (labelEl) labelEl.textContent = CONDITION_LABELS[code];
+        } else {
+          editConditions.push(code);
+          this.classList.add('is-active');
+          if (labelEl) labelEl.textContent = '✓ ' + CONDITION_LABELS[code];
+        }
       });
     });
 
-    // 2. 루틴 완료 토글
-    if (btnMorning) {
-      btnMorning.addEventListener('click', function () {
-        this.classList.toggle('is-active');
-      });
-    }
-    if (btnNight) {
-      btnNight.addEventListener('click', function () {
-        this.classList.toggle('is-active');
-      });
-    }
-
-    // 3. 기존 저장된 데이터 복원
-    try {
-      const savedData = localStorage.getItem(storageKey);
-      if (savedData) {
-        const parsed = JSON.parse(savedData);
-        if (parsed.conditions && Array.isArray(parsed.conditions)) {
-          chips.forEach(chip => {
-            if (parsed.conditions.includes(chip.getAttribute('data-condition'))) {
-              chip.classList.add('is-active');
-            }
-          });
-        }
-        if (parsed.morning && btnMorning) btnMorning.classList.add('is-active');
-        if (parsed.night && btnNight) btnNight.classList.add('is-active');
-        if (parsed.memo && memoInput) memoInput.value = parsed.memo;
+    // 제품 목록 렌더링
+    const editProdsList = document.getElementById('edit-products-list');
+    function updateEditProdsList() {
+      editProdsList.innerHTML = '';
+      if (editProductIds.length === 0) {
+        editProdsList.innerHTML = '<span style="font-size: 12.5px; color: #94A3B8;">선택된 제품 없음</span>';
+        return;
       }
-    } catch (e) {}
+      editProductIds.forEach(pid => {
+        const prod = findProductById(pid);
+        const name = prod ? (prod.product_name || prod.name) : `제품 (${pid})`;
+        const row = document.createElement('div');
+        row.className = 'diary-product-item';
+        row.innerHTML = `
+          <span style="font-size: 13.5px; font-weight: 600;">${escapeHtml(name)}</span>
+          <button type="button" class="diary-product-del" data-del-edit-pid="${pid}">×</button>
+        `;
+        row.querySelector('.diary-product-del').addEventListener('click', () => {
+          editProductIds = editProductIds.filter(id => id !== pid);
+          updateEditProdsList();
+        });
+        editProdsList.appendChild(row);
+      });
+    }
+    updateEditProdsList();
 
-    // 4. 저장 버튼 클릭 이벤트
-    if (btnSave) {
-      btnSave.addEventListener('click', function () {
-        const selectedConditions = [];
-        chips.forEach(chip => {
-          if (chip.classList.contains('is-active')) {
-            selectedConditions.push(chip.getAttribute('data-condition'));
-          }
+    // 제품 추가 모달 연결
+    document.getElementById('btn-edit-pick-prod').addEventListener('click', () => {
+      tempPickedIds = [...editProductIds];
+      renderPickerProducts();
+      pickerBackdrop.hidden = false;
+      const originalConfirm = btnConfirmPicker.onclick;
+      btnConfirmPicker.onclick = () => {
+        editProductIds = [...tempPickedIds];
+        updateEditProdsList();
+        closeProductPicker();
+        btnConfirmPicker.onclick = originalConfirm;
+      };
+    });
+
+    detailActions.innerHTML = `
+      <button type="button" class="btn-diary-draft" id="btn-cancel-edit">취소</button>
+      <button type="button" class="btn-diary-save" id="btn-save-edit">수정 저장</button>
+    `;
+
+    document.getElementById('btn-cancel-edit').addEventListener('click', () => {
+      openRecordDetailModal(note);
+    });
+
+    document.getElementById('btn-save-edit').addEventListener('click', async () => {
+      const payload = {
+        record_date: note.record_date,
+        skin_conditions: editConditions,
+        morning_routine_completed: document.getElementById('edit-morning-check').checked,
+        evening_routine_completed: document.getElementById('edit-evening-check').checked,
+        selected_product_ids: editProductIds,
+        memo: document.getElementById('edit-memo-input').value.trim()
+      };
+
+      if (isFormEmpty(payload)) {
+        showToast('최소 한 가지 이상 입력해 주세요.');
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/diary/${noteId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
         });
 
-        const dataToSave = {
-          date: dateStr,
-          conditions: selectedConditions,
-          morning: btnMorning ? btnMorning.classList.contains('is-active') : false,
-          night: btnNight ? btnNight.classList.contains('is-active') : false,
-          memo: memoInput ? memoInput.value : ''
+        if (!res.ok) throw new Error('수정에 실패했어요.');
+        const updated = await res.json();
+        showToast('기록이 수정되었어요.');
+        closeDetailModal();
+
+        if (note.record_date === todayStr) {
+          serverToday = updated;
+          initTodayData();
+        }
+        loadPastHistory();
+      } catch (err) {
+        showToast(err.message || '수정에 실패했어요.');
+      }
+    });
+  }
+
+  // 과거 날짜 신규 등록 모달
+  function openNewPastRecordModal(dStr) {
+    const fakeNote = {
+      id: 0,
+      record_date: dStr,
+      skin_conditions: [],
+      morning_routine_completed: false,
+      evening_routine_completed: false,
+      selected_product_ids: [],
+      memo: ''
+    };
+    openRecordEditForm(fakeNote);
+    detailTitle.textContent = `${formatShortDate(dStr)} 기록 작성`;
+    // 신규 작성이므로 저장 버튼 동작을 POST /api/diary 로 교체
+    const saveBtn = document.getElementById('btn-save-edit');
+    if (saveBtn) {
+      saveBtn.onclick = async () => {
+        const payload = {
+          record_date: dStr,
+          skin_conditions: [],
+          morning_routine_completed: document.getElementById('edit-morning-check').checked,
+          evening_routine_completed: document.getElementById('edit-evening-check').checked,
+          selected_product_ids: [],
+          memo: document.getElementById('edit-memo-input').value.trim()
         };
+        const editChips = document.querySelectorAll('#edit-chips-wrap .diary-chip.is-active');
+        editChips.forEach(c => payload.skin_conditions.push(c.getAttribute('data-edit-cond')));
+
+        if (isFormEmpty(payload)) {
+          showToast('최소 한 가지 이상 입력해 주세요.');
+          return;
+        }
 
         try {
-          localStorage.setItem(storageKey, JSON.stringify(dataToSave));
-        } catch (e) {}
-
-        if (toast) {
-          toast.style.display = 'block';
-          setTimeout(() => {
-            toast.style.display = 'none';
-          }, 2400);
+          const res = await fetch('/api/diary', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) {
+            if (res.status === 401) {
+              showToast('로그인이 만료되었거나 세션이 없어요. 시작 화면으로 이동합니다.');
+              setTimeout(() => { window.location.href = '/'; }, 1200);
+              return;
+            }
+            const errData = await res.json().catch(() => ({}));
+            const errMsg = errData.error?.message || errData.message || (typeof errData.detail === 'string' ? errData.detail : '') || '저장에 실패했어요.';
+            throw new Error(errMsg);
+          }
+          showToast('기록이 저장되었어요.');
+          closeDetailModal();
+          loadPastHistory();
+        } catch (err) {
+          showToast(err.message || '저장에 실패했어요.');
         }
-      });
+      };
     }
-  })();
+  }
+
+  function closeDetailModal() {
+    detailBackdrop.hidden = true;
+  }
+  btnCloseDetail.addEventListener('click', closeDetailModal);
+  detailBackdrop.addEventListener('click', (e) => {
+    if (e.target === detailBackdrop) closeDetailModal();
+  });
+
+  // 유틸: HTML escape
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  // 초기화 실행
+  initTodayData();
+
+})();
 </script>
 {% endblock %}

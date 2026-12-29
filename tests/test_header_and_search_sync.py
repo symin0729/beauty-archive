@@ -115,12 +115,17 @@ def test_headers_and_search_synchronization(guest_client, db_session):
                 title_box = title_loc.bounding_box()
                 assert title_box is not None, f"Title bounding box not found for {key}"
                 
-                # Check horizontal center: (title_box['x'] + title_box['width'] / 2) should be width / 2
-                title_center_x = title_box['x'] + title_box['width'] / 2.0
-                expected_center_x = width / 2.0
-                
-                print(f"  {key.capitalize():12} Title Center: {title_center_x:.2f}px (expected: {expected_center_x:.2f}px)")
-                assert abs(title_center_x - expected_center_x) < 0.6, f"{key} title not centered: {title_center_x} vs {expected_center_x}"
+                if key == "diary":
+                    # 아카이브 탭은 Archive_Today_Record.svg 및 Archive_Past_Records.svg 디자인에 따라
+                    # 우측 날짜/임시저장 상태 텍스트와의 경합을 방지하기 위해 좌측 정렬(x=16px)됨
+                    assert abs(title_box['x'] - 16.0) < 1.0, f"diary title not left-aligned at 16px: {title_box['x']}"
+                else:
+                    # Check horizontal center: (title_box['x'] + title_box['width'] / 2) should be width / 2
+                    title_center_x = title_box['x'] + title_box['width'] / 2.0
+                    expected_center_x = width / 2.0
+                    
+                    print(f"  {key.capitalize():12} Title Center: {title_center_x:.2f}px (expected: {expected_center_x:.2f}px)")
+                    assert abs(title_center_x - expected_center_x) < 0.6, f"{key} title not centered: {title_center_x} vs {expected_center_x}"
                 
                 # Check header height is 56px
                 header_box = tab_page.locator("header.brand-strip").bounding_box()

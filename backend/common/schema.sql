@@ -59,6 +59,7 @@ CREATE TABLE ingredient (
     aliases        TEXT,  -- 다른 표기, '|'로 구분
     cas_no         TEXT
 );
+CREATE INDEX IF NOT EXISTS idx_ingredient_standard_name ON ingredient(standard_name);
 
 -- 제품-성분 연결 (product_ingredients.csv, 데이터 약속 3-3)
 -- 원문 이름(raw_ingredient_name)과 표준 성분(ingredient_id)을 따로 보존합니다.
@@ -74,6 +75,7 @@ CREATE TABLE product_ingredient (
     CHECK (ingredient_id IS NOT NULL OR mapping_status = 'unconfirmed')
 );
 CREATE INDEX idx_product_ingredient_ingredient ON product_ingredient(ingredient_id);
+CREATE INDEX IF NOT EXISTS idx_product_ingredient_raw_name ON product_ingredient(raw_ingredient_name);
 
 -- 트랙 A 태그 사전 (functions.csv, M이 만듦, 데이터 약속 3-8). FT01~FT05
 -- [PG] function은 PostgreSQL에서도 쓸 수 있는 이름입니다.
@@ -105,6 +107,7 @@ CREATE TABLE functional_cosmetics_claim (
     taxonomy_version        TEXT NOT NULL,
     PRIMARY KEY (product_id, functional_category_id)
 );
+CREATE INDEX IF NOT EXISTS idx_functional_claim_category ON functional_cosmetics_claim(functional_category_id, verification_status);
 
 -- 태그 B: 성분 하나와 태그(GT01~GT05) 하나의 관계, 문헌 근거 (데이터 약속 v0.9 3-9, J-2)
 -- 화면에 어떻게 보일지(검토 상태별)는 아직 정하지 않음 (공통규칙 7장 "트랙 B 새 방식")
@@ -186,14 +189,16 @@ CREATE TABLE profile_option (
 -- [PG] user는 PostgreSQL 예약어라 표 이름을 app_user로 씁니다.
 -- [PG] INTEGER PRIMARY KEY 자동 번호는 SQLite 방식입니다. PostgreSQL에서는 GENERATED ... AS IDENTITY로 바꿉니다.
 CREATE TABLE app_user (
-    user_id          INTEGER PRIMARY KEY,
-    user_type        TEXT NOT NULL CHECK (user_type IN ('guest', 'member')),
-    guest_token      TEXT UNIQUE,                 -- 쿠키 값을 SHA-256으로 바꾼 값 (쿠키 값 그대로 저장 안 함, auth.py)
-    social_provider  TEXT,
-    social_user_id   TEXT,
-    terms_version    TEXT NOT NULL,
-    terms_agreed_at  TEXT NOT NULL,
-    created_at       TEXT NOT NULL,
+    user_id                   INTEGER PRIMARY KEY,
+    user_type                 TEXT NOT NULL CHECK (user_type IN ('guest', 'member')),
+    guest_token               TEXT UNIQUE,                 -- 쿠키 값을 SHA-256으로 바꾼 값 (쿠키 값 그대로 저장 안 함, auth.py)
+    social_provider           TEXT,
+    social_user_id            TEXT,
+    terms_version             TEXT NOT NULL,
+    terms_agreed_at           TEXT NOT NULL,
+    skin_condition_agreed     INTEGER NOT NULL DEFAULT 0,  -- 피부 상태 정보 수집·이용 동의 (선택, 0/1)
+    skin_condition_agreed_at  TEXT,                        -- 피부 상태 정보 수집·이용 동의 시각
+    created_at                TEXT NOT NULL,
     UNIQUE (social_provider, social_user_id),
     CHECK (user_type <> 'guest' OR guest_token IS NOT NULL)
 );
@@ -223,6 +228,8 @@ CREATE TABLE user_vanity_product (
     user_notes       TEXT,
     season           TEXT,
     is_stored        INTEGER DEFAULT 0,
+    is_finished      INTEGER DEFAULT 0,
+    finished_at      TEXT,
     PRIMARY KEY (user_id, product_id)  -- 같은 제품 두 번 추가 불가 (ALREADY_IN_VANITY)
 );
 
@@ -322,3 +329,38 @@ CREATE TABLE product_registration_request (
     created_at    TEXT NOT NULL
 );
 CREATE INDEX idx_product_registration_request_user ON product_registration_request(user_id, created_at);
+
+-- 뷰티 다이어리 (아카이브 화면)
+CREATE TABLE daily_skin_notes (
+    id                          INTEGER PRIMARY KEY,
+    user_id                     INTEGER NOT NULL REFERENCES app_user(user_id) ON DELETE CASCADE,
+    record_date                 TEXT NOT NULL,
+    skin_conditions             TEXT NOT NULL DEFAULT '[]',
+    morning_routine_completed   BOOLEAN NOT NULL DEFAULT FALSE,
+    evening_routine_completed   BOOLEAN NOT NULL DEFAULT FALSE,
+    selected_product_ids        TEXT NOT NULL DEFAULT '[]',
+    memo                        TEXT NOT NULL DEFAULT '',
+    created_at                  TEXT NOT NULL,
+    updated_at                  TEXT NOT NULL,
+    CONSTRAINT uq_daily_skin_notes_user_date UNIQUE (user_id, record_date)
+);
+CREATE INDEX idx_daily_skin_notes_user_date ON daily_skin_notes(user_id, record_date DESC);
+
+-- 제품별 사용 기록 (v2: 내 사용 기록 쌓기)
+CREATE TABLE product_usage_log (
+    log_id            INTEGER PRIMARY KEY,
+    user_id           INTEGER NOT NULL REFERENCES app_user(user_id) ON DELETE CASCADE,
+    product_id        INTEGER NOT NULL REFERENCES product(product_id),
+    rating            INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
+    repurchase_intent TEXT NOT NULL CHECK(repurchase_intent IN ('yes', 'maybe', 'no')),
+    feel_tags         TEXT NOT NULL DEFAULT '[]',
+    recorded_date     TEXT NOT NULL,
+    season            TEXT NOT NULL CHECK(season IN ('spring', 'summer', 'fall', 'autumn', 'winter')),
+    memo              TEXT NOT NULL DEFAULT '',
+    created_at        TEXT NOT NULL,
+    updated_at        TEXT NOT NULL
+);
+CREATE INDEX idx_product_usage_log_user_product ON product_usage_log(user_id, product_id, recorded_date DESC);
+CREATE INDEX idx_product_usage_log_user_date ON product_usage_log(user_id, recorded_date DESC);
+
+

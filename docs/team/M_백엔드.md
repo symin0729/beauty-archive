@@ -79,8 +79,10 @@ H와 J 문서의 요청함에서 나에게 온 요청 중 아직 처리 안 한 
 | M-20 | 12-14 | H | **태그 B 화면 (Must M11, H-7 답)** (서버 끝, API 명세 v3.0): 제품 상세에 "원료적 효능" 칸 새로, 비교 표 "준비 중" → `general_tags`, 화면설계서 **+ 기능성 태그에 SPF·PA·식약처 번호 (J-2 ⑦, API 명세 v3.1) + 성분 눌러 근거(연구 요약) 펼치기 (12-14 추가, API 명세 v3.4)** (아래 "M-20 자세히") | 기다림 |
 | M-21 | 12-14 | H | **기능성 고시 성분이 데이터 기준으로 바뀜 (11개 → 28개)**: 화면설계서 1153줄 "고시 성분 11개" 고치기, 성분 화면(M-19)의 "기능성 고시 성분" 묶음이 28개라 카드 배치 확인 (서버 끝, 화면 코드는 바꿀 것 없음, 아래 "M-21 자세히") | 기다림 |
 | M-25 | 12-19 | H | **루트 파일 삭제 알림 + 이브 화장대 동작 변경**: 12-19 커밋 `4e552a9`의 루트 파일 40개(픽셀 비교용 임시 파일)를 H 확인 후 삭제했어요. 이브는 이제 본인 화장대만 읽고, 비어 있으면 "화장대에 담긴 제품이 없어요"로 안내해요 (아래 "M-25 자세히") | 보냄 |
-| M-26 | 12-19 | H | **검색 시안 SVG 6개 필요한지 확인**: `frontend/assets/search-reference/`의 SVG 6개는 화면·코드 어디에서도 쓰지 않아요. 계속 필요한지 알려 주세요 (아래 "M-26 자세히") | 보냄 |
+| M-26 | 12-19 | H | **검색 시안 SVG 6개 필요한지 확인**: `frontend/assets/search-reference/`의 SVG 6개는 화면·코드 어디에서도 쓰지 않아요. 계속 필요한지 알려 주세요 (아래 "M-26 자세히") | 끝남 (12-21 H가 삭제 완료) |
 | M-32 | 12-27 | H | **처리방침·이브 동의 창 문구를 실제 코드에 맞추기**: ⑥ 이브 국외 이전을 "Google LLC (미국)"만, 이전 항목에서 "피부 타입" 빼기 (`privacy.html` ⑥, `eve_widget.html` 동의 창 "자세히"). 새 수집 항목(#6)·메모 안내(#8)는 팀 결정 후 (아래 "M-32 자세히") | 끝남 (12-27 M이 사용자 요청으로 대신 고침, #6·#8은 팀 결정 대기) |
+| M-33 | 12-29 | H | **v2 MVP 내 사용 기록(V1~V6)·다 쓴 제품(V2)·대체 상품 탐색(D10)·선택 피부 동의(4-36) 화면 연동 요청**: 백엔드 API 개발 및 배포 DB 마이그레이션 완료 (API 명세서 v5.5, 아래 "M-33 자세히") | 보냄 |
+
 
 
 
@@ -182,12 +184,54 @@ H와 J 문서의 요청함에서 나에게 온 요청 중 아직 처리 안 한 
 - **기다릴 것 (팀 결정 후 따로 알려 줄게요):** 정책 6장 #6 화장대 관리 칸·등록 요청을 처리방침 ①에 넣기(동의 문구 버전 올림 여부), #8 메모 칸 "건강·질환 정보는 적지 마세요" 안내.
 - **끝나면:** H 작업 기록에 `M-32 처리: …`, M이 이 줄을 "끝남"으로 바꿔요.
 
+### M-33 자세히 (v2 MVP 내 사용 기록 및 신규 API 화면 연동)
+
+**왜:** v2 MVP 백엔드 전 기능(V1~V6, D5, D10)과 프론트엔드 연동 지원 API가 배포 완료 및 운영 DB(Supabase)에 마이그레이션되었어요. [API 명세서](../02_api-spec.md) v5.5를 참고하여 화면 UI 연동을 진행해 주세요.
+
+1. **제품별 사용 기록 (V1, V3, V4)**
+   - **기록 등록**: `POST /api/products/{id}/usage-logs` (API 명세 4-28, 필수: `rating`(1~5), `repurchase_intent`('yes'/'maybe'/'no'), `recorded_date`, `season`. 선택: `feel_tags`, `memo`)
+   - **기록 목록/단건 조회**: `GET /api/products/{id}/usage-logs` (4-29), `GET /api/products/{id}/usage-logs/{log_id}` (4-30)
+   - **기록 수정/삭제**: `PUT /api/products/{id}/usage-logs/{log_id}` (4-33), `DELETE /api/products/{id}/usage-logs/{log_id}` (4-30)
+   - **제품 상세 및 비교 표 연동**: `GET /api/products/{id}` (4-2) 및 `GET /api/products/compare` (4-11·4-18) 응답 객체에 `my_latest_usage_log` 필드가 자동 포함돼요. 최근 내 평가 카드/배지로 보여주시면 돼요.
+
+2. **화장대 "다 썼어요" & 다 쓴 제품 목록 (V2)**
+   - **다 썼어요 전환**: `POST /api/vanity/finish` (4-31) 또는 단축 경로 `POST /api/vanity/{product_id}/finish`
+   - **다시 쓰는 중 복원**: `POST /api/vanity/restore` (4-32) 또는 단축 경로 `POST /api/vanity/{product_id}/restore`
+   - **다 쓴 제품 목록**: `GET /api/vanity` (4-3) 응답 내 `finished_items`에 다 쓴 제품 목록이 분리되어 제공돼요.
+
+3. **이브 챗봇 내 사용 기록 요약 (V5)**
+   - "이 크림 전에 어땠어?", "전에 쓴 거 어땠어?" 등 질문 시 이브가 사용 기록 요약을 답변해요.
+   - 대상 제품이 모호할 경우 되묻기 액션 `pick_usage_log_product` 버튼이 내려가며, 선택 시 `target_product_id`로 전송하면 돼요 (API 명세 4-25, planning/10 v2.8).
+
+4. **뷰티 다이어리(아카이브) 연계 (V6)**
+   - 다이어리 조회(`GET /api/diary/today`, `GET /api/diary/{id}`, `GET /api/diary/date/{date}`, `GET /api/diary/history`) 시 선택 제품에 `my_latest_usage_log`가 붙어 있고, 당일 작성한 제품 사용 평가 목록 `day_usage_logs`가 제공돼요 (4-34).
+
+5. **대체 상품(다른 제품 찾아보기) 탐색 (D10)**
+   - `GET /api/products/{product_id}/alternatives` (4-35). 기준 제품 제외, 카테고리/기능성(`same_functional`)/무향료/무알레르겐/가격/정렬 필터링 지원. 제품 상세 또는 다이어리 "다른 제품 찾아보기" 버튼에 연결해 주세요.
+
+6. **선택 피부 상태 정보 수집·이용 동의 (4-36)**
+   - `GET /api/me/skin-consent`, `PATCH /api/me/skin-consent` (`{"skin_condition_agreed": true/false}`). 온보딩이나 마이페이지/설정 화면의 피부 상태 정보 동의 토글에 연동해 주세요.
+
+**끝나면 (H가 할 일)**
+- 화면 연동 완료 후 H 작업 기록에 `M-33 처리: ...` 작성 → PR
+
 ## 6. 작업 기록
 
 > 끝난 요청(M-1~M-31 중 끝남)과 자세히, 12-19까지의 작업 기록은 [M_백엔드_기록.md](M_백엔드_기록.md)로 옮겼어요 (2026-12-27).
 
 | 날짜 | 한 일 | 다른 사람이 알 것 |
 |---|---|---|
+| 12-29 | DB 인덱스 및 API 쿼리 성능 최적화: `alternatives` 및 `product_usage_log` 관련 인덱스(`idx_ingredient_standard_name`, `idx_product_ingredient_raw_name`, `idx_functional_claim_category`) SQLite/Postgres 스키마 및 마이그레이션 스크립트에 반영, 다이어리 히스토리(`GET /api/diary/history`) 조회 시 레코드별 3회 발생하던 N+1 쿼리를 날짜/제품 ID 배치 조회(`_populate_diary_records_batch`)로 통합 최적화, 단위/통합 테스트 1개 추가 (전체 766개 통과) | 없음 (다이어리 히스토리 및 대체 상품 탐색 API 응답 속도 대폭 개선) |
+| 12-29 | 프론트엔드(H) 연동 지원 및 에러 핸들링 보강: 4-36 선택 피부 상태 정보 동의 조회/변경 API(`GET/PATCH /api/me/skin-consent`) 추가, 화장대 다 썼어요/복원 단축 경로(`/api/vanity/{product_id}/finish`, `/restore`) 호환 지원 추가, 단위/통합 테스트 2개 추가(전체 765개 통과), API 명세서 v5.5 갱신 | H: 선택 피부 상태 정보 동의 API(4-36) 및 화장대 다 썼어요/복원 단축 경로 연동 가이드 제공 (명세 v5.5) |
+| 12-29 | 배포 DB(Supabase/PostgreSQL) 스키마 마이그레이션 점검 및 스크립트 동기화: `data/scripts/postgres_db.py` 내 `daily_skin_notes` 마이그레이션 스키마를 정식 스펙(`morning_routine_completed`, `evening_routine_completed`, `selected_product_ids`, `memo`)으로 동기화 및 이전 초안 컬럼명 RENAME 호환성 로직 추가, 누락된 `app_user`(`skin_condition_agreed`, `skin_condition_agreed_at`) 및 `user_vanity_product`(`is_stored`, `is_finished`, `finished_at`) ALTER TABLE 문 보강, MIGRATIONS-스키마 일치 검증 단위 테스트 추가 (`tests/test_postgres_seed.py`) | 없음 (배포 DB 마이그레이션 시 자동 반영) |
+| 12-29 | v2 D10 구현: 대체 상품(다른 제품 찾아보기) 탐색 API(4-35, GET /api/products/{product_id}/alternatives) 구현, 기준 제품 제외 및 카테고리/기능성(same_functional)/무향료/무알레르겐/가격/정렬 필터링, 단위/통합 테스트 7개 추가(전체 762개 통과), API 명세서 v5.4 및 v2 MVP 범위 D10 확정 반영 | H: 제품 상세 또는 다이어리/화장대 "다른 제품 찾아보기" 연동용 대체 상품 탐색 API(4-35) 사용 가능 (명세 v5.4) |
+| 12-29 | v2 V6 구현: 뷰티 다이어리(아카이브)와 제품별 사용 기록 연계 (SelectedProductInfo 내 my_latest_usage_log 및 당일 작성된 day_usage_logs 연동, 통합 테스트 2개 추가 통과, API 명세서 v5.3 4-34 반영) | H: 다이어리 조회(`GET /api/diary/today`, `GET /api/diary/{id}`, `GET /api/diary/date/{date}`) 시 선택 제품의 최신 평가(`my_latest_usage_log`)와 당일 제품 사용 평가 목록(`day_usage_logs`) 연동 가능 (명세 v5.3) |
+| 12-29 | v2 D5 구현 및 공통규칙·기획문서 동기화: 화장대 기존 평점/메모를 사용 기록(product_usage_log)으로 이관하는 로직(`migrate_vanity_ratings_to_usage_logs`) 및 CLI 스크립트(`data/scripts/migrate_vanity_logs.py`) 작성, 단위 테스트 2개 추가, 공통규칙(01)·이브 명세서(10)·v2 MVP 범위(12) 최신화 | H: 화장대 기존 평점/메모 사용 기록 이관 로직 및 스크립트 준비 완료, 기획·공통규칙 문서 동기화 완료 |
+| 12-29 | v2 V5 구현: 이브의 내 사용 기록 요약 기능 구현(도구 `search_my_usage_logs`, 인텐트 `usage_log_summary`, 후보 되묻기 `pick_usage_log_product` 액션), D7 원칙(메모 미전달) 준수, 단위/통합 테스트 7개 추가(총 751개 통과) | H: 이브 위젯에서 "이 크림 전에 어땠어?", "전에 쓴 거 어땠어?" 등 사용 기록 질문 시 요약 답변 연동 가능. 모호할 경우 되묻기 액션 `pick_usage_log_product` 버튼(`product_id`, `label`) 지원 (`target_product_id`로 선택 전송 가능) (명세 v5.2) |
+| 12-29 | v2 V3·V4 구현: 제품별 사용 기록 수정 API(4-33), 제품 상세(4-2) 및 제품 비교(4-11·4-18) 내 최근 내 평가(`my_latest_usage_log`) 연동, 단위/E2E 테스트 4개 추가 통과 | H: 제품 상세 및 비교 표에서 최근 내 평가(`my_latest_usage_log`) 연동 가능, 사용 기록 수정 API(4-33) 연동 가능 (명세 v5.1) |
+| 12-29 | v2 V2 구현: 다 쓴 제품 기록 남기기("다 썼어요" 상태 관리 및 사용 기록 보존 API 4-31·4-32, user_vanity_product is_finished·finished_at 스키마 추가), 단위/E2E 테스트 6개 추가 통과 | H: 화장대 "다 썼어요" 전환/복원 API(4-31·4-32) 및 GET /api/vanity finished_items 연동 가능 (명세 v5.0) |
+| 12-29 | v2 V1 구현: 제품별 사용 기록 쌓기 API(4-28~4-30) 및 스키마(product_usage_log) 추가, 단위 테스트 6개 통과, M-26 정리 | H: 제품 상세 연동용 사용 기록 API(4-28~4-30) 명세 v4.9 배포 완료 |
+| 12-29 | H-12 처리: 온보딩 선택 피부 상태 정보 동의 추가에 따른 정책(planning/04)·API 명세서·공통규칙 동기화. 전체 테스트 728개 통과 | H: H-12 정책·API·공통규칙 동기화 완료 |
 | 12-28 | 최신 `develop`(PR #165까지, H 아카이브 탭·알림 화면·전성분 바텀시트)을 `feature/work_M`에 합침. 충돌한 `captured_screens/` 스크린샷 6개(03·04·05·06·07·09)는 12-25 정리대로 지운 상태로 둠. 전체 테스트 711개 통과 | H: 스크린샷 6개는 M 브랜치에서 지운 상태예요, 필요하면 알려 주세요 |
 | 12-27 | 새 문서 v2 MVP 범위 초안(`planning/12_v2-mvp-scope.md`) 추가: 심사위원 피드백 반영 방향, 첫 범위 V1~V5(사용 기록), 역할, 정할 것 D1~D10. 사용자 테스트는 보류하고 팀 내부 확인으로 대신, "다른 제품 찾아보기"는 후보(D10), 피부 설문 기반 추천은 보류(v0.3). README 26번·문서 연결 지도에 새 줄 | 모두: 8장 D1~D10 함께 정하기, 6장 역할 확인 (아직 초안이라 개발 시작 전) |
 | 12-27 | README 폴더 구성에 폴더별 차이 표 추가 (맨 위·team·planning·reports·archive가 각각 무엇이고 언제 고치는지) | 모두: 문서를 어느 폴더에 둘지 헷갈리면 README "폴더마다 무엇이 다른가" 표 보기 |

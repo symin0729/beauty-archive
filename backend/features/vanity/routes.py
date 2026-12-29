@@ -6,7 +6,17 @@ from sqlalchemy.orm import Session
 from backend.common.auth import require_user_id
 from backend.common.db import get_db
 from backend.features.vanity import service
-from backend.features.vanity.schemas import AddIn, AddOut, DeleteIn, DeleteOut, RoutineItemIn, RoutineOut, Vanity
+from backend.features.vanity.schemas import (
+    AddIn,
+    AddOut,
+    DeleteIn,
+    DeleteOut,
+    FinishProductOut,
+    RestoreProductOut,
+    RoutineItemIn,
+    RoutineOut,
+    Vanity,
+)
 
 router = APIRouter(prefix="/api/vanity", tags=["vanity"])
 routines_router = APIRouter(prefix="/api/routines", tags=["vanity"])
@@ -37,6 +47,22 @@ def delete_products(body: DeleteIn, user_id: int = Depends(require_user_id), db:
 def delete_product(product_id: int, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
     service.delete_products(db, user_id, [product_id])
     return Response(status_code=204)
+
+
+@router.post("/{product_id}/finish", response_model=FinishProductOut, summary="4-31 다 썼어요 전환 (단축 경로)")
+@router.patch("/{product_id}/finish", response_model=FinishProductOut, summary="4-31 다 썼어요 전환 (PATCH 단축 경로)")
+@router.post("/products/{product_id}/finish", response_model=FinishProductOut, summary="4-31 다 썼어요 전환")
+@router.patch("/products/{product_id}/finish", response_model=FinishProductOut, summary="4-31 다 썼어요 전환 (PATCH)")
+def finish_product(product_id: int, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
+    return service.finish_product(db, user_id, product_id)
+
+
+@router.post("/{product_id}/restore", response_model=RestoreProductOut, summary="4-32 다 썼어요 복원 (단축 경로)")
+@router.patch("/{product_id}/restore", response_model=RestoreProductOut, summary="4-32 다 썼어요 복원 (PATCH 단축 경로)")
+@router.post("/products/{product_id}/restore", response_model=RestoreProductOut, summary="4-32 다 썼어요 복원")
+@router.patch("/products/{product_id}/restore", response_model=RestoreProductOut, summary="4-32 다 썼어요 복원 (PATCH)")
+def restore_product(product_id: int, user_id: int = Depends(require_user_id), db: Session = Depends(get_db)):
+    return service.restore_product(db, user_id, product_id)
 
 
 @routines_router.post("/{routine_type}/items", response_model=RoutineOut, status_code=201, summary="4-6 루틴에 넣기")

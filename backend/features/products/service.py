@@ -6,6 +6,7 @@
 """
 
 from urllib.parse import urlparse
+import json
 
 from sqlalchemy.orm import Session
 
@@ -350,3 +351,311 @@ def get_registration_request(db: Session, request_id: int, user_id: int | None =
     if not req:
         raise AppError("INVALID_REQUEST", "등록 요청 내역을 찾을 수 없어요.")
     return req
+
+
+VALID_REPURCHASE_INTENTS = {"yes", "maybe", "no"}
+VALID_SEASONS = {"spring", "summer", "autumn", "winter"}
+
+
+def determine_season_from_date(date_str: str) -> str:
+    """YYYY-MM-DD 날짜에서 계절(spring, summer, autumn, winter)을 산출합니다."""
+    try:
+        month = int(date_str.split("-")[1])
+    except (IndexError, ValueError):
+        return "winter"
+    if 3 <= month <= 5:
+        return "spring"
+    if 6 <= month <= 8:
+        return "summer"
+    if 9 <= month <= 11:
+        return "autumn"
+    return "winter"
+
+
+def create_usage_log(
+    db: Session,
+    user_id: int,
+    product_id: int,
+    data,
+) -> dict:
+    """v2 V1: 제품별 사용 기록을 등록합니다."""
+    product = repository.select_product(db, product_id)
+    if not product:
+        raise AppError("PRODUCT_NOT_FOUND", "제품을 찾을 수 없어요.")
+
+    if not (1 <= data.rating <= 5):
+        raise AppError("INVALID_REQUEST", "별점은 1점에서 5점 사이여야 해요.")
+
+    if data.repurchase_intent not in VALID_REPURCHASE_INTENTS:
+        raise AppError("INVALID_REQUEST", "다시 살 생각은 'yes', 'maybe', 'no' 중 하나여야 해요.")
+
+    recorded_date = data.recorded_date or now_iso()[:10]
+    season = data.season or determine_season_from_date(recorded_date)
+    if season not in VALID_SEASONS:
+        raise AppError("INVALID_REQUEST", "계절은 'spring', 'summer', 'autumn', 'winter' 중 하나여야 해요.")
+
+    feel_tags = data.feel_tags or []
+    feel_tags_json = json.dumps(feel_tags, ensure_ascii=False)
+    memo = (data.memo or "").strip()
+    now_str = now_iso()
+
+    log_id = repository.insert_usage_log(
+        db,
+        user_id=user_id,
+        product_id=product_id,
+        rating=data.rating,
+        repurchase_intent=data.repurchase_intent,
+        feel_tags_json=feel_tags_json,
+        recorded_date=recorded_date,
+        season=season,
+        memo=memo,
+        now_str=now_str,
+    )
+    saved = repository.find_usage_log_by_id(db, log_id)
+    if not saved:
+        raise AppError("INVALID_REQUEST", "기록을 저장하지 못했어요.")
+
+    saved["feel_tags"] = feel_tags
+    return saved
+
+
+def get_usage_logs(db: Session, user_id: int | None, product_id: int) -> dict:
+    """v2 V1: 해당 제품에 대해 사용자가 남긴 사용 기록들을 최신순으로 조회합니다."""
+    if not user_id:
+        return {"items": [], "total": 0, "latest_rating": None, "latest_repurchase_intent": None}
+
+    rows = repository.find_usage_logs_by_user_and_product(db, user_id, product_id)
+    items = []
+    for r in rows:
+        item = dict(r)
+        try:
+            item["feel_tags"] = json.loads(item.get("feel_tags") or "[]")
+        except Exception:
+            item["feel_tags"] = []
+        items.append(item)
+
+    latest_rating = items[0]["rating"] if items else None
+    latest_repurchase_intent = items[0]["repurchase_intent"] if items else None
+
+    return {
+        "items": items,
+        "total": len(items),
+        "latest_rating": latest_rating,
+        "latest_repurchase_intent": latest_repurchase_intent,
+    }
+
+
+def delete_usage_log(db: Session, user_id: int, log_id: int) -> bool:
+    """v2 V3: 사용 기록 1건을 삭제합니다."""
+    success = repository.delete_usage_log(db, log_id, user_id)
+    if not success:
+        raise AppError("USAGE_LOG_NOT_FOUND", "삭제할 기록을 찾을 수 없거나 삭제 권한이 없어요.")
+    return True
+
+
+def update_usage_log(
+    db: Session,
+    user_id: int,
+    product_id: int,
+    log_id: int,
+    data,
+) -> dict:
+    """v2 V3: 제품별 사용 기록을 수정합니다."""
+    product = repository.select_product(db, product_id)
+    if not product:
+        raise AppError("PRODUCT_NOT_FOUND", "제품을 찾을 수 없어요.")
+
+    log = repository.find_usage_log_by_id(db, log_id)
+    if not log or log["user_id"] != user_id or log["product_id"] != product_id:
+        raise AppError("USAGE_LOG_NOT_FOUND", "수정할 기록을 찾을 수 없거나 수정 권한이 없어요.")
+
+    if not (1 <= data.rating <= 5):
+        raise AppError("INVALID_REQUEST", "별점은 1점에서 5점 사이여야 해요.")
+
+    if data.repurchase_intent not in VALID_REPURCHASE_INTENTS:
+        raise AppError("INVALID_REQUEST", "다시 살 생각은 'yes', 'maybe', 'no' 중 하나여야 해요.")
+
+    recorded_date = data.recorded_date or log.get("recorded_date") or now_iso()[:10]
+    season = data.season or determine_season_from_date(recorded_date)
+    if season not in VALID_SEASONS:
+        raise AppError("INVALID_REQUEST", "계절은 'spring', 'summer', 'autumn', 'winter' 중 하나여야 해요.")
+
+    feel_tags = data.feel_tags if data.feel_tags is not None else []
+    feel_tags_json = json.dumps(feel_tags, ensure_ascii=False)
+    memo = (data.memo or "").strip()
+    now_str = now_iso()
+
+    success = repository.update_usage_log(
+        db,
+        log_id=log_id,
+        user_id=user_id,
+        product_id=product_id,
+        rating=data.rating,
+        repurchase_intent=data.repurchase_intent,
+        feel_tags_json=feel_tags_json,
+        recorded_date=recorded_date,
+        season=season,
+        memo=memo,
+        now_str=now_str,
+    )
+    if not success:
+        raise AppError("USAGE_LOG_NOT_FOUND", "기록을 수정하지 못했어요.")
+
+    saved = repository.find_usage_log_by_id(db, log_id)
+    if not saved:
+        raise AppError("USAGE_LOG_NOT_FOUND", "수정된 기록을 찾을 수 없어요.")
+
+    try:
+        saved["feel_tags"] = json.loads(saved.get("feel_tags") or "[]")
+    except Exception:
+        saved["feel_tags"] = feel_tags
+
+    return saved
+
+
+def get_latest_usage_log(db: Session, user_id: int | None, product_id: int) -> dict | None:
+    """v2 V4: 특정 제품에 대해 사용자가 남긴 가장 최근 사용 기록을 조회합니다."""
+    if not user_id:
+        return None
+    row = repository.find_latest_usage_log_by_user_and_product(db, user_id, product_id)
+    if not row:
+        return None
+    item = dict(row)
+    try:
+        item["feel_tags"] = json.loads(item.get("feel_tags") or "[]")
+    except Exception:
+        item["feel_tags"] = []
+    return item
+
+
+def get_latest_usage_logs_for_products(db: Session, user_id: int | None, product_ids: list[int]) -> dict[int, dict]:
+    """v2 V4: 여러 제품에 대해 사용자가 남긴 가장 최근 사용 기록들을 맵으로 반환합니다."""
+    if not user_id or not product_ids:
+        return {}
+    rows = repository.find_latest_usage_logs_for_products(db, user_id, product_ids)
+    result = {}
+    for pid, r in rows.items():
+        item = dict(r)
+        try:
+            item["feel_tags"] = json.loads(item.get("feel_tags") or "[]")
+        except Exception:
+            item["feel_tags"] = []
+        result[pid] = item
+    return result
+
+
+def get_usage_logs_by_date(db: Session, user_id: int | None, recorded_date: str) -> list[dict]:
+    """v2: 특정 날짜에 사용자가 작성한 제품별 사용 기록 목록을 반환합니다 (feel_tags 파싱 포함)."""
+    if not user_id or not recorded_date:
+        return []
+    rows = repository.find_usage_logs_by_user_and_date(db, user_id, recorded_date)
+    result = []
+    for r in rows:
+        item = dict(r)
+        try:
+            item["feel_tags"] = json.loads(item.get("feel_tags") or "[]")
+        except Exception:
+            item["feel_tags"] = []
+        result.append(item)
+    return result
+
+
+def get_usage_logs_by_dates(db: Session, user_id: int | None, dates: list[str]) -> dict[str, list[dict]]:
+    """v2: 여러 날짜에 사용자가 작성한 제품별 사용 기록 목록을 일괄 반환합니다 (N+1 방지)."""
+    if not user_id or not dates:
+        return {}
+    rows = repository.find_usage_logs_by_user_and_dates(db, user_id, dates)
+    result: dict[str, list[dict]] = {}
+    for r in rows:
+        item = dict(r)
+        try:
+            item["feel_tags"] = json.loads(item.get("feel_tags") or "[]")
+        except Exception:
+            item["feel_tags"] = []
+        d = item["recorded_date"]
+        if d not in result:
+            result[d] = []
+        result[d].append(item)
+    return result
+
+
+def get_product_alternatives(
+    db: Session,
+    product_id: int,
+    category: str | None = None,
+    functional: str | None = None,
+    same_functional: bool = False,
+    allergen_free: bool = False,
+    fragrance_free: bool = False,
+    min_price: int | None = None,
+    max_price: int | None = None,
+    sort: str = "default",
+    page: int = 1,
+    size: int = DEFAULT_SIZE,
+) -> dict:
+    """v2 D10: 기준 제품에 대한 대체 상품(다른 제품 찾아보기)을 탐색합니다.
+
+    - 기준 제품을 제외하고, 사용자가 선택한 객관적 조건에 부합하는 제품 목록을 반환합니다.
+    - same_functional=True인 경우, 기준 제품에 등록된 주 기능성 태그를 기본 필터로 적용합니다.
+    - 서비스가 임의로 피부 타입을 단정하여 추천하지 않으며 사실 데이터에 기반합니다.
+    """
+    base = repository.select_product(db, product_id)
+    if not base:
+        raise AppError("PRODUCT_NOT_FOUND")
+
+    target_category = category.strip() if category and category.strip() else base["category"]
+
+    target_functional = functional.strip() if functional and functional.strip() else None
+    if same_functional and not target_functional:
+        claims = repository.select_functional_claims(db, product_id)
+        if claims:
+            target_functional = claims[0].get("function_id") or claims[0].get("functional_category_id")
+
+    items, total = repository.find_alternatives(
+        db,
+        base_product_id=product_id,
+        category=target_category,
+        limit=size,
+        offset=(page - 1) * size,
+        functional=target_functional,
+        allergen_free=allergen_free,
+        fragrance_free=fragrance_free,
+        min_price=min_price,
+        max_price=max_price,
+        sort=sort,
+    )
+
+    base_summary = {
+        "product_id": base["product_id"],
+        "product_name": base["product_name"],
+        "clean_name": base.get("clean_name"),
+        "brand": base["brand"],
+        "category": base["category"],
+        "volume": base.get("volume"),
+        "price": base.get("price"),
+        "image_url": base.get("image_url"),
+        "verification_status": base.get("verification_status"),
+    }
+
+    applied_conditions = {
+        "category": target_category,
+        "functional": target_functional,
+        "allergen_free": allergen_free,
+        "fragrance_free": fragrance_free,
+        "min_price": min_price,
+        "max_price": max_price,
+        "sort": sort,
+    }
+
+    return {
+        "base_product": base_summary,
+        "applied_conditions": applied_conditions,
+        "items": items,
+        "total": total,
+        "page": page,
+        "size": size,
+    }
+
+
+
+

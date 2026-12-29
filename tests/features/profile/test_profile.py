@@ -205,3 +205,38 @@ def test_form_reset(member_client):
     res = member_client.post("/profile/reset", follow_redirects=False)
     assert res.status_code == 303 and res.headers["location"] == "/profile"
     assert member_client.get("/api/profile").json()["skin_type"] is None
+
+
+# ── 4-36 선택 피부 상태 정보 동의 API ────────────────────────
+
+
+def test_skin_consent_get_and_patch(guest_client):
+    """비회원/회원 모두 /api/me/skin-consent로 피부 상태 정보 동의 여부를 조회 및 변경할 수 있다."""
+    # 1. guest_client는 /start에서 동의(True) 완료된 상태
+    res = guest_client.get("/api/me/skin-consent")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["skin_condition_agreed"] is True
+    assert data["skin_condition_agreed_at"] is not None
+
+    # 2. 동의 철회 (PATCH False)
+    res2 = guest_client.patch("/api/me/skin-consent", json={"skin_condition_agreed": False})
+    assert res2.status_code == 200
+    data2 = res2.json()
+    assert data2["skin_condition_agreed"] is False
+    assert data2["skin_condition_agreed_at"] is None
+
+    # 3. 철회 후 재조회 검증
+    res3 = guest_client.get("/api/me/skin-consent")
+    assert res3.status_code == 200
+    assert res3.json()["skin_condition_agreed"] is False
+
+    # 4. 재동의 (PATCH True)
+    res4 = guest_client.patch("/api/me/skin-consent", json={"skin_condition_agreed": True})
+    assert res4.status_code == 200
+    data4 = res4.json()
+    assert data4["skin_condition_agreed"] is True
+    assert data4["skin_condition_agreed_at"] is not None
+
+
+
