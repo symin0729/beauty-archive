@@ -201,8 +201,11 @@ MIGRATIONS = {
 
 
 def migrate(conn):
-    """없는 새 표만 만들고, 기본 API 역할 권한을 회수해요. 여러 번 실행해도 같아요."""
+    """없는 새 표만 만들고, 기존 표 변경 및 기본 API 역할 권한을 회수해요. 여러 번 실행해도 같아요."""
     roles = set(conn.execute(text('SELECT rolname FROM pg_roles')).scalars())
+    # 기존 사용자 표 컬럼 보완 (IF NOT EXISTS)
+    conn.execute(text('ALTER TABLE public.user_vanity_product ADD COLUMN IF NOT EXISTS is_finished INTEGER NOT NULL DEFAULT 0'))
+    conn.execute(text('ALTER TABLE public.user_vanity_product ADD COLUMN IF NOT EXISTS finished_at TEXT'))
     for table, statements in MIGRATIONS.items():
         for statement in statements:
             conn.execute(text(statement))
