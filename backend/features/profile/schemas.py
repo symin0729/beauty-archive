@@ -47,6 +47,25 @@ class SelectedProductInfo(BaseModel):
     product_id: int
     product_name: str
     brand: str
+    clean_name: str | None = None
+    image_url: str | None = None
+    my_latest_usage_log: dict | None = None
+
+
+class DayUsageLogInfo(BaseModel):
+    log_id: int
+    product_id: int
+    product_name: str
+    brand: str
+    clean_name: str | None = None
+    image_url: str | None = None
+    rating: int
+    repurchase_intent: str
+    feel_tags: list[str] = []
+    recorded_date: str
+    season: str
+    memo: str
+    created_at: str
 
 
 class DiaryRecordIn(BaseModel):
@@ -67,6 +86,7 @@ class DiaryRecordOut(BaseModel):
     evening_routine_completed: bool
     selected_product_ids: list[int]
     selected_products: list[SelectedProductInfo] = []
+    day_usage_logs: list[DayUsageLogInfo] = []
     memo: str
     created_at: str
     updated_at: str

@@ -188,6 +188,9 @@ H와 J 문서의 요청함에서 나에게 온 요청 중 아직 처리 안 한 
 
 | 날짜 | 한 일 | 다른 사람이 알 것 |
 |---|---|---|
+| 12-29 | v2 D10 구현: 대체 상품(다른 제품 찾아보기) 탐색 API(4-35, GET /api/products/{product_id}/alternatives) 구현, 기준 제품 제외 및 카테고리/기능성(same_functional)/무향료/무알레르겐/가격/정렬 필터링, 단위/통합 테스트 7개 추가(전체 762개 통과), API 명세서 v5.4 및 v2 MVP 범위 D10 확정 반영 | H: 제품 상세 또는 다이어리/화장대 "다른 제품 찾아보기" 연동용 대체 상품 탐색 API(4-35) 사용 가능 (명세 v5.4) |
+| 12-29 | v2 V6 구현: 뷰티 다이어리(아카이브)와 제품별 사용 기록 연계 (SelectedProductInfo 내 my_latest_usage_log 및 당일 작성된 day_usage_logs 연동, 통합 테스트 2개 추가 통과, API 명세서 v5.3 4-34 반영) | H: 다이어리 조회(`GET /api/diary/today`, `GET /api/diary/{id}`, `GET /api/diary/date/{date}`) 시 선택 제품의 최신 평가(`my_latest_usage_log`)와 당일 제품 사용 평가 목록(`day_usage_logs`) 연동 가능 (명세 v5.3) |
+| 12-29 | v2 D5 구현 및 공통규칙·기획문서 동기화: 화장대 기존 평점/메모를 사용 기록(product_usage_log)으로 이관하는 로직(`migrate_vanity_ratings_to_usage_logs`) 및 CLI 스크립트(`data/scripts/migrate_vanity_logs.py`) 작성, 단위 테스트 2개 추가, 공통규칙(01)·이브 명세서(10)·v2 MVP 범위(12) 최신화 | H: 화장대 기존 평점/메모 사용 기록 이관 로직 및 스크립트 준비 완료, 기획·공통규칙 문서 동기화 완료 |
 | 12-29 | v2 V5 구현: 이브의 내 사용 기록 요약 기능 구현(도구 `search_my_usage_logs`, 인텐트 `usage_log_summary`, 후보 되묻기 `pick_usage_log_product` 액션), D7 원칙(메모 미전달) 준수, 단위/통합 테스트 7개 추가(총 751개 통과) | H: 이브 위젯에서 "이 크림 전에 어땠어?", "전에 쓴 거 어땠어?" 등 사용 기록 질문 시 요약 답변 연동 가능. 모호할 경우 되묻기 액션 `pick_usage_log_product` 버튼(`product_id`, `label`) 지원 (`target_product_id`로 선택 전송 가능) (명세 v5.2) |
 | 12-29 | v2 V3·V4 구현: 제품별 사용 기록 수정 API(4-33), 제품 상세(4-2) 및 제품 비교(4-11·4-18) 내 최근 내 평가(`my_latest_usage_log`) 연동, 단위/E2E 테스트 4개 추가 통과 | H: 제품 상세 및 비교 표에서 최근 내 평가(`my_latest_usage_log`) 연동 가능, 사용 기록 수정 API(4-33) 연동 가능 (명세 v5.1) |
 | 12-29 | v2 V2 구현: 다 쓴 제품 기록 남기기("다 썼어요" 상태 관리 및 사용 기록 보존 API 4-31·4-32, user_vanity_product is_finished·finished_at 스키마 추가), 단위/E2E 테스트 6개 추가 통과 | H: 화장대 "다 썼어요" 전환/복원 API(4-31·4-32) 및 GET /api/vanity finished_items 연동 가능 (명세 v5.0) |

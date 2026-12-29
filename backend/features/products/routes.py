@@ -7,6 +7,7 @@ from backend.common.auth import get_current_user_id, require_user_id
 from backend.common.db import get_db
 from backend.features.products import service
 from backend.features.products.schemas import (
+    ProductAlternativesOut,
     ProductDetail,
     ProductRegistrationRequestIn,
     ProductRegistrationRequestOut,
@@ -53,6 +54,41 @@ def get_product(
     facts["in_vanity"] = product_id in vanity_service.product_ids(db, user_id)
     facts["my_latest_usage_log"] = service.get_latest_usage_log(db, user_id, product_id) if user_id else None
     return facts
+
+
+@router.get(
+    "/{product_id}/alternatives",
+    response_model=ProductAlternativesOut,
+    summary="4-35 대체 상품(다른 제품 찾아보기) 탐색 (v2 D10)",
+)
+def get_product_alternatives(
+    product_id: int,
+    category: str | None = None,
+    functional: str | None = None,
+    same_functional: bool = False,
+    allergen_free: bool = False,
+    fragrance_free: bool = False,
+    min_price: int | None = Query(None, ge=0),
+    max_price: int | None = Query(None, ge=0),
+    sort: str = "default",
+    page: int = Query(1, ge=1),
+    size: int = Query(service.DEFAULT_SIZE, ge=1, le=service.MAX_SIZE),
+    db: Session = Depends(get_db),
+):
+    return service.get_product_alternatives(
+        db,
+        product_id=product_id,
+        category=category,
+        functional=functional,
+        same_functional=same_functional,
+        allergen_free=allergen_free,
+        fragrance_free=fragrance_free,
+        min_price=min_price,
+        max_price=max_price,
+        sort=sort,
+        page=page,
+        size=size,
+    )
 
 
 @router.post("/request", response_model=ProductRegistrationRequestOut, summary="미등록 제품 등록 요청")

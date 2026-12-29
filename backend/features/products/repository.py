@@ -1,5 +1,6 @@
 """products 기능의 DB 읽기 (공통규칙 3.2). 규칙 판단은 service.py에서 한다."""
 
+from datetime import datetime, timezone, timedelta
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -649,6 +650,201 @@ def find_recent_products_with_usage_logs(db: Session, user_id: int, limit: int =
     LIMIT :limit
     """
     return [dict(r) for r in db.execute(text(sql), {"user_id": user_id, "limit": limit}).mappings()]
+
+
+def find_usage_logs_by_user_and_date(db: Session, user_id: int, recorded_date: str) -> list[dict]:
+    """v2: 특정 사용자가 특정 날짜(recorded_date)에 남긴 제품별 사용 기록 목록 (제품 기본정보 포함)"""
+    sql = """
+    SELECT l.log_id, l.user_id, l.product_id, l.rating, l.repurchase_intent,
+           l.feel_tags, l.recorded_date, l.season, l.memo, l.created_at, l.updated_at,
+           p.product_name, p.clean_name, p.brand, p.image_url
+    FROM product_usage_log l
+    JOIN product p ON l.product_id = p.product_id
+    WHERE l.user_id = :user_id AND l.recorded_date = :recorded_date
+    ORDER BY l.log_id ASC
+    """
+    rows = db.execute(text(sql), {"user_id": user_id, "recorded_date": recorded_date}).mappings().all()
+    return [dict(r) for r in rows]
+
+
+def migrate_vanity_ratings_to_usage_logs(db: Session, user_id: int | None = None) -> int:
+    """v2 D5: user_vanity_product에 기존 저장된 평점(rating) 및 메모(user_notes)를
+    product_usage_log의 첫 번째 사용 기록으로 1회 안전하게 이관합니다.
+    이미 product_usage_log에 기록이 존재하는 (user_id, product_id) 쌍은 건너뜁니다.
+    이관된 행(row) 수를 반환합니다.
+    """
+    where_clause = "WHERE (v.rating IS NOT NULL OR (v.user_notes IS NOT NULL AND TRIM(v.user_notes) != ''))"
+    params: dict = {}
+    if user_id is not None:
+        where_clause += " AND v.user_id = :user_id"
+        params["user_id"] = user_id
+
+    # 이미 기록이 있는 제품은 제외
+    sql = f"""
+    SELECT v.user_id, v.product_id, v.rating, v.user_notes, v.season,
+           v.opened_at, v.added_at
+    FROM user_vanity_product v
+    {where_clause}
+      AND NOT EXISTS (
+          SELECT 1 FROM product_usage_log l
+          WHERE l.user_id = v.user_id AND l.product_id = v.product_id
+      )
+    ORDER BY v.added_at ASC
+    """
+    rows = db.execute(text(sql), params).mappings().all()
+    if not rows:
+        return 0
+
+    now_iso = datetime.now(timezone(timedelta(hours=9))).isoformat()
+    today_str = now_iso[:10]
+
+    migrated_count = 0
+    insert_sql = """
+    INSERT INTO product_usage_log (
+        user_id, product_id, rating, repurchase_intent, feel_tags,
+        recorded_date, season, memo, created_at, updated_at
+    ) VALUES (
+        :user_id, :product_id, :rating, :repurchase_intent, '[]',
+        :recorded_date, :season, :memo, :created_at, :updated_at
+    )
+    """
+
+    for r in rows:
+        uid = r["user_id"]
+        pid = r["product_id"]
+        rating = r["rating"]
+        notes = r["user_notes"] or ""
+        season = r["season"]
+
+        # 재구매 의사 추정: 별점 기반 (4~5: yes, 3: maybe, 1~2: no)
+        repurchase = None
+        if rating is not None:
+            if rating >= 4:
+                repurchase = "yes"
+            elif rating == 3:
+                repurchase = "maybe"
+            elif rating in (1, 2):
+                repurchase = "no"
+
+        # 기록일 결정: opened_at -> added_at[:10] -> today
+        rec_date = today_str
+        if r["opened_at"] and len(r["opened_at"]) >= 10:
+            rec_date = r["opened_at"][:10]
+        elif r["added_at"] and len(r["added_at"]) >= 10:
+            rec_date = r["added_at"][:10]
+
+        # 계절 결정
+        if not season:
+            try:
+                m = int(rec_date[5:7])
+                if m in (3, 4, 5):
+                    season = "spring"
+                elif m in (6, 7, 8):
+                    season = "summer"
+                elif m in (9, 10, 11):
+                    season = "fall"
+                else:
+                    season = "winter"
+            except Exception:
+                season = "all"
+
+        created_at = r["added_at"] if r["added_at"] else now_iso
+
+        db.execute(text(insert_sql), {
+            "user_id": uid,
+            "product_id": pid,
+            "rating": rating,
+            "repurchase_intent": repurchase,
+            "recorded_date": rec_date,
+            "season": season,
+            "memo": notes,
+            "created_at": created_at,
+            "updated_at": now_iso,
+        })
+        migrated_count += 1
+
+    db.commit()
+    return migrated_count
+
+
+def find_alternatives(
+    db: Session,
+    base_product_id: int,
+    category: str,
+    limit: int,
+    offset: int,
+    functional: str | None = None,
+    allergen_free: bool = False,
+    fragrance_free: bool = False,
+    min_price: int | None = None,
+    max_price: int | None = None,
+    sort: str = "default",
+) -> tuple[list[dict], int]:
+    """대체 상품(다른 제품 찾아보기) 탐색 (v2 D10).
+
+    기준 제품(base_product_id)을 제외하고, 사용자가 선택한 조건(카테고리, 기능성, 알레르기/향료 배제, 가격대)에 맞는 제품을 반환한다.
+    """
+    params: dict = {
+        "base_pid": base_product_id,
+        "category": category,
+        "limit": limit,
+        "offset": offset,
+    }
+    where = ["product_id != :base_pid"]
+
+    if category == "skincare":
+        where.append("category IN ('toner', 'ampoule', 'lotion/cream')")
+    else:
+        where.append("category = :category")
+
+    if functional:
+        where.append(
+            "product_id IN ("
+            "SELECT product_id FROM functional_cosmetics_claim "
+            "WHERE functional_category_id = :functional AND verification_status = 'verified')"
+        )
+        params["functional"] = functional
+
+    if allergen_free:
+        where.append("product_id NOT IN (SELECT product_id FROM product_allergen)")
+
+    if fragrance_free:
+        where.append(
+            "product_id NOT IN ("
+            "SELECT pi.product_id FROM product_ingredient pi "
+            "JOIN ingredient i ON pi.ingredient_id = i.ingredient_id "
+            "WHERE i.standard_name = '향료') "
+            "AND product_id NOT IN ("
+            "SELECT product_id FROM product_ingredient WHERE raw_ingredient_name = '향료') "
+            "AND ingredients_raw IS NOT NULL"
+        )
+
+    if min_price is not None:
+        where.append("price >= :min_price")
+        params["min_price"] = min_price
+
+    if max_price is not None:
+        where.append("price <= :max_price")
+        params["max_price"] = max_price
+
+    if sort == "price_asc":
+        order_clause = "CASE WHEN price IS NULL OR price <= 0 THEN 1 ELSE 0 END, price ASC, brand, clean_name, product_name, product_id"
+    elif sort == "price_desc":
+        order_clause = "CASE WHEN price IS NULL OR price <= 0 THEN 1 ELSE 0 END, price DESC, brand, clean_name, product_name, product_id"
+    elif sort == "name_asc":
+        order_clause = "COALESCE(clean_name, product_name) ASC, brand, product_id"
+    else:
+        order_clause = f"{ROUTINE_STEP_ORDER_SQL}, brand, clean_name, product_name, product_id"
+
+    cond = " WHERE " + " AND ".join(where)
+    total = db.execute(text(f"SELECT COUNT(*) FROM product{cond}"), params).scalar_one()
+    rows = db.execute(
+        text(f"SELECT {SUMMARY_COLUMNS} FROM product{cond} ORDER BY {order_clause} LIMIT :limit OFFSET :offset"),
+        params,
+    ).mappings().all()
+    return [dict(r) for r in rows], total
+
+
 
 
 
