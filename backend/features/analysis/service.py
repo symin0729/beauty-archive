@@ -76,7 +76,12 @@ def build_comparison_summary(columns: list[dict]) -> dict:
 def compare(db: Session, user_id: int, base_product_id: int, product_ids: list[int]) -> dict:
     if not 1 <= len(product_ids) <= 2 or len(set(product_ids)) != len(product_ids) or base_product_id in product_ids:
         raise AppError("INVALID_REQUEST")
-    columns = products.get_product_facts_many(db, [base_product_id, *product_ids])
+    all_pids = [base_product_id, *product_ids]
+    columns = products.get_product_facts_many(db, all_pids)
+    latest_logs = products.get_latest_usage_logs_for_products(db, user_id, all_pids)
+    for col in columns:
+        pid = col["product"]["product_id"]
+        col["my_latest_usage_log"] = latest_logs.get(pid)
     result = {"created_at": now_iso(), "base_product_id": base_product_id, "columns": columns,
               "shared_ingredient_ids": shared_ingredient_ids(columns),
               "summary": build_comparison_summary(columns),
@@ -329,6 +334,19 @@ def get_result(db: Session, kind: str, user_id: int, record_id: int) -> dict:
     result = repository.get(db, kind, user_id, record_id)
     if result is None:
         raise AppError("ANALYSIS_NOT_FOUND" if kind == "analysis" else "COMPARISON_NOT_FOUND")
+    if kind == "comparison" and "columns" in result:
+        pids = [
+            col["product"]["product_id"]
+            for col in result["columns"]
+            if isinstance(col, dict) and "product" in col and "product_id" in col["product"]
+        ]
+        if pids:
+            latest_logs = products.get_latest_usage_logs_for_products(db, user_id, pids)
+            for col in result["columns"]:
+                if isinstance(col, dict) and "product" in col:
+                    pid = col["product"].get("product_id")
+                    if pid:
+                        col["my_latest_usage_log"] = latest_logs.get(pid)
     return result
 
 

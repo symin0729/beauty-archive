@@ -51,6 +51,7 @@ def get_product(
 ):
     facts = service.get_product_facts(db, product_id)
     facts["in_vanity"] = product_id in vanity_service.product_ids(db, user_id)
+    facts["my_latest_usage_log"] = service.get_latest_usage_log(db, user_id, product_id) if user_id else None
     return facts
 
 
@@ -97,6 +98,26 @@ def get_usage_logs(
     db: Session = Depends(get_db),
 ):
     return service.get_usage_logs(db, user_id, product_id)
+
+
+@router.put(
+    "/{product_id}/usage-logs/{log_id}",
+    response_model=ProductUsageLogOut,
+    summary="제품 사용 기록 수정 (v2 V3)",
+)
+@router.patch(
+    "/{product_id}/usage-logs/{log_id}",
+    response_model=ProductUsageLogOut,
+    summary="제품 사용 기록 수정 (v2 V3)",
+)
+def update_usage_log(
+    product_id: int,
+    log_id: int,
+    body: ProductUsageLogIn,
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+):
+    return service.update_usage_log(db, user_id, product_id, log_id, body)
 
 
 @router.delete(
