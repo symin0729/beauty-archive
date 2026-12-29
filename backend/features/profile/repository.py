@@ -6,21 +6,73 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 
-def insert_guest_user(db: Session, token_hash: str, terms_version: str, agreed_at: str) -> int:
+def insert_guest_user(
+    db: Session,
+    token_hash: str,
+    terms_version: str,
+    agreed_at: str,
+    skin_condition_agreed: bool = False,
+    skin_condition_agreed_at: str | None = None,
+) -> int:
     """비회원 사용자 한 명을 만들고 번호를 돌려준다. 만든 시각 = 동의한 시각.
 
     `token_hash`는 쿠키 값을 auth.hash_token()으로 바꾼 값이다 (쿠키 값 그대로 저장하지 않음).
+    `skin_condition_agreed`는 선택 동의(피부 상태 정보 수집·이용) 여부.
     """
     result = db.execute(
         text(
-            "INSERT INTO app_user (user_type, guest_token, terms_version, terms_agreed_at, created_at) "
-            "VALUES ('guest', :token, :version, :agreed_at, :agreed_at) RETURNING user_id"
+            "INSERT INTO app_user (user_type, guest_token, terms_version, terms_agreed_at, created_at, "
+            "skin_condition_agreed, skin_condition_agreed_at) "
+            "VALUES ('guest', :token, :version, :agreed_at, :agreed_at, :skin_agreed, :skin_agreed_at) "
+            "RETURNING user_id"
         ),
-        {"token": token_hash, "version": terms_version, "agreed_at": agreed_at},
+        {
+            "token": token_hash,
+            "version": terms_version,
+            "agreed_at": agreed_at,
+            "skin_agreed": 1 if skin_condition_agreed else 0,
+            "skin_agreed_at": skin_condition_agreed_at,
+        },
     )
     user_id = result.scalar_one()
     db.commit()
     return user_id
+
+
+def select_skin_condition_consent(db: Session, user_id: int) -> dict:
+    """사용자의 피부 상태 정보 수집·이용 동의 여부 및 동의 시각 조회."""
+    row = db.execute(
+        text(
+            "SELECT skin_condition_agreed, skin_condition_agreed_at "
+            "FROM app_user WHERE user_id = :user_id"
+        ),
+        {"user_id": user_id},
+    ).mappings().first()
+    if not row:
+        return {"skin_condition_agreed": False, "skin_condition_agreed_at": None}
+    return {
+        "skin_condition_agreed": bool(row["skin_condition_agreed"]),
+        "skin_condition_agreed_at": row["skin_condition_agreed_at"],
+    }
+
+
+def update_skin_condition_consent(
+    db: Session, user_id: int, skin_condition_agreed: bool, agreed_at: str | None = None
+) -> None:
+    """사용자의 피부 상태 정보 수집·이용 동의 상태 갱신."""
+    db.execute(
+        text(
+            "UPDATE app_user "
+            "SET skin_condition_agreed = :agreed, skin_condition_agreed_at = :agreed_at "
+            "WHERE user_id = :user_id"
+        ),
+        {
+            "user_id": user_id,
+            "agreed": 1 if skin_condition_agreed else 0,
+            "agreed_at": agreed_at if skin_condition_agreed else None,
+        },
+    )
+    db.commit()
 
 
 def select_options(db: Session) -> list[tuple[str, str, str]]:

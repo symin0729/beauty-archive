@@ -36,15 +36,37 @@ def check_start(agree_terms: bool, age_confirmed: bool) -> dict[str, str]:
     return errors
 
 
-def create_guest(db: Session) -> str:
+def create_guest(db: Session, skin_condition_agreed: bool = False) -> str:
     """정책에 동의한 비회원을 만들고, 쿠키에 넣을 토큰을 돌려준다 (API 명세서 1-1).
 
     check_start()가 {}일 때만 부른다. 만 14세 확인은 따로 저장하지 않고 동의 기록에 포함된다.
+    피부 상태 정보 수집·이용 동의는 선택 동의로 저장된다.
     """
     token = secrets.token_urlsafe(32)  # 추측할 수 없는 임의 문자열
+    now = now_iso()
+    skin_agreed_at = now if skin_condition_agreed else None
     # DB에는 변환한 값만 저장하고, 원래 토큰은 쿠키로만 보낸다
-    repository.insert_guest_user(db, hash_token(token), TERMS_VERSION, now_iso())
+    repository.insert_guest_user(
+        db,
+        hash_token(token),
+        TERMS_VERSION,
+        now,
+        skin_condition_agreed=skin_condition_agreed,
+        skin_condition_agreed_at=skin_agreed_at,
+    )
     return token
+
+
+def get_skin_condition_consent(db: Session, user_id: int) -> dict:
+    """피부 상태 정보 수집·이용 동의 상태 및 시각 조회."""
+    return repository.select_skin_condition_consent(db, user_id)
+
+
+def update_skin_condition_consent(db: Session, user_id: int, agreed: bool) -> dict:
+    """피부 상태 정보 수집·이용 동의 상태 갱신."""
+    now = now_iso() if agreed else None
+    repository.update_skin_condition_consent(db, user_id, agreed, now)
+    return repository.select_skin_condition_consent(db, user_id)
 
 
 # ── S-00-1 프로필 (API 명세서 4-12 ~ 4-15) ────────────────────
@@ -236,17 +258,34 @@ def _validate_diary_input(data: dict) -> None:
 
 def save_diary_record(db: Session, user_id: int, data: dict) -> dict:
     """다이어리 기록 저장 (당일 또는 지정일 UPSERT)."""
-    _validate_diary_input(data)
+    consent = repository.select_skin_condition_consent(db, user_id)
+    skin_agreed = consent.get("skin_condition_agreed", False)
 
-    record_date = (data.get("record_date") or "").strip()
+    conditions = [str(c).strip() for c in (data.get("skin_conditions") or []) if str(c).strip()]
+    if not skin_agreed:
+        if conditions:
+            morning = bool(data.get("morning_routine_completed"))
+            evening = bool(data.get("evening_routine_completed"))
+            products = data.get("selected_product_ids") or []
+            memo = (data.get("memo") or "").strip()
+            if not (morning or evening or products or memo):
+                raise AppError(
+                    "INVALID_REQUEST",
+                    message="피부 상태 정보를 저장하려면 먼저 수집·이용 동의가 필요해요.",
+                )
+            conditions = []
+
+    clean_data = {**data, "skin_conditions": conditions}
+    _validate_diary_input(clean_data)
+
+    record_date = (clean_data.get("record_date") or "").strip()
     if not record_date:
         record_date = datetime.now(KST).strftime("%Y-%m-%d")
 
-    conditions = [str(c).strip() for c in (data.get("skin_conditions") or []) if str(c).strip()]
-    morning = bool(data.get("morning_routine_completed"))
-    evening = bool(data.get("evening_routine_completed"))
-    products = [int(p) for p in (data.get("selected_product_ids") or [])]
-    memo = (data.get("memo") or "").strip()
+    morning = bool(clean_data.get("morning_routine_completed"))
+    evening = bool(clean_data.get("evening_routine_completed"))
+    products = [int(p) for p in (clean_data.get("selected_product_ids") or [])]
+    memo = (clean_data.get("memo") or "").strip()
     now_ts = now_iso()
 
     note_id = repository.upsert_daily_skin_note(
@@ -292,13 +331,30 @@ def update_diary_record_by_id(db: Session, user_id: int, note_id: int, data: dic
     if not existing:
         raise AppError("DIARY_NOT_FOUND")
 
-    _validate_diary_input(data)
+    consent = repository.select_skin_condition_consent(db, user_id)
+    skin_agreed = consent.get("skin_condition_agreed", False)
 
     conditions = [str(c).strip() for c in (data.get("skin_conditions") or []) if str(c).strip()]
-    morning = bool(data.get("morning_routine_completed"))
-    evening = bool(data.get("evening_routine_completed"))
-    products = [int(p) for p in (data.get("selected_product_ids") or [])]
-    memo = (data.get("memo") or "").strip()
+    if not skin_agreed:
+        if conditions:
+            morning = bool(data.get("morning_routine_completed"))
+            evening = bool(data.get("evening_routine_completed"))
+            products = data.get("selected_product_ids") or []
+            memo = (data.get("memo") or "").strip()
+            if not (morning or evening or products or memo):
+                raise AppError(
+                    "INVALID_REQUEST",
+                    message="피부 상태 정보를 저장하려면 먼저 수집·이용 동의가 필요해요.",
+                )
+            conditions = []
+
+    clean_data = {**data, "skin_conditions": conditions}
+    _validate_diary_input(clean_data)
+
+    morning = bool(clean_data.get("morning_routine_completed"))
+    evening = bool(clean_data.get("evening_routine_completed"))
+    products = [int(p) for p in (clean_data.get("selected_product_ids") or [])]
+    memo = (clean_data.get("memo") or "").strip()
     now_ts = now_iso()
 
     success = repository.update_daily_skin_note_by_id(

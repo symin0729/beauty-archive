@@ -343,4 +343,44 @@ def test_diary_date_endpoint_user_isolation(client):
     assert res_a_check.json()["memo"] == "A의 12월 15일 일기"
 
 
+def test_diary_declined_skin_consent_still_allows_general_use(client):
+    """선택 약관(피부 상태 정보 수집·이용)에 동의하지 않은 사용자도 일반 기록/아카이브 기능은 정상 이용 가능.
+    단, 피부 상태 정보만 저장이 제한(공백 필터링)된다."""
+    # 1. 선택 약관 동의 없이 필수 약관만으로 가입
+    declined_client = TestClient(client.app)
+    declined_client.post("/start", data={"agree_terms": "on", "age_confirmed": "on"})
+
+    # 2. 일반 루틴, 메모, 제품과 함께 피부 상태를 제출
+    payload = {
+        "morning_routine_completed": True,
+        "evening_routine_completed": True,
+        "memo": "선택 약관 미동의 사용자의 일반 기록",
+        "skin_conditions": ["trouble", "redness"],
+    }
+    resp = declined_client.post("/api/diary", json=payload)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["memo"] == "선택 약관 미동의 사용자의 일반 기록"
+    assert data["morning_routine_completed"] is True
+    # 피부 상태 정보는 저장되지 않고 빈 배열로 제한됨
+    assert data["skin_conditions"] == []
+
+
+def test_diary_declined_skin_consent_only_skin_conditions_rejected(client):
+    """선택 약관 미동의 사용자가 다른 내용 없이 피부 상태 정보만 단독으로 저장 시도하면 동의 필요 안내 반환."""
+    declined_client = TestClient(client.app)
+    declined_client.post("/start", data={"agree_terms": "on", "age_confirmed": "on"})
+
+    payload = {
+        "skin_conditions": ["trouble", "redness"],
+        "morning_routine_completed": False,
+        "evening_routine_completed": False,
+        "memo": "",
+    }
+    resp = declined_client.post("/api/diary", json=payload)
+    assert resp.status_code in (400, 422)
+    assert "피부 상태 정보를 저장하려면 먼저 수집·이용 동의가 필요해요" in resp.text
+
+
+
 
