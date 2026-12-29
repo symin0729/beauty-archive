@@ -652,6 +652,21 @@ def find_recent_products_with_usage_logs(db: Session, user_id: int, limit: int =
     return [dict(r) for r in db.execute(text(sql), {"user_id": user_id, "limit": limit}).mappings()]
 
 
+def find_usage_logs_by_user_and_date(db: Session, user_id: int, recorded_date: str) -> list[dict]:
+    """v2: 특정 사용자가 특정 날짜(recorded_date)에 남긴 제품별 사용 기록 목록 (제품 기본정보 포함)"""
+    sql = """
+    SELECT l.log_id, l.user_id, l.product_id, l.rating, l.repurchase_intent,
+           l.feel_tags, l.recorded_date, l.season, l.memo, l.created_at, l.updated_at,
+           p.product_name, p.clean_name, p.brand, p.image_url
+    FROM product_usage_log l
+    JOIN product p ON l.product_id = p.product_id
+    WHERE l.user_id = :user_id AND l.recorded_date = :recorded_date
+    ORDER BY l.log_id ASC
+    """
+    rows = db.execute(text(sql), {"user_id": user_id, "recorded_date": recorded_date}).mappings().all()
+    return [dict(r) for r in rows]
+
+
 def migrate_vanity_ratings_to_usage_logs(db: Session, user_id: int | None = None) -> int:
     """v2 D5: user_vanity_product에 기존 저장된 평점(rating) 및 메모(user_notes)를
     product_usage_log의 첫 번째 사용 기록으로 1회 안전하게 이관합니다.

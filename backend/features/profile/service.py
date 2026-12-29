@@ -224,20 +224,40 @@ def delete_me(db: Session, user_id: int) -> None:
 
 
 def _populate_selected_products(db: Session, note: dict) -> dict:
-    """제품 정보 (id, 이름, 브랜드) 채우기."""
-    pids = note.get("selected_product_ids") or []
-    if not pids:
-        note["selected_products"] = []
+    """제품 정보 (id, 이름, 브랜드, 이미지, 최근 내 사용 기록) 및 당일 작성된 제품별 사용 기록 채우기."""
+    if not note:
         return note
-    summaries = products_service.get_summaries(db, pids)
-    note["selected_products"] = [
-        {
-            "product_id": s["product_id"],
-            "product_name": s["product_name"],
-            "brand": s["brand"],
-        }
-        for s in summaries
-    ]
+
+    user_id = note.get("user_id")
+    record_date = note.get("record_date")
+
+    pids = note.get("selected_product_ids") or []
+    if pids:
+        summaries = products_service.get_summaries(db, pids)
+        latest_logs = (
+            products_service.get_latest_usage_logs_for_products(db, user_id, pids)
+            if user_id
+            else {}
+        )
+        note["selected_products"] = [
+            {
+                "product_id": s["product_id"],
+                "product_name": s["product_name"],
+                "clean_name": s.get("clean_name"),
+                "brand": s["brand"],
+                "image_url": s.get("image_url"),
+                "my_latest_usage_log": latest_logs.get(s["product_id"]),
+            }
+            for s in summaries
+        ]
+    else:
+        note["selected_products"] = []
+
+    if user_id and record_date:
+        note["day_usage_logs"] = products_service.get_usage_logs_by_date(db, user_id, record_date)
+    else:
+        note["day_usage_logs"] = []
+
     return note
 
 

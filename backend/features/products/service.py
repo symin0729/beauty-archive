@@ -544,3 +544,20 @@ def get_latest_usage_logs_for_products(db: Session, user_id: int | None, product
     return result
 
 
+def get_usage_logs_by_date(db: Session, user_id: int | None, recorded_date: str) -> list[dict]:
+    """v2: 특정 날짜에 사용자가 작성한 제품별 사용 기록 목록을 반환합니다 (feel_tags 파싱 포함)."""
+    if not user_id or not recorded_date:
+        return []
+    rows = repository.find_usage_logs_by_user_and_date(db, user_id, recorded_date)
+    result = []
+    for r in rows:
+        item = dict(r)
+        try:
+            item["feel_tags"] = json.loads(item.get("feel_tags") or "[]")
+        except Exception:
+            item["feel_tags"] = []
+        result.append(item)
+    return result
+
+
+
