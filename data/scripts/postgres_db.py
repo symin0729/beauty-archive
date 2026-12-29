@@ -172,10 +172,10 @@ MIGRATIONS = {
             user_id INTEGER NOT NULL REFERENCES app_user(user_id) ON DELETE CASCADE,
             record_date TEXT NOT NULL,
             skin_conditions TEXT NOT NULL DEFAULT '[]',
-            morning_routine_done BOOLEAN NOT NULL DEFAULT FALSE,
-            night_routine_done BOOLEAN NOT NULL DEFAULT FALSE,
-            used_product_ids TEXT NOT NULL DEFAULT '[]',
-            note TEXT NOT NULL DEFAULT '',
+            morning_routine_completed BOOLEAN NOT NULL DEFAULT FALSE,
+            evening_routine_completed BOOLEAN NOT NULL DEFAULT FALSE,
+            selected_product_ids TEXT NOT NULL DEFAULT '[]',
+            memo TEXT NOT NULL DEFAULT '',
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL,
             CONSTRAINT uq_daily_skin_notes_user_date UNIQUE (user_id, record_date))""",
@@ -204,8 +204,29 @@ def migrate(conn):
     """없는 새 표만 만들고, 기존 표 변경 및 기본 API 역할 권한을 회수해요. 여러 번 실행해도 같아요."""
     roles = set(conn.execute(text('SELECT rolname FROM pg_roles')).scalars())
     # 기존 사용자 표 컬럼 보완 (IF NOT EXISTS)
+    conn.execute(text('ALTER TABLE public.app_user ADD COLUMN IF NOT EXISTS skin_condition_agreed INTEGER NOT NULL DEFAULT 0'))
+    conn.execute(text('ALTER TABLE public.app_user ADD COLUMN IF NOT EXISTS skin_condition_agreed_at TEXT'))
+    conn.execute(text('ALTER TABLE public.user_vanity_product ADD COLUMN IF NOT EXISTS is_stored INTEGER DEFAULT 0'))
     conn.execute(text('ALTER TABLE public.user_vanity_product ADD COLUMN IF NOT EXISTS is_finished INTEGER NOT NULL DEFAULT 0'))
     conn.execute(text('ALTER TABLE public.user_vanity_product ADD COLUMN IF NOT EXISTS finished_at TEXT'))
+    # daily_skin_notes 초기 초안 컬럼명 하위 호환성 (morning_routine_done -> morning_routine_completed 등)
+    conn.execute(text("""
+        DO $$
+        BEGIN
+            IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='daily_skin_notes' AND column_name='morning_routine_done') THEN
+                ALTER TABLE public.daily_skin_notes RENAME COLUMN morning_routine_done TO morning_routine_completed;
+            END IF;
+            IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='daily_skin_notes' AND column_name='night_routine_done') THEN
+                ALTER TABLE public.daily_skin_notes RENAME COLUMN night_routine_done TO evening_routine_completed;
+            END IF;
+            IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='daily_skin_notes' AND column_name='used_product_ids') THEN
+                ALTER TABLE public.daily_skin_notes RENAME COLUMN used_product_ids TO selected_product_ids;
+            END IF;
+            IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='daily_skin_notes' AND column_name='note') THEN
+                ALTER TABLE public.daily_skin_notes RENAME COLUMN note TO memo;
+            END IF;
+        END $$;
+    """))
     for table, statements in MIGRATIONS.items():
         for statement in statements:
             conn.execute(text(statement))
