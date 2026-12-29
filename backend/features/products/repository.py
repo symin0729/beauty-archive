@@ -1,5 +1,6 @@
 """products 기능의 DB 읽기 (공통규칙 3.2). 규칙 판단은 service.py에서 한다."""
 
+from datetime import datetime, timezone, timedelta
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -649,6 +650,107 @@ def find_recent_products_with_usage_logs(db: Session, user_id: int, limit: int =
     LIMIT :limit
     """
     return [dict(r) for r in db.execute(text(sql), {"user_id": user_id, "limit": limit}).mappings()]
+
+
+def migrate_vanity_ratings_to_usage_logs(db: Session, user_id: int | None = None) -> int:
+    """v2 D5: user_vanity_product에 기존 저장된 평점(rating) 및 메모(user_notes)를
+    product_usage_log의 첫 번째 사용 기록으로 1회 안전하게 이관합니다.
+    이미 product_usage_log에 기록이 존재하는 (user_id, product_id) 쌍은 건너뜁니다.
+    이관된 행(row) 수를 반환합니다.
+    """
+    where_clause = "WHERE (v.rating IS NOT NULL OR (v.user_notes IS NOT NULL AND TRIM(v.user_notes) != ''))"
+    params: dict = {}
+    if user_id is not None:
+        where_clause += " AND v.user_id = :user_id"
+        params["user_id"] = user_id
+
+    # 이미 기록이 있는 제품은 제외
+    sql = f"""
+    SELECT v.user_id, v.product_id, v.rating, v.user_notes, v.season,
+           v.opened_at, v.added_at
+    FROM user_vanity_product v
+    {where_clause}
+      AND NOT EXISTS (
+          SELECT 1 FROM product_usage_log l
+          WHERE l.user_id = v.user_id AND l.product_id = v.product_id
+      )
+    ORDER BY v.added_at ASC
+    """
+    rows = db.execute(text(sql), params).mappings().all()
+    if not rows:
+        return 0
+
+    now_iso = datetime.now(timezone(timedelta(hours=9))).isoformat()
+    today_str = now_iso[:10]
+
+    migrated_count = 0
+    insert_sql = """
+    INSERT INTO product_usage_log (
+        user_id, product_id, rating, repurchase_intent, feel_tags,
+        recorded_date, season, memo, created_at, updated_at
+    ) VALUES (
+        :user_id, :product_id, :rating, :repurchase_intent, '[]',
+        :recorded_date, :season, :memo, :created_at, :updated_at
+    )
+    """
+
+    for r in rows:
+        uid = r["user_id"]
+        pid = r["product_id"]
+        rating = r["rating"]
+        notes = r["user_notes"] or ""
+        season = r["season"]
+
+        # 재구매 의사 추정: 별점 기반 (4~5: yes, 3: maybe, 1~2: no)
+        repurchase = None
+        if rating is not None:
+            if rating >= 4:
+                repurchase = "yes"
+            elif rating == 3:
+                repurchase = "maybe"
+            elif rating in (1, 2):
+                repurchase = "no"
+
+        # 기록일 결정: opened_at -> added_at[:10] -> today
+        rec_date = today_str
+        if r["opened_at"] and len(r["opened_at"]) >= 10:
+            rec_date = r["opened_at"][:10]
+        elif r["added_at"] and len(r["added_at"]) >= 10:
+            rec_date = r["added_at"][:10]
+
+        # 계절 결정
+        if not season:
+            try:
+                m = int(rec_date[5:7])
+                if m in (3, 4, 5):
+                    season = "spring"
+                elif m in (6, 7, 8):
+                    season = "summer"
+                elif m in (9, 10, 11):
+                    season = "fall"
+                else:
+                    season = "winter"
+            except Exception:
+                season = "all"
+
+        created_at = r["added_at"] if r["added_at"] else now_iso
+
+        db.execute(text(insert_sql), {
+            "user_id": uid,
+            "product_id": pid,
+            "rating": rating,
+            "repurchase_intent": repurchase,
+            "recorded_date": rec_date,
+            "season": season,
+            "memo": notes,
+            "created_at": created_at,
+            "updated_at": now_iso,
+        })
+        migrated_count += 1
+
+    db.commit()
+    return migrated_count
+
 
 
 
