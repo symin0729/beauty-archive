@@ -28,6 +28,7 @@ ERRORS: dict[str, tuple[int, str]] = {
     "ANALYSIS_NOT_FOUND": (404, "분석 결과를 찾을 수 없어요."),
     "COMPARISON_NOT_FOUND": (404, "비교 기록을 찾을 수 없어요."),
     "DIARY_NOT_FOUND": (404, "다이어리 기록을 찾을 수 없어요."),
+    "USAGE_LOG_NOT_FOUND": (404, "사용 기록을 찾을 수 없어요."),
     "ANALYSIS_FAILED": (500, "분석 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요."),
 }
 

@@ -127,3 +127,40 @@ class ProductRegistrationRequestOut(BaseModel):
     comment: str | None = None
     status: str
     created_at: str
+
+
+class ProductUsageLogIn(BaseModel):
+    """v2 V1: 제품별 사용 기록 입력"""
+
+    rating: int  # 1~5
+    repurchase_intent: str  # 'yes', 'maybe', 'no'
+    feel_tags: list[str] = []
+    recorded_date: str | None = None  # YYYY-MM-DD (생략 시 오늘)
+    season: str | None = None  # 'spring', 'summer', 'autumn', 'winter' (생략 시 날짜 기준 자동 계산)
+    memo: str = ""
+
+
+class ProductUsageLogOut(BaseModel):
+    """v2 V1: 제품별 사용 기록 출력"""
+
+    log_id: int
+    user_id: int
+    product_id: int
+    rating: int
+    repurchase_intent: str
+    feel_tags: list[str]
+    recorded_date: str
+    season: str
+    memo: str
+    created_at: str
+    updated_at: str
+
+
+class ProductUsageLogList(BaseModel):
+    """v2 V1: 제품별 사용 기록 목록 (최신순)"""
+
+    items: list[ProductUsageLogOut]
+    total: int
+    latest_rating: int | None = None
+    latest_repurchase_intent: str | None = None
+
