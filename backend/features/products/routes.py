@@ -11,6 +11,9 @@ from backend.features.products.schemas import (
     ProductRegistrationRequestIn,
     ProductRegistrationRequestOut,
     ProductSearch,
+    ProductUsageLogIn,
+    ProductUsageLogOut,
+    ProductUsageLogList,
 )
 from backend.features.vanity import service as vanity_service
 
@@ -66,3 +69,46 @@ def request_product_registration(
         product_url=body.product_url,
         comment=body.comment,
     )
+
+
+@router.post(
+    "/{product_id}/usage-logs",
+    response_model=ProductUsageLogOut,
+    status_code=201,
+    summary="제품 사용 기록 등록 (v2 V1)",
+)
+def create_usage_log(
+    product_id: int,
+    body: ProductUsageLogIn,
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+):
+    return service.create_usage_log(db, user_id, product_id, body)
+
+
+@router.get(
+    "/{product_id}/usage-logs",
+    response_model=ProductUsageLogList,
+    summary="제품 사용 기록 목록 조회 (v2 V1)",
+)
+def get_usage_logs(
+    product_id: int,
+    user_id: int | None = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    return service.get_usage_logs(db, user_id, product_id)
+
+
+@router.delete(
+    "/{product_id}/usage-logs/{log_id}",
+    summary="제품 사용 기록 삭제 (v2 V3)",
+)
+def delete_usage_log(
+    product_id: int,
+    log_id: int,
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+):
+    service.delete_usage_log(db, user_id, log_id)
+    return {"ok": True}
+

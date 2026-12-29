@@ -466,3 +466,87 @@ def select_facts_many(db: Session, product_ids: list[int]) -> dict[int, dict]:
     for data in found.values():
         data["source"] = sources.get(data["product"]["source_id"])
     return found
+
+
+def insert_usage_log(
+    db: Session,
+    *,
+    user_id: int,
+    product_id: int,
+    rating: int,
+    repurchase_intent: str,
+    feel_tags_json: str,
+    recorded_date: str,
+    season: str,
+    memo: str,
+    now_str: str,
+) -> int:
+    """제품별 사용 기록을 등록하고 생성된 log_id를 반환합니다."""
+    sql = """
+    INSERT INTO product_usage_log (
+        user_id, product_id, rating, repurchase_intent, feel_tags,
+        recorded_date, season, memo, created_at, updated_at
+    ) VALUES (
+        :user_id, :product_id, :rating, :repurchase_intent, :feel_tags,
+        :recorded_date, :season, :memo, :now_str, :now_str
+    )
+    """
+    res = db.execute(
+        text(sql),
+        {
+            "user_id": user_id,
+            "product_id": product_id,
+            "rating": rating,
+            "repurchase_intent": repurchase_intent,
+            "feel_tags": feel_tags_json,
+            "recorded_date": recorded_date,
+            "season": season,
+            "memo": memo,
+            "now_str": now_str,
+        },
+    )
+    db.commit()
+    # SQLite / Postgres 공통 또는 lastrowid 지원
+    if hasattr(res, "lastrowid") and res.lastrowid:
+        return res.lastrowid
+    # fallback 조회
+    row = db.execute(
+        text("SELECT log_id FROM product_usage_log WHERE user_id = :uid AND product_id = :pid ORDER BY log_id DESC LIMIT 1"),
+        {"uid": user_id, "pid": product_id},
+    ).fetchone()
+    return row[0] if row else 0
+
+
+def find_usage_logs_by_user_and_product(db: Session, user_id: int, product_id: int) -> list[dict]:
+    """해당 제품에 대해 사용자가 남긴 사용 기록들을 최신순으로 조회합니다."""
+    sql = """
+    SELECT
+        log_id, user_id, product_id, rating, repurchase_intent,
+        feel_tags, recorded_date, season, memo, created_at, updated_at
+    FROM product_usage_log
+    WHERE user_id = :user_id AND product_id = :product_id
+    ORDER BY recorded_date DESC, log_id DESC
+    """
+    return [dict(r) for r in db.execute(text(sql), {"user_id": user_id, "product_id": product_id}).mappings()]
+
+
+def find_usage_log_by_id(db: Session, log_id: int) -> dict | None:
+    """log_id로 사용 기록 1건을 조회합니다."""
+    sql = """
+    SELECT
+        log_id, user_id, product_id, rating, repurchase_intent,
+        feel_tags, recorded_date, season, memo, created_at, updated_at
+    FROM product_usage_log
+    WHERE log_id = :log_id
+    """
+    row = db.execute(text(sql), {"log_id": log_id}).mappings().first()
+    return dict(row) if row else None
+
+
+def delete_usage_log(db: Session, log_id: int, user_id: int) -> bool:
+    """사용자 본인의 사용 기록 1건을 삭제합니다."""
+    sql = "DELETE FROM product_usage_log WHERE log_id = :log_id AND user_id = :user_id"
+    res = db.execute(text(sql), {"log_id": log_id, "user_id": user_id})
+    db.commit()
+    return res.rowcount > 0
+

@@ -6,6 +6,7 @@
 """
 
 from urllib.parse import urlparse
+import json
 
 from sqlalchemy.orm import Session
 
@@ -350,3 +351,104 @@ def get_registration_request(db: Session, request_id: int, user_id: int | None =
     if not req:
         raise AppError("INVALID_REQUEST", "등록 요청 내역을 찾을 수 없어요.")
     return req
+
+
+VALID_REPURCHASE_INTENTS = {"yes", "maybe", "no"}
+VALID_SEASONS = {"spring", "summer", "autumn", "winter"}
+
+
+def determine_season_from_date(date_str: str) -> str:
+    """YYYY-MM-DD 날짜에서 계절(spring, summer, autumn, winter)을 산출합니다."""
+    try:
+        month = int(date_str.split("-")[1])
+    except (IndexError, ValueError):
+        return "winter"
+    if 3 <= month <= 5:
+        return "spring"
+    if 6 <= month <= 8:
+        return "summer"
+    if 9 <= month <= 11:
+        return "autumn"
+    return "winter"
+
+
+def create_usage_log(
+    db: Session,
+    user_id: int,
+    product_id: int,
+    data,
+) -> dict:
+    """v2 V1: 제품별 사용 기록을 등록합니다."""
+    product = repository.select_product(db, product_id)
+    if not product:
+        raise AppError("PRODUCT_NOT_FOUND", "제품을 찾을 수 없어요.")
+
+    if not (1 <= data.rating <= 5):
+        raise AppError("INVALID_REQUEST", "별점은 1점에서 5점 사이여야 해요.")
+
+    if data.repurchase_intent not in VALID_REPURCHASE_INTENTS:
+        raise AppError("INVALID_REQUEST", "다시 살 생각은 'yes', 'maybe', 'no' 중 하나여야 해요.")
+
+    recorded_date = data.recorded_date or now_iso()[:10]
+    season = data.season or determine_season_from_date(recorded_date)
+    if season not in VALID_SEASONS:
+        raise AppError("INVALID_REQUEST", "계절은 'spring', 'summer', 'autumn', 'winter' 중 하나여야 해요.")
+
+    feel_tags = data.feel_tags or []
+    feel_tags_json = json.dumps(feel_tags, ensure_ascii=False)
+    memo = (data.memo or "").strip()
+    now_str = now_iso()
+
+    log_id = repository.insert_usage_log(
+        db,
+        user_id=user_id,
+        product_id=product_id,
+        rating=data.rating,
+        repurchase_intent=data.repurchase_intent,
+        feel_tags_json=feel_tags_json,
+        recorded_date=recorded_date,
+        season=season,
+        memo=memo,
+        now_str=now_str,
+    )
+    saved = repository.find_usage_log_by_id(db, log_id)
+    if not saved:
+        raise AppError("INVALID_REQUEST", "기록을 저장하지 못했어요.")
+
+    saved["feel_tags"] = feel_tags
+    return saved
+
+
+def get_usage_logs(db: Session, user_id: int | None, product_id: int) -> dict:
+    """v2 V1: 해당 제품에 대해 사용자가 남긴 사용 기록들을 최신순으로 조회합니다."""
+    if not user_id:
+        return {"items": [], "total": 0, "latest_rating": None, "latest_repurchase_intent": None}
+
+    rows = repository.find_usage_logs_by_user_and_product(db, user_id, product_id)
+    items = []
+    for r in rows:
+        item = dict(r)
+        try:
+            item["feel_tags"] = json.loads(item.get("feel_tags") or "[]")
+        except Exception:
+            item["feel_tags"] = []
+        items.append(item)
+
+    latest_rating = items[0]["rating"] if items else None
+    latest_repurchase_intent = items[0]["repurchase_intent"] if items else None
+
+    return {
+        "items": items,
+        "total": len(items),
+        "latest_rating": latest_rating,
+        "latest_repurchase_intent": latest_repurchase_intent,
+    }
+
+
+def delete_usage_log(db: Session, user_id: int, log_id: int) -> bool:
+    """v2 V3: 사용 기록 1건을 삭제합니다."""
+    success = repository.delete_usage_log(db, log_id, user_id)
+    if not success:
+        raise AppError("USAGE_LOG_NOT_FOUND", "삭제할 기록을 찾을 수 없거나 삭제 권한이 없어요.")
+    return True
+
