@@ -452,3 +452,95 @@ def delete_usage_log(db: Session, user_id: int, log_id: int) -> bool:
         raise AppError("USAGE_LOG_NOT_FOUND", "삭제할 기록을 찾을 수 없거나 삭제 권한이 없어요.")
     return True
 
+
+def update_usage_log(
+    db: Session,
+    user_id: int,
+    product_id: int,
+    log_id: int,
+    data,
+) -> dict:
+    """v2 V3: 제품별 사용 기록을 수정합니다."""
+    product = repository.select_product(db, product_id)
+    if not product:
+        raise AppError("PRODUCT_NOT_FOUND", "제품을 찾을 수 없어요.")
+
+    log = repository.find_usage_log_by_id(db, log_id)
+    if not log or log["user_id"] != user_id or log["product_id"] != product_id:
+        raise AppError("USAGE_LOG_NOT_FOUND", "수정할 기록을 찾을 수 없거나 수정 권한이 없어요.")
+
+    if not (1 <= data.rating <= 5):
+        raise AppError("INVALID_REQUEST", "별점은 1점에서 5점 사이여야 해요.")
+
+    if data.repurchase_intent not in VALID_REPURCHASE_INTENTS:
+        raise AppError("INVALID_REQUEST", "다시 살 생각은 'yes', 'maybe', 'no' 중 하나여야 해요.")
+
+    recorded_date = data.recorded_date or log.get("recorded_date") or now_iso()[:10]
+    season = data.season or determine_season_from_date(recorded_date)
+    if season not in VALID_SEASONS:
+        raise AppError("INVALID_REQUEST", "계절은 'spring', 'summer', 'autumn', 'winter' 중 하나여야 해요.")
+
+    feel_tags = data.feel_tags if data.feel_tags is not None else []
+    feel_tags_json = json.dumps(feel_tags, ensure_ascii=False)
+    memo = (data.memo or "").strip()
+    now_str = now_iso()
+
+    success = repository.update_usage_log(
+        db,
+        log_id=log_id,
+        user_id=user_id,
+        product_id=product_id,
+        rating=data.rating,
+        repurchase_intent=data.repurchase_intent,
+        feel_tags_json=feel_tags_json,
+        recorded_date=recorded_date,
+        season=season,
+        memo=memo,
+        now_str=now_str,
+    )
+    if not success:
+        raise AppError("USAGE_LOG_NOT_FOUND", "기록을 수정하지 못했어요.")
+
+    saved = repository.find_usage_log_by_id(db, log_id)
+    if not saved:
+        raise AppError("USAGE_LOG_NOT_FOUND", "수정된 기록을 찾을 수 없어요.")
+
+    try:
+        saved["feel_tags"] = json.loads(saved.get("feel_tags") or "[]")
+    except Exception:
+        saved["feel_tags"] = feel_tags
+
+    return saved
+
+
+def get_latest_usage_log(db: Session, user_id: int | None, product_id: int) -> dict | None:
+    """v2 V4: 특정 제품에 대해 사용자가 남긴 가장 최근 사용 기록을 조회합니다."""
+    if not user_id:
+        return None
+    row = repository.find_latest_usage_log_by_user_and_product(db, user_id, product_id)
+    if not row:
+        return None
+    item = dict(row)
+    try:
+        item["feel_tags"] = json.loads(item.get("feel_tags") or "[]")
+    except Exception:
+        item["feel_tags"] = []
+    return item
+
+
+def get_latest_usage_logs_for_products(db: Session, user_id: int | None, product_ids: list[int]) -> dict[int, dict]:
+    """v2 V4: 여러 제품에 대해 사용자가 남긴 가장 최근 사용 기록들을 맵으로 반환합니다."""
+    if not user_id or not product_ids:
+        return {}
+    rows = repository.find_latest_usage_logs_for_products(db, user_id, product_ids)
+    result = {}
+    for pid, r in rows.items():
+        item = dict(r)
+        try:
+            item["feel_tags"] = json.loads(item.get("feel_tags") or "[]")
+        except Exception:
+            item["feel_tags"] = []
+        result[pid] = item
+    return result
+
+

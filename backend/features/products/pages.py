@@ -656,6 +656,8 @@ def product_detail_page(
 ) -> Response:
     """S-01-2 제품 상세. 없는 제품이면 PRODUCT_NOT_FOUND(404) 공통 안내 화면."""
     facts = service.get_product_facts(db, product_id)
+    my_latest_usage_log = service.get_latest_usage_log(db, user_id, product_id)
+    facts["my_latest_usage_log"] = my_latest_usage_log
     raw_back = request.query_params.get("back_url")
     from_param = request.query_params.get("from")
     if raw_back and _is_safe_internal_url(raw_back):
@@ -710,6 +712,7 @@ def product_detail_page(
     return render(request, DETAIL_TEMPLATE, {
         "product": facts,  # 4-2 응답 그대로. 템플릿은 product.product(카드)·product.ingredients 등을 읽음
         "in_vanity": product_id in vanity_service.product_ids(db, user_id),
+        "my_latest_usage_log": my_latest_usage_log,
         "back_url": back_url,
         "active_tab": active_tab,
         "compare_url": compare_url,

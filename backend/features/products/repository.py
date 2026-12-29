@@ -550,3 +550,88 @@ def delete_usage_log(db: Session, log_id: int, user_id: int) -> bool:
     db.commit()
     return res.rowcount > 0
 
+
+def update_usage_log(
+    db: Session,
+    *,
+    log_id: int,
+    user_id: int,
+    product_id: int,
+    rating: int,
+    repurchase_intent: str,
+    feel_tags_json: str,
+    recorded_date: str,
+    season: str,
+    memo: str,
+    now_str: str,
+) -> bool:
+    """v2 V3: 사용자의 기존 사용 기록 1건을 수정합니다."""
+    sql = """
+    UPDATE product_usage_log
+    SET rating = :rating,
+        repurchase_intent = :repurchase_intent,
+        feel_tags = :feel_tags,
+        recorded_date = :recorded_date,
+        season = :season,
+        memo = :memo,
+        updated_at = :now_str
+    WHERE log_id = :log_id AND user_id = :user_id AND product_id = :product_id
+    """
+    res = db.execute(
+        text(sql),
+        {
+            "log_id": log_id,
+            "user_id": user_id,
+            "product_id": product_id,
+            "rating": rating,
+            "repurchase_intent": repurchase_intent,
+            "feel_tags": feel_tags_json,
+            "recorded_date": recorded_date,
+            "season": season,
+            "memo": memo,
+            "now_str": now_str,
+        },
+    )
+    db.commit()
+    return res.rowcount > 0
+
+
+def find_latest_usage_log_by_user_and_product(db: Session, user_id: int, product_id: int) -> dict | None:
+    """v2 V4: 해당 제품에 대해 사용자가 남긴 가장 최근 사용 기록 1건을 조회합니다."""
+    sql = """
+    SELECT
+        log_id, user_id, product_id, rating, repurchase_intent,
+        feel_tags, recorded_date, season, memo, created_at, updated_at
+    FROM product_usage_log
+    WHERE user_id = :user_id AND product_id = :product_id
+    ORDER BY recorded_date DESC, log_id DESC
+    LIMIT 1
+    """
+    row = db.execute(text(sql), {"user_id": user_id, "product_id": product_id}).mappings().first()
+    return dict(row) if row else None
+
+
+def find_latest_usage_logs_for_products(db: Session, user_id: int, product_ids: list[int]) -> dict[int, dict]:
+    """v2 V4: 여러 제품에 대해 사용자의 가장 최근 사용 기록을 조회하여 {product_id: log_dict}로 반환합니다."""
+    if not product_ids:
+        return {}
+    placeholders = ", ".join(f":p{i}" for i in range(len(product_ids)))
+    params = {f"p{i}": pid for i, pid in enumerate(product_ids)}
+    params["user_id"] = user_id
+    sql = f"""
+    SELECT
+        log_id, user_id, product_id, rating, repurchase_intent,
+        feel_tags, recorded_date, season, memo, created_at, updated_at
+    FROM product_usage_log
+    WHERE user_id = :user_id AND product_id IN ({placeholders})
+    ORDER BY recorded_date DESC, log_id DESC
+    """
+    rows = db.execute(text(sql), params).mappings().all()
+    latest_map: dict[int, dict] = {}
+    for r in rows:
+        pid = r["product_id"]
+        if pid not in latest_map:
+            latest_map[pid] = dict(r)
+    return latest_map
+
+
