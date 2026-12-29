@@ -20,7 +20,13 @@ from sqlalchemy.orm import Session
 
 from backend.config import STATIC_DIR
 from backend.features.chatbot.llm import gemini_client, usage
-from backend.features.chatbot.tools import compare_products, get_product_ingredients, navigate_to, search_my_vanity
+from backend.features.chatbot.tools import (
+    compare_products,
+    get_product_ingredients,
+    navigate_to,
+    search_my_usage_logs,
+    search_my_vanity,
+)
 from backend.features.chatbot.validators import output_guard
 
 MOCK_PATH = STATIC_DIR / "data" / "eve_demo_mock_v1.json"
@@ -477,6 +483,127 @@ def product_facts_item(r: dict, message: str, source: str = "name") -> dict:
     }
 
 
+USAGE_LOG_Q_RE = re.compile(
+    r"(?:전에|예전에|과거에|지난번에)\s*(?:어땠|어땟|어떠|어때|어떻|썼|쓴|바른|사용한|남긴)|"
+    r"써\s*본\s*적|사용\s*기록|남긴\s*기록|기록\s*있|기록\s*(?:어땠|어땟|어때|알려|보여)|"
+    r"평가\s*(?:어땠|어땟|어때|알려|보여)|별점\s*(?:어땠|어땟|몇|알려|보여)|내\s*기록"
+)
+
+
+def _format_log_date(d_str: str | None) -> str:
+    if not d_str:
+        return "날짜 미상"
+    parts = d_str.split("-")
+    if len(parts) >= 2:
+        return f"{int(parts[0])}년 {int(parts[1])}월"
+    return d_str
+
+
+def usage_logs_item(result: dict) -> dict:
+    """search_my_usage_logs 결과 → 답변 아이템 변환 (v2 V5)."""
+    if not result.get("ok"):
+        code = result.get("error_code")
+        if code == "LOGIN_REQUIRED":
+            return {
+                "answer": "내 사용 기록은 로그인한 뒤 확인할 수 있어요. 로그인 후 예전에 남긴 별점과 사용감을 확인해 보세요.",
+                "answer_class": "cannot_confirm",
+                "intent": "usage_log_summary",
+                "states": {"pink": "사용 기록을 확인해 볼게요.", "purple": "로그인 상태 확인 중..."},
+                "facts": {"error_code": code},
+                "actions": [],
+                "limits": [LIMIT_BASE],
+            }
+        if code == "ASK_BACK":
+            candidates = result.get("candidates", [])
+            lead = "어떤 제품의 사용 기록을 확인할까요? 아래에서 하나를 골라 주세요."
+            if result.get("is_recent"):
+                lead = "어떤 제품의 사용 기록을 확인할까요? 최근 기록을 남긴 제품에서 골라 주세요."
+            return {
+                "answer": lead,
+                "answer_class": "ask_back",
+                "intent": "usage_log_summary",
+                "states": {"pink": "어떤 제품의 기록인지 확인해 볼게요.", "purple": "제품 목록 확인 중..."},
+                "facts": {"candidates": [c["product_id"] for c in candidates]},
+                "actions": [
+                    {
+                        "type": "pick_usage_log_product",
+                        "key": "usage_log_pick",
+                        "product_id": c["product_id"],
+                        "label": c["label"],
+                    }
+                    for c in candidates[:MAX_ACTIONS]
+                ],
+                "limits": [],
+            }
+        return {
+            "answer": "아직 남겨진 사용 기록이 없어요. 제품 상세 화면에서 첫 기록을 남겨 보세요.",
+            "answer_class": "cannot_confirm",
+            "intent": "usage_log_summary",
+            "states": {"pink": "사용 기록을 확인해 볼게요.", "purple": "기록 확인 중..."},
+            "facts": {"error_code": "NO_LOGS_YET"},
+            "actions": navigate_to.action("search"),
+            "limits": [LIMIT_BASE],
+        }
+
+    prod = result["product"]
+    pname = prod["name"]
+    pid = prod["product_id"]
+    count = result["log_count"]
+    logs = result["logs"]
+
+    if count == 0:
+        ans = f"{pname}은(는) 아직 기록이 없어요. 써 본 적이 있다면 제품 상세 화면에서 첫 기록을 남겨 보세요."
+        return {
+            "answer": ans,
+            "answer_class": "cannot_confirm",
+            "intent": "usage_log_summary",
+            "states": {"pink": "남겨둔 사용 기록을 찾아볼게요.", "purple": f"{pname} 기록 확인 중..."},
+            "facts": {"product": prod, "log_count": 0, "logs": []},
+            "actions": navigate_to.action("product_detail", {"product_id": pid}),
+            "limits": [LIMIT_BASE],
+            "must_say": ["아직 기록이 없어요"],
+        }
+
+    must = [f"기록이 {count}건 있어요"]
+    lines = []
+    for l in logs:
+        d = _format_log_date(l.get("recorded_date"))
+        r = l.get("rating")
+        intent_label = l.get("repurchase_intent_label") or ""
+        tags = l.get("feel_tags") or []
+        tag_str = f" · {', '.join(repr(t) for t in tags)}" if tags else ""
+        intent_str = f" · 다시 살 생각 '{intent_label}'" if intent_label else ""
+        lines.append(f"• {d}: 별 {r}개{intent_str}{tag_str}")
+
+    if count == 1:
+        l = logs[0]
+        d = _format_log_date(l.get("recorded_date"))
+        r = l.get("rating")
+        intent_label = l.get("repurchase_intent_label") or ""
+        tags = l.get("feel_tags") or []
+        tag_part = f", 사용감으로 {', '.join(repr(t) for t in tags)}을(를) 남겼어요" if tags else "를 남겼어요"
+        intent_part = f", 다시 살 생각은 '{intent_label}'" if intent_label else ""
+        body = f"{pname}은(는) 기록이 1건 있어요. {d}에 별 {r}개{intent_part}{tag_part}."
+    else:
+        body = f"{pname}은(는) 기록이 {count}건 있어요.\n\n" + "\n".join(lines)
+
+    return {
+        "answer": body,
+        "answer_class": "factual",
+        "intent": "usage_log_summary",
+        "states": {"pink": "남겨둔 사용 기록을 찾아볼게요.", "purple": f"{pname} 기록 확인 중..."},
+        "facts": {"product": prod, "log_count": count, "logs": logs},
+        "actions": navigate_to.action("product_detail", {"product_id": pid}),
+        "limits": [LIMIT_BASE],
+        "must_say": must,
+    }
+
+
+def _usage_logs_flow(db: Session, user_id: int | None, product_id: int | None, target_product_id: int | None, message: str) -> dict:
+    res = search_my_usage_logs.run(db, user_id, product_id=product_id, message=message, target_product_id=target_product_id)
+    return usage_logs_item(res)
+
+
 def ingredient_ask_item(db: Session, message: str) -> dict:
     """유사한 이름은 제안만 하고 성분 번호·검색 결과를 확정하지 않아요(§7.1 N8)."""
     token = search_my_vanity._key(message.split()[0]) if message.split() else ""
@@ -828,6 +955,16 @@ def keyword_item(message, db, user_id, product_id, compare_product_id, target_pr
         return not_found_item()
     if compare_product_id or COMPARE_RE.search(message):
         return _compare_flow(db, user_id, product_id, compare_product_id, vanity_product_ids=vanity_product_ids)
+    last_assistant = next((h for h in reversed(history or []) if h.get("role") == "assistant"), None)
+    is_usage_log_followup = bool(
+        last_assistant
+        and (
+            "사용 기록을 확인할까요" in (last_assistant.get("text") or "")
+            or "최근 기록을 남긴 제품" in (last_assistant.get("text") or "")
+        )
+    )
+    if (target_product_id and is_usage_log_followup) or USAGE_LOG_Q_RE.search(message):
+        return _usage_logs_flow(db, user_id, product_id, target_product_id, message)
     if re.search(r"화장대|내\s*제품|제품\s*중", message):
         found = search_my_vanity.find_ingredient_in_text(db, message)
         if found:
@@ -936,6 +1073,9 @@ def router_item(message, db, user_id, product_id, *, history: list[dict] | None 
             return product_question_item(db, f"{name} {message}".strip(), product_id, None, user_id), reply.model
     if tool == "compare_products":
         return _compare_flow(db, user_id, product_id, None, vanity_product_ids=vanity_product_ids), reply.model
+    if tool == "search_my_usage_logs":
+        name = args.get("product_name") if isinstance(args.get("product_name"), str) else ""
+        return _usage_logs_flow(db, user_id, product_id, None, f"{name} {message}".strip()), reply.model
     if tool == "navigate_to" and args.get("key") in ("my_vanity", "routine_analysis", "search"):
         return {"answer": NAV_ANSWERS[args["key"]], "answer_class": "factual", "intent": "navigation",
                 "facts": {"nav_key": args["key"]}, "actions": navigate_to.action(args["key"]), "limits": []}, reply.model

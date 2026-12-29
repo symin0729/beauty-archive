@@ -24,13 +24,28 @@ def select_product_ids(db: Session, user_id: int) -> list[int]:
     return [r[0] for r in rows]
 
 
-def select_vanity(db: Session, user_id: int) -> list[dict]:
-    """화장대 제품 (product_id, added_at 및 메타데이터), 최근 추가 순."""
+def select_vanity(db: Session, user_id: int, include_finished: bool = False) -> list[dict]:
+    """화장대 제품 (product_id, added_at 및 메타데이터), 최근 추가 순. 기본적으로 다 쓴 제품은 제외해요."""
+    sql = (
+        "SELECT product_id, added_at, opened_at, expiration_date, rating, user_notes, season, "
+        "is_stored, is_finished, finished_at "
+        "FROM user_vanity_product WHERE user_id = :user_id "
+    )
+    if not include_finished:
+        sql += "AND (is_finished IS NULL OR is_finished = 0) "
+    sql += "ORDER BY added_at DESC, product_id DESC"
+    rows = db.execute(text(sql), {"user_id": user_id}).mappings().all()
+    return [dict(r) for r in rows]
+
+
+def select_finished_vanity(db: Session, user_id: int) -> list[dict]:
+    """다 쓴 화장대 제품 (is_finished = 1), 최근 완료 순."""
     rows = db.execute(
         text(
-            "SELECT product_id, added_at, opened_at, expiration_date, rating, user_notes, season, is_stored "
-            "FROM user_vanity_product WHERE user_id = :user_id "
-            "ORDER BY added_at DESC, product_id DESC"
+            "SELECT product_id, added_at, opened_at, expiration_date, rating, user_notes, season, "
+            "is_stored, is_finished, finished_at "
+            "FROM user_vanity_product WHERE user_id = :user_id AND is_finished = 1 "
+            "ORDER BY finished_at DESC, added_at DESC"
         ),
         {"user_id": user_id},
     ).mappings().all()
@@ -41,7 +56,8 @@ def select_vanity_product(db: Session, user_id: int, product_id: int) -> dict | 
     """화장대 단일 제품 메타데이터."""
     row = db.execute(
         text(
-            "SELECT product_id, added_at, opened_at, expiration_date, rating, user_notes, season, is_stored "
+            "SELECT product_id, added_at, opened_at, expiration_date, rating, user_notes, season, "
+            "is_stored, is_finished, finished_at "
             "FROM user_vanity_product WHERE user_id = :user_id AND product_id = :product_id"
         ),
         {"user_id": user_id, "product_id": product_id},
@@ -59,13 +75,16 @@ def update_vanity_product(
     user_notes: str | None = None,
     season: str | None = None,
     is_stored: int = 0,
+    is_finished: int = 0,
+    finished_at: str | None = None,
 ) -> None:
-    """화장대 제품의 사용 메모, 별점, 개봉일, 유통기한, 계절, 보관 상태 업데이트."""
+    """화장대 제품의 사용 메모, 별점, 개봉일, 유통기한, 계절, 보관 상태, 완료 상태 업데이트."""
     db.execute(
         text(
             "UPDATE user_vanity_product SET "
             "opened_at = :opened_at, expiration_date = :expiration_date, rating = :rating, "
-            "user_notes = :user_notes, season = :season, is_stored = :is_stored "
+            "user_notes = :user_notes, season = :season, is_stored = :is_stored, "
+            "is_finished = :is_finished, finished_at = :finished_at "
             "WHERE user_id = :user_id AND product_id = :product_id"
         ),
         {
@@ -77,7 +96,35 @@ def update_vanity_product(
             "user_notes": user_notes,
             "season": season,
             "is_stored": is_stored,
+            "is_finished": is_finished,
+            "finished_at": finished_at,
         },
+    )
+
+
+def mark_product_finished(db: Session, user_id: int, product_id: int, finished_at: str) -> None:
+    """제품을 '다 썼어요' 상태로 전환하고, 활성 루틴에서 제거해요."""
+    db.execute(
+        text(
+            "UPDATE user_vanity_product SET is_finished = 1, finished_at = :finished_at "
+            "WHERE user_id = :user_id AND product_id = :product_id"
+        ),
+        {"user_id": user_id, "product_id": product_id, "finished_at": finished_at},
+    )
+    db.execute(
+        text("DELETE FROM user_routine_item WHERE user_id = :user_id AND product_id = :product_id"),
+        {"user_id": user_id, "product_id": product_id},
+    )
+
+
+def restore_finished_product(db: Session, user_id: int, product_id: int) -> None:
+    """'다 썼어요' 상태인 제품을 다시 사용 중으로 복원해요."""
+    db.execute(
+        text(
+            "UPDATE user_vanity_product SET is_finished = 0, finished_at = NULL "
+            "WHERE user_id = :user_id AND product_id = :product_id"
+        ),
+        {"user_id": user_id, "product_id": product_id},
     )
 
 

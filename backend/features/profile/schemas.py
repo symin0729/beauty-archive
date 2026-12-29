@@ -40,6 +40,19 @@ class ProfileIn(BaseModel):
     skin_concerns_other: str | None = None
 
 
+class SkinConsentIn(BaseModel):
+    """선택 피부 상태 정보 동의 변경 요청."""
+
+    skin_condition_agreed: bool
+
+
+class SkinConsentOut(BaseModel):
+    """선택 피부 상태 정보 동의 상태 응답."""
+
+    skin_condition_agreed: bool
+    skin_condition_agreed_at: str | None = None
+
+
 # ── 다이어리 (아카이브) ─────────────────────────────────
 
 
@@ -47,6 +60,25 @@ class SelectedProductInfo(BaseModel):
     product_id: int
     product_name: str
     brand: str
+    clean_name: str | None = None
+    image_url: str | None = None
+    my_latest_usage_log: dict | None = None
+
+
+class DayUsageLogInfo(BaseModel):
+    log_id: int
+    product_id: int
+    product_name: str
+    brand: str
+    clean_name: str | None = None
+    image_url: str | None = None
+    rating: int
+    repurchase_intent: str
+    feel_tags: list[str] = []
+    recorded_date: str
+    season: str
+    memo: str
+    created_at: str
 
 
 class DiaryRecordIn(BaseModel):
@@ -67,6 +99,7 @@ class DiaryRecordOut(BaseModel):
     evening_routine_completed: bool
     selected_product_ids: list[int]
     selected_products: list[SelectedProductInfo] = []
+    day_usage_logs: list[DayUsageLogInfo] = []
     memo: str
     created_at: str
     updated_at: str

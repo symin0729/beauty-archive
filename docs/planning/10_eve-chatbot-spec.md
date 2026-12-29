@@ -87,7 +87,7 @@
 - 위치: Beauty Archive 웹 화면 우측 하단의 **EVE 버튼(구슬 캐릭터) + 대화창**. 기존 구조(FastAPI + Jinja2 + HTML/JS)를 그대로 두고 추가한다.
 - 원칙: **성분 동일성, 기능 분류, 개수, 중복 판정은 룰 엔진만** 한다. LLM은 질문 해석(도구 선택)과 설명(문장화)만 한다. DB에 없는 제품은 "확인하지 못했어요"로 답한다.
 - API 키는 백엔드 `.env`에만 둔다(공통규칙 1.7). 브라우저에서 Gemini를 직접 호출하지 않는다.
-- 2일 안에 현실적인 범위: **텍스트 EVE + 도구 4개**(`search_my_vanity`, `get_product_ingredients`, `compare_products`, `navigate_to`). 음성 실시간 대화(Gemini Live API), RAG/벡터DB, 외부 앱 연동은 2일 범위 밖이다.
+- 2일 안에 현실적인 범위: **텍스트 EVE + 도구 5개**(`search_my_vanity`, `get_product_ingredients`, `compare_products`, `navigate_to`, `search_my_usage_logs`). 음성 실시간 대화(Gemini Live API), RAG/벡터DB, 외부 앱 연동은 2일 범위 밖이다. (2026-12-29 v2 V5 내 사용 기록 요약 도구 추가)
 
 **3층 구조 — "계산은 코드, 말은 AI, 근거는 FactSheet(+발표 후 RAG)"**
 
@@ -1278,6 +1278,37 @@ ANALYSIS_JSON:
 - **처리 로직**: `routes.py`의 `NAV_ROUTES` 표에서 key 조회 → URL 템플릿에 허용된 파라미터만 채움(문자열 이스케이프, 임의 URL·외부 도메인 차단). 표에 없는 key는 `ok:false, error_code:"UNKNOWN_NAV_KEY"`.
 - **출력**: `{"ok": true, "key": "compare", "label": "비교 화면으로 이동", "url": "<등록된 URL>"}`
 - **보안**: 열린 리다이렉트 금지(내부 상대 경로만). URL에 사용자 입력 원문을 넣지 않는다(허용 파라미터는 product_id/capture_id/ingredient_id/카테고리 enum만).
+
+#### 4.3.5 `search_my_usage_logs` — 내 제품 사용 기록 요약 조회 (v2 V5, 2026-12-29 신설)
+
+- **용도**: 사용자가 과거에 직접 남긴 제품 사용 기록(평점, 재구매 의사, 사용감 태그, 기록일, 계절)을 조회해 요약한다.
+- **입력 스키마**
+
+```json
+{
+  "name": "search_my_usage_logs",
+  "description": "사용자가 과거에 직접 남긴 특정 제품의 사용 기록(평점, 재구매 의사, 사용감 태그, 기록일, 계절)을 조회해 요약한다. 메모(memo)는 건강 정보 보호(D7)를 위해 조회 및 프롬프트 전달에서 제외된다.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "product_name": {
+        "type": "string",
+        "description": "사용자가 언급한 제품명 (생략 시 현재 보고 있는 제품 또는 최근 기록 제품 조회)"
+      }
+    }
+  }
+}
+```
+
+- **처리 로직**:
+  - `user_id` 확인 (미인증 시 `{"status": "LOGIN_REQUIRED"}`)
+  - `target_product_id` 또는 메시지 속 제품명, 보고 있는 화면 `product_id`를 기반으로 제품 식별
+  - 여러 제품에 사용 기록이 있거나 모호할 때: `{"status": "ASK_BACK", "candidates": [...]}` 반환 ➔ 되묻기 액션 `pick_usage_log_product` 버튼 제공
+  - 기록이 없을 때: `{"status": "NO_LOGS_YET"}` 반환
+  - 기록이 있을 때: `{"status": "SUCCESS", "product": {...}, "logs": [...]}` 반환
+  - **D7 원칙 엄격 준수**: 민감한 피부 질환/건강 정보 유출 방지를 위해 사용자의 자유 메모(`memo`)는 원천 제외
+- **출력**: `facts` 객체에 `product`, `log_count`, `logs` (정제된 평가 목록) 전달
+- **되묻기/액션 계약**: 모호할 때 `answer_class: "ask_back"`, `actions: [{"type": "pick_usage_log_product", "product_id": 123, "label": "..."}]`
 
 ### 4.4 12/19 ~ 12/22 일정 · 역할 · Stop Line
 
@@ -4689,6 +4720,7 @@ python3 work/beauty-archive/analysis/validate_formulation_5step.py
 
 | 버전 | 날짜 | 내용 |
 |---|---|---|
+| v2.8 | 2026-12-29 | v2 V5 내 사용 기록 요약 기능 구현에 따른 5번째 도구 `search_my_usage_logs` 추가 및 D7 원칙(메모 비전달) 규격 동기화 |
 | v2.7 | 2026-12-21 | §8.3 BANNED에 최고·최상, 전문가 추천·임상 입증 단정 검사 추가(규제 근거 대조). §8.4 검증기 규칙 9~11(출처 주장·전문가 추천·주의 답 목록 모양)과 자동 정리 기록. §8.5에 "원본은 system_render.md" 주의 추가. 최신 시험 결과 13·14차·8차 재채점으로 갱신 |
 | v2.1 보충 | 2026-12-21 | §3.9 추가: H PR #127의 도움말·성분 정의·구매 추천 질문을 정식 기록. 도움말 기능 이름 "제품 성분·안전성 확인" → "제품 성분 표기 확인"(금지어), 인사 한 줄은 도움말만 예외. 성분 정의는 성분 이름이 있을 때만 |
 | v2.1 보충 | 2026-12-20 | 6차 이후 수정(팀 의견 원문 반영): ① 일반 성분 질문은 기준 문장 바로 뒤에 결론(오일 개수·예시 이름 3개, 알레르기 N개·이름, 향료, 기능성 목록) ② 주의 질문은 질문별 항목만 — 임신: 레티놀 계열·살리실릭애씨드 / 질환: 향료·알레르기·오일 / 둘 다: 향료·알레르기·레티놀 계열 / 그 밖(예민·트러블): 향료·알레르기 ③ 비교 답에 같은 성분 이름 앞쪽 5개 + "외 N개" ④ 알레르기 표시 기준 문장을 쉬운 말로("참고로, … 0.01% … 0.001%를 넘을 때만 이름이 표시돼요"), 숫자·위치(답 끝)는 유지 |
