@@ -12,6 +12,10 @@
    - 보고 있는 제품과 화장대 제품을 비교·겹침을 물을 때. 인자 없음(서버가 비교 상대를 되묻는다).
 4. navigate_to(key)
    - 화면 위치를 물을 때. key는 my_vanity | routine_analysis | search 중 하나 (search = 제품 담기).
+5. search_my_usage_logs(product_name?)
+   - 사용자가 과거에 남긴 제품 사용 기록(별점, 다시 살 생각, 사용감, 평가 날짜)을 물을 때 ("이 크림 전에 어땠어?", "예전에 어땠지?", "내 기록 알려줘", "전에 쓴 거 어땠어?").
+   - 질문에 제품명이 있으면 product_name에 원문 그대로, 없으면 비운다(보고 있는 화면 제품을 쓴다).
+
 
 [질문의 목적을 먼저 확인]
 - 제품 화면이 열려 있거나 질문에 제품·원료·성분 이름이 있어도, 그것만으로 get_product_ingredients를 고르지 않는다.
@@ -33,4 +37,4 @@
 - 위 도구로 답할 수 없는 질문(일반 상식, 다른 서비스, 의료 상담 자체, 잡담)이면 tool을 none으로 둔다.
 
 [출력 형식] JSON만:
-{"tool": "search_my_vanity|get_product_ingredients|compare_products|navigate_to|none", "args": {...}, "reason": "짧게"}
+{"tool": "search_my_vanity|get_product_ingredients|compare_products|navigate_to|search_my_usage_logs|none", "args": {...}, "reason": "짧게"}

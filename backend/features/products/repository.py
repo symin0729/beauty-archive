@@ -635,3 +635,20 @@ def find_latest_usage_logs_for_products(db: Session, user_id: int, product_ids: 
     return latest_map
 
 
+def find_recent_products_with_usage_logs(db: Session, user_id: int, limit: int = 8) -> list[dict]:
+    """v2 V5: 사용자가 사용 기록을 남긴 최근 제품 목록을 최신 기록 순으로 반환합니다."""
+    sql = """
+    SELECT p.product_id, p.brand, COALESCE(p.clean_name, p.product_name) AS product_name,
+           MAX(l.recorded_date) AS latest_recorded_date,
+           MAX(l.log_id) AS latest_log_id
+    FROM product_usage_log l
+    JOIN product p ON p.product_id = l.product_id
+    WHERE l.user_id = :user_id
+    GROUP BY p.product_id, p.brand, COALESCE(p.clean_name, p.product_name)
+    ORDER BY latest_recorded_date DESC, latest_log_id DESC
+    LIMIT :limit
+    """
+    return [dict(r) for r in db.execute(text(sql), {"user_id": user_id, "limit": limit}).mappings()]
+
+
+
