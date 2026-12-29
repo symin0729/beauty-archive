@@ -45,6 +45,7 @@ CREATE TABLE ingredient (
     aliases        TEXT,  -- 다른 표기, '|'로 구분
     cas_no         TEXT
 );
+CREATE INDEX IF NOT EXISTS idx_ingredient_standard_name ON ingredient(standard_name);
 
 CREATE TABLE product_ingredient (
     product_id           INTEGER NOT NULL REFERENCES product(product_id),
@@ -57,6 +58,7 @@ CREATE TABLE product_ingredient (
     CHECK (ingredient_id IS NOT NULL OR mapping_status = 'unconfirmed')
 );
 CREATE INDEX idx_product_ingredient_ingredient ON product_ingredient(ingredient_id);
+CREATE INDEX IF NOT EXISTS idx_product_ingredient_raw_name ON product_ingredient(raw_ingredient_name);
 
 CREATE TABLE function (
     function_id       TEXT PRIMARY KEY,
@@ -85,6 +87,7 @@ CREATE TABLE functional_cosmetics_claim (
     taxonomy_version        TEXT NOT NULL,
     PRIMARY KEY (product_id, functional_category_id)
 );
+CREATE INDEX IF NOT EXISTS idx_functional_claim_category ON functional_cosmetics_claim(functional_category_id, verification_status);
 
 CREATE TABLE ingredient_function (
     ingredient_id        INTEGER NOT NULL REFERENCES ingredient(ingredient_id),

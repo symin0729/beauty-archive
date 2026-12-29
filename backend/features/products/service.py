@@ -560,6 +560,25 @@ def get_usage_logs_by_date(db: Session, user_id: int | None, recorded_date: str)
     return result
 
 
+def get_usage_logs_by_dates(db: Session, user_id: int | None, dates: list[str]) -> dict[str, list[dict]]:
+    """v2: 여러 날짜에 사용자가 작성한 제품별 사용 기록 목록을 일괄 반환합니다 (N+1 방지)."""
+    if not user_id or not dates:
+        return {}
+    rows = repository.find_usage_logs_by_user_and_dates(db, user_id, dates)
+    result: dict[str, list[dict]] = {}
+    for r in rows:
+        item = dict(r)
+        try:
+            item["feel_tags"] = json.loads(item.get("feel_tags") or "[]")
+        except Exception:
+            item["feel_tags"] = []
+        d = item["recorded_date"]
+        if d not in result:
+            result[d] = []
+        result[d].append(item)
+    return result
+
+
 def get_product_alternatives(
     db: Session,
     product_id: int,

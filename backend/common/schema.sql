@@ -59,6 +59,7 @@ CREATE TABLE ingredient (
     aliases        TEXT,  -- 다른 표기, '|'로 구분
     cas_no         TEXT
 );
+CREATE INDEX IF NOT EXISTS idx_ingredient_standard_name ON ingredient(standard_name);
 
 -- 제품-성분 연결 (product_ingredients.csv, 데이터 약속 3-3)
 -- 원문 이름(raw_ingredient_name)과 표준 성분(ingredient_id)을 따로 보존합니다.
@@ -74,6 +75,7 @@ CREATE TABLE product_ingredient (
     CHECK (ingredient_id IS NOT NULL OR mapping_status = 'unconfirmed')
 );
 CREATE INDEX idx_product_ingredient_ingredient ON product_ingredient(ingredient_id);
+CREATE INDEX IF NOT EXISTS idx_product_ingredient_raw_name ON product_ingredient(raw_ingredient_name);
 
 -- 트랙 A 태그 사전 (functions.csv, M이 만듦, 데이터 약속 3-8). FT01~FT05
 -- [PG] function은 PostgreSQL에서도 쓸 수 있는 이름입니다.
@@ -105,6 +107,7 @@ CREATE TABLE functional_cosmetics_claim (
     taxonomy_version        TEXT NOT NULL,
     PRIMARY KEY (product_id, functional_category_id)
 );
+CREATE INDEX IF NOT EXISTS idx_functional_claim_category ON functional_cosmetics_claim(functional_category_id, verification_status);
 
 -- 태그 B: 성분 하나와 태그(GT01~GT05) 하나의 관계, 문헌 근거 (데이터 약속 v0.9 3-9, J-2)
 -- 화면에 어떻게 보일지(검토 상태별)는 아직 정하지 않음 (공통규칙 7장 "트랙 B 새 방식")

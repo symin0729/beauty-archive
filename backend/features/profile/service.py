@@ -405,10 +405,64 @@ def delete_diary_record_by_id(db: Session, user_id: int, note_id: int) -> None:
 def get_diary_history(
     db: Session, user_id: int, limit: int = 50, offset: int = 0, month: str | None = None
 ) -> dict:
-    """다이어리 과거 기록 목록 조회 (최신순)."""
+    """다이어리 과거 기록 목록 조회 (최신순, N+1 방지 일괄 조회 적용)."""
     records = repository.select_daily_skin_notes_history(
         db, user_id, limit=limit, offset=offset, month=month
     )
-    populated = [_populate_selected_products(db, r) for r in records]
+    populated = _populate_diary_records_batch(db, user_id, records)
     return {"records": populated, "total_count": len(populated)}
+
+
+def _populate_diary_records_batch(db: Session, user_id: int, records: list[dict]) -> list[dict]:
+    """다이어리 목록 조회 시 N+1 쿼리를 방지하기 위해 일괄 조회 후 메모리에서 조립."""
+    if not records:
+        return []
+
+    all_pids: set[int] = set()
+    dates: list[str] = []
+    for r in records:
+        for pid in (r.get("selected_product_ids") or []):
+            try:
+                all_pids.add(int(pid))
+            except (ValueError, TypeError):
+                pass
+        d = r.get("record_date")
+        if d:
+            dates.append(d)
+
+    summaries_map = {
+        s["product_id"]: s
+        for s in (products_service.get_summaries(db, list(all_pids)) if all_pids else [])
+    }
+    latest_logs_map = (
+        products_service.get_latest_usage_logs_for_products(db, user_id, list(all_pids))
+        if all_pids
+        else {}
+    )
+    logs_by_date = (
+        products_service.get_usage_logs_by_dates(db, user_id, dates)
+        if dates
+        else {}
+    )
+
+    for r in records:
+        pids = r.get("selected_product_ids") or []
+        r["selected_products"] = [
+            {
+                "product_id": s["product_id"],
+                "product_name": s["product_name"],
+                "clean_name": s.get("clean_name"),
+                "brand": s["brand"],
+                "image_url": s.get("image_url"),
+                "my_latest_usage_log": latest_logs_map.get(s["product_id"]),
+            }
+            for pid in pids
+            if pid in summaries_map
+            for s in [summaries_map[pid]]
+        ]
+        r_date = r.get("record_date")
+        r["day_usage_logs"] = logs_by_date.get(r_date, []) if r_date else []
+
+    return records
+
 

@@ -40,6 +40,19 @@ class ProfileIn(BaseModel):
     skin_concerns_other: str | None = None
 
 
+class SkinConsentIn(BaseModel):
+    """선택 피부 상태 정보 동의 변경 요청."""
+
+    skin_condition_agreed: bool
+
+
+class SkinConsentOut(BaseModel):
+    """선택 피부 상태 정보 동의 상태 응답."""
+
+    skin_condition_agreed: bool
+    skin_condition_agreed_at: str | None = None
+
+
 # ── 다이어리 (아카이브) ─────────────────────────────────
 
 

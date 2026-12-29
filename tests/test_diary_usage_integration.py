@@ -94,3 +94,50 @@ def test_diary_day_usage_logs_when_no_product_selected(guest_client, test_produc
     target = next(item for item in data["day_usage_logs"] if item["product_id"] == p_id)
     assert target["rating"] == 3
     assert target["repurchase_intent"] == "maybe"
+
+
+def test_diary_history_batch_population(guest_client, test_product):
+    """다이어리 히스토리 일괄 조회 시 N+1 쿼리 방지 배치 로딩이 정상 동작하는지 검증."""
+    p_id = 9801
+
+    # 제품 사용 기록 등록 (2026-12-20)
+    guest_client.post(f"/api/products/{p_id}/usage-logs", json={
+        "rating": 4,
+        "repurchase_intent": "yes",
+        "feel_tags": ["촉촉해요"],
+        "recorded_date": "2026-12-20",
+        "season": "winter",
+        "memo": "히스토리 테스트"
+    })
+
+    # 다이어리 기록 2개 등록 (2026-12-20, 2026-12-21)
+    guest_client.post("/api/diary", json={
+        "record_date": "2026-12-20",
+        "skin_conditions": ["calm"],
+        "selected_product_ids": [p_id],
+        "memo": "12월 20일 기록"
+    })
+    guest_client.post("/api/diary", json={
+        "record_date": "2026-12-21",
+        "skin_conditions": ["dry"],
+        "selected_product_ids": [],
+        "memo": "12월 21일 기록"
+    })
+
+    # 히스토리 조회
+    resp = guest_client.get("/api/diary/history")
+    assert resp.status_code == 200
+    data = resp.json()
+    records = data["records"]
+    assert len(records) >= 2
+
+    rec_20 = next(r for r in records if r["record_date"] == "2026-12-20")
+    assert len(rec_20["selected_products"]) == 1
+    assert rec_20["selected_products"][0]["product_id"] == p_id
+    assert rec_20["selected_products"][0]["my_latest_usage_log"]["rating"] == 4
+    assert len(rec_20["day_usage_logs"]) >= 1
+
+    rec_21 = next(r for r in records if r["record_date"] == "2026-12-21")
+    assert rec_21["selected_products"] == []
+    assert rec_21["day_usage_logs"] == []
+
