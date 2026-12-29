@@ -767,5 +767,84 @@ def migrate_vanity_ratings_to_usage_logs(db: Session, user_id: int | None = None
     return migrated_count
 
 
+def find_alternatives(
+    db: Session,
+    base_product_id: int,
+    category: str,
+    limit: int,
+    offset: int,
+    functional: str | None = None,
+    allergen_free: bool = False,
+    fragrance_free: bool = False,
+    min_price: int | None = None,
+    max_price: int | None = None,
+    sort: str = "default",
+) -> tuple[list[dict], int]:
+    """대체 상품(다른 제품 찾아보기) 탐색 (v2 D10).
+
+    기준 제품(base_product_id)을 제외하고, 사용자가 선택한 조건(카테고리, 기능성, 알레르기/향료 배제, 가격대)에 맞는 제품을 반환한다.
+    """
+    params: dict = {
+        "base_pid": base_product_id,
+        "category": category,
+        "limit": limit,
+        "offset": offset,
+    }
+    where = ["product_id != :base_pid"]
+
+    if category == "skincare":
+        where.append("category IN ('toner', 'ampoule', 'lotion/cream')")
+    else:
+        where.append("category = :category")
+
+    if functional:
+        where.append(
+            "product_id IN ("
+            "SELECT product_id FROM functional_cosmetics_claim "
+            "WHERE functional_category_id = :functional AND verification_status = 'verified')"
+        )
+        params["functional"] = functional
+
+    if allergen_free:
+        where.append("product_id NOT IN (SELECT product_id FROM product_allergen)")
+
+    if fragrance_free:
+        where.append(
+            "product_id NOT IN ("
+            "SELECT pi.product_id FROM product_ingredient pi "
+            "JOIN ingredient i ON pi.ingredient_id = i.ingredient_id "
+            "WHERE i.standard_name = '향료') "
+            "AND product_id NOT IN ("
+            "SELECT product_id FROM product_ingredient WHERE raw_ingredient_name = '향료') "
+            "AND ingredients_raw IS NOT NULL"
+        )
+
+    if min_price is not None:
+        where.append("price >= :min_price")
+        params["min_price"] = min_price
+
+    if max_price is not None:
+        where.append("price <= :max_price")
+        params["max_price"] = max_price
+
+    if sort == "price_asc":
+        order_clause = "CASE WHEN price IS NULL OR price <= 0 THEN 1 ELSE 0 END, price ASC, brand, clean_name, product_name, product_id"
+    elif sort == "price_desc":
+        order_clause = "CASE WHEN price IS NULL OR price <= 0 THEN 1 ELSE 0 END, price DESC, brand, clean_name, product_name, product_id"
+    elif sort == "name_asc":
+        order_clause = "COALESCE(clean_name, product_name) ASC, brand, product_id"
+    else:
+        order_clause = f"{ROUTINE_STEP_ORDER_SQL}, brand, clean_name, product_name, product_id"
+
+    cond = " WHERE " + " AND ".join(where)
+    total = db.execute(text(f"SELECT COUNT(*) FROM product{cond}"), params).scalar_one()
+    rows = db.execute(
+        text(f"SELECT {SUMMARY_COLUMNS} FROM product{cond} ORDER BY {order_clause} LIMIT :limit OFFSET :offset"),
+        params,
+    ).mappings().all()
+    return [dict(r) for r in rows], total
+
+
+
 
 

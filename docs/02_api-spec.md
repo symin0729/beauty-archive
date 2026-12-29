@@ -1,6 +1,6 @@
 # 뷰티 아카이브 API 명세서
 
-> 문서 버전: **v5.3** · v2 V6 뷰티 다이어리(아카이브) API(4-34) 및 제품별 사용 기록(`my_latest_usage_log`, `day_usage_logs`) 연계 (2026-12-29, M) · 이전: **v5.2** · v2 V5 이브의 내 사용 기록 요약(`search_my_usage_logs`, 인텐트 `usage_log_summary`) 및 되묻기 액션(`pick_usage_log_product`) 연동 (2026-12-29, M) · 이전: **v5.1** · v2 V3 제품별 사용 기록 수정 API(4-33) 및 v2 V4 제품 상세(4-2)·비교(4-11·4-18) 내 최근 내 평가(`my_latest_usage_log`) 연동 (2026-12-29, M) · 이전: **v5.0** · v2 V2 다 쓴 제품 기록 남기기 API(4-31·4-32) 및 `user_vanity_product` 완료 상태(`is_finished`, `finished_at`) 추가 (2026-12-29, M) · 이전: **v4.9** · v2 V1 제품별 사용 기록 누적 API(4-28~4-30) 및 `product_usage_log` 스키마 추가 (2026-12-29, M) · 이전: **v4.8** · H-12 온보딩 [선택] 피부 상태 정보 수집·이용 동의(`skin_condition_agreed`) 파라미터 및 사용자 테이블 스키마 동기화 (2026-12-29, M) · 이전: **v4.7** · PRD v6.0 맞춤: 루틴 `day`/`night`/`sub1`/`sub2`·한 단계 여러 제품, 화장대 제품 관리 폼, 제품 등록 요청 4-27 (2026-12-25, M) · 이전: **v4.6** · 이브 제품 화면 밖 비교 `base_product_id`, DB에 없는 제품 질문 (2026-12-21, M) · 이전: **v4.5** · 시작 화면 `?intro=1`, 다시 동의해도 계정 유지 (2026-12-21, M) · 이전: **v4.4** · 이브 live 모드(Gemini) (2026-12-19, M) · 이전: **v4.3** · 이브 이동 버튼 화이트리스트 확정 (2026-12-19, M) · 이전: **v4.2** · 이브 제품 성분 조회: 요청 `target_product_id`, 응답 `must_say`, `pick_product` 버튼 (2026-12-19, M) · 이전: **v4.1** · 이브 비교(`compare_products`): 요청 `compare_product_id`, 되묻기 `ask_back`·`pick_compare` 버튼 (2026-12-19, M) · 이전: **v4.0** · 이브(EVE) 챗봇 API 4-25·4-26 추가, 오류 `CHATBOT_DISABLED` (2026-12-19, M) · 이전: **v3.9** · 비교 상세·교체 복귀 및 다운로드 계약 동기화 (2026-12-18, M) · 이전: **v3.8** · 홈·탐색 분리에 따른 `GET /explore` 라우트 신설, 3줄 요약 문장(`summary`) 필드 추가, 화면별 넘기는 값 갱신 (2026-12-17, M) · 이전: **v3.7** · 5장 목적별 등록·교체 검색 데이터·구현 현황 동기화 (2026-12-16, M) · 이전: **v3.6** · 3-4에 결과 화면용 값 설명 추가, 6장 결과 화면 순서 (API 응답은 그대로, 2026-12-16, M) · 이전: **v3.5** · 제품 카드·검색·상세에 `clean_name` 추가 (H-10·J-9, 2026-12-15, M) · 이전: **v3.4** · 3-3 `general_tags`에 성분마다 문헌 근거 요약 `evidences` (태그 B 근거를 MVP 화면에, 2026-12-14, M) · 이전: v3.3 3-3·3-4·3-5 기능성 고시 성분을 식약처 기능성 데이터의 주성분 기준으로 (11개 → 28개, 2026-12-14, M) · 이전: v3.2 5-2 홈 검색에서 성분도 찾기 `ingredient_items`, 4-23 흔한 이름 짝 목록·자동 바꿈 규칙, 5-2 홈 검색 제품 결과에 성분이 든 제품 (S9, 2026-12-14, M) · 이전: v3.1 3-3 기능성 태그에 식약처 번호·SPF·PA (J-2 ⑦, 2026-12-14, M) · v3.0 3-3 `general_tags` 태그 B 채움 (MVP M11, planning/06 v0.3, 2026-12-14, M) · v2.9 Should S9 성분 조회 3-5·4-23·4-24·5장 (H-8, 2026-12-14, M) · v2.8 5-3 구현 현황을 12-13 기준으로(2026-12-13, M) · v2.7 4-9 루틴 분석 #2·#3을 Must(M10)로 · v2.6 4-9 루틴 분석 #2·#3 서버 만듦 · v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
+> 문서 버전: **v5.4** · v2 D10 대체 상품(다른 제품 찾아보기) 탐색 API(4-35) 추가 (2026-12-29, M) · 이전: **v5.3** · v2 V6 뷰티 다이어리(아카이브) API(4-34) 및 제품별 사용 기록(`my_latest_usage_log`, `day_usage_logs`) 연계 (2026-12-29, M) · 이전: **v5.2** · v2 V5 이브의 내 사용 기록 요약(`search_my_usage_logs`, 인텐트 `usage_log_summary`) 및 되묻기 액션(`pick_usage_log_product`) 연동 (2026-12-29, M) · 이전: **v5.1** · v2 V3 제품별 사용 기록 수정 API(4-33) 및 v2 V4 제품 상세(4-2)·비교(4-11·4-18) 내 최근 내 평가(`my_latest_usage_log`) 연동 (2026-12-29, M) · 이전: **v5.0** · v2 V2 다 쓴 제품 기록 남기기 API(4-31·4-32) 및 `user_vanity_product` 완료 상태(`is_finished`, `finished_at`) 추가 (2026-12-29, M) · 이전: **v4.9** · v2 V1 제품별 사용 기록 누적 API(4-28~4-30) 및 `product_usage_log` 스키마 추가 (2026-12-29, M) · 이전: **v4.8** · H-12 온보딩 [선택] 피부 상태 정보 수집·이용 동의(`skin_condition_agreed`) 파라미터 및 사용자 테이블 스키마 동기화 (2026-12-29, M) · 이전: **v4.7** · PRD v6.0 맞춤: 루틴 `day`/`night`/`sub1`/`sub2`·한 단계 여러 제품, 화장대 제품 관리 폼, 제품 등록 요청 4-27 (2026-12-25, M) · 이전: **v4.6** · 이브 제품 화면 밖 비교 `base_product_id`, DB에 없는 제품 질문 (2026-12-21, M) · 이전: **v4.5** · 시작 화면 `?intro=1`, 다시 동의해도 계정 유지 (2026-12-21, M) · 이전: **v4.4** · 이브 live 모드(Gemini) (2026-12-19, M) · 이전: **v4.3** · 이브 이동 버튼 화이트리스트 확정 (2026-12-19, M) · 이전: **v4.2** · 이브 제품 성분 조회: 요청 `target_product_id`, 응답 `must_say`, `pick_product` 버튼 (2026-12-19, M) · 이전: **v4.1** · 이브 비교(`compare_products`): 요청 `compare_product_id`, 되묻기 `ask_back`·`pick_compare` 버튼 (2026-12-19, M) · 이전: **v4.0** · 이브(EVE) 챗봇 API 4-25·4-26 추가, 오류 `CHATBOT_DISABLED` (2026-12-19, M) · 이전: **v3.9** · 비교 상세·교체 복귀 및 다운로드 계약 동기화 (2026-12-18, M) · 이전: **v3.8** · 홈·탐색 분리에 따른 `GET /explore` 라우트 신설, 3줄 요약 문장(`summary`) 필드 추가, 화면별 넘기는 값 갱신 (2026-12-17, M) · 이전: **v3.7** · 5장 목적별 등록·교체 검색 데이터·구현 현황 동기화 (2026-12-16, M) · 이전: **v3.6** · 3-4에 결과 화면용 값 설명 추가, 6장 결과 화면 순서 (API 응답은 그대로, 2026-12-16, M) · 이전: **v3.5** · 제품 카드·검색·상세에 `clean_name` 추가 (H-10·J-9, 2026-12-15, M) · 이전: **v3.4** · 3-3 `general_tags`에 성분마다 문헌 근거 요약 `evidences` (태그 B 근거를 MVP 화면에, 2026-12-14, M) · 이전: v3.3 3-3·3-4·3-5 기능성 고시 성분을 식약처 기능성 데이터의 주성분 기준으로 (11개 → 28개, 2026-12-14, M) · 이전: v3.2 5-2 홈 검색에서 성분도 찾기 `ingredient_items`, 4-23 흔한 이름 짝 목록·자동 바꿈 규칙, 5-2 홈 검색 제품 결과에 성분이 든 제품 (S9, 2026-12-14, M) · 이전: v3.1 3-3 기능성 태그에 식약처 번호·SPF·PA (J-2 ⑦, 2026-12-14, M) · v3.0 3-3 `general_tags` 태그 B 채움 (MVP M11, planning/06 v0.3, 2026-12-14, M) · v2.9 Should S9 성분 조회 3-5·4-23·4-24·5장 (H-8, 2026-12-14, M) · v2.8 5-3 구현 현황을 12-13 기준으로(2026-12-13, M) · v2.7 4-9 루틴 분석 #2·#3을 Must(M10)로 · v2.6 4-9 루틴 분석 #2·#3 서버 만듦 · v2.5 3-4 루틴 분석 판정 기준 바꿈(결정표 J1, `functional_overlap` 계산) · v2.4 3-3 `oil_ingredients` 오일류 4줄(J-6) · v2.3 루틴 분석 #3에도 `shared_ingredient_ids`(2026-12-13, M) · v2.2 이름 규칙: 기능은 "루틴 분석 #1~#3"·"제품 간 비교", "통합 분석"은 탭 이름(2026-12-13, M) · 이전: v2.1 홈·제품 상세 화면 주소와 동의 후 홈 이동(H-6, 2026-12-13) · v2.0 제품 간 비교 표 필드 추가(2026-12-13), v1.9 회원·비회원 피부 프로필 정책(2026-12-12), v1.8 화면설계서 v3.3 기준 화면 연결 동기화(2026-12-11) · 최초 작성: M · 이번 기록: M 대행(H 담당 업무) · 서버 코드 검토: M 확인 필요
 > 함께 볼 문서: [`docs/01_공통규칙.md`](01_공통규칙.md) (코드값 1.5, 응답 규칙 3.4, 부록 A~D) · [`docs/planning/02_screen-design.md`](planning/02_screen-design.md) (화면 구성·흐름 원본) · [`docs/planning/01_mvp-scope.md`](planning/01_mvp-scope.md) (Must/Should)
 >
 > **표시**
@@ -1348,6 +1348,74 @@
 | `skin_conditions` | 피부 상태 정보. H-12 정책에 따라 사용자가 `skin_condition_agreed` 미동의 시 격리되어 저장 및 반환되지 않음(`[]`) |
 
 - 오류: 기록 없음 또는 타인의 기록 → `404 DIARY_NOT_FOUND` · 비회원/회원 쿠키 없음 → `401 NO_USER`
+
+### 4-35. 대체 상품(다른 제품 찾아보기) 탐색 `GET /api/products/{product_id}/alternatives` — Must (v2 D10)
+
+🆕 v5.4 (v2 D10, `planning/12_v2-mvp-scope.md` D10).
+사용자가 사용 기록에서 재구매 의사를 "없어요" 또는 "고민돼요"로 남겼을 때나 제품 상세·화장대에서 [다른 제품 찾아보기]를 눌렀을 때, 기준 제품을 제외하고 사용자가 직접 선택한 객관적 사실 조건에 맞는 대체 후보 제품 목록을 탐색합니다.
+서비스가 임의로 피부 적합도를 단정하거나 추천 점수를 조작하지 않으며, 전성분·기능성 고시·알레르기 유발 성분·가격 등 사실 데이터에 기반하여 필터링합니다.
+
+#### 요청 파라미터 (Query Parameters)
+| 파라미터 | 타입 | 기본값 | 설명 |
+|---|---|---|---|
+| `category` | string | (선택) | 제품 카테고리 (미지정 시 기준 제품의 카테고리 자동 적용) |
+| `functional` | string | (선택) | 식약처 고시 기능성 코드 (예: `FT01` 미백, `FT02` 주름개선, `FT03` 자외선차단) |
+| `same_functional` | boolean | `false` | `true` 설정 시 기준 제품의 주 기능성 코드를 자동 타깃 기능성으로 지정 |
+| `allergen_free` | boolean | `false` | `true` 설정 시 식약처 고시 알레르기 유발 성분(`product_allergen`)이 등록된 제품 제외 |
+| `fragrance_free` | boolean | `false` | `true` 설정 시 향료 성분(표준 성분 23번 또는 원문 성분명 '향료')이 포함된 제품 제외 (전성분 미등록 제품도 안전을 위해 제외) |
+| `min_price` | integer | (선택) | 최소 가격 (원) |
+| `max_price` | integer | (선택) | 최대 가격 (원) |
+| `sort` | string | `default` | 정렬 기준: `default`, `price_asc`(낮은 가격순), `price_desc`(높은 가격순), `name_asc`(이름순) |
+| `page` | integer | `1` | 페이지 번호 (1부터 시작) |
+| `size` | integer | `20` | 페이지 크기 (최대 100) |
+
+#### 응답 본문: `ProductAlternativesOut`
+```json
+{
+  "base_product": {
+    "product_id": 101,
+    "product_name": "기준 시카 크림",
+    "clean_name": "시카 크림",
+    "brand": "더마랩",
+    "category": "lotion/cream",
+    "price": 20000,
+    "image_url": "/static/images/products/101.jpg"
+  },
+  "applied_filters": {
+    "category": "lotion/cream",
+    "functional": "FT01",
+    "same_functional": true,
+    "allergen_free": false,
+    "fragrance_free": true,
+    "min_price": null,
+    "max_price": null,
+    "sort": "default"
+  },
+  "items": [
+    {
+      "product_id": 102,
+      "goods_no": "G102",
+      "product_name": "수분 장벽 크림",
+      "clean_name": "장벽 크림",
+      "brand": "클린랩",
+      "category": "lotion/cream",
+      "price": 15000,
+      "functional_check_status": "registered",
+      "verification_status": "verified",
+      "routine_step": "cream",
+      "image_url": "/static/images/products/102.jpg",
+      "has_fragrance": false,
+      "has_allergen": false
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "size": 20,
+  "pages": 1
+}
+```
+
+- 오류: 기준 제품을 찾을 수 없음 → `404 PRODUCT_NOT_FOUND`
 
 ---
 

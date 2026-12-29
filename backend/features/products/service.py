@@ -560,4 +560,83 @@ def get_usage_logs_by_date(db: Session, user_id: int | None, recorded_date: str)
     return result
 
 
+def get_product_alternatives(
+    db: Session,
+    product_id: int,
+    category: str | None = None,
+    functional: str | None = None,
+    same_functional: bool = False,
+    allergen_free: bool = False,
+    fragrance_free: bool = False,
+    min_price: int | None = None,
+    max_price: int | None = None,
+    sort: str = "default",
+    page: int = 1,
+    size: int = DEFAULT_SIZE,
+) -> dict:
+    """v2 D10: 기준 제품에 대한 대체 상품(다른 제품 찾아보기)을 탐색합니다.
+
+    - 기준 제품을 제외하고, 사용자가 선택한 객관적 조건에 부합하는 제품 목록을 반환합니다.
+    - same_functional=True인 경우, 기준 제품에 등록된 주 기능성 태그를 기본 필터로 적용합니다.
+    - 서비스가 임의로 피부 타입을 단정하여 추천하지 않으며 사실 데이터에 기반합니다.
+    """
+    base = repository.select_product(db, product_id)
+    if not base:
+        raise AppError("PRODUCT_NOT_FOUND")
+
+    target_category = category.strip() if category and category.strip() else base["category"]
+
+    target_functional = functional.strip() if functional and functional.strip() else None
+    if same_functional and not target_functional:
+        claims = repository.select_functional_claims(db, product_id)
+        if claims:
+            target_functional = claims[0].get("function_id") or claims[0].get("functional_category_id")
+
+    items, total = repository.find_alternatives(
+        db,
+        base_product_id=product_id,
+        category=target_category,
+        limit=size,
+        offset=(page - 1) * size,
+        functional=target_functional,
+        allergen_free=allergen_free,
+        fragrance_free=fragrance_free,
+        min_price=min_price,
+        max_price=max_price,
+        sort=sort,
+    )
+
+    base_summary = {
+        "product_id": base["product_id"],
+        "product_name": base["product_name"],
+        "clean_name": base.get("clean_name"),
+        "brand": base["brand"],
+        "category": base["category"],
+        "volume": base.get("volume"),
+        "price": base.get("price"),
+        "image_url": base.get("image_url"),
+        "verification_status": base.get("verification_status"),
+    }
+
+    applied_conditions = {
+        "category": target_category,
+        "functional": target_functional,
+        "allergen_free": allergen_free,
+        "fragrance_free": fragrance_free,
+        "min_price": min_price,
+        "max_price": max_price,
+        "sort": sort,
+    }
+
+    return {
+        "base_product": base_summary,
+        "applied_conditions": applied_conditions,
+        "items": items,
+        "total": total,
+        "page": page,
+        "size": size,
+    }
+
+
+
 

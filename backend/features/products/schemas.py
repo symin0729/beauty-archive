@@ -172,3 +172,27 @@ class ProductRegistrationRequestOut(BaseModel):
     created_at: str
 
 
+class AlternativeFilterConditions(BaseModel):
+    """대체 상품 탐색 시 적용된 필터 조건 (v2 D10)"""
+
+    category: str
+    functional: str | None = None
+    allergen_free: bool = False
+    fragrance_free: bool = False
+    min_price: int | None = None
+    max_price: int | None = None
+    sort: str = "default"
+
+
+class ProductAlternativesOut(BaseModel):
+    """대체 상품 탐색 응답 (v2 D10)"""
+
+    base_product: ProductSummary
+    applied_conditions: AlternativeFilterConditions
+    items: list[ProductSummary]
+    total: int
+    page: int
+    size: int
+
+
+
