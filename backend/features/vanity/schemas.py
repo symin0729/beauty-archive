@@ -38,6 +38,8 @@ class VanityItemDetail(BaseModel):
     user_notes: str | None = None
     season: str | None = None
     is_stored: bool = False
+    is_finished: bool = False
+    finished_at: str | None = None
     routine_types: list[str] = []
     routine_labels: list[str] = []
     d_day: int | None = None
@@ -52,7 +54,27 @@ class Vanity(BaseModel):
     routines: list[Routine]
     other_products: list[OtherGroup]
     owned_items: list[VanityItemDetail] = []
+    finished_items: list[VanityItemDetail] = []
     vanity_count: int
+    finished_count: int = 0
+
+
+class FinishProductOut(BaseModel):
+    ok: bool = True
+    product_id: int
+    status_code: str = "finished"
+    status_label: str = "다 썼어요"
+    is_finished: bool = True
+    finished_at: str
+
+
+class RestoreProductOut(BaseModel):
+    ok: bool = True
+    product_id: int
+    status_code: str = "unassigned"
+    status_label: str = "미지정"
+    is_finished: bool = False
+    finished_at: str | None = None
 
 
 class AddIn(BaseModel):

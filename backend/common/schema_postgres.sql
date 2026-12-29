@@ -182,6 +182,8 @@ CREATE TABLE user_vanity_product (
     user_notes       TEXT,
     season           TEXT,
     is_stored        INTEGER DEFAULT 0,
+    is_finished      INTEGER DEFAULT 0,
+    finished_at      TEXT,
     PRIMARY KEY (user_id, product_id)  -- 같은 제품 두 번 추가 불가 (ALREADY_IN_VANITY)
 );
 

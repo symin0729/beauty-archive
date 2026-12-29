@@ -227,6 +227,7 @@ def update_vanity_product(
     user_notes: str | None = Form(None),
     season: str | None = Form(None),
     is_stored: str | None = Form(None),
+    is_finished: str | None = Form(None),
     is_morning: str | None = Form(None),
     is_night: str | None = Form(None),
     user_id: int = Depends(require_user_id),
@@ -242,9 +243,30 @@ def update_vanity_product(
         user_notes=user_notes,
         season=season,
         is_stored=is_stored in ("1", "true", "yes", "on"),
+        is_finished=is_finished in ("1", "true", "yes", "on"),
         is_morning=is_morning in ("1", "true", "yes", "on"),
         is_night=is_night in ("1", "true", "yes", "on"),
     )
+    return RedirectResponse(f"/vanity/products/{product_id}?saved=1", status_code=303)
+
+
+@router.post("/vanity/products/{product_id}/finish")
+def finish_vanity_product(
+    product_id: int,
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    service.finish_product(db, user_id, product_id)
+    return RedirectResponse(f"/vanity/products/{product_id}?saved=1", status_code=303)
+
+
+@router.post("/vanity/products/{product_id}/restore")
+def restore_vanity_product(
+    product_id: int,
+    user_id: int = Depends(require_user_id),
+    db: Session = Depends(get_db),
+) -> Response:
+    service.restore_product(db, user_id, product_id)
     return RedirectResponse(f"/vanity/products/{product_id}?saved=1", status_code=303)
 
 
