@@ -227,6 +227,10 @@ def migrate(conn):
             END IF;
         END $$;
     """))
+    # 성능 최적화: 검색 및 대체상품 탐색용 인덱스 보강 (IF NOT EXISTS)
+    conn.execute(text('CREATE INDEX IF NOT EXISTS idx_ingredient_standard_name ON public.ingredient(standard_name)'))
+    conn.execute(text('CREATE INDEX IF NOT EXISTS idx_product_ingredient_raw_name ON public.product_ingredient(raw_ingredient_name)'))
+    conn.execute(text('CREATE INDEX IF NOT EXISTS idx_functional_claim_category ON public.functional_cosmetics_claim(functional_category_id, verification_status)'))
     for table, statements in MIGRATIONS.items():
         for statement in statements:
             conn.execute(text(statement))
