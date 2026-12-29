@@ -4,7 +4,6 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from backend.common.db import SessionLocal
 from backend.features.products.repository import (
     migrate_vanity_ratings_to_usage_logs,
     find_usage_logs_by_user_and_product,
@@ -12,12 +11,9 @@ from backend.features.products.repository import (
 
 
 @pytest.fixture
-def db():
-    session = SessionLocal()
-    try:
+def db(db_session):
+    with db_session() as session:
         yield session
-    finally:
-        session.close()
 
 
 def _ensure_user(db: Session, user_id: int):
